@@ -18,11 +18,8 @@
    - chiedi(testo, {si: 'Togli'}) fa la stessa domanda da uno script (le due di Turni) e rende una promessa: true con il
      sì, false con il no. Una domanda alla volta. Senza la finestra nella pagina la risposta è no: mai le finestrelle
      del browser (prove_domande.py vuole la finestra in ogni pagina che ha una domanda).
-   - avvisa(righe, livello): un messaggio in basso. Per ora lo usa solo l'errore della checklist della Sala, che prima
-     era una finestrella del browser (alert). È provvisoria: il passo dei messaggi della tappa 3 la sostituisce con la
-     funzione unica dei messaggi in basso, usata anche da Turni e Dove si fa (stessi argomenti di avvisa di turni.js).
-     Gli errori restano finché si chiudono; gli altri spariscono dopo 6 secondi, ma restano nella pagina per i lettori
-     di schermo fino al cambio pagina (piano/DECISIONI-VESTE.md, Cornice).
+   - I messaggi in basso (anche l'errore della checklist della Sala, che prima era una finestrella del browser) sono di
+     static/avvisi.js: avvisa(righe, livello, azione), la funzione unica, usata anche da Turni e Dove si fa.
    I testi arrivano dalla pagina e si scrivono sempre con textContent, mai come HTML. */
 (function () {
   'use strict';
@@ -118,36 +115,4 @@
   }, true);
 
   window.chiedi = chiedi;
-
-  /* ------------------------------------------ un messaggio in basso (provvisorio, vedi sopra) */
-  var zona = null;
-  window.avvisa = function (righe, livello) {
-    righe = [].concat(righe || []).filter(function (r) { return !!r; });
-    if (!righe.length || !document.body) { return null; }
-    livello = livello || 'ok';
-    if (!zona) {
-      zona = document.createElement('div');
-      zona.className = 'v-avvisi-basso';
-      zona.setAttribute('role', 'region');
-      zona.setAttribute('aria-label', 'Messaggi in basso');      // aiuti_browser.messaggio_in_basso la cerca così
-      zona.setAttribute('aria-live', 'polite');
-      document.body.appendChild(zona);
-    }
-    var a = document.createElement('div');
-    a.className = 'v-avviso-basso' + (livello === 'errore' ? ' v-avviso-errore' : '');
-    a.setAttribute('role', livello === 'errore' ? 'alert' : 'status');
-    var testo = document.createElement('span');
-    testo.textContent = righe.join(' ');
-    a.appendChild(testo);
-    var x = document.createElement('button');
-    x.type = 'button';
-    x.className = 'v-avviso-chiudi';
-    x.setAttribute('aria-label', 'Chiudi');
-    x.textContent = '×';
-    x.addEventListener('click', function () { if (a.parentNode) { a.parentNode.removeChild(a); } });
-    a.appendChild(x);
-    zona.appendChild(a);
-    if (livello !== 'errore') { setTimeout(function () { a.classList.add('v-avviso-andato'); }, 6000); }
-    return a;
-  };
 })();

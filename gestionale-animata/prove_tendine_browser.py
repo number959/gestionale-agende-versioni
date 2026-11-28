@@ -11,7 +11,7 @@ LEGGIMI, «Prove»):
 - i risultati della ricerca rapida (Cerca, nella barra in alto);
 - i suggerimenti del paziente e del luogo di nascita nella prenotazione, nella
   scheda del paziente e nella lista d'attesa;
-- il riquadro dei tasti rapidi e le notifiche.
+- il riquadro dei tasti rapidi e il pannello della campanella (dalla tappa 3, al posto delle notifiche).
 Per ogni voce il punto al centro e quelli ai due lati devono essere proprio
 della voce (document.elementFromPoint): se un altro riquadro ci sta sopra, o la
 voce esce dallo schermo, la prova lo dice. A 1366x657 (lo schermo della
@@ -26,6 +26,23 @@ Dalla tappa 2 (la cornice: menu a sinistra, barra in alto, linguette):
 - i tasti G, E, C e D portano alla pagina giusta, con la struttura e il giorno della pagina;
 - in stampa la cornice sparisce (con il media «print»: nessun pezzo con data-cornice si vede, e la pagina comincia
   dal bordo).
+
+Dalla tappa 3 (campanella, messaggi in basso, domande nella pagina) i riquadri nuovi, a 1366x657, 1024x657 e 683x657,
+in chiaro e in scuro (e nell'animata, che ha la sua copia di questa raccolta), su quattro pagine (RIQUADRI_DI_PROVA):
+- la campanella nella barra: niente la copre; il suo pannello aperto (con un clic, e da solo con «Oggi») ha ogni avviso,
+  collegamento e bottone scoperto e dentro la finestra, e non copre la barra (ricerca, campanella) né il menu; Esc lo
+  chiude e rimette il fuoco sulla campanella. Le notifiche di prima coprivano la griglia: chiuso, il pannello non
+  copre niente (CORNICE_COPRE guarda la barra intera, campanella compresa);
+- i messaggi in basso (un «ok» con «Annulla», un errore, un avviso giallo, con avvisa()): ognuno scoperto, dentro la
+  finestra e dentro la colonna della pagina (non sopra il menu, non sopra la barra, le linguette o il pannello aperto),
+  e con la pagina scorsa in fondo niente della pagina resta sotto di loro (SOTTO_I_MESSAGGI); il pannello aperto
+  finisce sopra i messaggi: né lui copre loro né loro coprono lui;
+- la domanda nella pagina (chiedi()): i suoi bottoni scoperti e dentro la finestra; Esc la chiude;
+- Dove si fa con la scheda della struttura aperta (a destra): da 900 px i messaggi stanno al centro di quello che resta,
+  la scheda non li copre e loro non coprono la scheda; sotto (683) stanno sopra la scheda, e la scheda scorsa fino in
+  fondo non resta sotto di loro.
+Ognuno ha il suo gemello: un riquadro messo apposta sopra i messaggi, la pagina senza lo spazio dei messaggi in fondo,
+il pannello lungo quanto prima della tappa 3 (sopra i messaggi).
 
 Nella versione animata la tendina «Stampa e scarica» finiva sotto la nota del
 giorno, gli avvisi e la griglia: ogni riquadro che entra con un'animazione sta
@@ -43,8 +60,9 @@ from urllib.parse import urlparse
 from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, cerca_rapido, linguette, menu,  # noqa: E402
-                           prepara_domande)
+from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, apri_la_campanella, aspetta_la_campanella,  # noqa: E402
+                           avvisi_della_campanella, campanella, cerca_rapido, linguette, menu, messaggi_scritti,
+                           pannello_avvisi, prepara_domande, togli_i_messaggi, zona_messaggi)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -128,18 +146,198 @@ def guarda_la_cornice(pg, dove):
     pg.evaluate('window.scrollTo(0, 0)')
 
 
-def zona_notifiche(pg):
-    """La zona delle notifiche in alto a destra (role="region", nome Notifiche, in _menu.html)."""
-    return pg.get_by_role('region', name='Notifiche', exact=True)
+def fine_animazioni(pg, dove):
+    """Nell'animata il pannello della campanella scende e i suoi avvisi entrano da destra uno dopo l'altro (i messaggi
+    in basso salgono): si aspetta che siano ferme le animazioni dentro dove (un Locator), tranne quelle che non
+    finiscono (la barretta del tempo che resta del pannello aperto da solo scorre per 15 secondi)."""
+    pg.wait_for_function("(zona) => document.getAnimations().every(a => a.playState !== 'running' || "
+                         "!(a.effect && a.effect.target && zona.contains(a.effect.target)) || "
+                         "a.effect.getComputedTiming().duration > 5000)",
+                         arg=dove.element_handle(), timeout=8000)
 
 
-def fine_animazioni(pg):
-    """Le notifiche dell'animata entrano scorrendo da destra, una dopo l'altra: si aspetta che siano ferme le
-    animazioni delle notifiche, i riquadri che stanno nella zona. Non quelle dei pezzi dentro: la barretta del
-    tempo che resta scorre per 15 secondi."""
-    pg.wait_for_function("(zona) => document.getAnimations().every(a => a.playState !== 'running' || !(a.effect && "
-                         "a.effect.target && a.effect.target.parentElement === zona))",
-                         arg=zona_notifiche(pg).element_handle(), timeout=8000)
+# ---------------------------------------------- i riquadri nuovi della tappa 3
+RIQUADRI_DI_PROVA = None          # le pagine, scritte più sotto (servono i giorni dei dati di prova)
+
+# niente della cornice (i tipi dati: menu, barra in alto con la campanella, linguette) sta sotto il riquadro (un
+# contenitore): per ogni pezzo della cornice che si vede, il punto al centro e quello a 5 px dal bordo sinistro sono suoi.
+# Il pannello della campanella aperto sta sopra la pagina come una tendina (anche sopra le linguette, che sono in cima
+# alla pagina): non deve coprire il menu e la barra. I messaggi in basso non coprono nemmeno le linguette
+NON_COPRE = r"""(riquadro, tipi) => {
+  const nome = (e) => e.tagName.toLowerCase() + ' «' + (e.textContent || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '»';
+  const male = [];
+  for (const c of document.querySelectorAll(tipi.map(t => '[data-cornice="' + t + '"]').join(', '))) {
+    for (const e of c.querySelectorAll('a, button, input')) {
+      if (riquadro.contains(e)) { continue; }
+      const r = e.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) { continue; }
+      const scorre = e.closest('.v-menu-scorre');
+      if (scorre && (r.top < scorre.getBoundingClientRect().top - 1 || r.bottom > scorre.getBoundingClientRect().bottom + 1)) { continue; }
+      for (const [x, y] of [[r.left + Math.min(5, r.width / 2), r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2]]) {
+        const t = document.elementFromPoint(x, y);
+        if (t && riquadro.contains(t)) { male.push(c.getAttribute('data-cornice') + ' ' + nome(e) + ' sotto ' + nome(riquadro)); break; }
+      }
+    }
+  }
+  return male;
+}"""
+
+# i messaggi in basso stanno nella colonna della pagina: a destra del menu, sotto la barra, dentro la finestra
+NELLA_COLONNA = r"""(messaggi) => {
+  const lato = document.querySelector('[data-cornice="menu"]'), barra = document.querySelector('[data-cornice="barra"]');
+  const destra = lato && innerWidth >= 600 ? lato.getBoundingClientRect().right : 0;
+  const sotto = barra ? barra.getBoundingClientRect().bottom : 0;
+  return messaggi.filter(m => m.getClientRects().length && m.getBoundingClientRect().width > 4).map(m => {
+    const r = m.getBoundingClientRect();
+    return (r.left < destra - 1 || r.top < sotto - 1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
+      ? (m.textContent || '').trim().slice(0, 30) + ': fuori dalla colonna ' + JSON.stringify([r.left, r.top, r.right, r.bottom, destra, sotto]) : null;
+  }).filter(x => x);
+}"""
+
+# scorsa la pagina fino in fondo, niente della pagina (dentro <main>) resta sotto i messaggi: la pagina prende in fondo
+# lo spazio dei messaggi (--v-spazio-messaggi di static/avvisi.js). Conta solo la parte che si vede: una cella di un
+# riquadro che scorre per conto suo (i Turni), fuori dal riquadro, non si vede comunque
+SOTTO_I_MESSAGGI = r"""() => {
+  const siVede = (e, x, y) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      const st = getComputedStyle(a);
+      if (st.overflowX !== 'visible' || st.overflowY !== 'visible') { const r = a.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) { return false; } } }
+    return true; };
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const zona = document.querySelector('[data-cornice="messaggi"]');
+  if (!zona) { return ['nessuna zona dei messaggi']; }
+  const male = [];
+  for (const e of document.querySelectorAll('main a, main button, main input:not([type=hidden]), main select, main textarea, main h1, main h2, main th, main td, main label, main li, main p')) {
+    if (zona.contains(e)) { continue; }
+    const r = e.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) { continue; }
+    for (const [x, y] of [[r.left + Math.min(5, r.width / 2), r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2]]) {
+      if (!siVede(e, x, y)) { continue; }
+      const t = document.elementFromPoint(x, y);
+      if (t && zona.contains(t) && !e.contains(t)) { male.push(e.tagName.toLowerCase() + ' «' + (e.textContent || '').trim().slice(0, 24) + '» sotto i messaggi'); break; }
+    }
+  }
+  window.scrollTo(0, 0);
+  return male;
+}"""
+
+TRE_MESSAGGI = """() => { window.avvisa('Mattina a Fittizi Mario: salvato.', 'ok', {etichetta: 'Annulla', fai: function () {}});
+  window.avvisa('Checklist non salvata: il programma non risponde. Riprovare.', 'errore');
+  window.avvisa('Solo 10 ore di riposo fra il turno di Esempietti Anna e quello dopo: il messaggio è lungo e va a capo, ' +
+                'come quelli del programma che arrivano a più di centosettanta caratteri con le parti variabili.', 'avviso'); }"""
+
+
+# niente della scheda di Dove si fa (collegamenti, bottoni, campi, titoli) sta sotto i messaggi in basso; in_fondo: con
+# la scheda scorsa fino in fondo
+SCHEDA_SCOPERTA = r"""(in_fondo) => {
+  const zona = document.querySelector('[data-cornice="messaggi"]'), scheda = document.getElementById('scheda-dove');
+  scheda.scrollTop = in_fondo ? scheda.scrollHeight : 0;
+  const male = [];
+  for (const e of scheda.querySelectorAll('a, button, textarea, input, h2, h3')) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= innerHeight) { continue; }
+    for (const [x, y] of [[r.left + Math.min(5, r.width / 2), r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2]]) {
+      const t = document.elementFromPoint(x, y);
+      if (t && zona.contains(t)) { male.push(e.tagName.toLowerCase() + ' «' + (e.textContent || '').trim().slice(0, 24) + '» sotto i messaggi'); break; }
+    }
+  }
+  return male;
+}"""
+
+
+def messaggi_con_la_scheda(pg, dove):
+    """Dove si fa con la scheda di una struttura aperta: i messaggi in basso scoperti, dentro la finestra, e la scheda
+    scoperta (prima #avvisi-dove si spostava al centro di quello che resta; dalla tappa 3 la zona dei messaggi di tutti)."""
+    pg.goto(B + '/dove-si-fa/?q=rm+ginocchio&struttura=1')
+    pg.locator('#risultati-dove a.sede').first.click()
+    pg.wait_for_selector('#scheda-dove:not([hidden]) .dentro-scheda')
+    pg.wait_for_timeout(400)                     # nell'animata la scheda entra da destra
+    togli_i_messaggi(pg)
+    pg.evaluate(TRE_MESSAGGI)
+    fine_animazioni(pg, zona_messaggi(pg))
+    scritti = messaggi_scritti(pg)
+    controlla(pg, scritti.or_(zona_messaggi(pg).get_by_role('button')), '%s: i messaggi con la scheda aperta' % dove)
+    largo = pg.viewport_size['width'] >= 900
+    male = pg.evaluate(SCHEDA_SCOPERTA, True) + (pg.evaluate(SCHEDA_SCOPERTA, False) if largo else [])
+    ok('%s: i messaggi non coprono la scheda della struttura (%s)' % (dove, 'scorsa in cima e in fondo' if largo else 'scorsa in fondo'),
+       not male, male[:4])
+    togli_i_messaggi(pg)
+    pg.keyboard.press('Escape')
+
+
+def riquadri_nuovi(pg, dove, gemelli=False):
+    """La campanella, il suo pannello, i messaggi in basso e la domanda nella pagina aperta: scoperti, dentro la
+    finestra, e non sopra la cornice (vedi in cima)."""
+    togli_i_messaggi(pg)
+    controlla(pg, campanella(pg), '%s: la campanella' % dove)
+    # il pannello aperto con un clic: ogni avviso, collegamento e bottone scoperto; la barra e il menu non sotto
+    aspetta_la_campanella(pg)
+    pannello = apri_la_campanella(pg)
+    fine_animazioni(pg, pannello)
+    avvisi = avvisi_della_campanella(pg)
+    ok('%s: nel pannello della campanella gli avvisi dei dati di prova (%d)' % (dove, avvisi.count()), avvisi.count() >= 1)
+    controlla(pg, avvisi.or_(pannello.get_by_role('link')).or_(pannello.get_by_role('button')), '%s: il pannello degli avvisi' % dove)
+    # VISIBILI fa scorrere il pannello per vedere ogni avviso: si rimette in cima
+    pannello.evaluate('(p) => { p.scrollTop = 0; }')
+    male = pannello.evaluate(NON_COPRE, ['menu', 'barra'])
+    ok('%s: il pannello aperto non copre la barra né il menu' % dove, not male, male[:4])
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(150)
+    ok('%s: Esc chiude il pannello e rimette il fuoco sulla campanella' % dove,
+       pannello_avvisi(pg).count() == 0 and pg.evaluate("document.activeElement.id") == 'campanella',
+       (pannello_avvisi(pg).count(), pg.evaluate("document.activeElement.id")))
+    # i messaggi in basso: tre, di tre livelli
+    pg.evaluate(TRE_MESSAGGI)
+    fine_animazioni(pg, zona_messaggi(pg))
+    scritti = messaggi_scritti(pg)
+    controlla(pg, scritti.or_(zona_messaggi(pg).get_by_role('button')), '%s: i messaggi in basso' % dove)
+    fuori = scritti.evaluate_all(NELLA_COLONNA)
+    ok('%s: i messaggi in basso nella colonna della pagina (non sopra il menu, sotto la barra)' % dove,
+       scritti.count() == 3 and not fuori, fuori or scritti.count())
+    male = zona_messaggi(pg).evaluate(NON_COPRE, ['menu', 'barra', 'linguette'])
+    ok('%s: i messaggi non coprono il menu, la barra e le linguette' % dove, not male, male[:4])
+    male = pg.evaluate(SOTTO_I_MESSAGGI)
+    ok('%s: scorsa la pagina in fondo, niente della pagina sotto i messaggi' % dove, not male, male[:4])
+    # il pannello aperto con i messaggi sullo schermo: finisce sopra di loro, nessuno copre l'altro
+    pannello = apri_la_campanella(pg)
+    fine_animazioni(pg, pannello)
+    pannello.evaluate('(p) => { p.scrollTop = p.scrollHeight; }')
+    controlla(pg, scritti.or_(zona_messaggi(pg).get_by_role('button')), '%s: i messaggi con il pannello aperto' % dove)
+    controlla(pg, avvisi_della_campanella(pg).last.or_(pannello.get_by_role('button').last), '%s: il pannello con i messaggi' % dove)
+    pg.keyboard.press('Escape')
+    if gemelli:
+        # gemello di VISIBILI sui messaggi: un riquadro della pagina messo apposta sopra i messaggi si vede
+        pg.evaluate("""() => { const d = document.createElement('div'); d.id = 'prova-sopra'; d.textContent = 'riquadro di prova';
+            d.style.cssText = 'position: fixed; left: 0; right: 0; bottom: 0; height: 45vh; z-index: 60; background: rgba(0,0,0,.1)';
+            document.body.appendChild(d); }""")
+        r = scritti.evaluate_all(VISIBILI)
+        ok('gemello: un riquadro sopra i messaggi si vede', any('sopra c\'è div' in m for m in r['male']), r)
+        pg.evaluate("document.getElementById('prova-sopra').remove()")
+        # gemello di SOTTO_I_MESSAGGI: senza lo spazio in fondo, la fine della pagina resta sotto i messaggi
+        pg.add_style_tag(content='.v-cornice > main { padding-bottom: 0 !important; }')
+        male = pg.evaluate(SOTTO_I_MESSAGGI)
+        ok('gemello: senza lo spazio dei messaggi in fondo, la pagina sotto i messaggi si vede', male, male)
+        # gemello del pannello con i messaggi: lungo quanto la finestra, copre i messaggi
+        pg.add_style_tag(content='[data-cornice="campanella"] section { max-height: none !important; min-height: 90vh !important; }')
+        pannello = apri_la_campanella(pg)
+        fine_animazioni(pg, pannello)
+        r = avvisi_della_campanella(pg).or_(pannello.get_by_role('button')).evaluate_all(VISIBILI)
+        ok('gemello: il pannello lungo fino in fondo finisce sotto i messaggi, e si vede', any('sopra c' in m for m in r['male']), r)
+        # gemello di NON_COPRE: il pannello spostato sopra il menu (con la barra più in alto del menu)
+        pg.add_style_tag(content='[data-cornice="campanella"] section { right: auto !important; left: calc(-100vw + 2px) !important; } '
+                                 '[data-cornice="barra"] { z-index: 60 !important; }')
+        male = pannello.evaluate(NON_COPRE, ['menu', 'barra'])
+        ok('gemello: il pannello sopra il menu si vede', any(m.startswith('menu ') for m in male), male[:3])
+        pg.keyboard.press('Escape')
+    togli_i_messaggi(pg)
+    # la domanda nella pagina: i bottoni scoperti, dentro la finestra; Esc la chiude
+    pg.evaluate("() => { window.chiedi('Eliminare questa prova di Fittizi Mario? Il testo è lungo e va a capo come le domande vere.', {si: 'Elimina'}); }")
+    pg.wait_for_timeout(250)
+    domanda = pg.get_by_role('alertdialog')
+    controlla(pg, domanda.get_by_role('button'), '%s: la domanda nella pagina' % dove)
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(150)
+    ok('%s: Esc chiude la domanda' % dove, pg.get_by_role('alertdialog').count() == 0)
 
 
 def ok(nome, condizione, dettaglio=''):
@@ -216,29 +414,38 @@ with sync_playwright() as p:
                 controlla(pg, apri(pg, gruppo, dove), '%s: %s' % (dove, gruppo))
             chiudi(pg)
             if nome == 'oggi':
-                # appena aperta la pagina, mentre le animazioni d'entrata sono ancora in corso. Le notifiche già
-                # viste nella prima visita non tornerebbero per due ore (gestionale.js, vistaDaPoco): si dimenticano,
-                # così tornano come in una sessione nuova, quante che siano nei dati di prova
-                pg.evaluate("() => { try { sessionStorage.removeItem('notifiche-viste'); } catch (e) {} }")
+                # appena aperta la pagina, mentre le animazioni d'entrata sono ancora in corso. Il pannello della
+                # campanella si apre da solo al più una volta ogni 2 ore, e gli avvisi già visti non lo riaprono
+                # (static/avvisi.js): si dimenticano tutti e due, come in una sessione nuova
+                pg.evaluate("() => { try { sessionStorage.removeItem('notifiche-viste'); "
+                            "sessionStorage.removeItem('campanella-da-sola'); } catch (e) {} }")
+                pg.goto(B + '/giorno/%s?struttura=1' % g.isoformat())
+                # gli avvisi arrivano 0,8 secondi dopo la pagina e il pannello si apre da solo: si aspettano, prima di
+                # toccare altro (un clic fuori lo chiuderebbe: nell'animata «Stampa e scarica» si apriva dopo il
+                # pannello, e lo chiudeva). I dati di prova ne hanno sempre (almeno «Aggiornamento disponibile» e
+                # «Messaggi non partiti»): se non arrivano la prova cade, non si salta
+                avvisi = avvisi_della_campanella(pg)
+                try:
+                    avvisi.first.wait_for(timeout=10000)     # con il PC carico la risposta può tardare
+                except ErrorePlaywright:
+                    pass
+                if avvisi.count():
+                    fine_animazioni(pg, pannello_avvisi(pg))
+                    # di ognuno il riquadro, il collegamento e i bottoni; il titolo (<b>) non ha un ruolo e si prende
+                    # dentro gli avvisi trovati per ruolo, come lo prendeva la prova di prima
+                    controlla(pg, avvisi.or_(avvisi.get_by_role('link')).or_(avvisi.locator('b')),
+                              '%s: il pannello della campanella aperto da solo' % dim)
+                    ok('%s: il pannello aperto da solo non prende il fuoco' % dim,
+                       pg.evaluate("!document.activeElement || !document.activeElement.closest('[data-cornice=\"campanella\"]')"))
+                    pg.keyboard.press('Escape')
+                else:
+                    ok('%s: il pannello della campanella si apre da solo (gli avvisi arrivano)' % dim, False,
+                       'nessun avviso in 10 secondi')
+                # «Stampa e scarica» appena aperta la pagina, mentre le animazioni d'entrata sono ancora in corso (il
+                # pannello non si riapre: si è appena aperto da solo)
                 pg.goto(B + '/giorno/%s?struttura=1' % g.isoformat())
                 controlla(pg, apri(pg, STAMPA, '%s, giorno appena aperto' % dim), '%s, giorno appena aperto: Stampa e scarica' % dim)
                 chiudi(pg)
-                # le notifiche arrivano 0,8 secondi dopo la pagina: si aspettano (prima si guardava subito e il
-                # controllo non partiva quasi mai). I dati di prova ne hanno sempre (almeno «Aggiornamento
-                # disponibile» e «Messaggi non partiti»): se non arrivano la prova cade, non si salta
-                notifiche = zona_notifiche(pg).get_by_role('status')
-                try:
-                    notifiche.first.wait_for(timeout=5000)
-                except ErrorePlaywright:
-                    pass
-                if notifiche.count():
-                    fine_animazioni(pg)
-                    # di ognuna il riquadro, il collegamento e il titolo: il titolo (<b>) non ha un ruolo e si
-                    # prende dentro le notifiche trovate per ruolo, come lo prendeva la prova di prima
-                    controlla(pg, notifiche.or_(notifiche.get_by_role('link')).or_(notifiche.locator('p, b, strong')),
-                              '%s: notifiche' % dim)
-                else:
-                    ok('%s: notifiche (arrivano)' % dim, False, 'nessuna notifica in 5 secondi')
                 pg.keyboard.press('?')
                 pg.wait_for_timeout(300)
                 controlla(pg, pg.get_by_role('dialog', name='Tasti rapidi', exact=True).get_by_role('row'), '%s: tasti rapidi' % dim)
@@ -307,6 +514,37 @@ with sync_playwright() as p:
         scrivi(pg, '#cerca_paziente', 'Sep', '#suggerimenti button')
         controlla(pg, pg.locator('#suggerimenti button'), '%s, lista d\'attesa: suggerimenti del paziente' % dim)
         ctx.close()
+
+    # ---------------------------------------------- i riquadri nuovi della tappa 3, in chiaro e in scuro
+    RIQUADRI_DI_PROVA = ('/giorno/%s?struttura=1' % mar.isoformat(), '/personale/turni', '/conferme', '/oggi')
+    for larghezza, altezza in ((1366, 657), (1024, 657), (683, 657)):
+        for tema in ('chiaro', 'scuro'):
+            ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
+            ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+                                "localStorage.setItem('guida-viste', '{\"*\":1}'); "
+                                "localStorage.setItem('gestionale-tema', '%s'); } catch (e) {}" % tema)
+            pg = ctx.new_page()
+            domande.append(prepara_domande(pg))
+            pg.on('pageerror', lambda e: errori.append(str(e)))
+            for h in RIQUADRI_DI_PROVA:
+                pg.goto(B + h)
+                pg.wait_for_timeout(500)
+                dove = '%dx%d %s, %s' % (larghezza, altezza, tema, urlparse(h).path)
+                ok('%s: il tema %s' % (dove, tema), pg.evaluate("document.documentElement.classList.contains('scuro')") == (tema == 'scuro'))
+                riquadri_nuovi(pg, dove, gemelli=(h == RIQUADRI_DI_PROVA[0] and tema == 'chiaro'))
+            messaggi_con_la_scheda(pg, '%dx%d %s, Dove si fa' % (larghezza, altezza, tema))
+            if tema == 'chiaro' and larghezza == 1366:
+                # il gemello: la zona dei messaggi senza lo spostamento a sinistra, sotto la scheda (più in alto)
+                pg.goto(B + '/dove-si-fa/?q=rm+ginocchio&struttura=1')
+                pg.locator('#risultati-dove a.sede').first.click()
+                pg.wait_for_selector('#scheda-dove:not([hidden]) .dentro-scheda')
+                pg.wait_for_timeout(400)
+                pg.add_style_tag(content='[data-cornice="messaggi"] { right: 0 !important; }')
+                pg.evaluate(TRE_MESSAGGI)
+                pg.wait_for_timeout(500)
+                r = messaggi_scritti(pg).evaluate_all(VISIBILI)
+                ok('gemello: i messaggi non spostati, sotto la scheda di Dove si fa, si vedono', r['male'], r)
+            ctx.close()
 
     # ---------------------------------------------- la cornice a 1024 e 683 (menu a sole icone), tasti, stampa
     for larghezza, altezza in ((1024, 657), (683, 657)):

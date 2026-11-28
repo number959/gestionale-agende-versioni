@@ -34,7 +34,8 @@ from urllib.parse import parse_qsl
 
 from playwright.sync_api import sync_playwright
 
-from aiuti_browser import NO, domanda_aperta, indirizzo_di_prova, messaggi, messaggio_in_basso, prepara_domande, rispondi
+from aiuti_browser import (NO, domanda_aperta, indirizzo_di_prova, messaggi, messaggio_in_basso, prepara_domande,  # noqa: E402
+                           rispondi, zona_messaggi)
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
 esiti = []
@@ -358,12 +359,13 @@ with sync_playwright() as p:
         partite = nessun_invio(pg, lambda: casella.click(), attesa=100)
         testo, rosso = messaggio_in_basso(pg)
         pg.wait_for_timeout(6500)
-        zona = pg.get_by_role('region', name='Messaggi in basso')
-        visibile = zona.get_by_role('alert').first.is_visible() if zona.count() else False
+        zona = zona_messaggi(pg)                 # dalla tappa 3 la zona dei messaggi di tutti, in basso
+        allarme = zona.get_by_role('alert') if zona.count() else None
+        visibile = bool(allarme and allarme.count() and allarme.first.is_visible() and allarme.first.bounding_box()['width'] > 50)
         ok('checklist non salvata: messaggio rosso in basso, ancora lì dopo 6 secondi, la casella com\'era',
            testo == 'Checklist non salvata: il programma non risponde. Riprovare.' and rosso and visibile
            and casella.is_checked() == prima, (testo, rosso, visibile))
-        zona.get_by_role('button', name='Chiudi').first.click()
+        zona.get_by_role('button', name='Chiudi il messaggio').first.click()
         ok('… e si chiude con la ×', zona.get_by_role('alert').count() == 0)
         pg.unroute('**/checklist')
         err[:] = [e for e in err if 'Failed to load resource' not in e and 'ERR_FAILED' not in e]

@@ -1,0 +1,24 @@
+{#- La campanella degli avvisi (tappa 3 della base; tavole Nefro-*, Main e Avvisi): al posto delle notifiche a scomparsa
+    di prima, in basso a destra (che coprivano la griglia), nel suo posto della barra in alto (_barra.html). Gli stessi
+    dati di prima (/notifiche.json della struttura della pagina, filtrati per area dagli altri PC da accessi.py) e le
+    stesse azioni («Fatto», «Domani»); il disegno e i comportamenti sono di static/avvisi.js:
+    - il bottone con il numero degli avvisi non chiusi, rosso se fra loro ce n'è uno rosso (backup, letti che non
+      bastano, problemi del programma); per i lettori di schermo il numero è nel nome («Avvisi: 3, di cui 1 urgente»);
+    - il pannello «Avvisi» (id="notifiche", con l'indirizzo di prima in data-indirizzo) si apre con un clic, o da solo
+      come la notifica di prima quando arriva un avviso non visto nelle ultime 2 ore (al più una volta ogni 2 ore), e
+      si chiude con Esc, con un clic fuori, con la campanella; aperto da solo si richiude da solo dopo 15 secondi;
+    - un avviso chiuso (×, «Fatto», «Domani») resta chiuso finché la scheda del browser è aperta (sessionStorage,
+      come prima).
+    Il pannello lo riempie solo lo script, mai il programma: nel riepilogo live (pagina-live) gli avvisi non si
+    chiedono nemmeno (hanno dei nomi: prove_canarino.py) e la campanella è nascosta. Tutto dentro data-cornice="campanella"
+    (strumenti/confronta_rami.py lo confronta con la cornice, a parte). -#}
+{%- from "_icone.html" import icona -%}
+<div class="v-campanella" data-cornice="campanella"{% if pagina_live %} hidden{% endif %}>
+  <button type="button" class="v-campanella-bottone" id="campanella" aria-label="Avvisi" aria-expanded="false" aria-controls="notifiche">{{ icona('bell') }}<span class="v-campanella-numero" aria-hidden="true" hidden></span></button>
+  <section class="v-avvisi" id="notifiche" aria-labelledby="notifiche-titolo" tabindex="-1" hidden data-indirizzo="{{ url_for('segreteria.notifiche', struttura=_m.sid) }}">
+    <h2 class="v-avvisi-titolo" id="notifiche-titolo">Avvisi</h2>
+    <ul class="v-avvisi-elenco"></ul>
+    <p class="v-avvisi-vuoto" hidden>Nessun avviso.</p>
+  </section>
+  <span class="v-solo-lettori" id="notifiche-annuncio" aria-live="polite"></span>
+</div>

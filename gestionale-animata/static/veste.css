@@ -300,10 +300,15 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
      di prima (fondo blu, opacità, bordo sotto, 13 px, a capo; nel tema scuro il testo bianco): qui ogni proprietà che
      quelle cambiano è riscritta, sul nav, sulle voci, sulla tendina e sul contatore. La tendina si apre ancora con le
      regole di prima (passandoci sopra, con il fuoco, con .aperto di gestionale.js): qui mai «display» sulla tendina.
-   - Piani: la barra della pagina di oggi (.barra) è a 40 e 41; la barra in alto a 42, con i risultati della ricerca;
-     il menu a 45, con la tendina Aiuto sopra la pagina; i tasti rapidi a 70 e la guida da 900 restano sopra. */
+   - Piani: la barra della pagina di oggi (.barra) è a 40 e 41; la barra in alto a 42, con i risultati della ricerca e
+     il pannello della campanella; i messaggi in basso a 44 (tappa 3), sopra la pagina e sotto quello che si apre per
+     lavorarci (la tendina Aiuto, la scheda di Dove si fa e la scelta del turno, a 45); il menu a 45, con la tendina Aiuto
+     sopra la pagina; i tasti rapidi a 70 e la guida da 900 restano sopra; la domanda nella pagina sta sopra tutto (top
+     layer). Il pannello della campanella finisce sopra i messaggi, la scheda di Dove si fa li sposta a sinistra: nessuno
+     dei due copre l'altro. */
 @media screen {
   .v-cornice {
+    --v-colonna: 248px;            /* dove comincia la colonna della pagina: i messaggi in basso stanno al suo centro */
     display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto auto 1fr;
     min-height: 100vh;
   }
@@ -423,7 +428,78 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
     font: inherit; font-size: var(--v-car-n);
   }
   .v-cerca input::placeholder { color: var(--v-testo-tenue); opacity: 1; }
-  .v-posto-campanella { flex: none; width: var(--v-alto-grande); height: var(--v-alto-grande); }
+
+  /* la campanella degli avvisi (tappa 3, _campanella.html, static/avvisi.js; tavole Nefro-*): il bottone 44×44 con il
+     numero in alto a destra (nel colore della struttura, rosso se c'è un avviso rosso) e, sotto, il pannello «Avvisi»
+     largo 380 px, allineato a destra, che scorre per conto suo se gli avvisi sono tanti; finisce sopra i messaggi in
+     basso (--v-spazio-messaggi), così né lui copre loro né loro coprono lui */
+  .v-campanella { position: relative; flex: none; display: flex; }
+  .v-campanella[hidden] { display: none; }
+  .v-campanella-bottone {
+    position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: var(--v-alto-grande); height: var(--v-alto-grande); margin: 0; padding: 0;
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
+    background: var(--v-superficie); color: var(--v-testo); font: inherit; cursor: pointer;
+  }
+  .v-campanella-bottone > svg { flex: none; width: 20px; height: 20px; }
+  .v-campanella-bottone:hover { border-color: var(--v-primario-testo); color: var(--v-primario-testo); }
+  .v-campanella-bottone[aria-expanded="true"] { background: var(--v-primario-tinta); border-color: var(--v-primario-chiaro); color: var(--v-primario-testo); }
+  .v-campanella-bottone:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+  .v-campanella-numero {
+    position: absolute; top: -6px; right: -6px; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: var(--v-raggio-pieno); background: var(--v-primario); color: var(--v-testo-su-pieno);
+    font-size: var(--v-car-xs); line-height: 20px; font-weight: var(--v-peso-titolo); text-align: center;
+  }
+  .v-campanella-numero.v-campanella-rosso { background: var(--v-rosso-pieno); }
+  .v-campanella-numero[hidden] { display: none; }
+  .v-avvisi {
+    position: absolute; top: calc(100% + var(--v-spazio-4)); right: 0; z-index: 1;
+    box-sizing: border-box; width: 380px; max-width: calc(100vw - 2 * var(--v-spazio-5));
+    max-height: calc(100vh - 90px - var(--v-spazio-messaggi, 0px)); min-height: 120px;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: var(--v-spazio-5);
+    margin: 0; padding: var(--v-spazio-6);
+    background: var(--v-superficie); color: var(--v-testo);
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-3);
+    font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); letter-spacing: var(--v-lettere); text-align: left; white-space: normal;
+  }
+  .v-avvisi[hidden] { display: none; }
+  .v-avvisi:focus { outline: none; }
+  .v-avvisi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+  .v-avvisi-titolo {
+    margin: 0 var(--v-spazio-2); padding: 0; border: 0;
+    font-family: var(--v-titoli); font-weight: var(--v-peso-titolo); font-size: var(--v-car-t3); line-height: var(--v-int-t3);
+    color: var(--v-testo);
+  }
+  .v-avvisi-elenco { display: flex; flex-direction: column; gap: var(--v-spazio-4); margin: 0; padding: 0; list-style: none; }
+  .v-avvisi-elenco:empty { display: none; }
+  .v-avviso {
+    position: relative; display: flex; flex-direction: column; gap: var(--v-spazio-1);
+    margin: 0; padding: var(--v-spazio-4) 44px var(--v-spazio-5) var(--v-spazio-5);
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
+    background: var(--v-superficie); color: var(--v-testo);
+  }
+  .v-avviso.v-avviso-rosso { border-color: var(--v-rosso-riga); background: var(--v-rosso-fondo); color: var(--v-rosso-forte); }
+  .v-avviso-titolo { display: block; margin: 0; font-size: var(--v-car-s); line-height: var(--v-int-s); font-weight: var(--v-peso-forte); color: var(--v-testo-tenue); }
+  .v-avviso-rosso .v-avviso-titolo { color: var(--v-rosso-forte); }
+  .v-avviso-testo { display: block; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .v-avviso-testo:hover { text-decoration: underline; }
+  .v-avviso-testo:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; border-radius: var(--v-raggio-1); }
+  .v-avviso-azioni { display: flex; flex-wrap: wrap; gap: var(--v-spazio-4); margin-top: var(--v-spazio-3); }
+  .v-avviso-chiudi {
+    position: absolute; top: var(--v-spazio-1); right: var(--v-spazio-1); box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0;
+    border: 0; border-radius: var(--v-raggio-2); background: transparent; color: inherit; font: inherit; cursor: pointer;
+  }
+  .v-avviso-chiudi > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .v-avviso-chiudi:hover { background: var(--v-incasso); }
+  .v-avviso-chiudi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: -2px; }
+  .v-avvisi-vuoto { margin: 0 var(--v-spazio-2); color: var(--v-testo-tenue); }
+  .v-avvisi-vuoto[hidden] { display: none; }
+  /* per i lettori di schermo soltanto («2 avvisi nuovi nella campanella…», quando il pannello si apre da solo) */
+  .v-solo-lettori {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
 
   /* le linguette in cima al contenuto (il pezzo di _pezzi.html), allineate alle pagine di oggi */
   .v-linguette-cornice { grid-column: 2; grid-row: 2; display: flex; min-width: 0; padding: 14px 18px 0; letter-spacing: var(--v-lettere); }
@@ -447,7 +523,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 
 /* sotto 1200 px: solo le icone, il nome per i lettori di schermo e nel title; le iniziali al posto del logo */
 @media screen and (max-width: 1199px) {
-  .v-cornice { grid-template-columns: 72px minmax(0, 1fr); }
+  .v-cornice { --v-colonna: 72px; grid-template-columns: 72px minmax(0, 1fr); }
   .v-cornice ~ .giro-invito { left: calc(72px + var(--v-spazio-6)); }
   .v-lato { padding: var(--v-spazio-6) var(--v-spazio-5); }
   .v-marchio { position: relative; align-items: center; padding: 0 0 var(--v-spazio-4); }
@@ -475,7 +551,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 
 /* sotto 600 px (il telefono): il menu in alto, una riga di icone che va a capo; la pagina ha tutta la larghezza */
 @media screen and (max-width: 599px) {
-  .v-cornice { display: block; }
+  .v-cornice { --v-colonna: 0px; display: block; }
   .v-cornice ~ .giro-invito { left: var(--v-spazio-6); }
   .v-lato {
     position: static; height: auto; flex-direction: row; align-items: center;
@@ -487,8 +563,8 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-voce { width: var(--v-alto); }
   .v-gruppo > .tendina { top: 100%; bottom: auto; left: auto; right: 0; }
   .v-barra { padding: var(--v-spazio-4) var(--v-spazio-5) 0; }
-  .v-cerca { flex: 1 1 100%; margin: 0; }
-  .v-posto-campanella { display: none; }
+  .v-cerca { flex: 1 1 100%; order: 2; margin: 0; }
+  .v-campanella { order: 1; }           /* sul telefono la campanella resta accanto al percorso, la ricerca va sotto */
   .v-linguette-cornice { padding: var(--v-spazio-4) var(--v-spazio-5) 0; }
 }
 
@@ -510,35 +586,68 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 .v-bottone.v-domanda-si.v-domanda-pericolo,
 .v-bottone.v-domanda-si.v-domanda-pericolo:hover { background: var(--v-rosso-pieno); border-color: var(--v-rosso-pieno); color: var(--v-testo-su-pieno); }
 
-/* un messaggio in basso (static/domande.js, avvisa: per ora solo l'errore della checklist della Sala, che prima era una
-   finestrella del browser; il passo dei messaggi della tappa 3 la sostituisce con quella unica). Rosso per gli errori,
-   che restano finché si chiudono; gli altri spariscono dopo 6 secondi ma restano per i lettori di schermo. */
-.v-avvisi-basso {
-  position: fixed; left: 50%; bottom: var(--v-spazio-7); z-index: 50; transform: translateX(-50%);
-  display: flex; flex-direction: column; gap: var(--v-spazio-4); width: max-content; max-width: calc(100vw - 2 * var(--v-spazio-5));
+/* ------------------------------------------------------------------ i messaggi in basso (tappa 3; base.html, la zona
+   «Messaggi» in cima a <main>, e static/avvisi.js, avvisa: la funzione unica anche di Turni, Dove si fa e della
+   checklist). Solo nella cornice: le pagine senza menu tengono i messaggi in cima, come prima. In basso al centro della
+   colonna della pagina (non sopra il menu), sopra la pagina e sotto il menu e la barra; blu i messaggi fatti, rossi gli
+   errori, gialli gli avvisi (tavole Nefro-*). Il testo va a capo, largo al più 640 px (i messaggi arrivano a più di
+   170 caratteri). La zona stessa non prende i clic (pointer-events), i messaggi sì; la pagina sotto prende in fondo lo
+   spazio dei messaggi (--v-spazio-messaggi, da avvisi.js), così scorsa fino in fondo niente resta coperto. Con la scheda
+   di Dove si fa aperta (a destra, larga 440 px) i messaggi stanno al centro di quello che resta (come #avvisi-dove di
+   prima), così la scheda non li copre; sotto 900 px non resterebbe posto: stanno sopra la scheda, che prende in fondo il
+   loro spazio come la pagina (scorsa fino in fondo, niente della scheda resta sotto). */
+@media screen {
+  .v-cornice > main { padding-bottom: var(--v-spazio-messaggi, 0px); }
+  .v-cornice .v-messaggi {
+    position: fixed; z-index: 44; left: var(--v-colonna); right: 0; bottom: var(--v-spazio-7);
+    display: flex; flex-direction: column; align-items: center; gap: var(--v-spazio-4);
+    margin: 0; padding: 0 var(--v-spazio-6); pointer-events: none;
+  }
+  .v-cornice .v-messaggio {
+    position: relative; box-sizing: border-box; pointer-events: auto;
+    display: flex; align-items: center; gap: var(--v-spazio-5);
+    width: max-content; max-width: min(640px, 100%); min-height: var(--v-alto-grande);
+    margin: 0; padding: var(--v-spazio-3) var(--v-spazio-3) var(--v-spazio-3) var(--v-spazio-7);
+    border: 1px solid var(--v-primario); border-radius: var(--v-raggio-3);
+    background: var(--v-primario); color: var(--v-testo-su-pieno); box-shadow: var(--v-ombra-3);
+    font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); font-weight: var(--v-peso-medio); letter-spacing: var(--v-lettere);
+    text-align: left; overflow-wrap: anywhere;
+  }
+  .v-cornice .v-messaggio.v-messaggio-errore { border-color: var(--v-rosso-pieno); background: var(--v-rosso-pieno); color: var(--v-testo-su-pieno); }
+  .v-cornice .v-messaggio.v-messaggio-giallo { border-color: var(--v-avviso-riga); background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  .v-cornice .v-messaggio-bottoni { flex: none; display: flex; align-items: center; gap: var(--v-spazio-2); margin-left: auto; }
+  .v-cornice .v-messaggio-azione,
+  .v-cornice .v-messaggio-chiudi {
+    box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    height: 36px; margin: 0; padding: 0 var(--v-spazio-5);
+    border: 0; border-radius: var(--v-raggio-2); background: transparent; color: inherit;
+    font: inherit; font-weight: var(--v-peso-forte); white-space: nowrap; cursor: pointer;
+  }
+  .v-cornice .v-messaggio-azione { text-decoration: underline; text-underline-offset: 3px; }
+  .v-cornice .v-messaggio-chiudi { width: 36px; padding: 0; }
+  .v-cornice .v-messaggio-chiudi > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .v-cornice .v-messaggio-azione:focus-visible,
+  .v-cornice .v-messaggio-chiudi:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  /* sparito dallo schermo, ma ancora lì per i lettori di schermo fino al cambio pagina */
+  .v-messaggio.v-messaggio-andato {
+    position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; box-shadow: none;
+  }
 }
-.v-avviso-basso {
-  display: flex; align-items: flex-start; gap: var(--v-spazio-4); max-width: 640px;
-  padding: var(--v-spazio-4) var(--v-spazio-4) var(--v-spazio-4) var(--v-spazio-6);
-  border: 1px solid var(--v-ok-fondo); border-radius: var(--v-raggio-3);
-  background: var(--v-ok-fondo); color: var(--v-ok-testo); box-shadow: var(--v-ombra-3);
-  font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); font-weight: var(--v-peso-medio);
+@media screen {
+  .v-cornice #scheda-dove { padding-bottom: calc(26px + var(--v-spazio-messaggi, 0px)); }
 }
-.v-avviso-basso.v-avviso-errore { border-color: var(--v-rosso-riga); background: var(--v-rosso-fondo); color: var(--v-rosso-forte); }
-.v-avviso-basso > span { flex: 1 1 auto; min-width: 0; padding: var(--v-spazio-2) 0; overflow-wrap: anywhere; }
-.v-avviso-chiudi {
-  flex: none; width: 28px; height: 28px; margin: 0; padding: 0;
-  border: 0; border-radius: var(--v-raggio-2); background: transparent; color: inherit; font: inherit; cursor: pointer;
+@media screen and (min-width: 900px) {
+  .v-cornice:has(#scheda-dove:not([hidden])) .v-messaggi { right: 440px; }
 }
-.v-avviso-chiudi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
-.v-avviso-basso.v-avviso-andato {     /* sparito dallo schermo, ma ancora lì per i lettori di schermo fino al cambio pagina */
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+@media screen and (max-width: 899px) {
+  .v-cornice:has(#scheda-dove:not([hidden])) .v-messaggi { z-index: 46; }
 }
 
 /* ------------------------------------------------------------------ stampa: i comandi non vanno sulla carta */
 @media print {
   .v-lato, .v-barra, .v-linguette-cornice { display: none; }   /* la cornice: la pagina stampata resta quella di prima */
-  .v-domanda, .v-avvisi-basso { display: none; }
+  .v-domanda, .v-messaggi, .v-campanella { display: none; }
   .v-pagina { padding: 0; background: none; }
   .v-barra-comandi, .v-linguette, .v-stampa { display: none; }
   .v-scheda, .v-striscia, .v-tabella-contenitore { box-shadow: none; }

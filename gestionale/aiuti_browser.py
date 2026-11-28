@@ -3,7 +3,7 @@
 riga finale e non sta nell'elenco di strumenti/tutte_le_prove.py; lo importano le raccolte prove_*_browser.py e
 strumenti/equivalenza_selettori.py.
 
-I pezzi della cornice (menu, tendine, ricerca rapida, messaggi, domande del browser) si cercano come li cerca un
+I pezzi della cornice (menu, tendine, ricerca rapida, campanella, messaggi, domande) si cercano come li cerca un
 lettore di schermo: per ruolo e nome («il pulsante Segreteria», «il collegamento Conferme»), non per classe. Così
 una veste nuova può cambiare classi, colori e posti senza rompere le prove; se invece sparisce un nome, o due
 pezzi prendono lo stesso nome, la prova lo dice. Il passaggio fra le pagine sta in un aiuto solo (vai_dal_menu), la
@@ -33,6 +33,7 @@ from contextlib import contextmanager
 NOME_MENU = 'Pagine'            # aria-label di <nav class="menu"> in _menu.html
 GRUPPI = ('Aiuto',)             # dalla tappa 2 l'unica voce del menu con una tendina (le altre sono collegamenti)
 ZONA = 'Messaggi'               # la zona dei messaggi del programma in base.html: role="status" aria-label="Messaggi"
+AVVISI = 'Avvisi'               # la campanella (il bottone, «Avvisi: 3…») e il suo pannello (una regione «Avvisi»)
 # dalla tappa 2 le pagine di un'area sono linguette della sua voce (prima: le tendine del menu, e Giorno, Settimana e
 # Mese in fila). Per la linguetta, la voce del menu da cui si arriva: vai_dal_menu(pg, 'Settimana') passa dall'Agenda
 VOCE_DELLA_LINGUETTA = {
@@ -183,7 +184,7 @@ def linguetta_accesa(pg):
 
 
 def barra_in_alto(pg):
-    """La barra in alto (il landmark «banner»: percorso, ricerca rapida, posto della campanella)."""
+    """La barra in alto (il landmark «banner»: percorso, ricerca rapida, campanella)."""
     return pg.get_by_role('banner')
 
 
@@ -225,14 +226,19 @@ def cerca_rapido(pg, testo, attesa=5000):
 
 
 # --------------------------------------------------------------- messaggi del programma («Impostazioni salvate»)
+# Dalla tappa 3 della base i messaggi stanno in basso (nella cornice), tutti nella stessa zona: quelli del programma
+# dopo un'azione e quelli degli script (Turni, Dove si fa, la checklist della Sala), fatti da avvisa() di static/avvisi.js.
+# Ognuno ha data-livello («ok», «avviso», «errore»), il bottone «Chiudi il messaggio» e, se c'è, quello della sua azione
+# («Annulla», «Rifai»); gli errori hanno anche role="alert". Gli «ok» spariscono dallo schermo dopo 6 secondi ma restano
+# nella zona per i lettori di schermo, senza bottoni.
 def zona_messaggi(pg):
-    """La zona dei messaggi del programma in cima alla pagina (in base.html, dentro <main>)."""
+    """La zona dei messaggi del programma (in base.html, dentro <main>; nella cornice in basso, e c'è sempre, anche
+    vuota: static/avvisi.js)."""
     return pg.get_by_role('status', name=ZONA, exact=True)
 
 
 def messaggi(pg):
-    """Il testo dei messaggi del programma in cima alla pagina («Impostazioni salvate», «Persona eliminata»), ''
-    se non ce ne sono."""
+    """Il testo dei messaggi del programma («Impostazioni salvate», «Persona eliminata»), '' se non ce ne sono."""
     zona = zona_messaggi(pg)
     return zona.inner_text() if zona.count() else ''
 
@@ -250,24 +256,87 @@ def nella_zona(pg, testo, errore):
     return dentro and m.is_visible() and rosso == errore, {'dentro': dentro, 'visibile': m.is_visible(), 'errore': rosso}
 
 
-# --------------------------------------------------------------- messaggi in basso (dalla tappa 3)
-IN_BASSO = 'Messaggi in basso'  # la zona dei messaggi in basso (static/domande.js, avvisa): role="region"
+def messaggi_scritti(pg, livello=None):
+    """I messaggi nella zona (tutti, anche quelli spariti dallo schermo; con livello solo quelli), nel loro ordine."""
+    zona = zona_messaggi(pg)
+    return zona.locator(':scope > [data-livello%s]' % ('="%s"' % livello if livello else ''))
+
+
+# il testo di un messaggio, senza i suoi bottoni (le righe separate da uno spazio)
+TESTO_DEL_MESSAGGIO = """(m) => [...m.childNodes].map(n => n.nodeType === 3 ? n.textContent : (n.nodeName === 'BR' ? ' ' : ''))
+  .join('').replace(/\\s+/g, ' ').trim()"""
+
+
+def ultimo_messaggio(pg, livello=None):
+    """Il testo dell'ultimo messaggio arrivato (con livello: di quel livello), '' se non ce n'è."""
+    loc = messaggi_scritti(pg, livello)
+    return loc.last.evaluate(TESTO_DEL_MESSAGGIO) if loc.count() else ''
+
+
+def azione_del_messaggio(pg, nome):
+    """Il bottone dell'azione di un messaggio sullo schermo («Annulla», «Rifai»), per nome."""
+    return zona_messaggi(pg).get_by_role('button', name=nome, exact=True)
+
+
+def togli_i_messaggi(pg):
+    """Toglie dalla pagina tutti i messaggi (fra un passo e l'altro di una prova, come prima si toglievano i riquadri)."""
+    if zona_messaggi(pg).count():
+        messaggi_scritti(pg).evaluate_all('(ms) => ms.forEach((m) => m.remove())')
 
 
 def messaggio_in_basso(pg, attesa=3000):
-    """Il testo dell'ultimo messaggio in basso (per ora solo l'errore della checklist della Sala, che prima era una
-    finestrella del browser), con errore=True se è rosso (role="alert"): (testo, errore), o (None, None) se entro attesa
-    millisecondi non ne è arrivato nessuno. Il passo dei messaggi della tappa 3 rifà la zona: si cambia qui."""
-    zona = pg.get_by_role('region', name=IN_BASSO, exact=True)
+    """(testo, errore) dell'ultimo messaggio arrivato da uno script (la checklist della Sala, Turni, Dove si fa),
+    errore=True se è rosso (role="alert"); (None, None) se entro attesa millisecondi non ne è arrivato nessuno."""
     fine = time.monotonic() + attesa / 1000
     while time.monotonic() < fine:
+        zona = zona_messaggi(pg)
         if zona.count() == 1:
-            ultimi = zona.locator(':scope > [role="alert"], :scope > [role="status"]')
+            ultimi = zona.locator(':scope > [data-livello][data-dallo-script]')
             if ultimi.count():
                 m = ultimi.last
-                return m.inner_text().replace('\u00d7', '').strip(), m.get_attribute('role') == 'alert'
+                return m.evaluate(TESTO_DEL_MESSAGGIO), m.get_attribute('role') == 'alert'
         pg.wait_for_timeout(50)
     return None, None
+
+
+# --------------------------------------------------------------- la campanella degli avvisi (dalla tappa 3)
+# Nella barra in alto: il bottone «Avvisi: N» (il numero degli avvisi non chiusi, «di cui M urgenti» per i rossi) e il
+# pannello «Avvisi», una regione con l'elenco degli avvisi (ognuno con il titolo, il collegamento, «Fatto» e «Domani» se
+# li ha, e «Chiudi l'avviso «titolo»»). Al posto delle notifiche a scomparsa di prima (la regione «Notifiche»).
+def campanella(pg):
+    """Il bottone della campanella nella barra in alto."""
+    return barra_in_alto(pg).get_by_role('button', name=re.compile(r'^%s\b' % AVVISI))
+
+
+def pannello_avvisi(pg, anche_nascosto=False):
+    """Il pannello degli avvisi (chiuso non si vede: anche_nascosto=True per trovarlo lo stesso)."""
+    return pg.get_by_role('region', name=AVVISI, exact=True, include_hidden=anche_nascosto)
+
+
+def avvisi_della_campanella(pg):
+    """Gli avvisi del pannello aperto (le voci del suo elenco)."""
+    return pannello_avvisi(pg).get_by_role('listitem')
+
+
+def aspetta_la_campanella(pg, attesa=8000):
+    """Aspetta che la campanella abbia chiesto gli avvisi (il suo nome dice quanti sono): True se è successo."""
+    fine = time.monotonic() + attesa / 1000
+    while time.monotonic() < fine:
+        c = campanella(pg)
+        if c.count() == 1 and (c.get_attribute('aria-label') or '') != AVVISI:
+            return True
+        pg.wait_for_timeout(100)
+    return False
+
+
+def apri_la_campanella(pg):
+    """Apre con un clic il pannello degli avvisi (se è già aperto lo lascia) e lo rende."""
+    c = _uno(campanella(pg), 'la campanella')
+    if not pannello_avvisi(pg).count() or pannello_avvisi(pg).get_attribute('data-da-solo') is not None:
+        c.click()
+    p = pannello_avvisi(pg)
+    p.wait_for(timeout=3000)
+    return p
 
 
 # --------------------------------------------------------------- domande («Eliminare…?»)
@@ -332,13 +401,27 @@ def prepara_domande(pg):
     """Da chiamare appena aperta la pagina, prima di qualsiasi clic: dopo, una finestrella del browser inattesa non
     passa inosservata (finisce in .inattese invece di essere chiusa in silenzio). Una volta per pagina: chiamata di
     nuovo torna la stessa. Mai insieme a un pg.on('dialog') della raccolta: due gestori sulla stessa domanda
-    danno «dialog already handled»."""
+    danno «dialog already handled». Dalla tappa 3 ferma anche la campanella che si apre da sola (ferma_la_campanella)."""
     for d in _DOMANDE:
         if d.pg is pg:
             return d
+    ferma_la_campanella(pg)
     d = Domande(pg)
     _DOMANDE.append(d)
     return d
+
+
+# la prima pagina di una scheda del browser apre da sola il pannello della campanella (static/avvisi.js), che copre per
+# 15 secondi la pagina in alto a destra (come le notifiche di prima in basso a destra): le raccolte che non provano la
+# campanella fanno come se si fosse già aperto da solo, una volta sola per scheda. Chi lo vuole vedere aprirsi toglie
+# «campanella-da-sola» da sessionStorage: alla pagina dopo si apre da solo, come in clinica
+FERMA_CAMPANELLA = """try { if (!sessionStorage.getItem('prova-campanella-ferma')) { sessionStorage.setItem('prova-campanella-ferma', '1');
+  sessionStorage.setItem('campanella-da-sola', JSON.stringify(Date.now())); } } catch (e) {}"""
+
+
+def ferma_la_campanella(pg):
+    """Il pannello della campanella non si apre da solo nella scheda pg (vedi FERMA_CAMPANELLA)."""
+    pg.add_init_script(FERMA_CAMPANELLA)
 
 
 def _rispondi_nella_pagina(pg, r):

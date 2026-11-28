@@ -75,7 +75,9 @@ serve(A.app, host='127.0.0.1', port=porta, threads=4)
 '''
 
 NASCONDI = '* { caret-color: transparent !important; }'
-NASCONDI_MESSAGGI = ' #notifiche, .notifiche, .notifica { visibility: hidden !important; }'
+# le notifiche di prima e, dalla tappa 3, il pannello della campanella e il suo numero (cambia ogni giorno)
+NASCONDI_MESSAGGI = (' #notifiche, .notifiche, .notifica, [data-cornice="campanella"] button > span'
+                     ' { visibility: hidden !important; }')
 
 
 def pagine(giorno):

@@ -103,56 +103,11 @@
   }
 
   /* ------------------------------------------------------------ avvisi in basso
-     Uno solo alla volta per le modifiche riuscite (con «Annulla»): il nuovo
-     prende il posto del vecchio. Errori e avvisi si aggiungono, al piu' quattro. */
-  var scatola = null;
-  var avvisoFatto = null;
+     Dalla tappa 3 della base la funzione è una sola per tutto il programma: avvisa(righe, livello, azione) di
+     static/avvisi.js (gli stessi argomenti di prima). Un «ok» nuovo con «Annulla» prende il posto di quello di prima;
+     gli errori e gli avvisi gialli restano finché si chiudono, gli «ok» spariscono dopo 6 secondi. */
   function avvisa(righe, livello, azione) {
-    righe = [].concat(righe || []).filter(function (r) { return !!r; });
-    if (!righe.length) { return null; }
-    livello = livello || 'ok';
-    if (!scatola) {
-      scatola = nuovo('div', 'avvisi-turni');
-      scatola.setAttribute('aria-live', 'polite');
-      document.body.appendChild(scatola);
-    }
-    var a = nuovo('div', 'avviso-turni livello-' + livello);
-    // come in dove.js: gli errori si annunciano subito, gli altri avvisi quando il lettore di schermo ha finito
-    a.setAttribute('role', livello === 'errore' ? 'alert' : 'status');
-    var testo = nuovo('div', 'parole-avviso');
-    righe.slice(0, 6).forEach(function (r) { testo.appendChild(nuovo('p', null, r)); });
-    a.appendChild(testo);
-    var timer = null;
-    var via = function () {
-      clearTimeout(timer);
-      if (a.parentNode) { a.parentNode.removeChild(a); }
-      if (avvisoFatto === a) { avvisoFatto = null; }
-    };
-    if (azione) {
-      var b = nuovo('button', 'azione-avviso', azione.etichetta);
-      b.type = 'button';
-      b.addEventListener('click', function () { via(); azione.fai(); });
-      a.appendChild(b);
-    }
-    var x = nuovo('button', 'chiudi-avviso', '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Chiudi');
-    x.addEventListener('click', via);
-    a.appendChild(x);
-    if (livello === 'ok') {
-      if (avvisoFatto && avvisoFatto.parentNode) { avvisoFatto.parentNode.removeChild(avvisoFatto); }
-      avvisoFatto = a;
-    }
-    scatola.appendChild(a);
-    while (scatola.children.length > 4) { scatola.removeChild(scatola.firstChild); }
-    var durata = livello === 'errore' ? 12000 : livello === 'avviso' ? 10000 : 7000;
-    var parti = function (ms) { clearTimeout(timer); timer = setTimeout(via, ms); };
-    parti(durata);
-    a.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    a.addEventListener('mouseleave', function () { parti(4000); });
-    a.addEventListener('focusin', function () { clearTimeout(timer); });
-    a.addEventListener('focusout', function () { parti(4000); });
-    return a;
+    return window.avvisa ? window.avvisa(righe, livello, azione) : null;
   }
 
   /* ------------------------------------------------------------ richieste, in coda */

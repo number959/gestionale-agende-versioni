@@ -32,7 +32,8 @@ from datetime import date, datetime, time, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import calendario  # noqa: E402
-from aiuti_browser import apri_comandi, messaggi, nome_voce, prepara_domande, rispondi  # noqa: E402
+from aiuti_browser import (TESTO_DEL_MESSAGGIO, apri_comandi, azione_del_messaggio, messaggi, messaggi_scritti,  # noqa: E402
+                           nome_voce, prepara_domande, rispondi, togli_i_messaggi, zona_messaggi)
 from playwright.sync_api import sync_playwright
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
@@ -83,12 +84,17 @@ with sync_playwright() as p:
     def codici(c):
         return [x.strip().replace('\n', ' ') for x in c.locator('.turno b').all_inner_texts()]
 
+    # gli avvisi in basso: dalla tappa 3 i messaggi in basso di tutto il programma (aiuti_browser, avvisa di
+    # static/avvisi.js), con il loro livello; «Annulla» e «Rifai» sono il bottone dell'azione del messaggio
     def avviso(livello='ok'):
-        loc = pg.locator('.avviso-turni.livello-%s' % livello)
-        return loc.last.inner_text().replace('\n', ' ') if loc.count() else ''
+        loc = messaggi_scritti(pg, livello)
+        if not loc.count():
+            return ''
+        m = loc.last                     # il testo e il suo bottone («Annulla», «Rifai»), come prima
+        return ' '.join([m.evaluate(TESTO_DEL_MESSAGGIO)] + [b for b in m.get_by_role('button').all_inner_texts() if b.strip()])
 
     def chiudi_avvisi():
-        pg.evaluate("document.querySelectorAll('.avviso-turni').forEach(function (a) { a.remove(); })")
+        togli_i_messaggi(pg)
 
     pop = pg.locator('#scelta-turno')
 
@@ -117,7 +123,7 @@ with sync_playwright() as p:
     pop.locator('.scelta-tipo[data-codice="M"]').click()
     quieta()
     ok('scelto M: nella cella c\'e\' M e la scelta si chiude', codici(c) == ['M'] and not pop.is_visible(), codici(c))
-    ok('avviso con «Annulla»', 'Mattina a ' + A1 in avviso() and pg.locator('.avviso-turni .azione-avviso').count() > 0,
+    ok('avviso con «Annulla»', 'Mattina a ' + A1 in avviso() and azione_del_messaggio(pg, 'Annulla').count() > 0,
        avviso())
     ok('totali della riga ridisegnati', riga(A1).locator('td.tot[data-tot="ore"] b').inner_text() == '7', ore_prima)
     cop = pg.locator('#griglia-turni tbody[data-ruolo="INFERMIERE"] tr.copertura td.cop').nth(4)
@@ -265,7 +271,7 @@ with sync_playwright() as p:
     ok('celle con ruolo e descrizione per i lettori di schermo',
        cella(A1, 5).get_attribute('role') == 'gridcell' and A1 in (cella(A1, 5).get_attribute('aria-label') or '') and
        pg.get_attribute('#griglia-turni', 'aria-multiselectable') == 'true' and
-       pg.locator('.avvisi-turni[aria-live="polite"]').count() == 1)
+       zona_messaggi(pg).count() == 1)
 
     # ------------------------------------------------ 1.11: Ctrl+Z mentre si scrive un codice o si salva
     A5, A6, A7 = nomi[4].split()[0], nomi[5].split()[0], nomi[6].split()[0]
@@ -457,7 +463,7 @@ with sync_playwright() as p:
     riposo = pg.locator('.riga-giorno[data-persona="%s"] .giorno-intero' % v)
     ok('riposo: accanto al nome, non sopra le ore', riposo.count() == 1 and 'Riposo' in riposo.inner_text())
     with pg.expect_navigation():
-        pg.locator('.avviso-turni .azione-avviso').first.click()
+        azione_del_messaggio(pg, 'Annulla').first.click()
     ok('Annulla dopo il ricaricare: torna la giornata', 'Giornata' in (pista.get_attribute('aria-label') or '') and
        'Annullato' in avviso(), avviso())
     pista.focus()

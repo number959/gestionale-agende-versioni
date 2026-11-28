@@ -20,11 +20,13 @@ with sync_playwright() as p:
     # pagina senza pagine vuote: il lettore non si carica
     richieste.clear(); pg.goto(B+'/lista-operatoria/%s?struttura=1' % domani); pg.wait_for_timeout(1200)
     ok('pagina senza icone: lettore Lottie non caricato', not any('lottie' in u for u in richieste), [u for u in richieste if 'lottie' in u])
-    # prima pagina con il menu: la notifica rossa (letti che non bastano) con l'icona di avviso
+    # prima pagina con il menu: il pannello della campanella si apre da solo (dalla tappa 3, al posto delle notifiche a
+    # scomparsa), e l'avviso rosso (letti che non bastano) ha l'icona di avviso nel titolo
     pg.goto(B+'/giorno/%s?struttura=1' % domani)
-    pg.wait_for_selector('.notifica.errore', timeout=6000); pg.wait_for_timeout(1200)
-    ok('notifica rossa con icona di avviso', pg.evaluate("!!document.querySelector('.notifica.errore b .icona-animata.pronta svg')"))
-    pg.screenshot(path=F+'notifica.png', clip={'x':1000,'y':560,'width':366,'height':260})
+    pg.wait_for_selector('#notifiche li[data-livello="errore"]', timeout=6000); pg.wait_for_timeout(1200)
+    ok('avviso rosso della campanella con icona di avviso', pg.evaluate("!!document.querySelector('#notifiche li[data-livello=\"errore\"] b .icona-animata.pronta svg')"))
+    ok('gli avvisi non rossi senza icona', pg.evaluate("document.querySelectorAll('#notifiche li:not([data-livello=\"errore\"]) .icona-animata').length") == 0)
+    pg.locator('#notifiche').screenshot(path=F+'notifica.png')
     # Oggi: icone nelle parti vuote
     # Oggi puo' non avere parti vuote (di domenica i dati di prova la riempiono tutta): la sala
     # operatoria di un giorno lontano senza interventi ce l'ha sempre, con la stessa icona

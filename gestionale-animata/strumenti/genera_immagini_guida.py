@@ -112,7 +112,8 @@ def principale():
                 href = pg.locator('[data-guida="pazienti-apri"]').first.get_attribute('href')
                 valori['paziente_esempio'] = href.rstrip('/').split('/')[-1]
             pg.goto(B + percorso.format(**valori))
-            pg.add_style_tag(content='#notifiche, .giro-invito { display: none !important; } '
+            # il pannello della campanella e il suo numero (cambia ogni giorno) non vanno nelle immagini (tappa 3)
+            pg.add_style_tag(content='#notifiche, .giro-invito, [data-cornice="campanella"] button > span { display: none !important; } '
                                      '*, *::before, *::after { animation: none !important; transition: none !important; }')
             pg.wait_for_timeout(500)
             caselle = []

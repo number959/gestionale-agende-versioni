@@ -25,7 +25,8 @@ from urllib.parse import unquote
 from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aiuti_browser import barra_in_alto, menu, prepara_domande, zona_ricerca  # noqa: E402
+from aiuti_browser import (TESTO_DEL_MESSAGGIO, azione_del_messaggio, barra_in_alto, menu, messaggi_scritti,  # noqa: E402
+                           prepara_domande, togli_i_messaggi, zona_ricerca)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -62,12 +63,17 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.on('console', lambda m: err.append(m.text) if m.type == 'error' else None)
 
+    # gli avvisi in basso: dalla tappa 3 i messaggi in basso di tutto il programma (aiuti_browser, avvisa di
+    # static/avvisi.js); il testo dell'ultimo arrivato, con il suo bottone («Annulla») come prima
     def avviso():
-        loc = pg.locator('#avvisi-dove .avviso-turni')
-        return loc.last.inner_text().replace('\n', ' ') if loc.count() else ''
+        loc = messaggi_scritti(pg)
+        if not loc.count():
+            return ''
+        m = loc.last
+        return ' '.join([m.evaluate(TESTO_DEL_MESSAGGIO)] + [b for b in m.get_by_role('button').all_inner_texts() if b.strip()])
 
     def chiudi_avvisi():
-        pg.evaluate("document.querySelectorAll('#avvisi-dove .avviso-turni').forEach(function (a) { a.remove(); })")
+        togli_i_messaggi(pg)
 
     def risultati():
         return [x.strip() for x in pg.locator('#risultati-dove .voce-dove h2').all_inner_texts()]
@@ -221,7 +227,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     ok('Segna come indirizzato: nel registro, con l\'avviso', n_registro() == prima + 1 and
        avviso().startswith('Segnato: Paziente indirizzato a Centro Nord per «RM ginocchio» (al telefono)'), avviso())
-    pg.locator('#avvisi-dove .azione-avviso', has_text='Annulla').click()
+    azione_del_messaggio(pg, 'Annulla').click()
     pg.wait_for_timeout(600)
     ok('Annulla: tolto dal registro', n_registro() == prima and 'Tolto dal registro' in avviso(), avviso())
     chiudi_avvisi()

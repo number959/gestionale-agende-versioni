@@ -301,9 +301,12 @@ NUOVI = {'veste.css', 'gettoni.css', '_pezzi.html',
          '_menu.html', '_barra.html', '_linguette.html',        # dalla tappa 2 i modelli della cornice, fatti con i pezzi v-
          # 1.13, accesso dagli altri PC: la riga di chi è entrato (v-utente-rete) è nuova, non una pagina di oggi
          '_utente_rete.html',
-         # dalla tappa 3 la domanda nella pagina (la finestra e il suo script, con il messaggio rosso in basso)
-         '_domanda.html', 'domande.js'}
-CORNICE = ('_menu.html', '_barra.html', '_linguette.html', '_notifiche.html', '_utente_rete.html', '_domanda.html')
+         # dalla tappa 3 la domanda nella pagina (la finestra e il suo script), la campanella e i messaggi in basso
+         # (il modello della campanella e lo script degli avvisi)
+         '_domanda.html', 'domande.js', '_campanella.html', 'avvisi.js'}
+# i modelli della cornice (il riquadro dei tasti rapidi, _tasti.html, era _notifiche.html fino alla tappa 3)
+CORNICE = ('_menu.html', '_barra.html', '_linguette.html', '_tasti.html', '_utente_rete.html', '_domanda.html',
+           '_campanella.html')
 
 
 def classi_vecchie():

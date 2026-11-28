@@ -3098,10 +3098,9 @@ Fino alla 1.12 le domande «Eliminare…?», «Annullare il pagamento?», «Togl
 - **Turni** (`static/turni.js`): le due domande (sostituire o togliere i turni di 8 o più celle piene; copiare la
   settimana prima) usano `chiedi(testo, {si: 'verbo'})`, una promessa: `cambia()` va avanti solo dopo il sì
   (`esegui`), la copia fa `f.submit()` dopo il sì come prima. Restano senza segno nel programma: c'è Ctrl+Z.
-- **La checklist non salvata** (`gestionale.js`) è un messaggio rosso in basso, con la ×, che resta finché si chiude
-  (`avvisa(righe, livello)` di `domande.js`, nella zona `role="region"` «Messaggi in basso»): è provvisoria, la
-  sostituisce la funzione unica dei messaggi del passo dopo (gli stessi argomenti di `avvisa` di `turni.js`); i
-  messaggi che non sono errori spariscono dopo 6 secondi ma restano nella pagina per i lettori di schermo.
+- **La checklist non salvata** (`gestionale.js`) è un messaggio rosso in basso, con la ×, che resta finché si chiude.
+  Nel primo passo lo faceva una funzione provvisoria di `domande.js`; dal secondo passo è `avvisa` di `static/avvisi.js`,
+  la funzione unica dei messaggi in basso (vedi la sezione dopo).
 
 **Le domande, una per una** (24 nei modelli, 2 in `turni.js`, l'alert della checklist):
 
@@ -3185,9 +3184,9 @@ Corretto, da sapere: `prove_menu.py` («dalla seconda struttura, in un giorno ch
 sul ramo senza la tappa 3: il giorno della prova è oggi più 9 giorni, e il Mese ha come giorno il primo del mese; passava
 solo quando quel giorno era il primo di un mese (il 22/11). Ora per il Mese la prova vuole il primo del mese.
 
-Restano per i passi dopo della tappa 3: la campanella e i messaggi in basso con la funzione unica (che prende il posto di
-`avvisa` e delle due copie di `turni.js` e `dove.js`); `prove_tendine_browser.py` con i riquadri nuovi (per la domanda
-lo controlla già `prove_domande_browser.py`, a quattro larghezze). Resta del browser l'avviso «Lasciare la pagina?» di
+Fatti nel passo dopo della tappa 3 (sezione qui sotto): la campanella e i messaggi in basso con la funzione unica (al
+posto di `avvisa` e delle due copie di `turni.js` e `dove.js`), e `prove_tendine_browser.py` con i riquadri nuovi,
+domanda compresa. Resta del browser l'avviso «Lasciare la pagina?» di
 `turni.js` (`beforeunload`, mentre un salvataggio è in corso): non è una domanda del programma e la pagina non lo può
 disegnare.
 
@@ -3208,6 +3207,134 @@ segno che resta nel modulo, i tasti rapidi con la domanda aperta, la domanda nei
 equivalenti e sono stati rifatti: togliere solo `no.focus()` (c'è anche `autofocus` sul no) e togliere solo il fuoco
 rimesso al bottone (la `<dialog>` lo rimette da sé, chiudendosi): ora il primo li toglie tutti e due, il secondo sposta il
 fuoco altrove.
+
+### La campanella e i messaggi in basso (tappa 3 della base, secondo passo, 28/11/2026)
+
+Fino alla tappa 2 le notifiche (cose da fare, conferme, giornate da chiudere, backup, aggiornamenti, letti, messaggi non
+partiti, riparazioni) comparivano da sole in basso a destra, al più quattro, e coprivano la griglia per 15 secondi; i
+messaggi dopo un'azione stavano in cima alla pagina; Turni e Dove si fa avevano ognuno la sua copia dei messaggi in basso.
+Dalla tappa 3 (piano, tappa 3; `piano/DECISIONI-VESTE.md`, Cornice; tavole Nefro-* e Avvisi):
+
+- **La campanella** (`templates/_campanella.html`, nel posto che la barra in alto le teneva, `data-cornice="campanella"`;
+  il comportamento in `static/avvisi.js`, nella testa di `base.html`): un bottone 44×44 con l'icona della campanella e il
+  numero degli avvisi non chiusi, nel colore della struttura, **rosso se fra loro c'è un avviso rosso**; il nome del
+  bottone lo dice ai lettori di schermo («Avvisi: 9, di cui 2 urgenti», «Avvisi: nessuno»). Gli stessi dati di prima:
+  `/notifiche.json` della struttura della pagina, la cui forma non cambia (dagli altri PC `accessi.py` la filtra per area
+  come prima); il pannello ha l'id e l'indirizzo delle notifiche di prima (`id="notifiche"`, `data-indirizzo`). Si
+  chiedono 0,8 secondi dopo la pagina e poi ogni 5 minuti, come prima.
+- **Il pannello «Avvisi»** (largo 380 px, sotto la campanella, allineato a destra): prima i rossi, poi gli altri; ognuno
+  con il titolo, il testo (il collegamento di prima), «Fatto» e «Domani» se li ha (le richieste di prima: POST con
+  `X-Richiesta: notifica`) e la × «Chiudi l'avviso «titolo»»; «Nessun avviso.» se non ce n'è. Si apre con un clic (il
+  fuoco va nel pannello) e si chiude con Esc (il fuoco torna alla campanella), con un clic fuori, con la campanella o
+  uscendo con il tasto Tab. Scorre per conto suo e finisce sopra i messaggi in basso: nessuno dei due copre l'altro.
+- **Si apre da solo come la notifica di prima**: quando c'è un avviso non visto nelle ultime 2 ore (`notifiche-viste`,
+  come prima), ma **al più una volta ogni 2 ore** (`campanella-da-sola` in sessionStorage); aperto da solo non prende il
+  fuoco, lo annuncia ai lettori di schermo («3 avvisi nuovi nella campanella, in alto a destra.», in una zona
+  `aria-live` nascosta) e si richiude dopo 15 secondi (non con il mouse sopra: uscito il mouse, dopo 6), come le
+  notifiche di prima. Chiuso, non copre niente: le notifiche di prima coprivano la griglia, la campanella no.
+- **Un avviso chiuso** (×, «Fatto», «Domani») resta chiuso finché la scheda del browser è aperta (`notifiche-chiuse` in
+  sessionStorage, come prima; in una scheda nuova torna). Il numero conta quelli non chiusi (scelta di questo passo: la
+  ricognizione lasciava da decidere fra non chiusi e non visti; con i non chiusi la campanella ricorda le cose da fare
+  finché non si fanno o si chiudono). Se «Fatto» o «Domani» non si salvano (dagli altri PC «solo guardare», o il programma
+  che non risponde) l'avviso resta e il motivo va in un messaggio rosso in basso; prima la notifica si chiudeva lo stesso.
+- **Nel riepilogo live** (`body.pagina-live`, anche senza il Modo schermo) la campanella c'è ma nascosta (`pagina_live`,
+  letto in `base.html` dal blocco `classe_body`) e gli avvisi non si chiedono, come prima: hanno dei nomi, e non visti
+  risulterebbero visti nelle altre pagine. Nel Modo schermo, nei fogli da stampare, nell'accesso e nella propria password
+  dagli altri PC non c'è (sono le pagine senza menu). Il pannello lo riempie solo lo script, mai il programma
+  (`prove_canarino.py`).
+- **I messaggi in basso**: una funzione sola, `avvisa(righe, livello, azione)` di `static/avvisi.js` (livello «ok»,
+  «avviso» giallo o «errore»; azione `{etichetta, fai}` per «Annulla» e «Rifai»), per i messaggi del programma dopo
+  un'azione (i `flash`, che `base.html` scrive come prima nella zona «Messaggi» in cima a `<main>` e che lo script
+  prepara), per Turni (`turni.js`), Dove si fa (`dove.js`: tolto `#avvisi-dove` da `dove.html`) e la checklist della Sala:
+  le due copie e la funzione provvisoria del primo passo non ci sono più. Nelle pagine con la cornice la zona sta in
+  basso, al centro della colonna della pagina (non sopra il menu), e c'è sempre, anche vuota, perché i lettori di schermo
+  la conoscano prima del primo messaggio; ogni messaggio ha «Chiudi il messaggio». **Gli errori e gli avvisi gialli
+  restano finché si chiudono; gli «ok» spariscono dopo 6 secondi** (non con il mouse sopra o il fuoco dentro) ma restano
+  nella zona per i lettori di schermo, senza bottoni, fino al cambio pagina. Al più 4 sullo schermo (il più vecchio
+  esce); un «ok» nuovo di uno script toglie dallo schermo l'«ok» di prima (in Turni il suo «Annulla» non varrebbe più).
+  Blu i messaggi fatti, rossi gli errori, gialli gli avvisi; il testo va a capo, largo al più 640 px. La pagina sotto
+  prende in fondo lo spazio dei messaggi (`--v-spazio-messaggi`), così, scorsa fino in fondo, niente resta sotto di loro.
+  Con la scheda di Dove si fa aperta i messaggi stanno al centro di quello che resta (sotto 900 px le stanno sopra, e la
+  scheda prende in fondo il loro spazio). Il testo sta direttamente nel messaggio, con la classe `errore` se è rosso:
+  `prove_sicurezza_browser.py` e `aiuti_browser.nella_zona` li trovano come prima (una volta sola, rossi solo gli errori,
+  non tornano ricaricando). Nelle pagine senza menu i messaggi restano in cima, fermi, come prima.
+- **I piani**: la barra in alto a 42 (con il pannello), i messaggi a 44, sopra la pagina e sotto quello che si apre per
+  lavorarci (la tendina Aiuto del menu, la scheda di Dove si fa e la scelta del turno, a 45). Un primo tentativo con la
+  barra e il menu sopra i messaggi copriva la scelta del turno (`prove_18_browser.py` l'ha visto).
+- **Il riquadro dei tasti rapidi** resta com'è: `_notifiche.html` è diventato `_tasti.html` (solo `#aiuto-tasti`).
+
+**Scelte da far vedere a Giovanni** (predefinite qui, si cambiano in `static/avvisi.js` e `static/veste.css`): il numero
+conta gli avvisi non chiusi (non quelli non visti); il pannello si apre da solo al più una volta ogni 2 ore anche se nel
+frattempo arriva un avviso rosso (il numero diventa rosso); aperto da solo si richiude dopo 15 secondi, come le notifiche
+di prima; gli avvisi gialli dei messaggi in basso (per esempio il riposo breve nei Turni) restano finché si chiudono, come
+gli errori (la decisione parlava solo di errori e «ok»); aperto, il pannello copre la parte della pagina sotto di lui,
+linguette comprese, come una tendina; sotto 900 px i messaggi stanno sopra la scheda di Dove si fa; la frase della guida
+sulle notifiche cambia nella tappa 10.
+
+**Il segno nel confronto con il principale.** La campanella sta nel suo `data-cornice`, dentro la barra: la sua voce
+«notifiche» → `/notifiche.json` è quella di prima; approvati in `strumenti/cambiamenti_approvati.txt`, con il perché, il
+bottone (`voci@cornice` «Avvisi»), il suo nome (`aria-label=Avvisi`), il titolo e la riga vuota del pannello («Avvisi»,
+«Nessun avviso.») e la frase delle Cose da fare che descriveva le notifiche in basso a destra («compaiono fra gli avvisi
+della campanella, in alto a destra»). La frase della guida (`guida.py`, «Le notifiche») resta per la tappa 10, con le
+immagini, i video e il PDF della guida: cambiarla ora cambierebbe una pagina del PDF della guida a metà, che il confronto
+in PDF non può approvare. I messaggi in basso non cambiano l'HTML che il programma manda (le classi `v-` e `data-livello`
+in più non sono nel confronto).
+
+**Le prove.** `prove_avvisi_browser.py` (nuova, nel browser, non salva niente; 53 controlli): il numero e il nome della
+campanella dagli avvisi di `/notifiche.json`, rosso con gli avvisi rossi (gemelli: senza rossi, e senza avvisi con «Nessun
+avviso.», con la risposta del programma cambiata dalla prova); il pannello che si apre da solo nella prima pagina della
+scheda senza prendere il fuoco, con l'annuncio, gli avvisi visti, e con l'orologio della pagina mandato avanti la
+chiusura dopo 15 secondi, il mouse sopra che lo tiene aperto e i 6 secondi dopo, la regola delle 2 ore (gemelli: due ore
+dopo sì, con gli avvisi già visti no); clic, Esc con il fuoco di nuovo sulla campanella, clic fuori, tasto Tab; la × che
+resta ricaricando e torna in una scheda nuova; «Fatto» e «Domani» fermati dalla prova (la richiesta di prima; rifiutati e
+senza risposta: l'avviso resta, il motivo in rosso in basso); riepilogo live, Modo schermo e il gemello di una pagina
+normale; i messaggi del programma in basso al centro della colonna, l'«ok» sparito dopo 6 secondi ma nella zona e senza
+bottoni, l'errore che resta e si chiude, nessuno che torna ricaricando; i messaggi degli script (errori e gialli che
+restano, al più 4, l'«ok» nuovo che toglie quello di prima, il mouse sopra, «Annulla»); la zona «Messaggi» che c'è
+anche vuota (gemello: nel Modo schermo no); nelle pagine senza menu i messaggi in cima.
+`prove_tendine_browser.py`: i riquadri nuovi (`riquadri_nuovi`) a 1366×657, 1024 e 683, in chiaro e in scuro, su
+quattro pagine (giorno con la sala, Turni, Conferme, Oggi): la campanella scoperta; il pannello aperto con ogni avviso,
+collegamento e bottone scoperto e dentro la finestra, che non copre barra e menu (sta sopra la pagina come una tendina,
+anche sopra le linguette, finché si chiude), Esc; tre messaggi scoperti, nella colonna, che non coprono menu, barra e
+linguette, e con la pagina scorsa in fondo niente della pagina sotto (contando solo la parte che si vede: una cella dei
+Turni fuori dal suo riquadro che scorre non si vede comunque); il pannello aperto con i messaggi; la domanda; Dove si fa
+con la scheda aperta (scoperta in cima e in fondo da 900 px, in fondo sotto). Gemelli: un riquadro sopra i messaggi, la
+pagina senza lo spazio in fondo, il pannello lungo fino in fondo (finisce sotto i messaggi), il pannello spostato sopra
+il menu, i messaggi non spostati sotto la scheda di Dove si fa. Il pannello aperto da solo con «Oggi»: i suoi avvisi
+scoperti, e non prende il fuoco. `prove_cornice_browser.py`: il tasto Tab dal menu alla ricerca e poi alla campanella,
+con il pannello chiuso fuori dal giro (gemelli: la campanella spostata dopo il menu, il pannello che resta nel giro);
+la barra su una riga con la campanella. Riscritte con gli aiuti nuovi (`aiuti_browser.py`: `campanella`,
+`pannello_avvisi`, `avvisi_della_campanella`, `apri_la_campanella`, `aspetta_la_campanella`, `messaggi_scritti`,
+`ultimo_messaggio`, `azione_del_messaggio`, `togli_i_messaggi`, `messaggio_in_basso` sulla zona unica):
+`prove_16_browser.py` (la notifica «Aggiornamento disponibile» dal pannello), `prove_112_browser.py` (nel riepilogo live
+la campanella nascosta e nessuna richiesta, il gemello nel riepilogo del periodo), `prove_18_browser.py` e
+`prove_19_browser.py` (gli avvisi di Turni e Dove si fa sono i messaggi in basso di tutti), `prove_domande_browser.py`
+(la checklist), `prove_sicurezza_browser.py` (ricaricando, la zona c'è ma è vuota). `prepara_domande` ferma il pannello
+che si apre da solo (`ferma_la_campanella`): coprirebbe la pagina in alto a destra per 15 secondi nelle raccolte che non
+provano la campanella. `strumenti/equivalenza_selettori.py` ha le coppie nuove (con la campanella: `#campanella`,
+`#notifiche`, `#notifiche li`, i collegamenti, la ×; i messaggi dei Turni con `data-livello`); `genera_immagini_guida.py`,
+`genera_video_guida.py` e `foto_pagine.py` nascondono anche il numero della campanella, che cambia ogni giorno;
+`prove_installato.py` chiede anche `domande.js` e `avvisi.js`; `prove_mattoni.py` conta `_campanella.html` e `avvisi.js`
+fra i file nuovi, e le coppie di colori nuove (numero, avvisi rossi, messaggi) stanno in `strumenti/leggi_gettoni.py`.
+
+Le verifiche, il 28/11/2026, dalle due cartelle: tutte le prove senza browser verdi (38 raccolte, in 764 e 943 s); nel
+browser tutte le raccolte, ognuna su un gestionale di prova appena avviato per cartella: 17 nella normale (1884
+controlli; `prove_avvisi_browser.py` 53, `prove_tendine_browser.py` 653, `prove_cornice_browser.py` 653) e 19 nell'animata
+(1954; nell'animata lanciate una per una con un TMPDIR corto), tutte verdi; `strumenti/equivalenza_selettori.py` su un
+gestionale di prova appena avviato: 218 confronti, 218 uguali; `confronta_rami.py` dalle due cartelle: 610 pagine,
+nessuna diversa (206 solo per i cambiamenti approvati, 50 regole di cui 32 solo per la cornice), la cornice senza
+differenze (457 parti approvate), 49 fogli e pagine che si stampano in PDF, nessuno diverso (1 approvato, la guida da
+stampare); `allinea_animata.py`: 269 file comuni, tutti uguali; `grep -rn 'confirm(\|alert(' templates static/*.js`:
+niente, nelle due cartelle. I mutanti, ognuno su una copia in /dev/shm con il suo gestionale di prova, presi tutti, 24 su
+24: nel browser il numero che conta anche gli avvisi chiusi, il numero mai rosso, il pannello aperto da solo a ogni
+pagina, che prende il fuoco o non si richiude, il fuoco che non torna alla campanella, il riepilogo live che chiede gli
+avvisi, gli «ok» che non spariscono, gli errori che spariscono, «Fatto» rifiutato che toglie l'avviso, l'«ok» sparito
+con i bottoni, la zona dei messaggi fatta solo al primo messaggio, Dove si fa e Turni con la loro copia dei messaggi, la
+pagina senza lo spazio dei messaggi in fondo, il pannello lungo fin sotto i messaggi, i messaggi sopra il menu, i
+messaggi sotto la scheda di Dove si fa; senza browser un colore scritto a mano, una classe di oggi da sola in
+`veste.css`, un colore di testo senza la sua coppia; nell'animata la barra del tempo tolta, l'icona dell'avviso rosso
+tolta, i messaggi che scendono. Trovato e corretto provando: nell'animata «Stampa e scarica», aperta mentre il pannello si
+apriva da solo, lo chiudeva (un clic fuori): la prova ora guarda il pannello prima di toccare altro.
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 

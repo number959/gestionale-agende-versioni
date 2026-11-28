@@ -153,6 +153,7 @@ controlla('video: scorrimento (Range → 206)', s == 206 and len(b) == 1000 and 
           (s, len(b), h.get('Content-Range')))
 for p, tipo in (('/static/guida.js', 'text/javascript'), ('/static/stile.css', 'text/css'),
                 ('/static/gettoni.css', 'text/css'), ('/static/veste.css', 'text/css'),       # 1.13: i mattoni
+                ('/static/domande.js', 'text/javascript'), ('/static/avvisi.js', 'text/javascript'),   # 1.13: tappa 3
                 ('/static/fonts/inter-latin.woff2', 'font/woff2'), ('/static/guida/aggiornare.png', 'image/png')):
     s, b, h = get(p)
     controlla('tipo di %s: %s' % (p, tipo), s == 200 and h.get('Content-Type', '').startswith(tipo), h.get('Content-Type'))

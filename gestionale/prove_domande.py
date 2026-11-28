@@ -233,7 +233,7 @@ def p_elenco():
     assert turni.count('window.chiedi(') == 2, turni.count('window.chiedi(')
     base = modelli()['base.html']
     assert '{% block domanda %}{% include "_domanda.html" %}{% endblock %}' in base
-    assert base.index('{%- if _menu %}\n{% include "_notifiche.html" %}') < base.index('{% block domanda %}')
+    assert base.index('{%- if _menu %}\n{% include "_tasti.html" %}') < base.index('{% block domanda %}')
     fuori = [e for e in ELENCO if e[4] is None]
     return '%d domande nei modelli (%d con il segno nel server, %d fuori) e 2 in turni.js' % (
         len(trovate), len(ELENCO) - len(fuori), len(fuori))

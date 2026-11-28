@@ -14,13 +14,13 @@ avviato con i dati di prova (strumenti/demo.py):
 - la voce Ambulatori del menu e' segnata accesa in tutte e due le pagine, con le sue linguette (dalla tappa 2);
 - dalla 1.12.2 il riepilogo live: la frase, i quattro gruppi che sommano al
   totale, una riga per stanza con turni e visite come nel JSON, la linea di
-  adesso, le notifiche nascoste, il telefono senza scorrimento laterale e il
+  adesso, la campanella nascosta, il telefono senza scorrimento laterale e il
   modo schermo; il riepilogo del periodo: i gruppi che sommano, i periodi
   pronti, la freccia, l'Excel; nessun errore JavaScript;
 - dalla tappa 1 della base la dashboard rimasta aperta, con l'orologio della pagina mandato avanti: il rinnovo di
   ogni minuto ricarica la pagina solo se cambia data-giorno (giorno e versione), e ogni richiesta resta dentro
   /riepilogo-live, /static/ e /logo/.
-La cornice (menu, tendine del menu e della pagina, messaggi, notifiche, la domanda della «×») si cerca per ruolo e
+La cornice (menu, tendine del menu e della pagina, messaggi, campanella, la domanda della «×») si cerca per ruolo e
 nome con gli aiuti di aiuti_browser.py, come un lettore di schermo (tappa 1 della base); la domanda del browser passa
 da rispondi(), e una domanda che nessuno aspettava fa cadere la prova.
 Mette e toglie un turno sui dati di prova: alla fine sono come prima."""
@@ -31,8 +31,8 @@ from datetime import date, timedelta
 
 from playwright.sync_api import expect, sync_playwright
 
-from aiuti_browser import (NOME_MENU, apri_comandi, linguetta_accesa, linguette, menu, messaggi, nome_voce, prepara_domande,
-                           rispondi, tendina_aperta, voce_accesa)
+from aiuti_browser import (NOME_MENU, apri_comandi, campanella, linguetta_accesa, linguette, menu, messaggi, nome_voce,
+                           pannello_avvisi, prepara_domande, rispondi, tendina_aperta, voce_accesa)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -67,9 +67,10 @@ def apri_stampa_e_scarica():
 
 
 def notifiche(anche_nascoste=False):
-    """La zona delle notifiche (role="region", nome «Notifiche», in _menu.html). Per ruolo una zona nascosta non si
-    vede: anche_nascoste=True la trova lo stesso, per dire che c'è ma è nascosta."""
-    return pg.get_by_role('region', name='Notifiche', exact=True, include_hidden=anche_nascoste)
+    """Il pannello degli avvisi della campanella (dalla tappa 3 al posto della zona delle notifiche: una regione di nome
+    «Avvisi», aiuti_browser). Per ruolo un pannello nascosto non si vede: anche_nascoste=True lo trova lo stesso, per dire
+    che c'è ma è nascosto."""
+    return pannello_avvisi(pg, anche_nascosto=anche_nascoste)
 
 
 def menu_anche_nascosto():
@@ -290,24 +291,26 @@ with sync_playwright() as p:
     import json as _json
     import urllib.request as _url
     dati = _json.loads(_url.urlopen(B + '/riepilogo-live.json?struttura=1', timeout=30).read().decode('utf-8'))
-    # le notifiche gia' viste nelle pagine di prima non contano: si azzera la memoria e si guardano le richieste
-    pg.evaluate("sessionStorage.removeItem('notifiche-viste')")
+    # le notifiche gia' viste nelle pagine di prima non contano: si azzera la memoria (anche di quando il pannello della
+    # campanella si è aperto da solo, al più una volta ogni 2 ore) e si guardano le richieste
+    pg.evaluate("sessionStorage.removeItem('notifiche-viste'); sessionStorage.removeItem('campanella-da-sola')")
     richieste_notifiche = []
     pg.on('request', lambda q: richieste_notifiche.append(q.url) if '/notifiche' in q.url else None)
-    # gemello del «le notifiche non si chiedono» del riepilogo live (piu' sotto): in una pagina normale le stesse tre
-    # cose ci sono (la richiesta a /notifiche, le notifiche nella loro zona, la memoria delle viste). I dati di prova
-    # hanno sempre cose da fare di oggi e di ieri, quindi qualche notifica c'e'.
+    # gemello del «le notifiche non si chiedono» del riepilogo live (piu' sotto): in una pagina normale le stesse cose
+    # ci sono (la richiesta a /notifiche, la campanella, gli avvisi nel pannello che si apre da solo, la memoria delle
+    # viste). I dati di prova hanno sempre cose da fare di oggi e di ieri, quindi qualche avviso c'e'.
     pg.goto(B + '/ambulatori/riepilogo?struttura=1')
     try:
-        notifiche().get_by_role('status').first.wait_for(timeout=8000)
+        notifiche().get_by_role('listitem').first.wait_for(timeout=8000)
     except Exception:
         pass
     viste = pg.evaluate("sessionStorage.getItem('notifiche-viste')")
-    ok('notifiche (gemello): in una pagina normale si chiedono, compaiono e risultano viste',
-       any('/notifiche' in u for u in richieste_notifiche) and notifiche().get_by_role('status').count() >= 1 and
-       viste not in (None, '{}'), (richieste_notifiche, notifiche().get_by_role('status').count(), viste))
+    ok('notifiche (gemello): in una pagina normale si chiedono, la campanella c\'è, il pannello si apre da solo e risultano viste',
+       any('/notifiche' in u for u in richieste_notifiche) and campanella(pg).count() == 1 and
+       notifiche().get_by_role('listitem').count() >= 1 and viste not in (None, '{}'),
+       (richieste_notifiche, campanella(pg).count(), notifiche().get_by_role('listitem').count(), viste))
     del richieste_notifiche[:]                       # la stessa lista: la guarda ancora il pg.on di sopra
-    pg.evaluate("sessionStorage.removeItem('notifiche-viste')")
+    pg.evaluate("sessionStorage.removeItem('notifiche-viste'); sessionStorage.removeItem('campanella-da-sola')")
     pg.goto(B + '/riepilogo-live?struttura=1')
     pg.wait_for_selector('#riepilogo-live .frase-live')
     ok('riepilogo live (gemello del modo schermo, piu\' sotto): nella pagina normale il menu c\'è',
@@ -326,13 +329,15 @@ with sync_playwright() as p:
     linee = pg.locator('.pista-live .adesso-live').count()
     ok('riepilogo live: la linea di adesso in ogni stanza, o in nessuna fuori orario',
        linee == (len(dati['stanze']) if dati['asse']['adesso'] is not None else 0), linee)
-    ok('riepilogo live: le notifiche non coprono la pagina (la zona c\'è, ma nascosta)',
-       notifiche(anche_nascoste=True).count() == 1 and notifiche().count() == 0 and not notifiche(anche_nascoste=True).is_visible(),
-       (notifiche(anche_nascoste=True).count(), notifiche().count(), notifiche(anche_nascoste=True).is_visible()))
+    ok('riepilogo live: la campanella e il suo pannello non coprono la pagina (ci sono, ma nascosti)',
+       notifiche(anche_nascoste=True).count() == 1 and notifiche().count() == 0 and not notifiche(anche_nascoste=True).is_visible()
+       and campanella(pg).count() == 0,
+       (notifiche(anche_nascoste=True).count(), notifiche().count(), notifiche(anche_nascoste=True).is_visible(),
+        campanella(pg).count()))
     pg.wait_for_timeout(1500)
     ok('riepilogo live: le notifiche non si chiedono nemmeno (non risultano viste nelle altre pagine)',
        not richieste_notifiche and pg.evaluate("sessionStorage.getItem('notifiche-viste')") in (None, '{}') and
-       notifiche(anche_nascoste=True).get_by_role('status', include_hidden=True).count() == 0,
+       notifiche(anche_nascoste=True).get_by_role('listitem', include_hidden=True).count() == 0,
        (richieste_notifiche, pg.evaluate("sessionStorage.getItem('notifiche-viste')")))
     misura = pg.evaluate("(() => { const r = document.querySelector('.legenda-live .gr-turno').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
     ok('riepilogo live: i quadratini della legenda sono tutti piccoli (nessuna classe di altre pagine)', misura[0] <= 16, misura)
