@@ -705,6 +705,53 @@ fuori dai conti degli ambulatori, ma dalla 1.12.3 la settimana e il mese le most
   ambulatori; le esportazioni di solo ambulatori sono identiche a quelle, cella per cella. Ci si arriva
   anche da «Altre esportazioni» nel giorno, dal menu *Stampa e scarica* della settimana e da *Altre
   esportazioni* nel mese.
+- **Pianificazione mensile sale operatorie** (dalla 1.13, `report_sale.py`; richiesta di Giovanni del 28/11/2026,
+  «inserisci anche questo altro report da poter scaricare»: il suo modello Excel, un foglio per il mese con le fasce di
+  ogni giorno, il medico e una colonna per sala). Si scarica per struttura e mese da *Esportazioni in Excel* (la parte
+  *Sala operatoria · pianificazione del mese*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
+  (il giorno e i posti letto: `_pianificazione_sale.html`), in tre file sotto
+  `/esportazioni/pianificazione-sale/<aaaa-mm>/` (`compilata.xlsx`, `compilata.pdf`, `modello.xlsx`, con `?struttura=`);
+  dagli altri PC sono di *Statistiche e report*, come le altre esportazioni (censimento e registro in `accessi.py`).
+  Decisioni prese (Giovanni può cambiarle):
+  - **L'Excel compilato** ha l'aspetto del modello: foglio *Programmazione mensile* con il titolo sulla fascia blu, MESE
+    e ANNO, la riga che dice com'è fatto, le intestazioni DATA · GIORNO · FASCIA ORARIA · MEDICO e per ogni sala il suo
+    nome con «TIPO DI INTERVENTO»; tutti i giorni del mese, domeniche comprese, a blocchi di fasce di un'ora dalle 08:00
+    alle 19:00, con il bordo spesso sotto l'ultima fascia del giorno e i giorni a fondo alterno; filtro, riquadri bloccati
+    sotto l'intestazione, A3 orizzontale con la riga delle intestazioni ripetuta e «Pagina X di Y» (gli aiuti di
+    `comune.py`, poi la carta A3); il foglio *Istruzioni* dice che il file lo fa il programma. Mese e anno nel compilato
+    non sono gialli: lì non si cambiano (per un altro mese si scarica di nuovo).
+  - **Cosa c'è in una cella**: le sale sono quelle attive della struttura più quelle spente che nel mese hanno
+    interventi (con «(spenta)»). In ogni fascia e sala il tipo di intervento (la prestazione; «tipo non indicato» se
+    manca) di ogni intervento attivo che occupa quell'ora anche solo in parte (prenotati, confermati, arrivati: mai
+    disdetti e non presentati, come `ambulatori.interventi_attivi`); più interventi nella stessa sala e fascia, i tipi
+    separati da « / », nell'ordine in cui cominciano. MEDICO: i chirurghi della fascia, separati da « / », nell'ordine
+    in cui cominciano (a pari ora, nell'ordine delle sale). Con più di un chirurgo nella fascia, nella cella della sala
+    anche il chirurgo fra parentesi («Colecistectomia (Galasso) / Cataratta (Fintini Ugo)»), così si capisce chi
+    opera dove. Mai nomi o dati dei pazienti: c'è la lista operatoria del giorno.
+  - **Fasce in più**: un intervento prima delle 08:00 o che va oltre le 20:00 allarga quel giorno fino alla sua prima
+    o ultima ora (le fasce restano di seguito: dalle 06 alle 19, dalle 08 alle 21), così nessun intervento si perde. Un
+    intervento oltre la mezzanotte occupa le prime fasce del giorno dopo (anche il 1° del mese, se è cominciato il mese
+    prima); uno senza durata occupa la fascia in cui comincia. Le fasce sono ore dell'orologio: la notte del cambio
+    dell'ora di ottobre la fascia 02:00 vale per tutte e due le ore 02:00-03:00 (una riga sola), a marzo la 02:00 c'è
+    anche se quell'ora non esiste.
+  - **Il modello vuoto** è quello di Giovanni, da compilare a mano: mese e anno nelle celle gialle (proposti dal mese
+    scelto), 31 blocchi di 12 fasce con le sue formule per data e fascia (`EOMONTH`; i giorni che il mese non ha restano
+    vuoti), il file che si ricalcola all'apertura; le colonne sono le sale attive della struttura, o le sue quattro
+    «SALA OPERATORIA 1-4» se non ce ne sono. Una sola differenza voluta: il giorno della settimana non è
+    `TEXT(A6;"dddd")` (il codice «dddd» lo capisce solo un Excel in inglese, in italiano sarebbe «gggg») ma la data con il
+    formato `[$-410]dddd`, che scrive «martedì» in ogni Excel e in LibreOffice.
+  - **Il PDF** è lo stesso report (A3 orizzontale, la riga delle intestazioni ripetuta, un giorno mai diviso fra due
+    pagine, in testa struttura e mese, in fondo la società e «Pagina X di Y»), con **reportlab** (in `requirements.txt`
+    e nelle due ricette di PyInstaller). Perché reportlab e non fpdf2: è Python puro dalla 4.0, va senza rete e dentro
+    l'eseguibile, e ha i grafici (`reportlab.graphics.charts`: barre, linee, torte, legende) disegnati direttamente nel
+    PDF senza matplotlib, quello che servirà a *Statistiche e report* (M5, i PDF con i grafici); fpdf2 i grafici non li
+    ha. I caratteri sono quelli delle pagine, Inter e Manrope: reportlab vuole un TrueType per peso, quindi
+    `strumenti/genera_caratteri_pdf.py` (con fontTools e brotli, che al programma non servono) li scrive da
+    `static/fonts` in `dati/caratteri/` (Inter normale e grassetto, Manrope grassetto, con le licenze OFL), dentro
+    l'eseguibile con la cartella `dati`. Se un file mancasse il PDF si fa lo stesso con l'Helvetica del PDF, e il
+    registro lo dice.
+  - Struttura senza sale: l'Excel e il PDF dicono «Nessuna sala operatoria in …» (niente file rotti); un mese scritto
+    male nell'indirizzo è il mese di oggi.
 
 
 **Riepilogo live** (`live.py`, menu *Ambulatori → Riepilogo live*, `/riepilogo-live` e
@@ -1724,6 +1771,9 @@ sceglie nella scheda della stanza). Il menu **Sala** compare quando ce n'è alme
   nelle ultime dodici settimane e nelle prossime otto. *Proponi dagli interventi* spunta
   i giorni con almeno due interventi; si controlla e si salva. Salvando un intervento in
   un altro giorno, il programma lo fa notare.
+- **Stampa e scarica** (dalla 1.13, nella pagina Sala e nei posti letto): la pianificazione mensile delle sale
+  operatorie del mese di quella data, in Excel compilato, in PDF e il modello vuoto (vedi *Ambulatori*,
+  *Pianificazione mensile sale operatorie*).
 
 ## Riepilogo del mese per medico
 
@@ -2127,6 +2177,8 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `aggiornamenti.py` | Aggiorna adesso: controllo delle versioni, scaricamento e controllo del Setup, installazione, esito al riavvio, pagina Aggiornamenti e Novità |
 | `novita.py` | Le novità di ogni versione (pagina Novità, notifica, file delle versioni) |
 | `sala.py` | Checklist pre-operatoria, pagina Sala, lista operatoria, posti letto, giorni di sala dei chirurghi |
+| `report_sale.py` | La pianificazione mensile delle sale operatorie (dalla 1.13): Excel compilato, PDF e modello vuoto |
+| `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
 | `static/turni.js` | La griglia dei turni come un foglio di calcolo, la scelta del turno, annulla e rifai, la vista del giorno, lo schema a rotazione |
@@ -2601,6 +2653,17 @@ python prove_autoriparazione.py  # 61 prove sulla 1.11: l'autoriparazione. Ogni 
                              # da parte (quanto occupano, «Svuota» quelli da più di 90 giorni, i recenti restano)
 python prove_111.py          # le correzioni della 1.11, una prova per difetto (messaggi, agenda, schede,
                              # importazione), ognuna fallisce con il codice della 1.10
+python prove_report_sale.py  # 18 prove sulla pianificazione mensile delle sale operatorie (1.13): l'Excel compilato
+                             # contro un oracolo minuto per minuto in ogni riga di ottobre (cambio dell'ora), novembre,
+                             # dicembre 2026 e febbraio 2027, con i casi scritti a mano (stessa sala e ora, due
+                             # chirurghi, fasce in più prima delle 08 e dopo le 19, mezzanotte, sale spente, disdetti
+                             # e non presentati) e i gemelli dell'oracolo; l'aspetto del modello; struttura senza sale;
+                             # nessun dato del canarino (gemello: lista operatoria e scheda); il modello vuoto con le
+                             # sue formule, calcolato da LibreOffice se c'è (gemello: febbraio 2028); il PDF in A3
+                             # orizzontale con le celle dell'Excel lette con pdftotext dalla posizione delle parole
+                             # (gemello: una cella cambiata), i caratteri dentro (gemello: senza i file, Helvetica);
+                             # la pagina Esportazioni e la tendina della Sala. Senza LibreOffice o pdftotext (Windows)
+                             # quelle parti si saltano e lo dicono
 python prove_16.py           # 47 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
                              # (rimandi, errori del sito, certificati anche con certificati.pem e senza quelli di
                              # sistema, file delle versioni storpiati, Setup rovinati),

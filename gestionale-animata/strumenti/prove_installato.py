@@ -19,7 +19,8 @@ casella, gestionale.js, la guida vecchia che porta a quella nuova), le fasce dei
 lo stile, la guida), l'autoriparazione della 1.11 (/salute, la pagina Controllo del programma con i
 tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), e dalla 1.13 la pagina «Aree e
 accessi» e il Modo schermo dietro un portiere, dopo i quali le pagine di sempre devono rispondere (nell'eseguibile app.py
-gira come «__main__»: revisione del 22/11). L'invio delle
+gira come «__main__»: revisione del 22/11), e la pianificazione mensile delle sale operatorie (Excel, modello e PDF: reportlab
+e i caratteri di dati/caratteri dentro l'eseguibile). L'invio delle
 email sul programma installato si prova con strumenti/prova_email_installato.py."""
 import json
 from datetime import date
@@ -126,8 +127,23 @@ s, b, _ = get('/ambulatori/riepilogo.json?struttura=1&periodo=settimana')
 d = json.loads(b) if s == 200 else {}
 controlla('Riepilogo del periodo (1.12.2): il JSON con stanze, medici e giorni', s == 200 and all(k in d for k in ('stanze', 'medici', 'giorni', 'totale')), (s, list(d)[:8]))
 s, b, _ = get('/esportazioni?struttura=1')
-controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti', s == 200 and b.decode('utf-8', 'replace').count('href="/esportazioni/') == 9,
-          b.decode('utf-8', 'replace').count('href="/esportazioni/'))
+nove = len(re.findall(r'href="/esportazioni/(?:giorno|settimana|mese)/', b.decode('utf-8', 'replace')))
+controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti', s == 200 and nove == 9, nove)
+# 1.13: la pianificazione mensile delle sale operatorie, Excel compilato, PDF e modello vuoto (report_sale.py)
+mese = date.today().strftime('%Y-%m')
+tre = re.findall(r'href="/esportazioni/pianificazione-sale/%s/(compilata\.xlsx|compilata\.pdf|modello\.xlsx)' % mese,
+                 b.decode('utf-8', 'replace'))
+controlla('Pianificazione delle sale (1.13): i tre file del mese nella pagina delle esportazioni',
+          s == 200 and tre == ['compilata.xlsx', 'compilata.pdf', 'modello.xlsx'], tre)
+for cosa, tipo, inizio in (('compilata.xlsx', 'spreadsheet', b'PK'), ('modello.xlsx', 'spreadsheet', b'PK'),
+                           ('compilata.pdf', 'application/pdf', b'%PDF-')):
+    s, b2, h = get('/esportazioni/pianificazione-sale/%s/%s?struttura=1' % (mese, cosa))
+    ok = s == 200 and b2[:len(inizio)] == inizio and tipo in h.get('Content-Type', '')
+    if cosa.endswith('.pdf'):
+        # reportlab e i caratteri del programma (dati/caratteri) devono essere dentro l'eseguibile: con un carattere
+        # mancante il PDF uscirebbe con l'Helvetica; le pagine in A3 orizzontale
+        ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2 and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
+    controlla('Pianificazione delle sale (1.13): %s' % cosa, ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
 for periodo, parte in (('giorno', 'tutto'), ('settimana', 'sala'), ('mese', 'tutto')):
     s, b, h = get('/esportazioni/%s/%s/%s.xlsx?struttura=1' % (periodo, parte, date.today().isoformat()))
     import io as _io, zipfile as _zip

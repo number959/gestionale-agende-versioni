@@ -41,6 +41,9 @@ analisi = Analysis(
         'PIL.Image', 'PIL._imaging', 'PIL.ImageDraw',
         # il programma e i dati inventati: prova.py li importa dentro le funzioni, PyInstaller da solo non li vede
         'app', 'seed', 'strumenti.dati_prova', 'strumenti.catalogo_prova',
+        # i PDF (report_sale.py, dalla 1.13), come in gestionale.spec
+        'reportlab', 'reportlab.pdfgen.canvas', 'reportlab.platypus', 'reportlab.pdfbase.ttfonts',
+        'reportlab.lib.pagesizes', 'reportlab.lib.styles',
     ],
     hookspath=[],
     runtime_hooks=[],

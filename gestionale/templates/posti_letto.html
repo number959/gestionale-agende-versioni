@@ -17,6 +17,7 @@
     <span class="separa"></span>
     <a class="bottone" href="{{ url_for('sala.giornata', iso=dal.isoformat(), struttura=sid) }}">Sala operatoria</a>
     <a class="bottone" href="{{ url_for('anagrafiche.struttura', sid=sid) }}">Numero di letti…</a>
+{% with giorno = dal %}{% include "_pianificazione_sale.html" %}{% endwith %}
   </div>
 </div>
 <div class="contenuto">
