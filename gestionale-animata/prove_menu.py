@@ -558,16 +558,25 @@ def problemi_disegnati(testo, menu):
     return problemi
 
 
+def giorno_della_pagina(url):
+    """Il giorno che il menu di una delle PAGINE_SECONDA porta: D, ma per la pagina del mese il suo primo giorno (la pagina
+    del mese è di tutto il mese, viste.mese). Fino al 28/11 la prova voleva D anche lì, e passava solo quando D era il
+    1° del mese (il 22/11, con D il 1° dicembre); gli altri giorni cadeva con tre prove rotte."""
+    return D[:7] + '-01' if urlsplit(url).path.startswith('/mese/') else D
+
+
 def m_struttura_e_giorno():
     problemi, viste = [], 0
     for url in PAGINE_SECONDA:
         r, testo, menu, principale = apri(url)
         assert r.status_code == 200 and menu is not None, '%s: %s, menu %s' % (url, r.status_code, menu is not None)
-        # la prova non passa da sola: la pagina è proprio della seconda struttura e del giorno scelto
-        assert menu['sid'] in (2, '2') and menu['data'] == D, (url, menu['sid'], menu['data'])
+        # la prova non passa da sola: la pagina è proprio della seconda struttura e del giorno scelto (il mese ha per
+        # giorno il suo primo: con D che non era il 1° questa prova cadeva per la data, non per il programma, 28/11)
+        giorno = giorno_della_pagina(url)
+        assert menu['sid'] in (2, '2') and menu['data'] == giorno, (url, menu['sid'], menu['data'], giorno)
         VISTE[url] = (testo, menu, principale)
         viste += 1
-        problemi += ['%s: %s' % (url, p) for p in problemi_struttura_giorno(menu, 2, D)]
+        problemi += ['%s: %s' % (url, p) for p in problemi_struttura_giorno(menu, 2, giorno)]
         problemi += problemi_una_voce(url, testo, menu)
         # nella cornice disegnata ogni collegamento (voci, voci nascoste, linguette) è una voce di menu.py, con lo
         # stesso indirizzo (quelle sono controllate qui sopra); ogni collegamento che nel principale porta struttura e
