@@ -558,16 +558,23 @@ def problemi_disegnati(testo, menu):
     return problemi
 
 
+def giorno_della_pagina(url):
+    """Il giorno che la pagina dà al menu: il suo; il Mese il primo del mese (viste.mese, data_menu). Fino al 28/11 la
+    prova voleva D anche dal Mese, e passava solo quando ALTRO cadeva il primo del mese (il 22/11: 1/12)."""
+    return D[:7] + '-01' if url.startswith('/mese/') else D
+
+
 def m_struttura_e_giorno():
     problemi, viste = [], 0
     for url in PAGINE_SECONDA:
         r, testo, menu, principale = apri(url)
         assert r.status_code == 200 and menu is not None, '%s: %s, menu %s' % (url, r.status_code, menu is not None)
         # la prova non passa da sola: la pagina è proprio della seconda struttura e del giorno scelto
-        assert menu['sid'] in (2, '2') and menu['data'] == D, (url, menu['sid'], menu['data'])
+        giorno = giorno_della_pagina(url)
+        assert menu['sid'] in (2, '2') and menu['data'] == giorno, (url, menu['sid'], menu['data'], giorno)
         VISTE[url] = (testo, menu, principale)
         viste += 1
-        problemi += ['%s: %s' % (url, p) for p in problemi_struttura_giorno(menu, 2, D)]
+        problemi += ['%s: %s' % (url, p) for p in problemi_struttura_giorno(menu, 2, giorno)]
         problemi += problemi_una_voce(url, testo, menu)
         # nella cornice disegnata ogni collegamento (voci, voci nascoste, linguette) è una voce di menu.py, con lo
         # stesso indirizzo (quelle sono controllate qui sopra); ogni collegamento che nel principale porta struttura e

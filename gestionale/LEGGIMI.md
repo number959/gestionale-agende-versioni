@@ -3072,6 +3072,97 @@ le notifiche prima del passaggio del mouse. Gemello: la prova di prima con una n
 il passaggio del mouse cade sempre, quella nuova no; il mutante (il :hover della cella tolto) la fa cadere. Dopo la
 correzione 16 giri su 16 verdi mentre girava `confronta_rami.py`.
 
+### La prova dei confini fra i moduli (M1, primo passo, 28/11/2026)
+
+Il primo passo della M1, «Fondamenta dei moduli» (`piano/piano/s4.md`): l'elenco dei moduli e la prova che dice chi
+usa chi. Il programma non cambia: nessuno importa ancora `moduli.py`, niente si spegne (è la M2).
+
+- **`moduli.py`**: il nucleo (strutture, stanze, medici, prestazioni, pazienti, agenda, copie di sicurezza,
+  autoriparazione, aggiornamenti, impostazioni, guida, accessi, e la cornice) e gli otto moduli: Turni e Cassa (M2), Dove
+  si fa (M3), Comunicazioni (M4), Statistiche e report (M5), Ambulatori e dashboard (M6), Sala (M7), Segreteria (M9). Per
+  ognuno: i file Python, i modelli di pagina, i file statici suoi (`turni.js`, `dove.js`; gli altri sono del nucleo), le
+  aree di `accessi.py`, il passo in cui va nella sua cartella e si può spegnere, e gli agganci (le voci del menu, le
+  notifiche, le parti delle esportazioni), vuoti per ora: nascono nel secondo passo.
+- **La regola dei confini**: un modulo usa il nucleo come vuole; un altro modulo solo con un aggancio dichiarato; il
+  nucleo nessun modulo.
+- **`prove_confini.py`** (nel giro senza browser, circa 7 secondi) legge i sorgenti senza far girare le pagine: nei file
+  Python gli import (anche dentro le funzioni, `from … import`, `importlib`) con i nomi usati, e ogni testo che è il nome
+  di una pagina (`url_for`, le voci del menu, gli articoli della guida, i confronti con `request.endpoint`), di un
+  modello (`render_template`), di un file statico di un modulo o di una funzione dei modelli (la condizione di una voce
+  del menu); nei modelli, con l'albero di Jinja, `include`, `extends`, `import`, `url_for` e le funzioni e i filtri dati
+  da un altro modulo (`ci_sono_sale` e `checklist_di` della Sala). Una variabile di una funzione con lo stesso nome di un
+  file importato (`cassa=True` in `cruscotto.py`) non conta. Non sono legami le tabelle che descrivono aree e moduli
+  (`TABELLE`: il censimento di `accessi.py` e le sue compagne, e `moduli.MODULI`). Dove un nome è calcolato (`url_for`
+  con una variabile: 9 punti in 5 file) la prova non lo vede lì ma dove è scritto, e conta quei punti
+  (`PUNTI_CALCOLATI`): uno nuovo la fa cadere.
+- **`confini.txt`** (uguale nelle due cartelle): i legami di oggi che la regola non permette, una riga ognuno, con il
+  passo in cui si sciolgono. Un legame nuovo non scritto fa cadere la prova, e così una riga che non trova più il suo
+  legame (va tolta) o un nome usato in più o in meno; un passo oltre quello del primo dei due moduli che si spegne è
+  «troppo tardi» (Segreteria → Sala entro M7). `python prove_confini.py --resoconto` dice i numeri, `--proponi` scrive le
+  righe per i legami nuovi (il passo si decide a mano, con il perché nel commit).
+- **Aree di `accessi.py` e moduli** (la scelta: una prova che le confronta, non una fonte sola). Le aree sono dodici,
+  con nomi e descrizioni per la pagina *Aree e accessi*, e il censimento dà l'area di ogni pagina; i moduli sono nove.
+  `moduli.py` dice solo di quale modulo è ogni area (al nucleo Agenda, Pazienti, Anagrafiche, Guida e le categorie
+  libero, utente, sistema, trasversale; ad Ambulatori e dashboard anche il Modo schermo), e la prova vuole: ogni area e
+  categoria in un modulo solo, nessuna area inventata, e ogni pagina del censimento in un file del modulo della sua area.
+  Le 13 che oggi non ci stanno sono righe «area» dell'elenco.
+
+I legami di oggi, il 28/11/2026: **144 righe** (143 legami; l'import di Comunicazioni dalla Segreteria è diviso in due
+righe, le notifiche nella M1 e il resto nella M4). Per passo: M1 20, M2 19, M3 8, M4 12, M5 14, M6 10, M7 17, M9 44. Per
+tipo: 95 pagine, 30 import, 3 modelli, 2 funzioni dei modelli, 13 pagine fuori posto, 1 giro. Chi usa chi: il nucleo usa
+la Segreteria 39 volte, la Sala 18, Ambulatori 11, Cassa 11, Comunicazioni 10, Turni 9, Dove si fa 8, Statistiche 6
+(app.py registra i moduli; menu, guida, griglia, prenotazione, Oggi, Impostazioni e scheda del paziente li collegano);
+fra moduli: Ambulatori → Statistiche 4 (le esportazioni dalle pagine degli Ambulatori), Segreteria → Comunicazioni 4,
+Ambulatori → Sala 3, e una volta ciascuno Sala → Segreteria, Segreteria → Cassa, Dove si fa e Sala, Statistiche →
+Ambulatori, Dove si fa e Sala. Pagine fuori posto: 8 pagine dell'Agenda e della cornice in `segreteria.py` (spostare,
+serie, note del giorno, agenda del medico, notifiche, ricerca rapida), 4 di Statistiche e report nel nucleo
+(`viste.statistiche`, il riepilogo dei medici in `cruscotto.py`), le Conferme in `viste.py`. Un giro di 12 file che si
+chiamano a vicenda (accessi, aggiornamenti, comune, documenti, dovesifa, importa, invii, pazienti, sala, segreteria,
+servizi, viste), dentro il quale si importano direttamente l'uno con l'altro comune ↔ servizi, comune ↔ viste, dovesifa
+↔ viste, invii ↔ viste, pazienti ↔ viste, sala ↔ segreteria, sala ↔ servizi.
+
+Nella M1 (secondo passo) si sciolgono: il giro; le voci e le linguette dei moduli che oggi stanno in `menu.py` (16 pagine
+e `ci_sono_sale`: ogni modulo le registrerà da sé); le notifiche della Sala e di Comunicazioni chiamate da
+`segreteria.notifiche_di`; le parti delle esportazioni che `esportazioni.py` prende da `ambulatori.py`. La pagina
+`/notifiche.json` (`segreteria.notifiche`) e la ricerca rapida restano dove sono fino alla M9: spostarle cambierebbe i
+modelli della cornice, che intanto la tappa 3 rifà. Il resto si scioglie nel passo del suo modulo.
+
+Le 13 prove, ognuna con il suo gemello, che cambia i sorgenti solo in memoria e guarda solo i problemi nuovi (così un
+gemello non cade anche lui quando l'elenco di oggi ha già un problema: quello lo dice la prova dei confini): un import
+finto fra due moduli in cinque forme (`import`, `as`, `from … import`, dentro una funzione, `importlib`), `url_for` finti
+in un modello e in Python, un file statico, `render_template`, `include`, `extends` e una funzione dei modelli di un
+altro modulo, il nucleo che usa un modulo con il giro nuovo che ne viene, l'elenco con una voce in più, un nome in più,
+una voce in meno, un passo troppo tardi, una riga doppia o scritta male, il giro tolto, un aggancio che permette il suo
+legame e solo con i suoi nomi, un aggancio che non c'è o di un altro modulo, una pagina fuori posto nuova e una di più
+aree al suo posto, un file, un modello, un'area di nessuno, un passo sbagliato, un nome calcolato nuovo; il lettore vede
+usi di ogni tipo e trova i giri su un grafo finto. I gemelli prendono le righe da cambiare dall'elenco di oggi,
+qualunque siano: restano buoni mentre la M1 e i passi dopo lo accorciano.
+
+I mutanti, fatti su una copia in /dev/shm, sono presi tutti, 30 su 30: 16 sui sorgenti e sugli elenchi (un import finto
+fra due moduli e uno dentro una funzione, un `url_for` finto in un modello, un `render_template` della Sala dalla Cassa, il
+nucleo che usa i Turni, l'elenco con una voce in più, senza una voce, con un nome in più, con un passo troppo tardi, senza
+il giro, un modello, un'area e un file di nessun modulo, una pagina fuori posto nuova nel censimento, un `url_for` con il
+nome calcolato, un aggancio che non c'è) e 14 sulla prova stessa (il lettore senza `from … import`, senza i nomi delle
+pagine, senza le funzioni o i testi dei modelli, senza le variabili delle funzioni o le tabelle delle aree; la regola
+che conta anche il nucleo, senza giri o senza pagine fuori posto; l'elenco senza «non c'è più», «troppo tardi» o i nomi;
+l'aggancio che permette tutti i nomi; i punti calcolati non contati).
+
+Trovato facendo le prove del 28/11 (non viene da questo passo: cade uguale sul commit di partenza d3fc35f):
+`prove_menu.py` voleva dalla pagina del Mese della seconda struttura il giorno scelto (`ALTRO`, oggi più 9 giorni),
+mentre il Mese dà al menu il primo del mese (`viste.mese`, `data_menu`). Passava solo quando `ALTRO` cadeva il primo del
+mese, come il 22/11 (1/12); dal 23/11 cadevano tre prove. Ora la prova vuole dal Mese il primo del mese
+(`giorno_della_pagina`), da ogni altra pagina il giorno scelto; il 22/11 sarebbe stata identica. Il mutante (il Mese che
+dà oggi al menu) la fa cadere.
+
+Il 28/11/2026, dalle due cartelle: tutte le prove senza browser verdi (38 raccolte, in 797 e 796 s; `prove_confini.py` 13 prove in 7
+secondi, `prove_menu.py` 12 dopo la correzione qui sopra); nel browser, con le due cartelle provate insieme (porte 5701 e
+5702), 15 raccolte nella normale (1370 controlli) e 17 nell'animata (1435), tutte verdi; `/notifiche.json` con
+l'orologio fermo uguale a quella del commit di partenza d3fc35f (36 risposte, 136 notifiche, nelle due cartelle); il
+confronto con il ramo principale dalle due cartelle con 610 pagine e nessuna diversa (206 solo per i cambiamenti
+approvati), la cornice senza differenze (457 parti approvate) e 49 fogli e pagine che si stampano in PDF, nessuno
+diverso; `allinea_animata.py`: 265 file comuni, tutti uguali. I file del programma sono quelli di d3fc35f: in più solo
+`moduli.py`, che il programma non importa.
+
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
 Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica, senza toccare il programma della

@@ -1,0 +1,186 @@
+# I legami fra i moduli di oggi che la regola dei confini non permette, da sciogliere (M1, «Fondamenta dei moduli»,
+# primo passo, 28/11/2026). Lo legge prove_confini.py; uguale nelle due cartelle.
+#
+# La regola (moduli.py): un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio dichiarato; il nucleo
+# nessun modulo. Una riga per legame, con i pezzi separati da tab:
+#   passo  da  tipo  a  [nomi]
+# - passo: il passo del piano in cui il legame si scioglie (M1…M10); al più tardi quello del primo dei due moduli che va
+#   nella sua cartella e si spegne (la prova lo controlla: Segreteria → Sala entro M7);
+# - da: il file che usa (un file Python o un modello di pagina);
+# - tipo e a: «importa» un file Python (con i nomi che usa: «(tutto il modulo)» se passa il file intero), «pagina» il
+#   nome di una pagina (url_for, voci del menu, articoli della guida…), «modello» un modello di pagina, «funzione dei
+#   modelli» una funzione data ai modelli da un altro modulo, «file statico» un file di static/ di un modulo;
+#   «area»: la pagina «a», di quell'area di accessi.py, è scritta in «da», un file di un altro modulo;
+# - un «importa» si può dividere in più righe con nomi diversi e passi diversi;
+# - «giro»: i file Python che si chiamano a vicenda (anche passando da altri), tutti in una riga.
+# Un legame nuovo non scritto fa cadere la prova, e così una riga che non trova più il suo legame (va tolta) o i nomi
+# cambiati. Le righe nuove le propone «python prove_confini.py --proponi»: il passo si decide e si scrive a mano, con il
+# perché nel commit.
+
+# M1, secondo passo (le fondamenta): il giro di file che si chiamano a vicenda; le voci del menu e le linguette dei
+# moduli, che oggi stanno tutte in menu.py (ogni modulo le registrerà da sé con menu.registra_voce e registra_linguetta);
+# le notifiche di Sala e Comunicazioni, che segreteria.notifiche_di chiama direttamente (diventano agganci); le parti
+# delle esportazioni, che esportazioni.py prende da ambulatori.py (diventano agganci).
+M1	esportazioni.py	importa	ambulatori.py	attivita_per_medico fogli_programmazione foglio_interventi foglio_matrice foglio_per_medico foglio_sala_mese foglio_sala_settimana foglio_turni_sala interventi_periodo matrice programmazione sala_del_mese sale_della titolo_periodo
+M1	menu.py	funzione dei modelli	ci_sono_sale
+M1	menu.py	pagina	ambulatori.mese
+M1	menu.py	pagina	ambulatori.riepilogo
+M1	menu.py	pagina	ambulatori.settimana
+M1	menu.py	pagina	cassa.cassa_giorno
+M1	menu.py	pagina	dovesifa.pagina
+M1	menu.py	pagina	dovesifa.strutture
+M1	menu.py	pagina	esportazioni.pagina
+M1	menu.py	pagina	invii.pagina
+M1	menu.py	pagina	live.pagina
+M1	menu.py	pagina	personale.turni
+M1	menu.py	pagina	sala.giornata
+M1	menu.py	pagina	segreteria.attesa
+M1	menu.py	pagina	segreteria.chiusura
+M1	menu.py	pagina	segreteria.cose_da_fare
+M1	menu.py	pagina	segreteria.da_confermare
+M1	segreteria.py	importa	invii.py	notifiche
+M1	segreteria.py	importa	sala.py	notifiche
+M1	giro	accessi.py aggiornamenti.py comune.py documenti.py dovesifa.py importa.py invii.py pazienti.py sala.py segreteria.py servizi.py viste.py
+
+# M2, Turni e Cassa nelle loro cartelle e spegnibili: chi li usa dal nucleo (app.py li registra, Oggi ne mostra i
+# riquadri, la prenotazione apre l'incasso, la guida ne ha gli articoli, Configura i tariffari).
+M2	anagrafiche.py	importa	tariffari.py	del_medico leggi_importo
+M2	app.py	importa	cassa.py	collega mappa_tariffe
+M2	app.py	importa	personale.py	collega
+M2	app.py	importa	tariffari.py	collega
+M2	appuntamento.html	pagina	cassa.pagamento
+M2	chiusura.html	pagina	cassa.cassa_giorno
+M2	cruscotto.py	importa	cassa.py	incassi totali
+M2	cruscotto.py	importa	personale.py	Persona in_servizio
+M2	guida.py	pagina	cassa.cassa_giorno
+M2	guida.py	pagina	personale.giorno
+M2	guida.py	pagina	personale.mese
+M2	guida.py	pagina	personale.persone
+M2	guida.py	pagina	personale.settimana
+M2	guida.py	pagina	personale.tipi_turno
+M2	guida.py	pagina	tariffari.elenco
+M2	impostazioni.html	pagina	cassa.listino
+M2	impostazioni.html	pagina	tariffari.elenco
+M2	oggi.html	pagina	cassa.cassa_giorno
+M2	oggi.html	pagina	personale.giorno
+
+# M3, Dove si fa spegnibile: la ricerca rapida, le statistiche, la scheda del paziente, le anagrafiche.
+M3	anagrafiche.py	importa	dovesifa.py	segna_cambio
+M3	app.py	importa	dovesifa.py	collega
+M3	guida.py	pagina	dovesifa.pagina
+M3	guida.py	pagina	dovesifa.strutture
+M3	paziente.html	pagina	dovesifa.pagina
+M3	segreteria.py	importa	dovesifa.py	per_ricerca_rapida
+M3	statistiche.html	pagina	dovesifa.registro
+M3	viste.py	importa	dovesifa.py	conteggi_periodo
+
+# M4, Comunicazioni spegnibile: email e WhatsApp chiamati dalla prenotazione, dalle conferme, dalle anagrafiche, dalla prova.
+M4	anagrafiche.py	importa	invii.py	regole_del_medico
+M4	anagrafiche.py	pagina	invii.regola
+M4	app.py	importa	invii.py	_thread avvia collega dopo_salvataggio pannello ricontrolla sveglia
+M4	appuntamento.html	pagina	invii.appuntamento
+M4	appuntamento.html	pagina	invii.pagina
+M4	conferme.html	pagina	invii.appuntamento
+M4	conferme.html	pagina	invii.pagina
+M4	guida.py	pagina	invii.pagina
+M4	impostazioni.html	pagina	invii.pagina
+M4	prova.py	importa	invii.py	ErroreInvio avvia manda_email manda_whatsapp registra_numero
+M4	segreteria.py	importa	invii.py	dopo_salvataggio sveglia
+M4	viste.py	importa	invii.py	CANALI STATI canale_promemoria impostazioni stato_promemoria
+
+# M5, Statistiche e report spegnibile: le pagine delle statistiche e del riepilogo dei medici scritte nel nucleo
+# (viste.py, cruscotto.py) e i collegamenti alle esportazioni dalle pagine degli Ambulatori e della griglia.
+M5	ambulatori_mese.html	pagina	esportazioni.pagina
+M5	ambulatori_mese.html	pagina	esportazioni.scarica
+M5	ambulatori_settimana.html	pagina	esportazioni.pagina
+M5	ambulatori_settimana.html	pagina	esportazioni.scarica
+M5	app.py	importa	esportazioni.py	collega
+M5	cruscotto.py	area	cruscotto.riepilogo	statistiche
+M5	cruscotto.py	area	cruscotto.riepilogo_excel	statistiche
+M5	cruscotto.py	modello	riepilogo_medici.html
+M5	esportazioni.html	pagina	sala.lista_operatoria
+M5	griglia.html	pagina	esportazioni.pagina
+M5	guida.py	pagina	esportazioni.pagina
+M5	viste.py	area	viste.statistiche	statistiche
+M5	viste.py	area	viste.statistiche_excel	statistiche
+M5	viste.py	modello	statistiche.html
+
+# M6, Ambulatori e dashboard spegnibile: il Modo schermo in accessi.py, la guida, app.py.
+M6	accessi.py	pagina	live.dati
+M6	ambulatori_mese.html	pagina	sala.giornata
+M6	ambulatori_riepilogo.html	pagina	sala.giornata
+M6	ambulatori_settimana.html	pagina	sala.giornata
+M6	app.py	importa	ambulatori.py	collega
+M6	app.py	importa	live.py	collega
+M6	guida.py	pagina	ambulatori.mese
+M6	guida.py	pagina	ambulatori.riepilogo
+M6	guida.py	pagina	ambulatori.settimana
+M6	guida.py	pagina	live.pagina
+
+# M7, Sala spegnibile: la Sala usata da Agenda, Oggi, Impostazioni, servizi.py, dagli Ambulatori e dalla Segreteria
+# (ci_sono_sale e checklist_di sono funzioni dei modelli date dalla Sala).
+M7	app.py	importa	sala.py	avviso_giorno_sala avviso_letti collega riassunto_giorno stato_checklist voci_checklist
+M7	appuntamento.html	pagina	sala.checklist
+M7	appuntamento.html	pagina	sala.giornata
+M7	cruscotto.py	importa	sala.py	chirurghi_del_giorno ha_sale interventi notti_occupate notti_oltre stato_checklist voci_checklist
+M7	griglia.html	funzione dei modelli	checklist_di
+M7	griglia.html	pagina	sala.giornata
+M7	griglia.html	pagina	sala.lista_operatoria
+M7	griglia.html	pagina	sala.posti_letto
+M7	guida.py	pagina	sala.chirurghi
+M7	guida.py	pagina	sala.giornata
+M7	impostazioni.html	pagina	sala.giornata
+M7	impostazioni.html	pagina	sala.salva_voci
+M7	oggi.html	pagina	sala.giornata
+M7	oggi.html	pagina	sala.posti_letto
+M7	sala.py	importa	segreteria.py	json_sicuro
+M7	servizi.py	importa	sala.py	ha_sale interventi
+M7	viste.py	importa	sala.py	voci_checklist
+
+# M9, Segreteria spegnibile: le pagine dell'Agenda scritte in segreteria.py (spostare, serie, note del giorno, agenda
+# del medico), la ricerca rapida e la pagina delle notifiche (della cornice, nel nucleo), le Conferme scritte in viste.py,
+# e i collegamenti alla Segreteria da griglia, prenotazione, Oggi, scheda del paziente, guida e menu.
+M9	_barra.html	pagina	segreteria.cerca_tutto
+M9	_nota_giorno.html	pagina	segreteria.da_confermare
+M9	_nota_giorno.html	pagina	segreteria.salva_nota
+M9	_notifiche.html	pagina	segreteria.notifiche
+M9	accessi.py	pagina	segreteria.notifiche
+M9	agenda_medico.html	pagina	segreteria.agenda_medico
+M9	anagrafiche.py	pagina	segreteria.sposta_blocco
+M9	app.py	importa	segreteria.py	appunti_del_giorno candidati_attesa chiudi_appunto_prenotato chiudi_attesa_prenotata collega crea_serie indirizzo_prenota leggi_ripetizione modulo_da_appunto nota_del_giorno quanti_appunti
+M9	app.py	pagina	segreteria.attesa_per
+M9	appuntamento.html	pagina	segreteria.attesa_per
+M9	appuntamento.html	pagina	segreteria.cose_da_fare
+M9	appuntamento.html	pagina	segreteria.serie
+M9	appuntamento.html	pagina	segreteria.sposta
+M9	cruscotto.py	importa	segreteria.py	appunti_aperti giorni_da_chiudere giorno_breve intero nota_del_giorno quanti_appunti struttura_scelta
+M9	elenco.html	pagina	segreteria.attesa_per
+M9	elenco.html	pagina	segreteria.chiusura
+M9	griglia.html	pagina	segreteria.agenda_medico
+M9	griglia.html	pagina	segreteria.attesa_per
+M9	guida.py	pagina	segreteria.attesa
+M9	guida.py	pagina	segreteria.chiusura
+M9	guida.py	pagina	segreteria.cose_da_fare
+M9	guida.py	pagina	segreteria.da_confermare
+M9	importa.py	importa	segreteria.py	chiudi_appunto_prenotato
+M9	importa_esito.html	pagina	segreteria.da_confermare
+M9	impostazioni.html	pagina	segreteria.sposta_blocco
+M9	oggi.html	pagina	segreteria.attesa
+M9	oggi.html	pagina	segreteria.chiusura
+M9	oggi.html	pagina	segreteria.cosa_fatta
+M9	oggi.html	pagina	segreteria.cose_da_fare
+M9	oggi.html	pagina	segreteria.da_confermare
+M9	paziente.html	pagina	segreteria.attesa_scheda
+M9	paziente.html	pagina	segreteria.cose_da_fare
+M9	segreteria.py	area	segreteria.agenda_medico	agenda
+M9	segreteria.py	area	segreteria.avvisa_spostati	agenda
+M9	segreteria.py	area	segreteria.cerca_tutto	trasversale
+M9	segreteria.py	area	segreteria.notifiche	trasversale
+M9	segreteria.py	area	segreteria.salva_nota	agenda
+M9	segreteria.py	area	segreteria.serie	agenda
+M9	segreteria.py	area	segreteria.sposta	agenda
+M9	segreteria.py	area	segreteria.sposta_blocco	agenda
+M9	sposta_avvisi.html	pagina	segreteria.sposta_blocco
+M9	viste.py	area	viste.conferme	segreteria
+M9	viste.py	importa	segreteria.py	appunti_del_giorno candidati_attesa indirizzo_prenota nota_del_giorno
+M9	viste.py	modello	conferme.html

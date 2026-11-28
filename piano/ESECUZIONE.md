@@ -136,3 +136,22 @@ nuovo: accessi-rete.json rovinato quando all'avvio si rimette una copia. Il prog
 prova lo guardava: un `dal_file()` che non riconosce il file rovinato faceva vincere la copia (rete riaccesa con gli
 utenti di ieri) e tutte le prove restavano verdi. Aggiunta `z_nv_file_accessi_rovinato` (4 file rovinati, gemello con il
 file buono; due mutanti presi).
+
+## M1, primo passo: la prova dei confini (28/11, ramo `m1`)
+`gestionale/moduli.py` (il nucleo e gli otto moduli: file, modelli, statici, aree, passo, agganci vuoti),
+`prove_confini.py` (nel giro senza browser) e `confini.txt` (i legami di oggi da sciogliere, con il passo). Il programma
+non cambia (nessuno importa moduli.py). Decisioni:
+- *Aree di accessi.py e moduli*: una prova che le confronta, non una fonte sola. Le aree restano in accessi.py (12, con
+  nomi e descrizioni per la pagina e il censimento delle pagine, sicurezza); moduli.py dice solo di quale modulo è ogni
+  area. Al nucleo Agenda, Pazienti, Anagrafiche, Guida e le categorie libero, utente, sistema, trasversale; ad Ambulatori e
+  dashboard anche il Modo schermo. La prova vuole ogni area in un modulo solo e ogni pagina del censimento in un file del
+  modulo della sua area; le 13 di oggi fuori posto sono nell'elenco.
+- *Un modello è del modulo dell'area della pagina che lo mostra*, non del file che oggi lo disegna (sposta.html è
+  dell'Agenda, del nucleo, anche se lo disegna segreteria.py; conferme.html della Segreteria, anche se lo disegna viste.py).
+- *Non sono legami* le tabelle che descrivono aree e moduli (CENSIMENTO e compagne di accessi.py, MODULI di moduli.py).
+- *Il passo di una riga*: al più tardi quello del primo dei due moduli che si spegne (la prova lo controlla). Nella M1: il
+  giro di 12 file, le voci e le linguette dei moduli in menu.py, le notifiche di Sala e Comunicazioni chiamate da
+  segreteria.notifiche_di, le parti delle esportazioni prese da ambulatori.py. La pagina /notifiche.json e la ricerca
+  rapida restano in segreteria.py fino alla M9 (spostarle cambierebbe i modelli della cornice, che rifà la tappa 3).
+- Numeri del 28/11: 144 righe (143 legami): M1 20, M2 19, M3 8, M4 12, M5 14, M6 10, M7 17, M9 44; 95 pagine, 30 import,
+  3 modelli, 2 funzioni dei modelli, 13 pagine fuori posto, 1 giro (12 file).

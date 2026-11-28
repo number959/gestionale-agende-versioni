@@ -201,6 +201,14 @@ vede gli indirizzi della cornice per forma e una seconda voce accesa. Ogni contr
 `riepilogo_live_atteso.json` (uguale nelle due cartelle) chiave per chiave, a ogni livello e anche nel tipo
 (1 non è 1.0), su un mondo di prova con soli nomi inventati e l'orologio fermo in sette momenti; un numero
 nuovo voluto si scrive con `python prove_live_json.py --scrivi`, nello stesso commit.
+`prove_confini.py` (dalla M1, primo passo) è la prova dei confini fra i moduli: legge i sorgenti (import anche dentro le
+funzioni e con `importlib`, con i nomi usati; i nomi di pagine, modelli, file statici e funzioni dei modelli scritti nei
+file Python e nei modelli) e vuole che ogni legame fuori dalla regola di `moduli.py` sia un aggancio dichiarato o una riga
+di `confini.txt` (uguale nelle due cartelle), con il passo in cui si scioglie; un legame nuovo, una riga che non trova più
+il suo legame o un passo oltre quello del primo dei due moduli che si spegne la fanno cadere. Controlla anche che ogni file
+Python del programma e ogni modello stia in un modulo solo, e che aree di `accessi.py` e moduli dicano la stessa cosa (ogni
+pagina del censimento in un file del modulo della sua area, o nell'elenco come «area»). `--resoconto` dà i numeri,
+`--proponi` le righe per i legami nuovi (il passo si decide a mano).
 Il pacchetto di prova per Giovanni (dalla tappa 1 della base): `prova.py` è il programma di oggi sui dati inventati di
 `strumenti/dati_prova.py` (gli stessi di `demo.py`, più `nomi_inventati`), con una cornice «Versione di prova», nella cartella
 `%LOCALAPPDATA%\GestionaleAgendeProva` e sulla porta 5050, senza invii, copie, aggiornamenti né riavvii (`chiudi_le_porte`).
@@ -270,6 +278,13 @@ temporanea.
   sorgenti (`a_nessun_modulo_importa_app`, anche per prova.py) e avvia il programma vero come «__main__»
   (`y_come_l_eseguibile`); `strumenti/prove_installato.py` apre «Aree e accessi» sull'eseguibile e poi le pagine di sempre.
   Le prove e gli strumenti (demo.py, confronta_rami.py…) importano app: loro sono il «__main__».
+- Moduli (dalla M1): `moduli.py` è l'elenco del nucleo e degli otto moduli (file Python, modelli, file statici, aree di
+  `accessi.py`, passo, agganci). Un file Python o un modello nuovo va scritto lì, nel modulo giusto. La regola dei
+  confini: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio dichiarato in `moduli.py`; il nucleo
+  nessun modulo. Un legame nuovo fuori regola non si aggiunge: si fa con un aggancio, oppure, se proprio serve, si scrive
+  in `confini.txt` con il suo passo e il perché nel commit (`prove_confini.py` lo controlla). Un nome di pagina calcolato
+  (`url_for` con una variabile) va scritto per intero o in `PUNTI_CALCOLATI` di `prove_confini.py`, con da dove vengono
+  i nomi. Fino alla M2 nessuno importa `moduli.py` e niente si spegne.
 - Ogni salvataggio usa il lucchetto condiviso (`LUCCHETTO`); in `invii.py` il lucchetto
   si tiene solo per scrivere nella coda, mai durante l'invio, e la sessione non deve avere
   modifiche in sospeso fuori dal lucchetto.

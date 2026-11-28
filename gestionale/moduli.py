@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""I moduli del programma (M1, «Fondamenta dei moduli», piano/piano/s4.md): il nucleo, sempre acceso, e gli otto
+moduli che dalla M2 in poi si potranno spegnere uno alla volta.
+
+Per ognuno:
+- codice e nome (il nome è quello che vedrà la segreteria nella pagina dei moduli, M2);
+- passo: il passo del piano in cui il modulo va nella sua cartella e si può spegnere (M2 Turni e Cassa, M3 Dove si
+  fa, M4 Comunicazioni, M5 Statistiche e report, M6 Ambulatori e dashboard, M7 Sala, M9 Segreteria); il nucleo non ne
+  ha, perché non si spegne mai;
+- file: i suoi file Python; modelli: i suoi modelli di pagina (templates/); statici: i suoi file di static/ (quelli che
+  non sono scritti qui sono del nucleo);
+- aree: le aree di accessi.py che gli appartengono (accessi.CODICI_AREE e, per il nucleo e la dashboard, le categorie
+  di accessi.CATEGORIE). Le aree di accessi.py e i moduli dicono la stessa cosa: un'area sta in un modulo solo, e ogni
+  pagina di un'area sta in un file di quel modulo (le eccezioni di oggi sono nell'elenco dei legami da sciogliere,
+  confini.txt). Lo controlla prove_confini.py, che confronta le due liste: la fonte delle aree resta accessi.py (nomi e
+  descrizioni per la pagina «Aree e accessi», il censimento delle pagine), qui c'è solo a quale modulo va ognuna;
+- agganci: i legami con gli altri moduli che sono permessi per sempre, divisi per tipo (le voci del menu, le
+  notifiche, le parti delle esportazioni). Ognuno si scrive come una riga di confini.txt, senza il passo:
+  (da, tipo, a), per esempio ('esportazioni.py', 'importa', 'ambulatori.py'); un aggancio di tipo «importa» può
+  dire anche quali nomi usa: ('esportazioni.py', 'importa', 'ambulatori.py', 'foglio_matrice'). Vale se lo scrive
+  uno dei due moduli del legame. Oggi sono vuoti: nascono nel secondo passo della M1.
+
+La regola dei confini (prove_confini.py): un modulo usa il nucleo come vuole; un altro modulo solo con un aggancio
+dichiarato qui; il nucleo nessun modulo. Ogni legame di oggi che non la rispetta è scritto in confini.txt (uguale nelle
+due cartelle) con il passo in cui si scioglie; uno nuovo non scritto, o uno scritto che non c'è più, fa cadere la prova.
+
+Il programma non importa ancora questo file (lo legge solo prove_confini.py): è solo l'elenco. Niente si spegne prima
+della M2, e il programma resta identico.
+"""
+
+NUCLEO = 'nucleo'
+
+# i passi del piano dei moduli, in ordine (M1 questo, M10 il nucleo ripulito)
+PASSI = ('M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10')
+
+# i tipi di aggancio (M1: «le sue voci del menu, le sue notifiche, le sue parti nelle esportazioni»)
+TIPI_AGGANCIO = ('menu', 'notifiche', 'esportazioni')
+
+
+def _agganci(**tipi):
+    sconosciuti = set(tipi) - set(TIPI_AGGANCIO)
+    if sconosciuti:
+        raise ValueError('tipi di aggancio sconosciuti: %s' % sorted(sconosciuti))
+    return {t: tuple(tipi.get(t, ())) for t in TIPI_AGGANCIO}
+
+
+def modulo(codice, nome, passo, file, modelli=(), statici=(), aree=(), agganci=None):
+    return dict(codice=codice, nome=nome, passo=passo, file=tuple(file), modelli=tuple(modelli),
+                statici=tuple(statici), aree=tuple(aree), agganci=agganci or _agganci())
+
+
+MODULI = (
+    # il nucleo: strutture, stanze, medici, prestazioni, pazienti, agenda, copie di sicurezza, autoriparazione,
+    # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida)
+    modulo(NUCLEO, 'Nucleo', None,
+           file=('accessi.py', 'aggiornamenti.py', 'anagrafiche.py', 'app.py', 'autoripara.py', 'backup.py',
+                 'calendario.py', 'codice_fiscale.py', 'comune.py', 'cruscotto.py', 'documenti.py', 'guida.py',
+                 'importa.py', 'marchio.py', 'menu.py', 'modelli.py', 'moduli.py', 'novita.py', 'pazienti.py',
+                 'prova.py', 'seed.py', 'servizi.py', 'viste.py'),
+           modelli=('_barra.html', '_icone.html', '_linguette.html', '_marchio.html', '_menu.html', '_nota_giorno.html',
+                    '_notifiche.html', '_pezzi.html', '_popup_aggiornamento.html', '_stato.html', '_utente_rete.html',
+                    'accessi.html', 'accesso.html', 'accesso_password.html', 'agenda_medico.html', 'aggiornamenti.html',
+                    'aggiornamento_in_corso.html', 'aiuto.html', 'aiuto_articolo.html', 'aiuto_stampa.html',
+                    'anagrafiche.html', 'appuntamento.html', 'autoriparazione.html', 'base.html', 'codici_fiscali.html',
+                    'da_configurare.html', 'disponibilita.html', 'elenco.html', 'griglia.html', 'importa.html',
+                    'importa_anteprima.html', 'importa_esito.html', 'impostazioni.html', 'mese.html', 'moduli.html',
+                    'modulo.html', 'novita.html', 'oggi.html', 'paziente.html', 'pazienti.html', 'promemoria.html',
+                    'scheda.html', 'serie.html', 'settimana.html', 'sposta.html', 'sposta_avvisi.html',
+                    'sposta_blocco.html', 'stampa.html', 'stampa_modulo.html', 'unisci.html'),
+           # Agenda, Pazienti, Anagrafiche (configura) e Guida, e le pagine che non sono di un'area: sempre aperte,
+           # di chi è entrato, del solo PC principale (il Sistema), e le trasversali (notifiche, ricerca rapida)
+           aree=('agenda', 'pazienti', 'configura', 'guida', 'libero', 'utente', 'sistema', 'trasversale')),
+    modulo('turni', 'Turni', 'M2',
+           file=('personale.py',),
+           modelli=('_personale_barra.html', '_personale_cella.html', '_personale_scelta.html',
+                    '_personale_schema.html', 'personale_giorno.html', 'personale_persona.html',
+                    'personale_persone.html', 'personale_tipi.html', 'personale_turni.html'),
+           statici=('turni.js',),
+           aree=('turni',)),
+    modulo('cassa', 'Cassa', 'M2',
+           file=('cassa.py', 'tariffari.py'),
+           modelli=('cassa.html', 'cassa_mese.html', 'listino.html', 'tariffari.html', 'tariffari_anteprima.html',
+                    'tariffario.html', 'tariffario_stampa.html'),
+           aree=('cassa',)),
+    modulo('dove', 'Dove si fa', 'M3',
+           file=('dovesifa.py',),
+           modelli=('_dove_risultati.html', '_dove_scheda.html', 'dove.html', 'dove_anteprima.html',
+                    'dove_registro.html', 'dove_stampa.html', 'dove_struttura.html', 'dove_strutture.html'),
+           statici=('dove.js',),
+           aree=('dove',)),
+    modulo('comunicazioni', 'Comunicazioni (email e WhatsApp)', 'M4',
+           file=('invii.py',),
+           modelli=('invii.html', 'regola_email.html'),
+           aree=('comunicazioni',)),
+    modulo('statistiche', 'Statistiche e report', 'M5',
+           file=('esportazioni.py',),
+           modelli=('esportazioni.html', 'riepilogo_medici.html', 'statistiche.html'),
+           aree=('statistiche',)),
+    # anche il Modo schermo (la categoria «schermo» di accessi.py: le pagine della dashboard sotto /riepilogo-live)
+    modulo('ambulatori', 'Ambulatori e dashboard', 'M6',
+           file=('ambulatori.py', 'live.py'),
+           modelli=('ambulatori_mese.html', 'ambulatori_riepilogo.html', 'ambulatori_settimana.html',
+                    'riepilogo_live.html'),
+           aree=('ambulatori', 'schermo')),
+    modulo('sala', 'Sala operatoria', 'M7',
+           file=('sala.py',),
+           modelli=('chirurghi.html', 'lista_operatoria.html', 'posti_letto.html', 'sala.html'),
+           aree=('sala',)),
+    modulo('segreteria', 'Segreteria', 'M9',
+           file=('segreteria.py',),
+           modelli=('attesa.html', 'attesa_per.html', 'attesa_scheda.html', 'chiusura.html', 'conferme.html',
+                    'cose_da_fare.html', 'da_confermare.html'),
+           aree=('segreteria',)),
+)
+
+PER_CODICE = {m['codice']: m for m in MODULI}
+
+
+def modulo_del_file(nome):
+    """Il codice del modulo di un file Python (per esempio 'sala.py'), None se non è di nessuno."""
+    return next((m['codice'] for m in MODULI if nome in m['file']), None)
+
+
+def modulo_del_modello(nome):
+    """Il codice del modulo di un modello di pagina (per esempio 'sala.html'), None se non è di nessuno."""
+    return next((m['codice'] for m in MODULI if nome in m['modelli']), None)
+
+
+def modulo_dello_statico(nome):
+    """Il codice del modulo di un file di static/ (il percorso dentro static/, con «/»): del nucleo se non è scritto."""
+    return next((m['codice'] for m in MODULI if nome in m['statici']), NUCLEO)
+
+
+def modulo_dell_area(area):
+    """Il codice del modulo di un'area o di una categoria di accessi.py, None se non è di nessuno."""
+    return next((m['codice'] for m in MODULI if area in m['aree']), None)
