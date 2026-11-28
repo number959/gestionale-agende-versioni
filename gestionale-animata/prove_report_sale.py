@@ -27,6 +27,23 @@ struttura) e altri a caso, in ogni stato.
   dalla posizione delle parole, sono quelle dell'Excel (gemello: un PDF con una cella cambiata non torna).
 - Gli indirizzi (nomi dei file, mese sbagliato, struttura), la pagina Esportazioni e la tendina delle pagine della Sala.
 
+Dalla revisione del 28/11 (ogni prova con il suo gemello):
+- un giorno pieno (la «Clinica Piena», otto sale: cataratte da 20 minuti in quattro sale con quattro chirurghi, interventi
+  di un'ora in otto sale con otto chirurghi, dalle 08 alle 20) e una riga sola più alta di una pagina: il PDF si fa, con
+  le celle uguali all'Excel (gemello: con il giorno sempre intero, come prima, reportlab si ferma); le righe dell'Excel
+  non vanno oltre i 409 punti;
+- MEDICO in ordine alfabetico (senza accenti): ogni gruppo di chirurghi scritto in un modo solo in tutto il mese
+  (gemello: con l'ordine d'inizio l'oracolo non torna);
+- la frase delle fasce in più nelle Istruzioni e nel LEGGIMI («comincia prima delle 08:00 o finisce dopo le 20:00»), con
+  l'intervento dalle 18:45 alle 20:10;
+- l'Excel stampato con i giorni interi: interruzioni di pagina alla fine dei giorni, scala fissa, controllate con le
+  altezze delle righe e, se c'è, con LibreOffice (gemello: il modello vuoto, senza interruzioni, divide i giorni);
+- la riga 3 alta quanto il suo testo, misurato con le misure di Calibri (Carlito su Linux): con una sala e senza sale;
+- la testata del modello vuoto senza mese (gemello: il compilato il mese lo ha);
+- le lettere che i caratteri del PDF non hanno (→, ≥, μ, ₂, ✓, Ω): un segno simile o «?», mai un buco, anche nei testi
+  fissi (gemello: → non è nei caratteri);
+- le licenze di ReportLab e charset-normalizer in static/icone/LICENZE.txt.
+
     python prove_report_sale.py
 """
 import ast
@@ -39,6 +56,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import unicodedata
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from html import unescape
@@ -55,6 +73,7 @@ sys.path.insert(0, CARTELLA)
 logging.getLogger().setLevel(logging.CRITICAL)
 
 from openpyxl import load_workbook  # noqa: E402
+from openpyxl.utils import get_column_letter  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
 import app as A  # noqa: E402
@@ -68,6 +87,10 @@ SOLO = [x for x in os.environ.get('PROVE_SOLO', '').split(',') if x]
 ATTIVI = ('PRENOTATO', 'CONFERMATO', 'ARRIVATO')
 GIORNI_IT = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 MESI = [date(2026, 10, 1), date(2026, 11, 1), date(2026, 12, 1), date(2027, 2, 1)]
+CATARATTA_LUNGA = 'Facoemulsificazione della cataratta con impianto di IOL'
+INIEZIONE_LUNGA = 'Iniezione intravitreale di farmaco anti-VEGF con controllo della pressione oculare'
+LETTERE_STRANE = 'Laser CO₂ → μ-chirurgia ≥ 2 cm ✓ Ω'
+LETTERE_NEL_PDF = 'Laser CO2 › µ-chirurgia >= 2 cm v ?'        # come deve uscire nel PDF (oracolo scritto a mano)
 PDFTOTEXT = shutil.which('pdftotext')
 PDFINFO = shutil.which('pdfinfo')
 SOFFICE = shutil.which('soffice') or shutil.which('libreoffice')
@@ -115,8 +138,10 @@ def mondo():
     st.nome, st.societa = 'Clinica Prova', 'Prova & Soci Srl'
     altra = Struttura(nome='Villa Esempio')
     vuota = Struttura(nome='Poliambulatorio Senza Sale')
-    s.add_all([altra, vuota])
+    piena = Struttura(nome='Clinica Piena')
+    s.add_all([altra, vuota, piena])
     s.flush()
+    s.add_all([Risorsa(nome='Sala P%d' % k, tipo='SALA_OPERATORIA', struttura_id=piena.id, ordine=k) for k in range(1, 9)])
     s.add_all([Risorsa(nome='Sala A', tipo='SALA_OPERATORIA', struttura_id=1, ordine=50),
                Risorsa(nome='Sala B', tipo='SALA_OPERATORIA', struttura_id=1, ordine=51),
                Risorsa(nome='Sala C', tipo='SALA_OPERATORIA', struttura_id=1, ordine=52, attiva=False),
@@ -126,10 +151,13 @@ def mondo():
                Risorsa(nome='Ambulatorio Vuoto', tipo='AMBULATORIO', struttura_id=vuota.id, ordine=1)])
     s.add_all([Operatore(cognome='Galasso', nome=''), Operatore(cognome='Lippiello', nome='Anna'),
                Operatore(cognome='Fintini', nome='Ugo'), Operatore(cognome='Testabianca', nome='Carla'),
-               Operatore(cognome='=Fittizi', nome='Lia')])
+               Operatore(cognome='=Fittizi', nome='Lia'), Operatore(cognome='Èsempini', nome='Pia'),
+               Operatore(cognome='Fittizioni', nome='Sara'), Operatore(cognome='Esempiucci', nome='Dario')])
     s.add_all([Prestazione(nome='Colecistectomia', durata_min=90), Prestazione(nome='Ernia inguinale', durata_min=60),
                Prestazione(nome='Cataratta', durata_min=30), Prestazione(nome='Artroscopia del ginocchio', durata_min=60),
-               Prestazione(nome='=Formula strana', durata_min=30)])
+               Prestazione(nome='=Formula strana', durata_min=30),
+               Prestazione(nome=CATARATTA_LUNGA, durata_min=20), Prestazione(nome=INIEZIONE_LUNGA, durata_min=1),
+               Prestazione(nome=LETTERE_STRANE, durata_min=60)])
     s.add_all([Paziente(**CANARINO), Paziente(cognome='Esempietti', nome='Rita', telefono='3330000001'),
                Paziente(cognome='Provolo', nome='Ugo', telefono='3330000002')])
     s.commit()
@@ -169,6 +197,32 @@ def mondo():
     intervento('Sala B', 'Fintini', 'Cataratta', d(2026, 12, 31, 23, 30), 60)                      # fino a gennaio
     intervento('Sala A', 'Lippiello', 'Ernia inguinale', d(2026, 10, 25, 1, 30), 120)               # il cambio dell'ora
     intervento('Sala A', 'Testabianca', 'Cataratta', d(2027, 2, 28, 23, 0), 120)                    # fino a marzo
+    # revisione del 28/11: il 9 dicembre MEDICO in ordine alfabetico senza accenti (Fintini comincia prima, «Èsempini»
+    # va prima di «Fintini»; per i codici delle lettere «È» verrebbe dopo); 18:45-20:10 aggiunge solo la fascia delle 20
+    intervento('Sala A', 'Fintini', 'Cataratta', d(2026, 12, 9, 10, 0), 30)
+    intervento('Sala B', 'Èsempini', 'Ernia inguinale', d(2026, 12, 9, 10, 15), 30)
+    intervento('Sala A', 'Galasso', 'Colecistectomia', d(2026, 12, 9, 18, 45), 85)
+    # le lettere che i caratteri del PDF non hanno, nell'altra struttura
+    intervento('Sala Altra', 'Testabianca', LETTERE_STRANE, d(2026, 12, 15, 11, 0), 60)
+    # la Clinica Piena, gennaio 2027: giorni più alti di una pagina. Il 13 cataratte da 20 minuti in quattro sale con
+    # quattro chirurghi (una normale lista di cataratte, il caso del revisore); il 14 un intervento di un'ora per sala
+    # in otto sale con otto chirurghi (MEDICO va a capo molte volte); il 21 cataratte da 10 minuti nelle altre quattro
+    # sale; dalle 08 alle 20. Qualche giorno leggero intorno
+    otto = ['Galasso', 'Lippiello', 'Fintini', 'Testabianca', '=Fittizi', 'Èsempini', 'Fittizioni', 'Esempiucci']
+    for k in range(4):
+        for minuti in range(8 * 60, 20 * 60, 20):
+            intervento('Sala P%d' % (k + 1), otto[k], CATARATTA_LUNGA, d(2027, 1, 13) + timedelta(minutes=minuti), 20)
+    for k in range(8):
+        for ora in range(8, 20):
+            intervento('Sala P%d' % (k + 1), otto[k], 'Artroscopia del ginocchio', d(2027, 1, 14, ora), 60)
+    for k in range(4):                     # il 21 ogni 10 minuti: più alto di una pagina anche nell'Excel stampato
+        for minuti in range(8 * 60, 20 * 60, 10):
+            intervento('Sala P%d' % (k + 5), otto[k + 4], CATARATTA_LUNGA, d(2027, 1, 21) + timedelta(minutes=minuti), 10)
+    for giorno in (4, 11, 20, 27):
+        intervento('Sala P%d' % (giorno % 8 + 1), otto[giorno % 8], 'Cataratta', d(2027, 1, giorno, 9, 0), 30)
+    # marzo 2027: una riga sola più alta di una pagina, 60 iniezioni di un minuto nella stessa ora e sala, di due chirurghi
+    for minuto in range(60):
+        intervento('Sala P1', 'Fintini' if minuto % 2 else 'Galasso', INIEZIONE_LUNGA, d(2027, 3, 10, 10, minuto), 1)
     # a caso, in ogni stato (i disdetti e i non presentati anche in Sala D, spenta)
     caso = random.Random(1128)
     chirurghi = ['Galasso', 'Lippiello', 'Fintini', 'Testabianca', '=Fittizi']
@@ -197,6 +251,7 @@ S, R, O, PZ = mondo()
 C = A.app.test_client()
 VILLA = 2
 SENZA_SALE = 3
+PIENA = 4
 
 
 def scarica(indirizzo, tipo='spreadsheetml'):
@@ -289,9 +344,15 @@ def _come_in_excel(v):
     return ' ' + v if isinstance(v, str) and v.startswith('=') else v
 
 
-def oracolo(primo, struttura=1, stati=ATTIVI, altre_strutture=False):
+def alfabetico(nome):
+    """L'ordine dei chirurghi in MEDICO (revisione del 28/11): alfabetico, senza accenti e senza maiuscole."""
+    return (''.join(c for c in unicodedata.normalize('NFD', nome) if unicodedata.category(c) != 'Mn').lower(), nome)
+
+
+def oracolo(primo, struttura=1, stati=ATTIVI, altre_strutture=False, ordine_d_inizio=False):
     """Le sale (intestazioni) e le righe attese del mese, contate minuto per minuto sugli interventi del database: per
-    ogni minuto dell'orologio, quali interventi occupano quale sala. Non usa niente di report_sale."""
+    ogni minuto dell'orologio, quali interventi occupano quale sala. Non usa niente di report_sale. MEDICO in ordine
+    alfabetico; con ordine_d_inizio come prima della revisione del 28/11 (il gemello)."""
     s = S()
     try:
         ultimo = date(primo.year + primo.month // 12, primo.month % 12 + 1, 1) - timedelta(days=1)
@@ -327,7 +388,8 @@ def oracolo(primo, struttura=1, stati=ATTIVI, altre_strutture=False):
                     if info[i][2] not in chi:
                         chi.append(info[i][2])
                 nomi = {info[i][2]: info[i][3] for i in quali}
-                medico = ' / '.join(nomi[c] for c in chi if nomi[c] is not None)
+                medici = [nomi[c] for c in chi if nomi[c] is not None]
+                medico = ' / '.join(medici if ordine_d_inizio else sorted(medici, key=alfabetico))
                 celle = []
                 for r in colonne:
                     pezzi = []
@@ -478,7 +540,9 @@ def x_aspetto():
     assert ws.auto_filter.ref == 'A5:H%d' % fine and ws.freeze_panes == 'A6', (ws.auto_filter.ref, ws.freeze_panes)
     assert ws.print_title_rows in ('$5:$5', '5:5'), ws.print_title_rows
     assert int(ws.page_setup.paperSize) == 8 and ws.page_setup.orientation == 'landscape'
-    assert ws.page_setup.fitToWidth == 1 and ws.sheet_properties.pageSetUpPr.fitToPage
+    # dalla revisione del 28/11 scala fissa (100% fino a cinque sale) e interruzioni alla fine dei giorni: con «Adatta a»
+    # Excel le ignorerebbe (r_stampa_giorni_interi)
+    assert not ws.sheet_properties.pageSetUpPr.fitToPage and ws.page_setup.scale == 100, ws.page_setup.scale
     assert 'Pagina &P di &N' in ws.oddFooter.right.text and 'Clinica Prova' in ws.oddHeader.center.text
     assert 'Prova && Soci' in ws.oddFooter.left.text, ws.oddFooter.left.text
     assert [ws.column_dimensions[x].width for x in 'ABCDE'] == [12, 13, 15, 24, 27]
@@ -762,6 +826,356 @@ prova('le celle del PDF sono quelle dell\'Excel, riga per riga, nei quattro mesi
 prova('gemello: un PDF con una cella cambiata non torna con l\'Excel', p_gemello_celle)
 prova('gemello dei caratteri: senza i file il PDF si fa con l\'Helvetica e il controllo lo vede', p_senza_caratteri)
 prova('le lettere italiane nei caratteri del PDF', p_lettere)
+
+
+# ===================================================================== revisione del 28/11
+area('Revisione del 28/11')
+
+
+def _pdf_libreoffice(dati, nome):
+    """L'Excel convertito in PDF da LibreOffice (profilo suo, nella cartella della prova): i byte del PDF."""
+    cartella = os.path.join(PROVVISORIA, 'libreoffice-stampa')
+    os.makedirs(cartella, exist_ok=True)
+    percorso = os.path.join(cartella, nome)
+    with open(percorso, 'wb') as f:
+        f.write(dati)
+    subprocess.run([SOFFICE, '-env:UserInstallation=file://' + os.path.join(PROVVISORIA, 'profilo-lo').replace('\\', '/'),
+                    '--headless', '--convert-to', 'pdf', '--outdir', cartella, percorso],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+    with open(percorso[:-5] + '.pdf', 'rb') as f:
+        return f.read()
+
+
+def _pagina_per_pagina(dati):
+    """Il testo di ogni pagina di un PDF (pdftotext -layout, una pagina alla volta)."""
+    n = pagine_pdf(dati) if b'/Type /Page' in dati else 0
+    with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
+        f.write(dati)
+    try:
+        info = subprocess.run([PDFINFO, f.name], capture_output=True).stdout.decode('utf-8', 'replace') if PDFINFO else ''
+        m = re.search(r'Pages:\s+(\d+)', info)
+        n = int(m.group(1)) if m else n
+        return [subprocess.run([PDFTOTEXT, '-f', str(k), '-l', str(k), '-layout', f.name, '-'],
+                               capture_output=True).stdout.decode('utf-8', 'replace') for k in range(1, n + 1)]
+    finally:
+        os.remove(f.name)
+
+
+def _giorni_divisi(pagine, alti=()):
+    """I giorni (dd/mm/yyyy) che compaiono in più di una pagina, tolti quelli in 'alti' (più alti di una pagina)."""
+    dove = defaultdict(set)
+    for k, t in enumerate(pagine):
+        for g in re.findall(r'(\d\d/\d\d/\d{4})\s+\S+\s+\d\d:\d\d', t):
+            dove[g].add(k)
+    return sorted(g for g, p in dove.items() if len(p) > 1 and g not in alti)
+
+
+def r_giorno_pieno():
+    """Un giorno più alto di una pagina A3: prima il PDF non si faceva (LayoutError, «Qualcosa non è andato»). Ora si fa,
+    il giorno si divide fra due pagine con le intestazioni ripetute, e le celle sono quelle dell'Excel, che è uguale
+    all'oracolo. Gemello: con il giorno sempre intero, come prima, reportlab si ferma."""
+    primo = date(2027, 1, 1)
+    ws = libro(url(primo, struttura=PIENA))['Programmazione mensile']
+    teste, attese = oracolo(primo, struttura=PIENA)
+    assert teste_excel(ws) == teste and len(teste) == 8, teste_excel(ws)
+    diverse = confronta(attese, righe_excel(ws))
+    assert not diverse, '%d righe diverse, la prima %r' % (len(diverse), diverse[0])
+    r = C.get(url(primo, 'compilata.pdf', PIENA))
+    assert r.status_code == 200 and r.data[:5] == b'%PDF-', (r.status_code, r.data[:300])
+    n = pagine_pdf(r.data)
+    assert misure_pdf(r.data) == [(1191, 842)] * n, misure_pdf(r.data)
+    fatto = '%d pagine' % n
+    if PDFTOTEXT:
+        trovate = celle_dal_pdf(r.data, 8)
+        diverse = confronta([tuple(_norm(v) for v in x) for x in righe_excel(ws)], trovate)
+        assert not diverse, '%d righe del PDF diverse dall\'Excel, la prima %r' % (len(diverse), diverse[0])
+        pagine = _pagina_per_pagina(r.data)
+        divisi = _giorni_divisi(pagine)
+        assert divisi == ['13/01/2027', '14/01/2027', '21/01/2027'], divisi    # solo i tre giorni pieni
+        assert all('FASCIA' in t and 'SALA P8' in t for t in pagine)       # con otto sale «FASCIA ORARIA» va a capo
+        fatto += ', %d righe uguali all\'Excel, divisi solo il 13, il 14 e il 21' % len(trovate)
+    # il gemello: lo stesso piano con il giorno sempre intero (il NOSPLIT su ogni giorno, come prima)
+    from reportlab.platypus.doctemplate import LayoutError
+    s = S()
+    vecchia = RS.giorno_in_una_pagina
+    try:
+        piano = RS.pianificazione(s, s.get(Struttura, PIENA), primo)
+        RS.giorno_in_una_pagina = lambda alto, posto: True
+        try:
+            RS.documento_pdf(piano)
+            raise AssertionError('gemello: con il giorno sempre intero il PDF si fa lo stesso: il giorno non è pieno')
+        except LayoutError:
+            pass
+    finally:
+        RS.giorno_in_una_pagina = vecchia
+        s.close()
+    return fatto
+
+
+def r_riga_piu_alta_di_una_pagina():
+    """Una riga sola più alta di una pagina (60 iniezioni nella stessa ora e sala): il PDF si fa e ha tutte le 60 voci;
+    nell'Excel nessuna riga va oltre i 409 punti (Excel non ne accetta di più alte)."""
+    primo = date(2027, 3, 1)
+    r = C.get(url(primo, 'compilata.pdf', PIENA))
+    assert r.status_code == 200 and r.data[:5] == b'%PDF-', r.status_code
+    ws = libro(url(primo, struttura=PIENA))['Programmazione mensile']
+    alte = [ws.row_dimensions[k].height or 15 for k in range(1, ws.max_row + 1)]
+    assert max(alte) == RS.RIGA_MASSIMA == 409, max(alte)
+    cella = [x for x in righe_excel(ws) if x[0] == date(2027, 3, 10) and x[2] == time(10)][0][4]
+    assert cella.count('(Fintini Ugo)') == 30 and cella.count('(Galasso)') == 30, cella[:200]
+    if not PDFTOTEXT:
+        return 'senza pdftotext: solo il PDF fatto'
+    t = testo_pdf(r.data)
+    parole = t.split()
+    assert parole.count('(Galasso)') == 30 and parole.count('Ugo)') == 30, (parole.count('(Galasso)'), parole.count('Ugo)'))
+    return '%d pagine, le 60 voci tutte nel PDF' % pagine_pdf(r.data)
+
+
+def r_medico_in_ordine():
+    """MEDICO in ordine alfabetico (senza accenti): in tutto il mese ogni gruppo di chirurghi è scritto in un modo solo,
+    nel filtro della colonna una voce per gruppo. Prima l'ordine era quello d'inizio nella fascia: la stessa coppia
+    cambiava ordine da un'ora all'altra. Gemello: l'oracolo con l'ordine d'inizio non torna con l'Excel."""
+    fatti = []
+    for primo, struttura in ((date(2026, 12, 1), 1), (date(2026, 10, 1), 1), (date(2027, 1, 1), PIENA)):
+        ws = libro(url(primo, struttura=struttura))['Programmazione mensile']
+        valori = {x[3] for x in righe_excel(ws) if x[3]}
+        gruppi = defaultdict(set)
+        for v in valori:
+            nomi = v.strip().split(' / ')
+            assert nomi == sorted(nomi, key=alfabetico), v
+            gruppi[frozenset(nomi)].add(v)
+        assert all(len(v) == 1 for v in gruppi.values()), [v for v in gruppi.values() if len(v) > 1][:3]
+        _, con_inizio = oracolo(primo, struttura=struttura, ordine_d_inizio=True)
+        diverse = confronta(con_inizio, righe_excel(ws))
+        assert diverse, 'gemello: con l\'ordine d\'inizio l\'oracolo tornerebbe lo stesso (nessun caso dove l\'ordine conta)'
+        fatti.append('%s: %d valori per %d gruppi (con l\'ordine d\'inizio %d righe diverse)'
+                     % (primo.strftime('%m/%Y'), len(valori), len(gruppi), len(diverse)))
+    ws = libro(url(date(2026, 12, 1)))['Programmazione mensile']
+    per = {(x[0], x[2].hour): x for x in righe_excel(ws)}
+    # Fintini comincia alle 10:00, Èsempini alle 10:15: in ordine alfabetico senza accenti Èsempini va prima
+    assert per[(date(2026, 12, 9), 10)][3] == 'Èsempini Pia / Fintini Ugo', per[(date(2026, 12, 9), 10)]
+    assert per[(date(2026, 12, 9), 10)][4:6] == ('Cataratta (Fintini Ugo)', 'Ernia inguinale (Èsempini Pia)')
+    return '; '.join(fatti)
+
+
+def r_fasce_in_piu():
+    """La regola delle fasce in più, detta giusta nelle Istruzioni e nel LEGGIMI: «comincia prima delle 08:00 o finisce
+    dopo le 20:00» (prima «dopo le 20:00», che fa pensare all'inizio). L'intervento dalle 18:45 alle 20:10 aggiunge la
+    fascia delle 20:00 e basta."""
+    frase = ('Un intervento che comincia prima delle 08:00 o finisce dopo le 20:00 aggiunge a quel giorno le fasce che '
+             'servono.')
+    assert RS.FASCE_IN_PIU == frase, RS.FASCE_IN_PIU
+    ist = libro(url(date(2026, 12, 1)))['Istruzioni']
+    assert frase in ist['B4'].value and 'prima delle 08:00 o dopo le 20:00' not in ist['B4'].value, ist['B4'].value
+    with open(os.path.join(CARTELLA, 'LEGGIMI.md'), encoding='utf-8') as f:
+        leggimi = ' '.join(f.read().split())
+    assert frase in leggimi, 'la frase delle fasce in più non è nel LEGGIMI'
+    righe = [x for x in righe_excel(libro(url(date(2026, 12, 1)))['Programmazione mensile']) if x[0] == date(2026, 12, 9)]
+    assert [x[2].hour for x in righe] == list(range(8, 21)), [x[2].hour for x in righe]
+    assert righe[-1][3:5] == ('Galasso', 'Colecistectomia') and righe[-2][4] == 'Colecistectomia', righe[-2:]
+
+
+def _altezze_pagine(ws):
+    """Le righe del foglio divise in pagine come le stampa Excel: le interruzioni scritte nel file, poi a capo dove una
+    riga non ci sta più. Misure lette dal file: A3 orizzontale, margini, scala, riga 5 ripetuta."""
+    alto = 841.89 - (ws.page_margins.top + ws.page_margins.bottom) * 72
+    posto = alto * 100.0 / ws.page_setup.scale
+    h = {r: ws.row_dimensions[r].height or 15 for r in range(1, ws.max_row + 1)}
+    rotture = {b.id for b in ws.row_breaks.brk}
+    pagine, usato, pagina = [], 0, []
+    for r in range(1, ws.max_row + 1):
+        if pagina and usato + h[r] > posto:
+            pagine.append(pagina)
+            pagina, usato = [], h[5]
+        pagina.append(r)
+        usato += h[r]
+        if r in rotture:
+            pagine.append(pagina)
+            pagina, usato = [], h[5]
+    if pagina:
+        pagine.append(pagina)
+    return pagine
+
+
+def r_stampa_giorni_interi():
+    """L'Excel compilato stampato non divide i giorni fra due pagine, come il PDF: interruzioni di pagina alla fine dei
+    giorni e scala fissa (con «Adatta a» Excel le ignora). Con le altezze delle righe del file ogni pagina ha solo giorni
+    interi (tranne quelli più alti di una pagina); con LibreOffice, se c'è, ogni giorno sta in una pagina e ogni pagina
+    ha tutte le colonne. Gemello: il modello vuoto, senza interruzioni, divide i giorni."""
+    fatti = []
+    for primo, struttura in ((date(2026, 12, 1), 1), (date(2027, 1, 1), PIENA)):
+        dati = scarica(url(primo, struttura=struttura)).data
+        ws = load_workbook(BytesIO(dati))['Programmazione mensile']
+        assert not ws.sheet_properties.pageSetUpPr.fitToPage, 'con «Adatta a» Excel ignora le interruzioni di pagina'
+        n_sale = ws.max_column - 4
+        larghezza = sum(ws.column_dimensions[c].width for c in 'ABCD') + 27 * n_sale
+        # la scala: 100% con quattro sale; con otto quella che fa stare le colonne in una pagina (anche con le misure di
+        # LibreOffice, un poco più larghe di quelle di Excel: lo controlla la conversione qui sotto)
+        assert ws.page_setup.scale == 100 if n_sale <= 5 else 50 <= ws.page_setup.scale < 100, (n_sale, ws.page_setup.scale)
+        assert larghezza * 5.25 * ws.page_setup.scale / 100 <= 1190.55 - 0.8 * 72, (n_sale, larghezza, ws.page_setup.scale)
+        righe = righe_excel(ws)
+        giorno_di = {RS.RIGA_TESTA + 1 + k: x[0] for k, x in enumerate(righe)}
+        rotture = sorted(b.id for b in ws.row_breaks.brk)
+        assert rotture, 'nessuna interruzione di pagina'
+        # i giorni più alti di una pagina (righe del giorno più la riga 5 ripetuta oltre il posto della pagina): solo
+        # quelli si possono dividere. Nella Clinica Piena c'è il 21 gennaio (cataratte ogni 10 minuti in quattro sale)
+        posto = (841.89 - (ws.page_margins.top + ws.page_margins.bottom) * 72) * 100.0 / ws.page_setup.scale
+        alto_giorno = defaultdict(float)
+        for r, g in giorno_di.items():
+            alto_giorno[g] += ws.row_dimensions[r].height or 15
+        alti = sorted(g.strftime('%d/%m/%Y') for g, a in alto_giorno.items() if a + ws.row_dimensions[5].height > posto)
+        assert bool(alti) == (struttura == PIENA), alti
+        for b in rotture:                                 # ogni interruzione alla fine di un giorno
+            assert giorno_di[b] != giorno_di.get(b + 1), (b, giorno_di[b])
+        # un giorno è diviso se la prima riga di una pagina è dello stesso giorno della riga prima
+        divisi = {giorno_di[p[0]] for p in _altezze_pagine(ws) if p[0] in giorno_di and giorno_di.get(p[0] - 1) == giorno_di[p[0]]}
+        assert sorted(g.strftime('%d/%m/%Y') for g in divisi) == sorted(alti), divisi
+        fatto = '%s: scala %d%%, %d interruzioni' % (primo.strftime('%m/%Y'), ws.page_setup.scale, len(rotture))
+        if SOFFICE and PDFTOTEXT:
+            pagine = _pagina_per_pagina(_pdf_libreoffice(dati, 'stampa-%s-%d.xlsx' % (primo.strftime('%Y%m'), struttura)))
+            pagine = [t for t in pagine if 'ISTRUZIONI PER L' not in t]          # il foglio Istruzioni, in fondo
+            assert _giorni_divisi(pagine, alti) == [], _giorni_divisi(pagine, alti)
+            ultima = teste_excel(ws)[-1].split('\n')[0].strip()
+            assert all(ultima in t and 'FASCIA' in t for t in pagine), (ultima, [t[:200] for t in pagine if ultima not in t][:1])
+            fatto += ', LibreOffice: %d pagine, nessun giorno diviso' % len(pagine)
+        fatti.append(fatto)
+    # il gemello: il modello vuoto (con «Adatta a», senza interruzioni) stampato divide i giorni
+    if SOFFICE and PDFTOTEXT:
+        pagine = _pagina_per_pagina(_pdf_libreoffice(scarica(url(date(2026, 12, 1), 'modello.xlsx')).data, 'modello-stampa.xlsx'))
+        assert _giorni_divisi(pagine), 'gemello: anche il modello vuoto non divide nessun giorno: il controllo è cieco'
+        fatti.append('gemello: il modello vuoto divide %d giorni' % len(_giorni_divisi(pagine)))
+    return '; '.join(fatti)
+
+
+def _font_calibri_corsivo():
+    for f in (r'C:\Windows\Fonts\calibrii.ttf', '/usr/share/fonts/truetype/crosextra/Carlito-Italic.ttf'):
+        if os.path.exists(f):
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+            if 'CorsivoProva' not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont('CorsivoProva', f))
+            return 'CorsivoProva'
+    return None
+
+
+def _righe_a_capo(testo, larga, carattere):
+    """Quante righe fa il testo in corsivo da 9 punti in 'larga' punti, andando a capo fra le parole."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    righe, riga = 1, ''
+    for parola in testo.split():
+        prova_ = (riga + ' ' + parola).strip()
+        if stringWidth(prova_, carattere, 9) <= larga:
+            riga = prova_
+        else:
+            righe, riga = righe + 1, parola
+    return righe
+
+
+def r_riga_3():
+    """La riga 3 (la spiegazione sotto MESE e ANNO) è alta quanto il suo testo, misurato con le misure di Calibri (Carlito
+    su Linux, le stesse), 11 punti per riga: con una sala sola e senza sale erano tre righe in 26 punti, tagliate sopra e
+    sotto. Gemello: per la struttura con una sala i 26 punti di prima non bastano."""
+    carattere = _font_calibri_corsivo()
+    if carattere is None:
+        return 'saltata: né Calibri né Carlito'
+    fatti = []
+    casi = ((url(date(2026, 12, 1)), 'compilato, 4 sale'), (url(date(2026, 12, 1), struttura=VILLA), 'compilato, 1 sala'),
+            (url(date(2026, 12, 1), struttura=SENZA_SALE), 'compilato, senza sale'),
+            (url(date(2026, 12, 1), 'modello.xlsx', VILLA), 'modello, 1 sala'))
+    for indirizzo, nome in casi:
+        ws = libro(indirizzo)['Programmazione mensile']
+        unita = sum(ws.column_dimensions[get_column_letter(c)].width for c in range(1, max(ws.max_column, 5) + 1))
+        larga = unita * 5.25 - 6                              # 7 pixel per unità, meno il margine della cella
+        righe = _righe_a_capo(ws['A3'].value, larga, carattere)
+        serve = 11 * righe + 2
+        assert ws.row_dimensions[3].height >= serve, (nome, ws.row_dimensions[3].height, serve, righe)
+        fatti.append('%s: %d righe, %g punti' % (nome, righe, ws.row_dimensions[3].height))
+        if nome == 'compilato, 1 sala':
+            assert serve > 26, 'gemello: con una sala 26 punti basterebbero: il controllo non vede il difetto'
+    return '; '.join(fatti)
+
+
+def r_testata_del_modello():
+    """La testata di stampa del modello vuoto non dice il mese: il modello si usa per ogni mese e la testata di Excel non
+    legge le celle gialle (un febbraio 2028 diceva «dicembre 2026» in cima a ogni pagina). Gemello: il compilato, che è
+    di un mese solo, il mese lo ha."""
+    mesi = re.compile(r'(%s)|\b20\d\d\b' % '|'.join(servizi.MESI), re.I)
+    wb = libro(url(date(2027, 2, 1), 'modello.xlsx'))
+    for ws in wb.worksheets:
+        testa = ws.oddHeader.center.text or ''
+        assert testa and not mesi.search(testa), (ws.title, testa)
+    assert wb['Programmazione mensile'].oddHeader.center.text == 'Clinica Prova · pianificazione sale operatorie'
+    assert wb['Istruzioni'].oddHeader.center.text == 'Clinica Prova · istruzioni'
+    wb = libro(url(date(2027, 2, 1)))
+    for ws in wb.worksheets:
+        assert mesi.search(ws.oddHeader.center.text or '') and 'febbraio 2027' in ws.oddHeader.center.text, ws.oddHeader.center.text
+
+
+def r_lettere_nel_pdf():
+    """Le lettere che i caratteri del PDF non hanno (solo lettere latine: niente →, ≥, μ, ₂, ✓, Ω) non diventano un buco:
+    un segno simile che c'è o «?». I testi fissi del PDF, dopo lettere_pdf, sono tutti nei caratteri e senza «?»; la
+    freccia di «Configura → Anagrafiche» nel PDF è «›». Gemello: → non è nei caratteri, e i testi fissi la usano."""
+    from reportlab.pdfbase import pdfmetrics
+    car = RS.caratteri_pdf()
+    assert car['testo'] == 'Inter', car
+
+    def ha(c, nome):
+        return ord(c) in pdfmetrics.getFont(nome).face.charToGlyph
+    s = S()
+    try:
+        piano = RS.pianificazione(s, s.get(Struttura, SENZA_SALE), date(2026, 12, 1))
+    finally:
+        s.close()
+    fissi = [(RS.TITOLO, car['titolo']), (RS.SOTTO_SALA, car['grassetto']), (RS.frase_senza_sale(piano), car['grassetto']),
+             (RS.riga_legenda(), car['testo']), (RS.riga_compilato(piano, datetime(2026, 11, 28, 9, 5)), car['testo']),
+             ('Poliambulatorio Senza Sale · pianificazione sale operatorie · dicembre 2026', car['testo'])]
+    fissi += [(t, car['grassetto']) for t in RS.INTESTAZIONI] + [(g, car['testo']) for g in servizi.GIORNI]
+    for testo, nome in fissi:
+        scritto = RS.lettere_pdf(testo, nome)
+        assert all(ha(c, nome) for c in scritto) and scritto.count('?') == testo.count('?'), (nome, testo, scritto)
+    assert '→' in RS.frase_senza_sale(piano) and not ha('→', car['grassetto']), 'gemello: la freccia è nei caratteri'
+    assert RS.lettere_pdf(LETTERE_STRANE, car['testo']) == LETTERE_NEL_PDF, RS.lettere_pdf(LETTERE_STRANE, car['testo'])
+    assert not all(ha(c, car['testo']) for c in LETTERE_STRANE), 'gemello: i caratteri hanno già tutte le lettere'
+    if not PDFTOTEXT:
+        return 'senza pdftotext: solo i testi'
+    t = ' '.join(testo_pdf(scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf').data).split())
+    assert 'si sceglie in Configura › Anagrafiche.' in t, t[-300:]
+    dati = scarica(url(date(2026, 12, 1), 'compilata.pdf', VILLA), 'application/pdf').data
+    righe = [x for x in celle_dal_pdf(dati, 1) if x[0] == '15/12/2026' and x[2] == '11:00']
+    assert righe and righe[0][4] == LETTERE_NEL_PDF, righe
+    return 'testi fissi, «›» al posto di «→», «%s» nel PDF' % LETTERE_NEL_PDF
+
+
+def r_licenze():
+    """Le librerie dei PDF dentro l'eseguibile hanno la loro licenza in static/icone/LICENZE.txt (servito da /static e
+    dentro l'eseguibile): ReportLab (BSD: chiede l'avviso di copyright nella documentazione del programma compilato) e
+    charset-normalizer (MIT), che arriva con reportlab. Gemello: reportlab chiede davvero charset-normalizer."""
+    with open(os.path.join(CARTELLA, 'static', 'icone', 'LICENZE.txt'), encoding='utf-8') as f:
+        lic = ' '.join(f.read().split())
+    for pezzo in ('3. ReportLab', 'ReportLab Inc. All rights reserved.', 'Redistributions in binary form must reproduce '
+                  'the above copyright notice', '4. charset-normalizer', 'Licenza MIT', 'TAHRI Ahmed R.',
+                  'Permission is hereby granted, free of charge'):
+        assert pezzo in lic, pezzo
+    from importlib import metadata
+    try:
+        chiede = ' '.join(metadata.requires('reportlab') or []).lower()
+    except metadata.PackageNotFoundError:
+        return 'reportlab non installato come pacchetto: solo il file'
+    assert 'charset-normalizer' in chiede or 'charset_normalizer' in chiede, chiede
+
+
+prova('un giorno più alto di una pagina: il PDF si fa, celle uguali all\'Excel (gemello: con il giorno sempre intero cade)',
+      r_giorno_pieno)
+prova('una riga sola più alta di una pagina: il PDF ha tutte le voci, l\'Excel non va oltre i 409 punti',
+      r_riga_piu_alta_di_una_pagina)
+prova('MEDICO in ordine alfabetico, ogni gruppo scritto in un modo solo (gemello: l\'ordine d\'inizio)', r_medico_in_ordine)
+prova('la frase delle fasce in più nelle Istruzioni e nel LEGGIMI, l\'intervento dalle 18:45 alle 20:10', r_fasce_in_piu)
+prova('l\'Excel stampato non divide i giorni (gemello: il modello vuoto sì)', r_stampa_giorni_interi)
+prova('la riga 3 alta quanto il suo testo, con una sala e senza sale (gemello: 26 punti non bastano)', r_riga_3)
+prova('la testata del modello vuoto senza mese (gemello: il compilato lo ha)', r_testata_del_modello)
+prova('le lettere che i caratteri del PDF non hanno: un segno simile o «?», mai un buco (gemello: → non c\'è)',
+      r_lettere_nel_pdf)
+prova('le licenze di ReportLab e charset-normalizer (gemello: reportlab chiede charset-normalizer)', r_licenze)
 
 
 # ===================================================================== pagine e indirizzi

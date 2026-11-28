@@ -27,6 +27,11 @@ Dalla tappa 2 (la cornice: menu a sinistra, barra in alto, linguette):
 - in stampa la cornice sparisce (con il media «print»: nessun pezzo con data-cornice si vede, e la pagina comincia
   dal bordo).
 
+Dalla revisione della pianificazione delle sale (28/11): la tendina «Stampa e scarica» delle pagine Sala e Posti letto
+a 1280x657 e a 1024x657, aperta con il clic e passandoci sopra. Lì il bottone va a capo, all'inizio della riga, e la
+tendina usciva a sinistra sotto il menu (voci tagliate: «…ne delle sale in Excel»); ora gestionale.js la sposta a destra
+del menu. Gemello: con la posizione di prima (tolto lo spostamento) il controllo vede il menu sopra le voci.
+
 Nella versione animata la tendina «Stampa e scarica» finiva sotto la nota del
 giorno, gli avvisi e la griglia: ogni riquadro che entra con un'animazione sta
 su un piano suo, e quelli dopo nella pagina coprivano la barra. Ora la barra ha
@@ -44,7 +49,7 @@ from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, cerca_rapido, linguette, menu,  # noqa: E402
-                           prepara_domande)
+                           prepara_domande, principale)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -306,6 +311,48 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         scrivi(pg, '#cerca_paziente', 'Sep', '#suggerimenti button')
         controlla(pg, pg.locator('#suggerimenti button'), '%s, lista d\'attesa: suggerimenti del paziente' % dim)
+        ctx.close()
+
+    # ---------------------------------------------- la tendina della Sala e dei Posti letto a 1280 e 1024 (28/11)
+    for larghezza in (1280, 1024):
+        ctx = br.new_context(viewport={'width': larghezza, 'height': 657})
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+                            "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+        pg = ctx.new_page()
+        domande.append(prepara_domande(pg))
+        pg.on('pageerror', lambda e: errori.append(str(e)))
+        dim = '%dx657' % larghezza
+        for nome, h in (('Sala', '/sala/%s?struttura=1' % mar.isoformat()),
+                        ('Posti letto', '/sala/posti-letto?dal=%s&struttura=1' % mar.isoformat())):
+            pg.goto(B + h)
+            pg.wait_for_timeout(400)
+            dove = '%s, %s' % (dim, nome)
+            voci = apri(pg, STAMPA, dove)
+            controlla(pg, voci, '%s: Stampa e scarica aperta con il clic, fuori dal menu' % dove)
+            if voci is not None and nome == 'Sala':
+                # il gemello: la tendina rimessa dove la metteva gestionale.js prima (allineata al bordo destro del
+                # bottone, che è andato a capo, e spostata solo fin dentro lo schermo, a 8 px) finisce sotto il menu, e
+                # il controllo lo vede
+                sotto = pg.evaluate("""() => { const t = document.querySelector('[data-guida="sala-pianificazione"] .tendina');
+                    t.style.left = ''; t.style.right = '';
+                    let r = t.getBoundingClientRect();
+                    if (r.left < 8) { t.style.left = Math.round(8 - t.parentElement.getBoundingClientRect().left) + 'px'; t.style.right = 'auto'; }
+                    r = t.getBoundingClientRect();
+                    const e = document.elementFromPoint(r.left + 20, r.top + 20);
+                    return !!(e && e.closest('[data-cornice="menu"]')); }""")
+                r = voci.evaluate_all(VISIBILI)
+                ok('%s: gemello, la tendina dove si apriva prima finisce sotto il menu e il controllo lo vede' % dove,
+                   sotto and r['male'], r)
+            chiudi(pg)
+            # passandoci sopra con il mouse, senza clic (si apre con il CSS)
+            pg.goto(B + h)
+            pg.wait_for_timeout(400)
+            bottone = principale(pg).get_by_role('button', name=STAMPA, exact=True)
+            bottone.hover()
+            pg.wait_for_timeout(350)
+            controlla(pg, principale(pg).get_by_role('menu').get_by_role('link'),
+                      '%s: Stampa e scarica aperta passandoci sopra, fuori dal menu' % dove)
+            pg.mouse.move(3, 600)
         ctx.close()
 
     # ---------------------------------------------- la cornice a 1024 e 683 (menu a sole icone), tasti, stampa

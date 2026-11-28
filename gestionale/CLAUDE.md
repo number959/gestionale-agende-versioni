@@ -347,7 +347,14 @@ temporanea.
   attive più quelle spente con interventi, il chirurgo fra parentesi quando nella fascia ce n'è più d'uno); l'Excel e il
   PDF la scrivono e basta. Mai pazienti. Il PDF con reportlab e i caratteri di `dati/caratteri` (da
   `strumenti/genera_caratteri_pdf.py`); `prove_report_sale.py` confronta l'Excel con un oracolo minuto per minuto e le
-  celle del PDF (pdftotext) con quelle dell'Excel.
+  celle del PDF (pdftotext) con quelle dell'Excel. Dalla revisione del 28/11: MEDICO in ordine alfabetico
+  (`ordine_dei_nomi`); nel PDF un giorno resta intero solo se ci sta (`giorno_in_una_pagina`: mai il NOSPLIT su un
+  giorno più alto di una pagina, reportlab si ferma) e ogni testo passa da `lettere_pdf` (i caratteri hanno solo le
+  lettere latine: le altre diventano un segno simile o «?», mai un buco); l'Excel compilato stampa i giorni interi
+  (`scala_e_interruzioni`: interruzioni alla fine dei giorni e scala fissa, perché con «Adatta a» Excel le ignora); il
+  modello vuoto senza mese nella testata. La licenza di ReportLab (e di charset-normalizer) è in
+  `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina non finiscono sotto il menu a sinistra
+  (`gestionale.js`, `dentro`, anche aperte passandoci sopra).
   La regola «una stanza ospita un medico alla volta» è una sola, `anagrafiche.stanza_gia_assegnata`,
   usata dalla scheda del turno e da `/ambulatori/metti`.
   «Togli» non cancella mai la storia: un turno che veniva da prima si chiude la domenica precedente.

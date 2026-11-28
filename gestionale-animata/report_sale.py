@@ -8,20 +8,28 @@ colonna per ogni sala operatoria con il TIPO DI INTERVENTO. Qui si scarica in tr
 
 1. l'Excel COMPILATO dal programma, con lo stesso aspetto del modello: in ogni fascia e sala il tipo di intervento (la
    prestazione) degli interventi attivi che occupano quell'ora anche solo in parte (mai i disdetti e i non presentati,
-   come ambulatori.interventi_attivi); MEDICO = i chirurghi che operano in quella fascia, separati da « / »; più
-   interventi nella stessa sala e fascia, i tipi separati da « / »; con più chirurghi nella fascia, nella cella della
-   sala anche il chirurgo fra parentesi, così si capisce chi opera dove. Un intervento prima delle 08:00 o dopo le 20:00
-   aggiunge a quel giorno le fasce che servono (dalla prima ora occupata alla 19:00, o dalla 08:00 all'ultima), così
-   nessun intervento si perde; i minuti dopo la mezzanotte stanno nelle fasce del giorno dopo. Le fasce sono ore
-   dell'orologio: la notte del cambio dell'ora di ottobre la fascia 02:00 vale per tutte e due le ore 02:00-03:00.
-   Le sale sono quelle attive della struttura più quelle spente che nel mese hanno interventi (con «(spenta)»).
-   Mai nomi o dati dei pazienti: per quelli c'è la lista operatoria del giorno.
+   come ambulatori.interventi_attivi); MEDICO = i chirurghi che operano in quella fascia, in ordine alfabetico (così
+   nel filtro della colonna ogni gruppo di chirurghi è scritto in un modo solo: revisione del 28/11), separati da
+   « / »; più interventi nella stessa sala e fascia, i tipi separati da « / », nell'ordine in cui cominciano; con più
+   chirurghi nella fascia, nella cella della sala anche il chirurgo fra parentesi, così si capisce chi opera dove. Un
+   intervento che comincia prima delle 08:00 o finisce dopo le 20:00 aggiunge a quel giorno le fasce che servono (dalla
+   prima ora occupata alla 19:00, o dalla 08:00 all'ultima), così nessun intervento si perde; i minuti dopo la
+   mezzanotte stanno nelle fasce del giorno dopo. Le fasce sono ore dell'orologio: la notte del cambio dell'ora di
+   ottobre la fascia 02:00 vale per tutte e due le ore 02:00-03:00. Le sale sono quelle attive della struttura più
+   quelle spente che nel mese hanno interventi (con «(spenta)»). Mai nomi o dati dei pazienti: per quelli c'è la lista
+   operatoria del giorno. In stampa un giorno non si divide fra due pagine (interruzioni di pagina alla fine dei
+   giorni, con la scala fissa: Excel le ignora con «Adatta a»), come nel PDF; solo un giorno più alto di una pagina
+   continua nella pagina dopo.
 2. Il MODELLO VUOTO, come quello di Giovanni: mese e anno nelle celle gialle, le date, i giorni e le fasce calcolati
    dalle formule, da compilare a mano. I nomi dei giorni non usano TEXT(…;"dddd") come nel modello (il codice «dddd» lo
    capisce solo un Excel in inglese: in italiano sarebbe «gggg») ma il formato della cella, «[$-410]dddd», che scrive il
    giorno in italiano in ogni Excel e in LibreOffice.
 3. Il PDF dello stesso report (A3 orizzontale, intestazioni ripetute su ogni pagina, «Pagina X di Y»), con reportlab e i
-   caratteri del programma (Inter e Manrope, in dati/caratteri, scritti da strumenti/genera_caratteri_pdf.py).
+   caratteri del programma (Inter e Manrope, in dati/caratteri, scritti da strumenti/genera_caratteri_pdf.py). Un
+   giorno sta in una pagina sola quando ci sta; uno più alto di una pagina si divide (prima il PDF non si faceva:
+   revisione del 28/11), e una riga sola più alta di una pagina si divide anche lei. Le lettere che i caratteri non
+   hanno (→, ≥, μ, il greco, il cirillico…) diventano un segno simile che c'è (›, >=, µ) o «?», mai un buco
+   (lettere_pdf).
 
 Perché reportlab: è Python puro (dalla 4.0), funziona senza rete e dentro l'eseguibile, e ha i grafici
 (reportlab.graphics.charts: barre, linee, torte, con le legende) disegnati direttamente nel PDF, senza matplotlib: è
@@ -34,6 +42,7 @@ scarica» delle pagine della Sala (_pianificazione_sale.html)."""
 import logging
 import os
 import threading
+import unicodedata
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from xml.sax.saxutils import escape
@@ -43,6 +52,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.properties import CalcProperties
+from openpyxl.worksheet.pagebreak import Break
 from sqlalchemy import select
 
 import servizi
@@ -79,6 +89,15 @@ _spesso = Side(style='medium', color=EXCEL_BLU)
 # il PDF: A3 orizzontale, margini in punti
 MARGINE_LATO, MARGINE_SOPRA, MARGINE_SOTTO = 34, 44, 40
 CORPO_PDF = 8
+# l'Excel stampato: A3 orizzontale in punti; una colonna larga 1 in Excel sono 7 pixel (Calibri 11), cioè 5,25 punti, in
+# LibreOffice circa 5,5: qui 5,6, per stare larghi con tutti e due; una riga di Excel non va oltre i 409 punti (Excel non
+# ne accetta di più alte)
+A3_LARGO, A3_ALTO = 1190.55, 841.89
+PUNTI_PER_UNITA = 5.6
+RIGA_MASSIMA = 409
+# quanti caratteri in corsivo da 9 punti entrano in un'unità di larghezza di colonna: con LibreOffice e Calibri (o Carlito,
+# che ha le stesse misure) circa 1,5; qui 1,35, per stare larghi (le parole vanno a capo intere)
+CARATTERI_PER_UNITA = 1.35
 
 
 def collega(app, fornitore_sessione, lucchetto=None):
@@ -133,6 +152,11 @@ def _chirurgo(x):
     return testo_pulito(x.operatore.etichetta) if x.operatore is not None else SENZA_CHIRURGO
 
 
+def ordine_dei_nomi(nome):
+    """La chiave dell'ordine alfabetico dei chirurghi in MEDICO: senza accenti e senza maiuscole («Èrcoli» con le E)."""
+    return (''.join(c for c in unicodedata.normalize('NFKD', nome) if not unicodedata.combining(c)).casefold(), nome)
+
+
 def pianificazione(ses, st, primo):
     """Il report del mese che contiene 'primo': le sale (colonne) e, giorno per giorno, le righe delle fasce con il
     medico e il testo di ogni sala. Solo testi: niente pazienti."""
@@ -170,7 +194,9 @@ def pianificazione(ses, st, primo):
                     chirurghi.append(chi)
             con_chirurgo = len(chirurghi) > 1
             nomi = {(x.operatore_id if x.operatore is not None else None): _chirurgo(x) for x in voci}
-            medici = [nomi[chi] for chi in chirurghi if chi is not None]
+            # in ordine alfabetico, sempre lo stesso: con l'ordine d'inizio la stessa coppia cambiava ordine da un'ora
+            # all'altra, e nel filtro di MEDICO lo stesso gruppo compariva scritto in più modi (revisione del 28/11)
+            medici = sorted((nomi[chi] for chi in chirurghi if chi is not None), key=ordine_dei_nomi)
             celle = []
             for r in sale:
                 qui = sorted((x for x in voci if x.risorsa_id == r.id), key=lambda x: (x.inizio, x.id))
@@ -191,8 +217,9 @@ def frase_senza_sale(piano):
 
 def riga_legenda():
     return ('Compilato dal programma con gli interventi dell\'agenda della sala operatoria (prenotati, confermati o '
-            'arrivati; i disdetti e i non presentati no). MEDICO: i chirurghi che operano in quella fascia. Nelle colonne '
-            'delle sale il TIPO DI INTERVENTO; con più chirurghi nella fascia, il chirurgo fra parentesi.')
+            'arrivati; i disdetti e i non presentati no). MEDICO: i chirurghi che operano in quella fascia, in ordine '
+            'alfabetico. Nelle colonne delle sale il TIPO DI INTERVENTO; con più chirurghi nella fascia, il chirurgo fra '
+            'parentesi.')
 
 
 def riga_compilato(piano, adesso):
@@ -233,7 +260,9 @@ def _testata(ws, nomi_sale, mese, anno, nota_riga2, nota_riga3, gialle):
     n.font = carattere_excel(size=9, italic=True, color=EXCEL_GRIGIO)
     n.alignment = Alignment(vertical='center', wrap_text=True)
     ws.merge_cells('A3:%s3' % ultima)
-    ws.row_dimensions[3].height = 26
+    # alta quanto il testo, che va a capo nelle colonne unite: con una sala sola (o nessuna) sono tre righe, e con
+    # 26 punti fissi la prima e l'ultima uscivano tagliate (revisione del 28/11)
+    ws.row_dimensions[3].height = altezza_nota(nota_riga3, sum(LARGHEZZE) + LARGHEZZA_SALA * (colonne - 4))
     for k, largo in enumerate(list(LARGHEZZE) + [LARGHEZZA_SALA] * (colonne - 4), start=1):
         ws.column_dimensions[get_column_letter(k)].width = largo
     if not nomi_sale:
@@ -245,6 +274,13 @@ def _testata(ws, nomi_sale, mese, anno, nota_riga2, nota_riga3, gialle):
         c.fill = PatternFill('solid', fgColor=BLU_SALE)
     ws.row_dimensions[RIGA_TESTA].height = 32
     return colonne
+
+
+def altezza_nota(testo, unita, minimo=26):
+    """L'altezza in punti di una riga di nota (corsivo da 9 punti) unita su colonne larghe in tutto 'unita': 12 punti per
+    ogni riga di testo, almeno 'minimo'."""
+    righe = -(-len(testo) // max(1, int(unita * CARATTERI_PER_UNITA)))
+    return max(minimo, 12 * righe + 2)
 
 
 def _bordo(col, colonne, ultima_del_giorno):
@@ -272,12 +308,59 @@ def _altezza(testi):
     for k, t in enumerate(testi):
         per_riga = 30 if k == 0 else 34            # il medico ha la colonna più stretta
         righe = max(righe, sum(max(1, -(-len(pezzo) // per_riga)) for pezzo in str(t or '').split('\n')))
-    return max(15, 12 * righe + 3)
+    return min(RIGA_MASSIMA, max(15, 12 * righe + 3))
 
 
-def _stampa(ws, st, primo, righe_titolo):
-    imposta_stampa_excel(ws, True, righe_titolo, None, st, 'pianificazione sale operatorie · ' + nome_del_mese(primo))
+def _stampa(ws, st, righe_titolo, periodo):
+    imposta_stampa_excel(ws, True, righe_titolo, None, st, periodo)
     ws.page_setup.paperSize = ws.PAPERSIZE_A3      # come nel modello: A3 orizzontale
+
+
+def testata_compilato(primo):
+    return 'pianificazione sale operatorie · ' + nome_del_mese(primo)
+
+
+# il modello vuoto si usa per ogni mese (si cambiano MESE e ANNO nelle celle gialle) e la testata di Excel non può leggere
+# le celle: lì niente mese, che resterebbe quello scaricato su tutte le pagine (revisione del 28/11)
+TESTATA_MODELLO = 'pianificazione sale operatorie'
+
+
+def scala_e_interruzioni(ws, colonne, giorni):
+    """La stampa dell'Excel compilato: un giorno non si divide fra due pagine, come nel PDF (revisione del 28/11).
+    'giorni': per ogni giorno la prima e l'ultima riga del foglio. Le interruzioni di pagina vanno alla fine dei giorni,
+    calcolate con le altezze delle righe e l'altezza utile dell'A3 (tolti i margini e la riga 5, che si ripete). Excel
+    ignora le interruzioni con «Adatta a 1 pagina di larghezza»: qui la scala è fissa, 100% se le colonne ci stanno (fino
+    a cinque sale), altrimenti quella che le fa stare, con un poco di margine. Un giorno più alto di una pagina continua
+    nella pagina dopo (le interruzioni dentro le mette Excel). Torna la scala e le righe dopo cui va a capo."""
+    from openpyxl.worksheet.properties import PageSetupProperties
+    m = ws.page_margins
+    largo = A3_LARGO - (m.left + m.right) * 72
+    alto = A3_ALTO - (m.top + m.bottom) * 72
+    foglio = sum((ws.column_dimensions[get_column_letter(k)].width or 8.43) for k in range(1, colonne + 1)) * PUNTI_PER_UNITA
+    scala = 100 if foglio <= largo else max(10, int(100 * largo / foglio * 0.97))
+    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=False)
+    ws.page_setup.scale = scala
+    ws.page_setup.fitToWidth = ws.page_setup.fitToHeight = None
+
+    def h(r):
+        return ws.row_dimensions[r].height or 15
+    posto = alto * 100.0 / scala - 10              # 10 punti di margine: Excel e LibreOffice arrotondano le altezze
+    testa = h(RIGA_TESTA)
+    usato = sum(h(r) for r in range(1, RIGA_TESTA + 1))
+    dopo = []
+    for prima, ultima in giorni:
+        alto_giorno = sum(h(r) for r in range(prima, ultima + 1))
+        if usato + alto_giorno > posto and usato > testa:
+            dopo.append(prima - 1)
+            usato = testa
+        if usato + alto_giorno <= posto:
+            usato += alto_giorno
+            continue
+        for r in range(prima, ultima + 1):          # più alto di una pagina: va a capo da sé dove non ci sta più
+            usato = testa + h(r) if usato + h(r) > posto else usato + h(r)
+    for r in dopo:
+        ws.row_breaks.append(Break(id=r))
+    return scala, dopo
 
 
 def libro_compilato(piano, adesso=None):
@@ -295,10 +378,12 @@ def libro_compilato(piano, adesso=None):
         c.alignment = Alignment(wrap_text=True, vertical='top')
         ws.merge_cells('A%d:%s%d' % (RIGA_TESTA, get_column_letter(colonne), RIGA_TESTA))
         ws.row_dimensions[RIGA_TESTA].height = 48
-        _stampa(ws, st, primo, None)
+        _stampa(ws, st, None, testata_compilato(primo))
     else:
         riga = RIGA_TESTA + 1
+        giorni = []
         for n, giorno in enumerate(piano['giorni']):
+            giorni.append((riga, riga + len(giorno['righe']) - 1))
             for k, r in enumerate(giorno['righe']):
                 valori = [giorno['data'], giorno['giorno'], r['ora'], r['medico']] + r['celle']
                 for col, v in enumerate(valori, start=1):
@@ -308,8 +393,9 @@ def libro_compilato(piano, adesso=None):
                 riga += 1
         ws.auto_filter.ref = 'A%d:%s%d' % (RIGA_TESTA, get_column_letter(colonne), riga - 1)
         ws.freeze_panes = 'A%d' % (RIGA_TESTA + 1)
-        _stampa(ws, st, primo, '%d:%d' % (RIGA_TESTA, RIGA_TESTA))
-    _istruzioni(wb, st, primo, istruzioni_compilato(piano))
+        _stampa(ws, st, '%d:%d' % (RIGA_TESTA, RIGA_TESTA), testata_compilato(primo))
+        scala_e_interruzioni(ws, colonne, giorni)
+    _istruzioni(wb, st, istruzioni_compilato(piano), 'istruzioni · ' + nome_del_mese(primo))
     wb.active = 0
     return wb
 
@@ -340,8 +426,8 @@ def libro_modello(st, primo, nomi_sale=None):
     ultima = prima + RIGHE_MODELLO - 1
     ws.auto_filter.ref = 'A%d:%s%d' % (RIGA_TESTA, get_column_letter(colonne), ultima)
     ws.freeze_panes = 'A%d' % prima
-    _stampa(ws, st, primo, '%d:%d' % (RIGA_TESTA, RIGA_TESTA))
-    _istruzioni(wb, st, primo, ISTRUZIONI_MODELLO)
+    _stampa(ws, st, '%d:%d' % (RIGA_TESTA, RIGA_TESTA), TESTATA_MODELLO)
+    _istruzioni(wb, st, ISTRUZIONI_MODELLO, 'istruzioni')
     wb.active = 0
     return wb
 
@@ -356,25 +442,31 @@ ISTRUZIONI_MODELLO = (
 )
 
 
+# la regola delle fasce in più, la stessa nel foglio Istruzioni e nei LEGGIMI: «dopo le 20:00» da solo faceva pensare
+# all'inizio, e la fascia delle 20:00 c'è anche per un intervento che comincia alle 18:45 e finisce alle 20:10
+FASCE_IN_PIU = ('Un intervento che comincia prima delle 08:00 o finisce dopo le 20:00 aggiunge a quel giorno le fasce che '
+                'servono.')
+
+
 def istruzioni_compilato(piano):
     return (
         'Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, per %s: non '
         'serve compilarlo. Per un altro mese si scarica di nuovo dal programma (mese e anno qui non si cambiano).'
         % (testo_pulito(piano['struttura'].nome), nome_del_mese(piano['primo'])),
         'Ci sono tutti i giorni del mese, domeniche comprese; ogni giorno ha le fasce orarie dalle 08:00 alle 19:00, una '
-        'fascia per riga. Un intervento prima delle 08:00 o dopo le 20:00 aggiunge a quel giorno le fasce che servono.',
+        'fascia per riga. ' + FASCE_IN_PIU,
         'Nelle colonne delle sale c\'è il TIPO DI INTERVENTO di ogni intervento che occupa quella fascia, anche solo in '
         'parte; più interventi nella stessa sala e fascia sono separati da « / ».',
-        'MEDICO: i chirurghi che operano in quella fascia, separati da « / »; quando sono più d\'uno, nella cella della '
-        'sala c\'è anche il chirurgo fra parentesi.',
+        'MEDICO: i chirurghi che operano in quella fascia, in ordine alfabetico, separati da « / »; quando sono più '
+        'd\'uno, nella cella della sala c\'è anche il chirurgo fra parentesi.',
         'Contano gli interventi prenotati, confermati o arrivati; i disdetti e i non presentati no. Non ci sono i dati dei '
         'pazienti: per quelli c\'è la lista operatoria del giorno, nella pagina Sala.',
-        'La stampa è impostata in formato A3 orizzontale, con intestazioni ripetute su ogni pagina. Il modello vuoto, da '
-        'compilare a mano, si scarica dalla stessa voce.',
+        'La stampa è impostata in formato A3 orizzontale, con intestazioni ripetute su ogni pagina; un giorno non si '
+        'divide fra due pagine. Il modello vuoto, da compilare a mano, si scarica dalla stessa voce.',
     )
 
 
-def _istruzioni(wb, st, primo, punti):
+def _istruzioni(wb, st, punti, testata):
     ws = wb.create_sheet('Istruzioni')
     c = ws.cell(1, 1, 'ISTRUZIONI PER L\'UTILIZZO')
     c.font = carattere_excel(size=13, bold=True, color='FFFFFF')
@@ -393,7 +485,7 @@ def _istruzioni(wb, st, primo, punti):
         t.font = carattere_excel(size=11)
         t.alignment = Alignment(wrap_text=True, vertical='top')
         ws.row_dimensions[riga].height = 16 * max(1, -(-len(testo) // 120)) + 6
-    imposta_stampa_excel(ws, False, None, None, st, 'istruzioni · ' + nome_del_mese(primo))
+    imposta_stampa_excel(ws, False, None, None, st, testata)
     una_pagina_se_manca_poco(ws, len(punti) + 2, True)
     return ws
 
@@ -441,9 +533,60 @@ def _colore(esadecimale):
     return colors.HexColor('#' + esadecimale)
 
 
+# le lettere che i caratteri del PDF (Inter e Manrope, solo lettere latine) non hanno: un segno simile che c'è (→ e ⇒ ›,
+# ← e ⇐ ‹, ≥ >=, ≤ <=, ≠ <>, ≈ ~, μ greca µ, il meno −, ✓ ✔ v, ✕ ✗ x, il pallino •  ·). Le altre passano dalla forma
+# semplice di Unicode (₂ → 2, ﬁ → fi), poi dalla lettera senza accento; se non c'è niente, «?»
+SOSTITUTI_PDF = {'\u2192': '\u203a', '\u21d2': '\u203a', '\u2190': '\u2039', '\u21d0': '\u2039', '\u2265': '>=',
+                 '\u2264': '<=', '\u2260': '<>', '\u2248': '~', '\u03bc': '\u00b5', '\u2212': '-', '\u2713': 'v',
+                 '\u2714': 'v', '\u2715': 'x', '\u2717': 'x', '\u2022': '\u00b7'}
+_segnalate = set()
+
+
+def lettere_pdf(testo, carattere):
+    """Il testo con le sole lettere che il carattere del PDF ha (revisione del 28/11): reportlab scriveva un buco al
+    posto delle altre, senza dirlo («Laser CO -chirurgia 2 cm» per «Laser CO₂ → μ-chirurgia ≥ 2 cm»). Ogni lettera
+    sostituita con «?» il programma la scrive una volta nel registro. Con i caratteri di riserva (Helvetica) il testo
+    resta com'è."""
+    if not testo:
+        return testo
+    from reportlab.pdfbase import pdfmetrics
+    mappa = getattr(getattr(pdfmetrics.getFont(carattere), 'face', None), 'charToGlyph', None)
+    if not mappa:
+        return testo
+    pezzi, perse = [], []
+    for c in testo:
+        if ord(c) in mappa:
+            pezzi.append(c)
+            continue
+        if c.isspace():
+            pezzi.append(' ')
+            continue
+        for altro in (SOSTITUTI_PDF.get(c), unicodedata.normalize('NFKC', c),
+                      ''.join(x for x in unicodedata.normalize('NFKD', c) if not unicodedata.combining(x))):
+            if altro and all(ord(x) in mappa for x in altro):
+                pezzi.append(altro)
+                break
+        else:
+            pezzi.append('?')
+            perse.append(c)
+    nuove = sorted(set(perse) - _segnalate)
+    if nuove:
+        _segnalate.update(nuove)
+        logging.getLogger(__name__).warning('PDF della pianificazione delle sale: lettere che il carattere %s non ha, '
+                                            'scritte «?»: %s', carattere, ' '.join('U+%04X' % ord(c) for c in nuove))
+    return ''.join(pezzi)
+
+
+def giorno_in_una_pagina(alto, posto):
+    """Un giorno alto 'alto' punti sta in una pagina, dove per le righe ci sono 'posto' punti (allora non si divide)."""
+    return alto <= posto
+
+
 def documento_pdf(piano, adesso=None):
     """Il PDF del report: i byte. A3 orizzontale; la riga delle intestazioni si ripete in ogni pagina; un giorno non si
-    divide fra due pagine; in testa struttura e mese, in fondo la società (o la struttura) e «Pagina X di Y»."""
+    divide fra due pagine quando ci sta in una (un giorno più alto si divide: prima reportlab si fermava e il PDF non
+    si faceva); in testa struttura e mese, in fondo la società (o la struttura) e «Pagina X di Y». Ogni testo passa da
+    lettere_pdf."""
     from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.pagesizes import A3, landscape
     from reportlab.lib.styles import ParagraphStyle
@@ -465,8 +608,12 @@ def documento_pdf(piano, adesso=None):
     nome_st = testo_pulito(st.nome)
     societa = testo_pulito(getattr(st, 'societa', '') or '') or nome_st
 
+    def scritto(testo, stile):
+        """Un paragrafo: il testo con le lettere del suo carattere, poi l'escape per il linguaggio di reportlab."""
+        return Paragraph(escape(lettere_pdf(testo, stile.fontName)), stile)
+
     storia = []
-    fascia = Table([[Paragraph(escape(TITOLO), titolo)]], colWidths=[utile])
+    fascia = Table([[scritto(TITOLO, titolo)]], colWidths=[utile])
     fascia.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), blu), ('TOPPADDING', (0, 0), (-1, -1), 6),
                                 ('BOTTOMPADDING', (0, 0), (-1, -1), 8)]))
     storia.append(fascia)
@@ -475,44 +622,60 @@ def documento_pdf(piano, adesso=None):
                                   'ANNO</font> %d' % (car['grassetto'], EXCEL_BLU, primo.month, car['grassetto'],
                                                        EXCEL_BLU, primo.year), ParagraphStyle(
                                       'mese', fontName=car['grassetto'], fontSize=11, leading=14)),
-                        Paragraph(escape(riga_compilato(piano, adesso)), nota)]], colWidths=[utile * 0.25, utile * 0.75])
+                        scritto(riga_compilato(piano, adesso), nota)]], colWidths=[utile * 0.25, utile * 0.75])
     mese_anno.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
     storia.append(mese_anno)
-    storia.append(Paragraph(escape(riga_legenda()), nota))
+    storia.append(scritto(riga_legenda(), nota))
     storia.append(Spacer(1, 8))
     nomi = [s['nome'] for s in piano['sale']]
     if not nomi:
-        storia.append(Paragraph(escape(frase_senza_sale(piano)), ParagraphStyle(
+        storia.append(scritto(frase_senza_sale(piano), ParagraphStyle(
             'vuoto', fontName=car['grassetto'], fontSize=12, leading=16, textColor=blu)))
     else:
-        dati = [[Paragraph(escape(t), testa) for t in INTESTAZIONI] +
-                [Paragraph('%s<br/>%s' % (escape(n.upper()), SOTTO_SALA), testa) for n in nomi]]
-        comandi = [('FONT', (0, 0), (-1, -1), car['testo'], CORPO_PDF),
-                   ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('ALIGN', (0, 1), (2, -1), 'CENTER'),
-                   ('LEFTPADDING', (0, 0), (-1, -1), 3), ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-                   ('TOPPADDING', (0, 0), (-1, -1), 2), ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
-                   ('BACKGROUND', (0, 0), (3, 0), blu), ('BACKGROUND', (4, 0), (-1, 0), _colore(BLU_SALE)),
-                   ('VALIGN', (0, 0), (-1, 0), 'MIDDLE'),
-                   ('INNERGRID', (0, 0), (-1, -1), 0.25, _colore('BFC9D4')),
-                   ('BOX', (0, 0), (-1, -1), 1.2, blu)]
+        larghezze = larghezze_pdf(len(nomi), utile)
+        dati = [[scritto(t, testa) for t in INTESTAZIONI] +
+                [Paragraph('%s<br/>%s' % (escape(lettere_pdf(n.upper(), testa.fontName)), SOTTO_SALA), testa)
+                 for n in nomi]]
+        # i comandi che decidono l'altezza delle righe: gli stessi per la tabella e per misurare i giorni
+        misura = [('FONT', (0, 0), (-1, -1), car['testo'], CORPO_PDF),
+                  ('LEFTPADDING', (0, 0), (-1, -1), 3), ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+                  ('TOPPADDING', (0, 0), (-1, -1), 2), ('BOTTOMPADDING', (0, 0), (-1, -1), 2)]
+        comandi = misura + [('VALIGN', (0, 0), (-1, -1), 'TOP'), ('ALIGN', (0, 1), (2, -1), 'CENTER'),
+                            ('BACKGROUND', (0, 0), (3, 0), blu), ('BACKGROUND', (4, 0), (-1, 0), _colore(BLU_SALE)),
+                            ('VALIGN', (0, 0), (-1, 0), 'MIDDLE'),
+                            ('INNERGRID', (0, 0), (-1, -1), 0.25, _colore('BFC9D4')),
+                            ('BOX', (0, 0), (-1, -1), 1.2, blu)]
+
+        def alta(righe):
+            return Table(righe, colWidths=larghezze, style=TableStyle(misura)).wrap(sum(larghezze), 10 ** 7)[1]
+        # il posto di un giorno in una pagina: il riquadro della pagina (SimpleDocTemplate lascia 6 punti sopra e
+        # sotto) meno la riga delle intestazioni, che si ripete. Il NOSPLIT su un giorno più alto chiedeva a reportlab
+        # una cosa impossibile (LayoutError: niente PDF, «Qualcosa non è andato»; revisione del 28/11): un giorno così
+        # si divide fra due pagine, con le intestazioni ripetute, e una riga sola più alta del posto si divide anche lei
+        posto = pagina[1] - MARGINE_SOPRA - MARGINE_SOTTO - 12 - alta(dati[:1]) - 1
+        riga_troppo_alta = False
         riga = 1
         for n, giorno in enumerate(piano['giorni']):
             da = riga
             for r in giorno['righe']:
-                dati.append([giorno['data'].strftime('%d/%m/%Y'), giorno['giorno'], r['ora'].strftime('%H:%M'),
-                             Paragraph(escape(r['medico']), normale)] +
-                            [Paragraph(escape(c), normale) for c in r['celle']])
+                dati.append([lettere_pdf(giorno['data'].strftime('%d/%m/%Y'), car['testo']),
+                             lettere_pdf(giorno['giorno'], car['testo']), r['ora'].strftime('%H:%M'),
+                             scritto(r['medico'], normale)] + [scritto(c, normale) for c in r['celle']])
                 riga += 1
             a = riga - 1
             if n % 2:
                 comandi.append(('BACKGROUND', (0, da), (-1, a), _colore(AZZURRO_GIORNO)))
             comandi.append(('LINEBELOW', (0, a), (-1, a), 1.2, blu))
-            comandi.append(('NOSPLIT', (0, da), (-1, a)))      # un giorno non si divide fra due pagine
-        tabella = LongTable(dati, colWidths=larghezze_pdf(len(nomi), utile), repeatRows=1)
+            if giorno_in_una_pagina(alta(dati[da:a + 1]), posto):
+                comandi.append(('NOSPLIT', (0, da), (-1, a)))      # un giorno non si divide fra due pagine
+            elif not riga_troppo_alta:
+                riga_troppo_alta = any(alta([x]) > posto for x in dati[da:a + 1])
+        tabella = LongTable(dati, colWidths=larghezze, repeatRows=1, splitInRow=1 if riga_troppo_alta else 0)
         tabella.setStyle(TableStyle(comandi))
         storia.append(tabella)
 
-    testata = '%s · pianificazione sale operatorie · %s' % (nome_st, nome_del_mese(primo))
+    testata = lettere_pdf('%s · pianificazione sale operatorie · %s' % (nome_st, nome_del_mese(primo)), car['testo'])
+    societa = lettere_pdf(societa, car['testo'])
 
     class Tela(canvas.Canvas):
         """Il «Pagina X di Y»: le pagine si tengono da parte e testata e piede si scrivono alla fine, quando si sa quante

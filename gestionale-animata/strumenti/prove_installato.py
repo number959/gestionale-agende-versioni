@@ -201,8 +201,12 @@ controlla('turni: i dieci tipi di turno di partenza (database aggiornato allo sc
 s, b, h = get('/personale/turni/mese/2026-12.xlsx')
 controlla('turni: il mese in Excel', s == 200 and b[:2] == b'PK' and 'spreadsheet' in h.get('Content-Type', ''),
           (s, h.get('Content-Type')))
+# dalla 1.13 nel file delle licenze anche le librerie dei PDF che stanno dentro l'eseguibile: ReportLab (licenza BSD, chiede
+# l'avviso di copyright accanto al programma compilato) e charset-normalizer (MIT), che arriva con reportlab
 for p, tipo, parola in (('/static/turni.js', 'text/javascript', b'griglia-turni'),
-                        ('/static/icone/LICENZE.txt', 'text/plain', b'Lucide')):
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'Lucide'),
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'ReportLab Inc.'),
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer')):
     s, b, h = get(p)
     controlla('turni: %s' % p, s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b,
               (s, h.get('Content-Type')))
