@@ -128,7 +128,10 @@ d = json.loads(b) if s == 200 else {}
 controlla('Riepilogo del periodo (1.12.2): il JSON con stanze, medici e giorni', s == 200 and all(k in d for k in ('stanze', 'medici', 'giorni', 'totale')), (s, list(d)[:8]))
 s, b, _ = get('/esportazioni?struttura=1')
 nove = len(re.findall(r'href="/esportazioni/(?:giorno|settimana|mese)/', b.decode('utf-8', 'replace')))
-controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti', s == 200 and nove == 9, nove)
+# senza sale operatorie (un programma appena installato) la colonna della sala dice perché e i pulsanti sono sei
+senza_sale = b.decode('utf-8', 'replace').count('Nessuna sala operatoria in questa struttura')
+controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti (sei e il perché, senza sale)',
+          s == 200 and (nove == 9 and not senza_sale or nove == 6 and senza_sale == 3), (nove, senza_sale))
 # 1.13: la pianificazione mensile delle sale operatorie, Excel compilato, PDF e modello vuoto (report_sale.py)
 mese = date.today().strftime('%Y-%m')
 tre = re.findall(r'href="/esportazioni/pianificazione-sale/%s/(compilata\.xlsx|compilata\.pdf|modello\.xlsx)' % mese,
