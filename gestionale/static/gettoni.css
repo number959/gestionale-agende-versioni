@@ -83,6 +83,7 @@
   --v-ombra-1: 0 1px 2px rgba(18, 36, 74, .04);                                     /* schede e barre */
   --v-ombra-2: 0 1px 2px rgba(18, 36, 74, .04), 0 10px 28px rgba(18, 36, 74, .04);  /* sezioni grandi */
   --v-ombra-3: 0 12px 32px rgba(18, 36, 74, .16);                                   /* tendine, campanella, messaggi */
+  --v-velo: rgba(18, 36, 74, .45);                  /* dietro la domanda nella pagina (dialog::backdrop, tappa 3) */
 
   /* ---- spazi: 9 passi invece dei 24 valori delle tavole (la conversione è nel catalogo) */
   --v-spazio-1: 2px;
@@ -178,5 +179,6 @@
     --v-ombra-1: 0 1px 2px rgba(0, 0, 0, .35);
     --v-ombra-2: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .25);
     --v-ombra-3: 0 12px 32px rgba(0, 0, 0, .55);
+    --v-velo: rgba(0, 0, 0, .6);
   }
 }

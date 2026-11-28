@@ -263,7 +263,7 @@ def me_disattiva():
 def me_elimina_libero():
     nuovo_medico(C, 'Temporaneo')
     oid = id_da(S, Operatore, cognome='Temporaneo')
-    r = C.post('/anagrafiche/medici/%d' % oid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/medici/%d' % oid, data={'risposta': 'si', 'azione': 'elimina'})
     assert reindirizza_elenco(r), 'HTTP %d' % r.status_code
     assert id_da(S, Operatore, cognome='Temporaneo') is None, 'non eliminato'
 
@@ -275,7 +275,7 @@ def me_elimina_usato():
     s.add(Appuntamento(risorsa_id=stanza_id(S, 'Ambulatorio 1'), operatore_id=oid,
                        inizio=i, fine=i + timedelta(minutes=30)))
     s.commit(); s.close()
-    r = C.post('/anagrafiche/medici/%d' % oid, data={'azione': 'elimina'}, follow_redirects=True)
+    r = C.post('/anagrafiche/medici/%d' % oid, data={'risposta': 'si', 'azione': 'elimina'}, follow_redirects=True)
     t = html(r)
     assert 'non si può eliminare' in t and '1 appuntamento' in t, 'rifiuto non spiegato'
     assert id_da(S, Operatore, id=oid), 'eliminato un medico con appuntamenti'
@@ -405,7 +405,7 @@ def tu_preselezione():
 
 def tu_elimina():
     tid = id_da(S, Turno, operatore_id=LIP, risorsa_id=A2)
-    r = C.post('/anagrafiche/turni/%d' % tid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/turni/%d' % tid, data={'risposta': 'si', 'azione': 'elimina'})
     assert reindirizza_elenco(r), 'HTTP %d' % r.status_code
     f = stato_fasce(S, MARTEDI, 'Ambulatorio 2')
     assert f['10:00'] == 'chiusa', 'eliminato il turno, le fasce restano aperte'
@@ -504,14 +504,14 @@ def st_disattiva_con_futuro():
 
 def st_elimina_usata():
     rid = stanza_id(S, 'Ambulatorio 4')
-    r = C.post('/anagrafiche/stanze/%d' % rid, data={'azione': 'elimina'}, follow_redirects=True)
+    r = C.post('/anagrafiche/stanze/%d' % rid, data={'risposta': 'si', 'azione': 'elimina'}, follow_redirects=True)
     assert 'non si può eliminare' in html(r), 'rifiuto non spiegato'
     assert stanza_id(S, 'Ambulatorio 4'), 'eliminata una stanza con appuntamenti'
 
 
 def st_elimina_libera():
     rid = stanza_id(S, 'Ambulatorio 5')
-    r = C.post('/anagrafiche/stanze/%d' % rid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/stanze/%d' % rid, data={'risposta': 'si', 'azione': 'elimina'})
     assert reindirizza_elenco(r), 'HTTP %d' % r.status_code
     assert stanza_id(S, 'Ambulatorio 5') is None, 'stanza non eliminata'
 
@@ -562,14 +562,14 @@ def pr_elimina_usata():
     s.add(Appuntamento(risorsa_id=stanza_id(S, 'Ambulatorio 1'), operatore_id=LIP,
                        prestazione_id=pid, inizio=i, fine=i + timedelta(minutes=20)))
     s.commit(); s.close()
-    r = C.post('/anagrafiche/prestazioni/%d' % pid, data={'azione': 'elimina'}, follow_redirects=True)
+    r = C.post('/anagrafiche/prestazioni/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'}, follow_redirects=True)
     assert 'non si può eliminare' in html(r), 'rifiuto non spiegato'
     assert id_da(S, Prestazione, nome='Controllo'), 'eliminata una prestazione in uso'
 
 
 def pr_elimina_libera():
     pid = id_da(S, Prestazione, nome='Isteroscopia')
-    r = C.post('/anagrafiche/prestazioni/%d' % pid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/prestazioni/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     assert reindirizza_elenco(r) and id_da(S, Prestazione, nome='Isteroscopia') is None, 'non eliminata'
 
 

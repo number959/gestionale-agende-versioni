@@ -15,7 +15,7 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from urllib.parse import quote
 
-from flask import Response, request, send_file
+from flask import Response, flash, request, send_file
 from sqlalchemy import select
 
 from modelli import Struttura, Operatore, percorso_db
@@ -142,6 +142,34 @@ def destinazione_sicura(torna, ripiego):
     if re.fullmatch(r'/(?![/\\])[^\s\\]*', torna) and len(torna) < 500:
         return torna
     return ripiego
+
+
+# Le domande nella pagina (1.13, tappa 3 della base): «Eliminare…?», «Annullare il pagamento?», «Togliere…?». Il bottone
+# chiede nella finestra della pagina (templates/_domanda.html; il controllo delle domande è static/domande.js) e solo dopo
+# il «Sì» il modulo parte con risposta=si. Le richieste che cancellano o cambiano dati (gli «Elimina», lo svuotamento dei
+# file rovinati, la serie, lo spostamento a blocchi, i «Togli» di Ambulatori, Dove si fa, email e utenti degli altri PC,
+# l'annullamento del pagamento e di un messaggio in coda, Ripristina: l'elenco in prove_domande.py) senza quel segno non
+# toccano niente e lo dicono con NON_CAMBIATO. Il nome non è «conferma», che è già la spunta obbligatoria di Ripristina
+# e di Unisci (resta com'è): così il programma distingue la spunta dalla risposta. Restano fuori le due domande di Turni
+# (c'è Ctrl+Z) e l'importazione da Excel (fa prima la copia di sicurezza).
+RISPOSTA_SI = ('risposta', 'si')
+NON_CAMBIATO = 'Non è stato cambiato niente: per farlo, usa il bottone e rispondi sì alla domanda.'
+
+
+def risposto_si():
+    """True se il modulo arriva dopo il «Sì» della domanda nella pagina (risposta=si)."""
+    return request.form.get(RISPOSTA_SI[0]) == RISPOSTA_SI[1]
+
+
+def senza_risposta():
+    """True, con il messaggio NON_CAMBIATO fra gli errori, se la richiesta non porta risposta=si: chi la riceve non
+    cambia niente e torna indietro.
+        if senza_risposta():
+            return redirect(torna)"""
+    if risposto_si():
+        return False
+    flash(NON_CAMBIATO, 'errore')
+    return True
 
 
 def struttura_scelta(s):

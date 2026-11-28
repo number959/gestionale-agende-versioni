@@ -626,13 +626,13 @@ def pr_doppioni():
 def pr_elimina():
     pid = crea_paz(cognome='Dasolo', telefono='3330001111')
     aid = nuovo_app(S, I['Ambulatorio 1'], I['Lippiello'], MAR, 13, 0, paziente=pid)
-    C.post('/pazienti/%d' % pid, data={'azione': 'elimina'})
+    C.post('/pazienti/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'non si può eliminare' in avvisi(C), 'eliminato con un appuntamento'
     s = S()
     s.delete(s.get(Appuntamento, aid))
     s.commit()
     s.close()
-    r = C.post('/pazienti/%d' % pid, data={'azione': 'elimina'})
+    r = C.post('/pazienti/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     avvisi(C)
     s = S()
     rimasto = s.get(Paziente, pid)
@@ -1569,9 +1569,9 @@ def bk_ripristino():
     dopo = nuovo_app(S_, I_['Ambulatorio 1'], I_['Lippiello'], MAR, 10, 0)
     cartella = backup.cartella_predefinita(p)
     copia = [c for c in backup.elenco(cartella) if not c['motivo']][0]
-    r = C_.post('/impostazioni/ripristina', data={'nome': copia['nome']})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': copia['nome']})
     assert 'va spuntata la conferma' in avvisi(C_), 'ripristino senza conferma'
-    r = C_.post('/impostazioni/ripristina', data={'nome': copia['nome'], 'conferma': '1'})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': copia['nome'], 'conferma': '1'})
     assert 'Ripristinata la copia' in avvisi(C_), 'ripristino non riuscito'
     assert leggi_app(S_, prima) is not None and leggi_app(S_, dopo) is None, 'il ripristino non riporta indietro'
     sicurezza = [c for c in backup.elenco(cartella) if c['motivo'] == 'prima-del-ripristino']
@@ -1579,7 +1579,7 @@ def bk_ripristino():
         'la copia di sicurezza non contiene il database di prima'
     assert C_.get('/giorno/%s' % MAR.isoformat()).status_code == 200, 'griglia dopo il ripristino'
     for cattivo in ('../agende.db', 'agende-2027-01-01_000000.db', '/etc/passwd'):
-        C_.post('/impostazioni/ripristina', data={'nome': cattivo, 'conferma': '1'})
+        C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': cattivo, 'conferma': '1'})
         assert 'non' in avvisi(C_), 'nome %r accettato' % cattivo
         assert C_.get('/impostazioni/backup/' + cattivo.replace('/', '%2F')).status_code == 404, 'scaricato %r' % cattivo
 
@@ -1593,7 +1593,7 @@ def bk_ripristino_vecchio():
     vecchio = database_v12()
     nome = 'agende-2026-01-01_120000.db'
     shutil.copy(vecchio, os.path.join(cartella, nome))
-    r = C_.post('/impostazioni/ripristina', data={'nome': nome, 'conferma': '1'})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': nome, 'conferma': '1'})
     assert 'Ripristinata' in avvisi(C_), 'ripristino della copia vecchia non riuscito'
     colonne = {r_[1] for r_ in righe(p, 'PRAGMA table_info(pazienti)')}
     assert {'email', 'codice_fiscale'} <= colonne, 'schema non aggiornato dopo il ripristino'

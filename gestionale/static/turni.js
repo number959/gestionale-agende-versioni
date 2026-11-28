@@ -679,9 +679,17 @@
       var piene = tds.filter(function (td) { return !!td.querySelector('.turno'); }).length;
       if (dati.azione === 'togli' && !piene) { return; }
       var sostituisce = dati.azione === 'togli' && !dati.turno || dati.azione === 'metti';
-      if (sostituisce && piene >= MOLTE && !window.confirm(
-          (dati.azione === 'togli' ? 'Togliere i turni di ' : 'Sostituire i turni già messi in ') + piene +
-          ' celle? (Ctrl+Z annulla)')) { return; }
+      if (sostituisce && piene >= MOLTE) {
+        // tappa 3: la domanda nella pagina (static/domande.js) risponde dopo, con una promessa
+        window.chiedi((dati.azione === 'togli' ? 'Togliere i turni di ' : 'Sostituire i turni già messi in ') + piene +
+                      ' celle? (Ctrl+Z annulla)', { si: dati.azione === 'togli' ? 'Togli' : 'Sostituisci' })
+          .then(function (si) { if (si) { esegui(dati, tds); } });
+        return;
+      }
+      esegui(dati, tds);
+    }
+
+    function esegui(dati, tds) {
       var copie = tds.map(function (td) {
         return { td: td, html: td.innerHTML, titolo: td.title, piena: td.classList.contains('piena'),
                  avviso: td.classList.contains('con-avviso') };
@@ -848,8 +856,7 @@
     // Ctrl+Z e Ctrl+Y valgono in tutta la pagina, tranne mentre si scrive in un campo
     document.addEventListener('keydown', function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || staScrivendo(e.target)) { return; }
-      var schema = $('finestra-schema');
-      if (schema && schema.open) { return; }
+      if (document.querySelector('dialog[open]')) { return; }      // lo schema o la domanda (tappa 3) aperti
       var k = (e.key || '').toLowerCase();
       if (k !== 'z' && k !== 'y') { return; }
       e.preventDefault();
@@ -1040,6 +1047,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || staScrivendo(e.target)) { return; }
+      if (document.querySelector('dialog[open]')) { return; }      // la domanda aperta (tappa 3)
       var k = (e.key || '').toLowerCase();
       if (k !== 'z' && k !== 'y') { return; }
       e.preventDefault();
@@ -1198,9 +1206,10 @@
     a.addEventListener('click', function (e) {
       e.preventDefault();
       var f = $('modulo-copia');
-      if (f && window.confirm('Copiare qui i turni della settimana prima? Le celle già piene restano come sono.')) {
-        f.submit();
-      }
+      if (!f) { return; }
+      // tappa 3: la domanda nella pagina (static/domande.js); f.submit() non passa dall'evento submit, resta così
+      window.chiedi('Copiare qui i turni della settimana prima? Le celle già piene restano come sono.', { si: 'Copia' })
+        .then(function (si) { if (si) { f.submit(); } });
     });
   });
 

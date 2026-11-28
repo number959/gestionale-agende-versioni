@@ -901,33 +901,30 @@ def p_persone():
     assert 'già collegato' in testo(r)
     # eliminare: solo senza turni
     mettere(S, medici[0].id, lunedi() + timedelta(days=7), 'G')
-    C.post('/personale/persone/%d' % medici[0].id, data={'azione': 'elimina'})
+    C.post('/personale/persone/%d' % medici[0].id, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'non si può eliminare' in avvisi(C)
-    C.post('/personale/persone/%d' % medici[1].id, data={'azione': 'elimina'})
+    C.post('/personale/persone/%d' % medici[1].id, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'Persona eliminata' in avvisi(C)
 
 
 def domanda_del_modulo(corpo):
-    """Il testo della domanda dell'unico modulo della pagina con onsubmit, letto come fa il browser: l'attributo
-    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML; il codice che resta deve
-    essere proprio return confirm(<JSON>)."""
+    """Il testo della domanda dell'unico modulo della pagina con data-conferma, letto come fa il browser: l'attributo
+    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML. Dalla tappa 3 la domanda è
+    nella pagina (static/domande.js la legge dall'attributo con getAttribute); fino alla 1.12 era «return
+    confirm(<JSON>)» in onsubmit, e un apostrofo nel nome la rompeva."""
     valori = [m.group(1) if m.group(1) is not None else m.group(2)
               for tag in re.findall(r'''<form\b(?:[^>"']|"[^"]*"|'[^']*')*>''', corpo)
-              for m in re.finditer(r'''\sonsubmit\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
+              for m in re.finditer(r'''\sdata-conferma\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
     assert len(valori) == 1, valori
-    codice = unescape(valori[0])
-    m = re.fullmatch(r'return confirm\((.*)\)', codice, re.S)
-    assert m, 'non è return confirm(...): %s' % codice
-    try:
-        return json.loads(m.group(1))
-    except ValueError:
-        raise AssertionError('il testo della domanda non è JSON, nel browser si rompe: %s' % codice)
+    assert not re.search(r'''<form\b[^>]*\sonsubmit''', corpo), 'una domanda del browser è tornata (onsubmit)'
+    return unescape(valori[0])
 
 
 def p_domanda_elimina():
     """21/11/2026: con un nome come «D'Esempio» la domanda «Eliminare…?» non compariva: il browser rimetteva
     l'apostrofo al posto di &#39;, l'apostrofo chiudeva il testo di JavaScript e il modulo partiva lo stesso (una
-    persona senza turni spariva subito). Ora il testo arriva da tojson; per i nomi normali è quello di prima."""
+    persona senza turni spariva subito). Poi il testo arrivava da tojson; dalla tappa 3 è l'attributo data-conferma
+    della domanda nella pagina, con l'escape di Jinja. Per i nomi normali è quello di prima."""
     S, C = mondo(con_persone=False)
     # anche la barra rovesciata: «\u» senza le quattro cifre romperebbe il testo di JavaScript
     for cognome, nome in (("D'Esempio", 'Anna'), ("Dell'Inventato", 'Marco'), ("L'Esempio", 'Lia "Lilla"'),
@@ -971,12 +968,12 @@ def p_tipi():
     # eliminare un tipo usato: resta, non in uso
     P = persone(S)
     mettere(S, P['Fittizi'], lunedi() + timedelta(days=7), 'G')
-    C.post('/personale/tipi', data={'azione': 'elimina_tipo', 'id': str(T['G'])})
+    C.post('/personale/tipi', data={'risposta': 'si', 'azione': 'elimina_tipo', 'id': str(T['G'])})
     assert 'non si elimina' in avvisi(C)
     s = S()
     assert s.get(TipoTurno, T['G']).attivo is False
     s.close()
-    C.post('/personale/tipi', data={'azione': 'elimina_tipo', 'id': str(T['PE'])})
+    C.post('/personale/tipi', data={'risposta': 'si', 'azione': 'elimina_tipo', 'id': str(T['PE'])})
     assert 'eliminato' in avvisi(C)
     # coperture
     C.post('/personale/tipi', data={'azione': 'nuova_copertura', 'ruolo': 'INFERMIERE', 'tipo_id': str(T['M']),

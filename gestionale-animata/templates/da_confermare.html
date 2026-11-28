@@ -20,7 +20,7 @@
     {% if x.appuntamento_id %}<a class="bottone piccolo" href="{{ url_for('appuntamento', aid=x.appuntamento_id) }}">Appuntamento</a>{% endif %}
     {% if x.esito != 'PRENOTATO' %}<form method="post" action="{{ url_for('segreteria.appunto_azione', xid=x.id, azione='riapri') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo" type="submit">Riapri</button></form>{% endif %}
     {% endif %}
-    <form method="post" action="{{ url_for('segreteria.appunto_azione', xid=x.id, azione='elimina') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo stato-disdetto" type="submit" onclick="return confirm('Eliminare l\'appunto?')">Elimina</button></form>
+    <form method="post" action="{{ url_for('segreteria.appunto_azione', xid=x.id, azione='elimina') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo stato-disdetto" type="submit" data-conferma="Eliminare l'appunto?" data-conferma-si="Elimina">Elimina</button></form>
   </td>
 </tr>
 {% endmacro %}

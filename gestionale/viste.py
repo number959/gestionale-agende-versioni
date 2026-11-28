@@ -17,7 +17,7 @@ from modelli import (Risorsa, Operatore, Prestazione, Appuntamento, Paziente,
                      STATI, STATI_ATTIVI, ETICHETTA_STATO, leggi_impostazione,
                      scrivi_impostazione, aggiorna_database, importo_in_testo)
 import servizi
-from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, struttura_scelta
+from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, senza_risposta, struttura_scelta
 import calendario
 import pazienti
 import backup
@@ -638,6 +638,8 @@ def ripristina():
         return redirect(url_for('viste.impostazioni'))
     if request.form.get('conferma') != '1':
         flash('Per ripristinare va spuntata la conferma.', 'errore')
+        return redirect(url_for('viste.impostazioni'))
+    if senza_risposta():                       # 1.13: e il «Sì» della domanda nella pagina (un segno diverso)
         return redirect(url_for('viste.impostazioni'))
     cartella = cartella_effettiva(s, percorso_db)
     copia = next((c for c in copie_di(s, percorso_db) if c['nome'] == nome), None)

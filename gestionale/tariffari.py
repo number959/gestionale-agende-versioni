@@ -25,7 +25,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from sqlalchemy import select
 
 from modelli import Tariffario, TariffarioMedico, VoceTariffario, Operatore, Prestazione, importo_in_testo
-from comune import intero, struttura_scelta
+from comune import intero, senza_risposta, struttura_scelta
 
 bp = Blueprint('tariffari', __name__)
 _fornitore = None
@@ -559,6 +559,8 @@ def scheda(tid):
     if request.method == 'POST':
         f = request.form
         if f.get('azione') == 'elimina':
+            if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('tariffari.scheda', tid=t.id))
             with _lucchetto:
                 nome = t.nome
                 s.delete(t)

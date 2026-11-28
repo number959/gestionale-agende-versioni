@@ -1006,7 +1006,7 @@ def n_letture_fra_aree():
     stanza_id, oid = a.risorsa_id, a.operatore_id
     s.close()
     valore = '%s|%d|%d' % (dopo.strftime('%Y-%m-%dT%H:%M'), stanza_id, oid)
-    r = chiedi(tutto, 'POST', '/sposta', data={'medico': medico, 'dal': a.inizio.date().isoformat(),
+    r = chiedi(tutto, 'POST', '/sposta', data={'risposta': 'si', 'medico': medico, 'dal': a.inizio.date().isoformat(),
                                                'al': a.inizio.date().isoformat(), 'modo': 'dopo', 'scelti': str(aid),
                                                'p_%d' % aid: valore})
     assert r.status_code == 302 and 'ids=%d' % aid in r.headers['Location'], (r.status_code, r.headers.get('Location'))
@@ -1218,7 +1218,7 @@ def r_pagina_degli_accessi():
     finally:
         A.app.config['TESTING'] = True
         accessi.ascolto.spegni()
-    loc.post('/configura/accessi', data={'azione': 'elimina', 'utente': u['id']})
+    loc.post('/configura/accessi', data={'risposta': 'si', 'azione': 'elimina', 'utente': u['id']})
     assert accessi.trova(utenti_salvati(), 'Anna Esempietti') is None
     imposta(rete_accesa='1', rete_porta='5080', rete_nomi='192.168.1.10')
     r = entra(rete(ip='192.168.1.141'), 'Anna Esempietti')
@@ -1837,7 +1837,7 @@ def z_assenze_e_chiusure_senza_agenda():
     t = testo(chiedi(ca, 'GET', chiusura))
     assert 'Canarino' in t and '3331112299' in t, 'gemello: con l\'Agenda la lista con nomi e telefoni c\'è'
     for indirizzo_ in (chiusura, assenza):
-        assert loc.post(indirizzo_, data={'azione': 'elimina'}).status_code == 302
+        assert loc.post(indirizzo_, data={'risposta': 'si', 'azione': 'elimina'}).status_code == 302
     return 'assenza e chiusura di un anno con le sole Anagrafiche: solo il numero; con l\'Agenda e dal PC la lista'
 
 
@@ -2765,7 +2765,7 @@ def z_nv_copia_rimessa():
     s.close()
     imposta(backup_cartella=os.path.join(PROVVISORIA, 'copie'))
     PM.segna(c)
-    r = c.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'},
+    r = c.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': os.path.basename(copia), 'conferma': '1'},
                headers={'Origin': PC}, base_url=PC)
     assert r.status_code == 302, r.status_code
     s = A.Sessione()

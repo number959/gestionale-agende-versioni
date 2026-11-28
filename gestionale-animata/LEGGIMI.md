@@ -3137,6 +3137,146 @@ le notifiche prima del passaggio del mouse. Gemello: la prova di prima con una n
 il passaggio del mouse cade sempre, quella nuova no; il mutante (il :hover della cella tolto) la fa cadere. Dopo la
 correzione 16 giri su 16 verdi mentre girava `confronta_rami.py`.
 
+### Le domande nella pagina (tappa 3 della base, primo passo, 28/11/2026)
+
+Fino alla 1.12 le domande «Eliminare…?», «Annullare il pagamento?», «Togliere…?» erano le finestrelle del browser
+(`confirm`, e un `alert` per la checklist non salvata). Dalla tappa 3 stanno nella pagina, con lo stesso testo
+(piano, tappa 3; `piano/DECISIONI-VESTE.md`, Cornice):
+
+- **Una sola finestra**: `<dialog id="domanda" data-cornice="domanda" role="alertdialog">` (`templates/_domanda.html`),
+  messa da `base.html` nel blocco `domanda`, dentro la cornice: le 13 pagine senza menu non l'hanno (nessuna ha una
+  domanda; `prove_domande.py` lo controlla). Al centro, larga al più 480 px, con il velo dietro; il bottone del sì dice
+  il verbo, rosso se cancella o rimette una copia («Elimina», «Togli», «Cancella i file», «Disdici», «Ripristina»), nel
+  colore del bottone principale gli altri («Annulla il pagamento», «Annulla il messaggio», «Sposta», «Importa», e in
+  Turni «Sostituisci» e «Copia»); il no dice «No, torna indietro», così non si confonde con i bottoni che si chiamano
+  «Annulla».
+- **Un solo controllo** (`static/domande.js`, nella testa di `base.html`, prima degli script della pagina): ascolta
+  «submit» su `window` nella fase di cattura, quindi prima di tutti. Un bottone o un modulo con `data-conferma="<testo>"`
+  (e `data-conferma-si="<verbo>"`; senza, il verbo è il testo del bottone) non parte: la domanda si apre con il fuoco sul
+  no; il no, Esc o la finestra chiusa non mandano niente e rimettono il fuoco sul bottone; il sì rimanda il modulo con
+  `requestSubmit(bottone)`, cioè come se si premesse proprio quel bottone (con `form.submit()` «Elimina» di un
+  appuntamento diventerebbe «Salva appuntamento»: il nome e il valore del bottone si perderebbero), con un campo
+  nascosto `risposta=si` messo in quel momento e tolto subito dopo, e un segno che fa passare quell'invio senza
+  domanda. I moduli «solo guardare» degli accessi (`data-solo-guardare`) non chiedono niente: i loro bottoni sono spenti.
+  Con la domanda aperta i tasti rapidi di `gestionale.js` non valgono (le frecce fra «Sì» e «No» non cambiano giorno;
+  resta Ctrl+Invio dentro una finestra con un modulo, lo schema dei Turni), né Ctrl+Z e Ctrl+Y di `turni.js`.
+- **Nell'animata** la barra che scorre in cima e il velo «Un momento…» (`animazioni.js`, all'invio dei moduli)
+  partono solo con l'invio dopo il sì: il primo invio, fermato dalla domanda, non arriva a nessun altro ascoltatore (prima
+  li fermava il `return confirm()` falso). La finestra non ha animazioni sue.
+- **Turni** (`static/turni.js`): le due domande (sostituire o togliere i turni di 8 o più celle piene; copiare la
+  settimana prima) usano `chiedi(testo, {si: 'verbo'})`, una promessa: `cambia()` va avanti solo dopo il sì
+  (`esegui`), la copia fa `f.submit()` dopo il sì come prima. Restano senza segno nel programma: c'è Ctrl+Z.
+- **La checklist non salvata** (`gestionale.js`) è un messaggio rosso in basso, con la ×, che resta finché si chiude
+  (`avvisa(righe, livello)` di `domande.js`, nella zona `role="region"` «Messaggi in basso»): è provvisoria, la
+  sostituisce la funzione unica dei messaggi del passo dopo (gli stessi argomenti di `avvisa` di `turni.js`); i
+  messaggi che non sono errori spariscono dopo 6 secondi ma restano nella pagina per i lettori di schermo.
+
+**Le domande, una per una** (24 nei modelli, 2 in `turni.js`, l'alert della checklist):
+
+| Dove | Testo | Il sì | Cosa fa | Nel programma |
+|---|---|---|---|---|
+| `autoriparazione.html:42` | Cancellare N file rovinati messi da parte da più di 90 giorni (…)? … | Cancella i file | cancella i file rovinati vecchi | `app.autoriparazione` |
+| `cassa.html:39`, `appuntamento.html:277` | Annullare il pagamento? | Annulla il pagamento | toglie il pagamento | `cassa.pagamento` |
+| `cose_da_fare.html:15` | Eliminare? | Elimina | cancella la cosa da fare | `segreteria.cosa_fatta` |
+| `regola_email.html:38` | Togliere questo allegato dall'email? | Togli | cancella l'allegato | `invii.regola` |
+| `regola_email.html:45` | Eliminare questa regola? … | Elimina | cancella la regola, annulla i suoi invii in coda | `invii.regola` |
+| `attesa_scheda.html:50` | Togliere la richiesta dalla lista? | Togli | cancella la richiesta | `segreteria.attesa_scheda` |
+| `dove_registro.html:32` | Togliere questa riga dal registro? | Togli | cancella la riga | `dovesifa.togli` |
+| `importa_anteprima.html:136` | Importare adesso? Prima viene fatto un backup del database. | Importa | importa, dopo la copia | (fuori: fa prima la copia) |
+| `personale_tipi.html:56` | Eliminare il tipo CODICE? | Elimina | cancella il tipo (o lo spegne se è usato) | `personale.tipi_turno` |
+| `impostazioni.html:105` | Rimettere la copia del GG/MM/AAAA HH:MM? … | Ripristina | rimette una copia (resta la spunta «confermo», `conferma=1`) | `viste.ripristina` |
+| `serie.html:15` | Disdire questo e tutti i successivi della serie? | Disdici | disdice i successivi | `segreteria.serie` |
+| `invii.html:241` | Annullare questo messaggio? | Annulla il messaggio | il messaggio in coda passa ad annullato | `invii.pagina` |
+| `appuntamento.html:253` | Eliminare questo appuntamento? … | Elimina | cancella l'appuntamento | `app.appuntamento` |
+| `paziente.html:84` | Eliminare questa scheda? | Elimina | cancella il paziente | `pazienti.scheda` |
+| `paziente.html:141` | Eliminare il documento? | Elimina | cancella il documento | `documenti.elimina_documento` |
+| `personale_persona.html:59` | Eliminare NOME? | Elimina | cancella la persona (se non ha turni) | `personale.persona` |
+| `sposta_blocco.html:45` | Spostare gli appuntamenti selezionati? | Sposta | sposta e avvisa | `segreteria.sposta_blocco` |
+| `modulo.html:21` | Eliminare il modulo? | Elimina | cancella il modulo da stampare | `documenti.modulo` |
+| `ambulatori_settimana.html:70` | Togliere MEDICO da STANZA il GIORNO, da questa settimana in poi? … | Togli | toglie il turno (o lo chiude) | `ambulatori.togli` |
+| `tariffario.html:46` | Eliminare il tariffario «NOME»? … | Elimina | cancella il tariffario | `tariffari.scheda` |
+| `da_confermare.html:23` | Eliminare l'appunto? | Elimina | cancella l'appunto | `segreteria.appunto_azione` |
+| `scheda.html:78` | Eliminare questo medico? / questa stanza? / questa prestazione? / questo turno? / questa struttura? / questa assenza? / questa chiusura? | Elimina | cancella (con i controlli di ogni scheda) | `anagrafiche`, sette rami |
+| `accessi.html:88` | Togliere l'utente NOME? Non potrà più entrare dagli altri PC. | Togli | toglie l'utente degli altri PC (arrivato con `accessi.py`, in più del piano) | `accessi.pagina` |
+| `turni.js:684` | Togliere i turni di N celle? / Sostituire i turni già messi in N celle? (Ctrl+Z annulla) | Togli / Sostituisci | mette o toglie turni in molte celle | (fuori: c'è Ctrl+Z) |
+| `turni.js:1211` | Copiare qui i turni della settimana prima? … | Copia | copia la settimana prima | (fuori: c'è Ctrl+Z) |
+| `gestionale.js:718` | Checklist non salvata: … | — | (non è una domanda) | messaggio rosso in basso |
+
+**Nel programma, il segno `risposta=si`** (`comune.senza_risposta`, `comune.risposto_si`, `comune.NON_CAMBIATO`): per
+le 23 domande della tabella che cancellano o cambiano dati (le 22 del piano più il «Togli» di un utente) il programma,
+in 28 punti (sette per le anagrafiche), senza `risposta=si` non tocca niente, torna alla pagina e dice in rosso «Non è stato
+cambiato niente: per farlo, usa il bottone e rispondi sì alla domanda.». Il controllo sta prima di ogni scrittura
+(per Ripristina dopo la spunta «confermo», che resta com'è con il suo nome `conferma=1`; lo stesso per Unisci). Il nome
+non è `conferma`, così il programma distingue la spunta dalla risposta. Restano fuori: l'importazione (fa prima la copia
+di sicurezza), le due di Turni (Ctrl+Z), il «Togli» di Dove si fa chiesto in JSON da `dove.js` (l'«Annulla» subito dopo
+«Segna», senza domanda), le notifiche (Fatto e Domani; «Elimina» chiesto come notifica risponde nel JSON con
+`NON_CAMBIATO`, senza un messaggio in sospeso). La forma di `/notifiche.json` non cambia.
+
+**Il segno non è nei moduli** (scelta di questo passo): lo mette `domande.js` al sì, solo per quell'invio. Così i
+moduli delle pagine restano quelli di oggi per `strumenti/confronta_rami.py` (stessi campi), e un modulo mandato senza
+passare dalla domanda (uno script, un'estensione del browser, un doppio invio) non cancella niente. Approvati in
+`strumenti/cambiamenti_approvati.txt`: la finestra nella cornice (`cornici@cornice domanda`), i suoi due bottoni
+(`voci@cornice`, «Sì» e «No, torna indietro», che senza domanda aperta non si vedono) e `role=alertdialog`.
+
+**Le prove.** `prove_domande.py` (nuova, senza browser): nessun `confirm(` né `alert(` nei modelli e negli script
+(gemello: le forme di prima si vedono); l'elenco delle domande (`ELENCO`, come la tabella qui sopra): ogni
+`data-conferma` dei modelli è dell'elenco con il suo verbo, ognuna c'è, ogni modello con una domanda ha la finestra
+(gemello: una tolta, una in più, un verbo cambiato, un modello senza menu); per ognuna delle 23 domande, in 29 casi (i sette rami delle anagrafiche, la cassa dalle due pagine)
+sui dati di `strumenti/demo.py` (`CASI`), la pagina con la finestra e la domanda di sempre, il modulo letto dalla
+pagina e mandato come lo manda il browser senza `risposta=si`: il database (riga per riga, `iterdump`) e i file rovinati
+restano uguali e il messaggio è rosso; lo stesso modulo con il segno fa quello che faceva prima del sì (è il gemello);
+l'importazione e il JSON di `dove.js` fuori dal segno; la notifica; ogni file del programma con il controllo è
+nell'elenco. `prove_domande_browser.py` (nuova, nel browser, sul
+gestionale di prova): per 19 domande che i dati di prova mostrano, il clic non manda niente e apre la domanda con il
+testo e il verbo dei suoi attributi; no ed Esc non mandano niente e rimettono il fuoco sul bottone; all'apertura il
+fuoco è sul no; con il sì parte un invio solo, con i campi del bottone premuto (`FormData` con il bottone) più
+`risposta=si` (fermato nella pagina, così i dati di prova non cambiano), poi il segno non resta e un altro clic chiede
+di nuovo; «Elimina» dell'appuntamento manda `azione=elimina`; un modulo «solo guardare» non chiede; la domanda nello
+schermo e scoperta a 1366×657, 1024, 683 e 390 px; con la domanda aperta frecce, G, E, D, N, T e ? fermi; una cosa da fare
+aggiunta ed eliminata davvero con il sì (la richiesta vera ha `risposta=si`); in Turni, in un mese lontano, le due
+domande di `chiedi()` su nove celle (no, Esc, sì, Ctrl+Z dopo, e il mese torna vuoto); la checklist rifiutata rossa in
+basso, ancora lì dopo 6 secondi, chiusa con la ×; nessuna finestrella del browser e nessun errore JavaScript.
+`aiuti_browser.rispondi()` risponde alla finestra nuova (stessa firma; `esc=True` per Esc; `d.verbo`,
+`d.nella_pagina`; il sì non aspetta la pagina dopo, come accettare una finestrella: chi la vuole ha
+`pg.expect_navigation()` fuori), e `prepara_domande` continua a prendere le finestrelle del browser rimaste, che devono
+essere zero; `messaggio_in_basso(pg)` legge il messaggio rosso (lo usano `prove_accessi_browser.py` per la checklist e la
+prova nuova). Tutte le richieste delle prove senza browser che cancellano o cambiano dati mandano `risposta=si`
+(`prove2`, `prove200`, `prove_14`, `prove_15`, `prove_18`, `prove_19`, `prove_111`, `prove_111_turni`, `prove_112`,
+`prove_145`, `prove_146`, `prove_accessi`, `prove_anagrafiche`, `prove_autoriparazione`, `prove_funzioni`,
+`prove_personalizzazione`, `prove_tariffari`, `campagna.py`): trovate facendo girare tutte le raccolte su una copia con
+un registro dentro `comune.risposto_si`, finché nessuna richiesta è arrivata senza il segno (fuori da
+`prove_domande.py`, che lo fa apposta). `prove_18.py` e `prove_tariffari.py` leggono la domanda dall'attributo
+`data-conferma` (l'apostrofo nel nome), `prove_autoriparazione.py` cerca `data-conferma` invece di `confirm(`,
+`prove_mattoni.py` conta `_domanda.html` e `domande.js` fra i file nuovi.
+
+Corretto, da sapere: `prove_menu.py` («dalla seconda struttura, in un giorno che non è oggi») cadeva dal 23/11 anche
+sul ramo senza la tappa 3: il giorno della prova è oggi più 9 giorni, e il Mese ha come giorno il primo del mese; passava
+solo quando quel giorno era il primo di un mese (il 22/11). Ora per il Mese la prova vuole il primo del mese.
+
+Restano per i passi dopo della tappa 3: la campanella e i messaggi in basso con la funzione unica (che prende il posto di
+`avvisa` e delle due copie di `turni.js` e `dove.js`); `prove_tendine_browser.py` con i riquadri nuovi (per la domanda
+lo controlla già `prove_domande_browser.py`, a quattro larghezze). Resta del browser l'avviso «Lasciare la pagina?» di
+`turni.js` (`beforeunload`, mentre un salvataggio è in corso): non è una domanda del programma e la pagina non lo può
+disegnare.
+
+Le verifiche, il 28/11/2026, dalle due cartelle: tutte le prove senza browser verdi (38 raccolte, in 861 e 829 s;
+`prove_domande.py` 36 prove); nel browser tutte le raccolte, su un gestionale di prova per cartella (porte 5604 e 5605):
+16 nella normale (1467 controlli; `prove_domande_browser.py` 97) e 18 nell'animata (1532), tutte verdi (nell'animata
+lanciate una per una, nell'ordine del lanciatore, con un TMPDIR corto: sotto la cartella del giro il socket di Chromium
+passa i 107 caratteri); `strumenti/equivalenza_selettori.py` su un gestionale di prova appena avviato: 215 confronti,
+215 uguali; `confronta_rami.py` dalle due cartelle: 610 pagine, nessuna diversa (206 solo per i cambiamenti approvati,
+46 regole di cui 29 solo per la cornice), la cornice senza differenze (457 parti approvate), 49 fogli e pagine che si
+stampano in PDF, nessuno diverso (1 approvato, la guida da stampare); `allinea_animata.py`: 266 file comuni, tutti
+uguali; `grep -rn 'confirm(\|alert(' templates static/*.js`: niente, nelle due cartelle. I mutanti, ognuno su una copia
+in /dev/shm, presi tutti: senza browser 32 su 32 (il controllo tolto da ognuno dei 28 punti del programma, la domanda
+tolta da un modello, il segno scritto nel modulo, la finestra tolta da `base.html`, un `confirm(` tornato); nel browser
+10 su 10, ognuno con il suo gestionale di prova (il sì con `form.submit()`, nessuna domanda, il fuoco non sul no, il
+segno che resta nel modulo, i tasti rapidi con la domanda aperta, la domanda nei moduli «solo guardare», Turni senza
+`chiedi`, la checklist non rossa, il fuoco che non torna al bottone, Esc che vale sì). Due mutanti del primo giro erano
+equivalenti e sono stati rifatti: togliere solo `no.focus()` (c'è anche `autofocus` sul no) e togliere solo il fuoco
+rimesso al bottone (la `<dialog>` lo rimette da sé, chiudendosi): ora il primo li toglie tutti e due, il secondo sposta il
+fuoco altrove.
+
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
 Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica, senza toccare il programma della

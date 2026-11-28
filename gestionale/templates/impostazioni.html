@@ -102,7 +102,7 @@
       <td class="azione"><a href="{{ url_for('viste.scarica_backup', nome=c.nome) }}">Scarica</a></td>
       <td class="azione">
         <form method="post" action="{{ url_for('viste.ripristina') }}" class="in-linea"
-              onsubmit="return confirm('Rimettere la copia del {{ c.quando.strftime('%d/%m/%Y %H:%M') }}? Gli appuntamenti inseriti dopo quella data spariscono (il database attuale resta comunque fra le copie).')">
+              data-conferma="Rimettere la copia del {{ c.quando.strftime('%d/%m/%Y %H:%M') }}? Gli appuntamenti inseriti dopo quella data spariscono (il database attuale resta comunque fra le copie)." data-conferma-si="Ripristina">
           <input type="hidden" name="nome" value="{{ c.nome }}">
           <label><input type="checkbox" name="conferma" value="1" required> confermo</label>
           <button class="bottone piccolo elimina-testo" type="submit">Ripristina</button>

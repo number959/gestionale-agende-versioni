@@ -36,7 +36,7 @@
       <td>{{ a.prestazione.nome if a.prestazione else '' }}<div class="nota-riga">{{ a.operatore.etichetta }}{% if a.convenzione %} · {{ a.convenzione }}{% endif %}</div></td>
       <td><a href="{{ url_for('appuntamento', aid=a.id, struttura=sid) }}">{{ a.inizio.strftime('%d/%m %H:%M') }}</a></td>
       <td>{{ etichette.get(a.pagamento, a.pagamento) }}</td><td class="numero">{{ a.pagato_testo }} €</td>
-      <td class="azione solo-schermo"><form method="post" action="{{ url_for('cassa.pagamento', aid=a.id) }}" class="in-linea"><input type="hidden" name="azione" value="annulla"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo" type="submit" onclick="return confirm('Annullare il pagamento?')">Annulla</button></form></td></tr>
+      <td class="azione solo-schermo"><form method="post" action="{{ url_for('cassa.pagamento', aid=a.id) }}" class="in-linea"><input type="hidden" name="azione" value="annulla"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo" type="submit" data-conferma="Annullare il pagamento?" data-conferma-si="Annulla il pagamento">Annulla</button></form></td></tr>
     {% endfor %}
   </table>
   {% endif %}

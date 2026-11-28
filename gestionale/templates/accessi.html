@@ -85,7 +85,7 @@
     {% endif %}
     <form method="post" action="{{ url_for('accessi.pagina') }}" class="in-linea">
       <input type="hidden" name="azione" value="elimina"><input type="hidden" name="utente" value="{{ u.id }}">
-      <button class="bottone elimina" type="submit" onclick='return confirm({{ ("Togliere l’utente %s? Non potrà più entrare dagli altri PC." % u.nome)|tojson }})'>Togli {{ u.nome }}</button>
+      <button class="bottone elimina" type="submit" data-conferma="{{ 'Togliere l’utente %s? Non potrà più entrare dagli altri PC.' % u.nome }}" data-conferma-si="Togli">Togli {{ u.nome }}</button>
     </form>
   </details>
   {% else %}

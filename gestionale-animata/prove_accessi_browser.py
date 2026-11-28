@@ -23,7 +23,8 @@ prova (strumenti/demo.py), tutto il giro come lo fa la segreteria:
   «Esci», e la pagina dopo chiede di nuovo l'accesso;
 - di nuovo dal PC principale: la pagina di accesso non c'è, il registro dice chi è entrato, uscito e cosa ha salvato; il
   riquadro chiuso dell'utente con le parti in una riga; «Togli» fa la domanda; l'accesso spento chiude davvero la porta;
-  la checklist con un rifiuto finto del programma dice il suo motivo (e senza risposta «il programma non risponde»).
+  la checklist con un rifiuto finto del programma dice il suo motivo in un messaggio rosso in basso (dalla tappa 3; e
+  senza risposta «il programma non risponde»).
 Alla fine il gestionale di prova torna come prima: utente tolto, nota tolta, accesso spento.
 La cornice (menu, messaggi, domande) si cerca per ruolo e nome con gli aiuti di aiuti_browser.py; ogni domanda passa
 da rispondi(), e una domanda che nessuno aspettava fa cadere la prova."""
@@ -38,7 +39,8 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aiuti_browser import (barra_in_alto, indirizzo_di_prova, linguetta_accesa, linguette, menu, messaggi,  # noqa: E402
-                           nome_voce, prepara_domande, principale, rispondi, vai_dal_menu, voce_accesa)
+                           messaggio_in_basso, nome_voce, prepara_domande, principale, rispondi, vai_dal_menu,
+                           voce_accesa)
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
 esiti = []
@@ -526,18 +528,21 @@ with sync_playwright() as p:
     pg.route('**/checklist', lambda r: r.fulfill(status=403, content_type='application/json',
                                                   body=json.dumps({'errore': motivo})))
     prima = casella.is_checked()
-    with rispondi(pg, si=True) as d:
-        casella.click()
+    # dalla tappa 3 il messaggio è rosso in basso nella pagina (prima una finestrella del browser, alert)
+    casella.click()
+    testo, rosso = messaggio_in_basso(pg)
     pg.wait_for_timeout(300)
-    ok('checklist rifiutata: il messaggio dice il motivo del programma, e la casella torna com\'era',
-       d.testo == 'Checklist non salvata: ' + motivo and casella.is_checked() == prima, d.testo)
+    ok('checklist rifiutata: il messaggio rosso in basso dice il motivo del programma, e la casella torna com\'era',
+       testo == 'Checklist non salvata: ' + motivo and rosso and casella.is_checked() == prima, (testo, rosso))
     pg.unroute('**/checklist')
     pg.route('**/checklist', lambda r: r.abort())
-    with rispondi(pg, si=True) as d:
-        casella.click()
+    pg.reload()
+    casella = pg.locator('form.checklist input[type="checkbox"]').first
+    casella.click()
+    testo, rosso = messaggio_in_basso(pg)
     pg.wait_for_timeout(300)
-    ok('gemello: senza risposta «il programma non risponde»', d.testo and 'il programma non risponde' in d.testo
-       and casella.is_checked() == prima, d.testo)
+    ok('gemello: senza risposta «il programma non risponde», rosso in basso', testo and 'il programma non risponde' in testo
+       and rosso and casella.is_checked() == prima, (testo, rosso))
     pg.unroute('**/checklist')
     err[:] = [e for e in err if '403' not in e and 'Failed to load resource' not in e]   # i due finti, voluti
 

@@ -492,9 +492,53 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-linguette-cornice { padding: var(--v-spazio-4) var(--v-spazio-5) 0; }
 }
 
+/* ------------------------------------------------------------------ la domanda nella pagina (tappa 3; _domanda.html,
+   static/domande.js): una sola finestra al centro, al posto delle finestrelle del browser. Il bottone del sì dice il
+   verbo, nel colore del bottone principale (v-principale) o rosso se cancella (v-domanda-pericolo, come «Elimina» nelle
+   tavole); il no, «No, torna indietro», è bianco. Il testo va a capo (le domande arrivano a tre righe), largo al più
+   480 px e mai oltre lo schermo. */
+.v-domanda {
+  box-sizing: border-box; width: min(480px, calc(100vw - 2 * var(--v-spazio-5))); max-width: none;
+  margin: auto; padding: var(--v-spazio-7);
+  border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
+  background: var(--v-superficie); color: var(--v-testo); box-shadow: var(--v-ombra-3);
+  font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); letter-spacing: var(--v-lettere);
+}
+.v-domanda::backdrop { background: var(--v-velo); }
+.v-domanda-testo { margin: 0 0 var(--v-spazio-6); font-weight: var(--v-peso-forte); overflow-wrap: anywhere; }
+.v-domanda-bottoni { display: flex; flex-wrap: wrap; gap: var(--v-spazio-4); }
+.v-bottone.v-domanda-si.v-domanda-pericolo,
+.v-bottone.v-domanda-si.v-domanda-pericolo:hover { background: var(--v-rosso-pieno); border-color: var(--v-rosso-pieno); color: var(--v-testo-su-pieno); }
+
+/* un messaggio in basso (static/domande.js, avvisa: per ora solo l'errore della checklist della Sala, che prima era una
+   finestrella del browser; il passo dei messaggi della tappa 3 la sostituisce con quella unica). Rosso per gli errori,
+   che restano finché si chiudono; gli altri spariscono dopo 6 secondi ma restano per i lettori di schermo. */
+.v-avvisi-basso {
+  position: fixed; left: 50%; bottom: var(--v-spazio-7); z-index: 50; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: var(--v-spazio-4); width: max-content; max-width: calc(100vw - 2 * var(--v-spazio-5));
+}
+.v-avviso-basso {
+  display: flex; align-items: flex-start; gap: var(--v-spazio-4); max-width: 640px;
+  padding: var(--v-spazio-4) var(--v-spazio-4) var(--v-spazio-4) var(--v-spazio-6);
+  border: 1px solid var(--v-ok-fondo); border-radius: var(--v-raggio-3);
+  background: var(--v-ok-fondo); color: var(--v-ok-testo); box-shadow: var(--v-ombra-3);
+  font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); font-weight: var(--v-peso-medio);
+}
+.v-avviso-basso.v-avviso-errore { border-color: var(--v-rosso-riga); background: var(--v-rosso-fondo); color: var(--v-rosso-forte); }
+.v-avviso-basso > span { flex: 1 1 auto; min-width: 0; padding: var(--v-spazio-2) 0; overflow-wrap: anywhere; }
+.v-avviso-chiudi {
+  flex: none; width: 28px; height: 28px; margin: 0; padding: 0;
+  border: 0; border-radius: var(--v-raggio-2); background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.v-avviso-chiudi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+.v-avviso-basso.v-avviso-andato {     /* sparito dallo schermo, ma ancora lì per i lettori di schermo fino al cambio pagina */
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ stampa: i comandi non vanno sulla carta */
 @media print {
   .v-lato, .v-barra, .v-linguette-cornice { display: none; }   /* la cornice: la pagina stampata resta quella di prima */
+  .v-domanda, .v-avvisi-basso { display: none; }
   .v-pagina { padding: 0; background: none; }
   .v-barra-comandi, .v-linguette, .v-stampa { display: none; }
   .v-scheda, .v-striscia, .v-tabella-contenitore { box-shadow: none; }

@@ -47,7 +47,7 @@
       {% if x %}
         {% if x.aperta %}<button class="bottone" type="submit" name="azione" value="rinuncia">Non serve più</button>
         {% else %}<button class="bottone" type="submit" name="azione" value="riapri">Riapri</button>{% endif %}
-        <button class="bottone elimina" type="submit" name="azione" value="elimina" onclick="return confirm('Togliere la richiesta dalla lista?')">Elimina</button>
+        <button class="bottone elimina" type="submit" name="azione" value="elimina" data-conferma="Togliere la richiesta dalla lista?" data-conferma-si="Togli">Elimina</button>
       {% endif %}
     </div>
   </form>

@@ -194,7 +194,7 @@ def a_tipo_non_in_uso():
     b = P['Esempio']
     st_code, d = cambia(C, azione='metti', celle=[k(b, g)], tipo=T['G'], area='Ambulatori', note='giornata lunga')
     assert d['ok'], d
-    C.post('/personale/tipi', data={'azione': 'elimina_tipo', 'id': T['G']})
+    C.post('/personale/tipi', data={'risposta': 'si', 'azione': 'elimina_tipo', 'id': T['G']})
     s = S()
     assert s.get(TipoTurno, T['G']).attivo is False, 'il tipo usato deve restare, non piu\' in uso'
     s.close()

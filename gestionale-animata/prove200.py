@@ -426,7 +426,7 @@ for v in VALORI_DURATA:
 
 
 def eliminazione_senza_id():
-    r = CL.post('/appuntamento', data={'azione': 'elimina', 'struttura': 1})
+    r = CL.post('/appuntamento', data={'risposta': 'si', 'azione': 'elimina', 'struttura': 1})
     assert r.status_code < 500, 'HTTP %d' % r.status_code
     return 'HTTP %d' % r.status_code
 
@@ -434,8 +434,8 @@ def eliminazione_senza_id():
 def eliminazione_due_volte():
     s = S(); pulisci(s)
     a = metti(s, 16, 30, 30); aid = a.id; s.close()
-    CL.post('/appuntamento/%d' % aid, data={'azione': 'elimina', 'struttura': 1})
-    r = CL.post('/appuntamento/%d' % aid, data={'azione': 'elimina', 'struttura': 1})
+    CL.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina', 'struttura': 1})
+    r = CL.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina', 'struttura': 1})
     assert r.status_code == 404, 'seconda eliminazione -> HTTP %d' % r.status_code
     return '404 alla seconda'
 

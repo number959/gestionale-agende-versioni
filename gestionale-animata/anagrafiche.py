@@ -22,7 +22,7 @@ from modelli import (Struttura, Risorsa, Operatore, Prestazione, Turno,
                      TariffarioMedico, VoceTariffario,
                      PASSI_TURNO, STATI_ATTIVI)
 import servizi
-from comune import PALETTE, PRIMA, ULTIMA, colore_libero, destinazione_sicura      # PALETTE: la leggono anche le prove
+from comune import PALETTE, PRIMA, ULTIMA, colore_libero, destinazione_sicura, senza_risposta      # PALETTE: la leggono anche le prove
 import marchio
 import calendario
 
@@ -247,6 +247,8 @@ def medico(oid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and o:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 return elimina(
                     s, o, 'Operatore',
                     [(Appuntamento, Appuntamento.operatore_id, 'appuntamento', 'appuntamenti'),
@@ -366,6 +368,8 @@ def stanza(rid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and r:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 return elimina(
                     s, r, 'Risorsa',
                     [(Appuntamento, Appuntamento.risorsa_id, 'appuntamento', 'appuntamenti'),
@@ -447,6 +451,8 @@ def prestazione(pid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and p:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 # le regole delle email tengono gli id in un elenco: si controlla a mano
                 regole = [r.nome for r in s.scalars(select(RegolaEmail)) if p.id in r.id_prestazioni]
                 if regole:
@@ -605,6 +611,8 @@ def turno(tid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and t:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 descrizione = 'Turno di %s, %s' % (t.operatore.etichetta, servizi.GIORNI[t.giorno_settimana])
                 rimasti = appuntamenti_senza_turno(s, t)
                 servizi.registra(s, 'Turno', t.id, 'ELIMINATO', descrizione)
@@ -874,6 +882,8 @@ def struttura(sid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and st:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 if s.scalar(select(func.count()).select_from(Struttura)) <= 1:
                     flash('È l\'unica struttura: non si può eliminare, si può rinominare.', 'errore')
                     return redirect(request.url)
@@ -1056,6 +1066,8 @@ def assenza(xid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and x:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 servizi.registra(s, 'Assenza', x.id, 'ELIMINATO', x.operatore.etichetta)
                 s.delete(x)
                 s.commit()
@@ -1119,6 +1131,8 @@ def chiusura(xid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and x:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(request.url)
                 servizi.registra(s, 'Chiusura', x.id, 'ELIMINATO', x.motivo or '')
                 s.delete(x)
                 s.commit()

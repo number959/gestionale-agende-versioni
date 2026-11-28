@@ -250,19 +250,58 @@ def nella_zona(pg, testo, errore):
     return dentro and m.is_visible() and rosso == errore, {'dentro': dentro, 'visibile': m.is_visible(), 'errore': rosso}
 
 
-# --------------------------------------------------------------- domande del browser («Eliminare…?»)
-class Risposta:
-    """La risposta preparata per una domanda: si (OK) o no (Annulla); testo è la domanda, se è arrivata."""
+# --------------------------------------------------------------- messaggi in basso (dalla tappa 3)
+IN_BASSO = 'Messaggi in basso'  # la zona dei messaggi in basso (static/domande.js, avvisa): role="region"
 
-    def __init__(self, si):
+
+def messaggio_in_basso(pg, attesa=3000):
+    """Il testo dell'ultimo messaggio in basso (per ora solo l'errore della checklist della Sala, che prima era una
+    finestrella del browser), con errore=True se è rosso (role="alert"): (testo, errore), o (None, None) se entro attesa
+    millisecondi non ne è arrivato nessuno. Il passo dei messaggi della tappa 3 rifà la zona: si cambia qui."""
+    zona = pg.get_by_role('region', name=IN_BASSO, exact=True)
+    fine = time.monotonic() + attesa / 1000
+    while time.monotonic() < fine:
+        if zona.count() == 1:
+            ultimi = zona.locator(':scope > [role="alert"], :scope > [role="status"]')
+            if ultimi.count():
+                m = ultimi.last
+                return m.inner_text().replace('\u00d7', '').strip(), m.get_attribute('role') == 'alert'
+        pg.wait_for_timeout(50)
+    return None, None
+
+
+# --------------------------------------------------------------- domande («Eliminare…?»)
+# Dalla tappa 3 della base le domande sono nella pagina: una sola finestra (templates/_domanda.html, role="alertdialog",
+# con il nome dato dal testo della domanda), il bottone del sì con il verbo («Elimina», «Togli»…) e il no «No, torna
+# indietro». Prima erano le finestrelle del browser (confirm e alert). rispondi() risponde alla domanda nella pagina, e
+# anche a una finestrella del browser se ne arrivasse una, così le raccolte non cambiano; le finestrelle del browser
+# rimaste (devono essere zero) le prende prepara_domande, fra le inattese se nessuno le aspettava.
+NO = 'No, torna indietro'          # il bottone del no della domanda nella pagina
+
+
+def domanda_aperta(pg):
+    """La domanda nella pagina, se è aperta (per ruolo: chiusa non si vede e non c'è)."""
+    return pg.get_by_role('alertdialog')
+
+
+class Risposta:
+    """La risposta preparata per una domanda: si (il bottone del sì) o no («No, torna indietro», o Esc con esc=True).
+    Dopo: testo è la domanda, se è arrivata; verbo il bottone del sì; nella_pagina True se era la domanda nella pagina
+    (False: una finestrella del browser)."""
+
+    def __init__(self, si, esc=False):
         self.si = si
+        self.esc = esc
         self.testo = None
+        self.verbo = None
+        self.nella_pagina = None
 
 
 class Domande:
-    """Tutte le domande del browser (confirm, alert) di una pagina passano da qui. Ognuna prende la risposta
-    preparata da rispondi(); una domanda senza risposta preparata si segna fra le inattese e si risponde Annulla,
-    come farebbe Playwright da solo senza nessun gestore."""
+    """Tutte le finestrelle del browser (confirm, alert) di una pagina passano da qui. Ognuna prende la risposta
+    preparata da rispondi(); una senza risposta preparata si segna fra le inattese e si risponde Annulla, come farebbe
+    Playwright da solo senza nessun gestore. Dalla tappa 3 il programma non ne fa più nessuna: le inattese restano
+    il controllo che nessuna sia tornata."""
 
     def __init__(self, pg):
         self.pg = pg
@@ -276,6 +315,7 @@ class Domande:
         if self.pronte:
             r = self.pronte.pop(0)
             r.testo = d.message
+            r.nella_pagina = False
             if r.si:
                 d.accept()
             else:
@@ -289,8 +329,8 @@ _DOMANDE = []                      # una Domande per pagina
 
 
 def prepara_domande(pg):
-    """Da chiamare appena aperta la pagina, prima di qualsiasi clic: dopo, una domanda inattesa non passa
-    inosservata (finisce in .inattese invece di essere chiusa in silenzio). Una volta per pagina: chiamata di
+    """Da chiamare appena aperta la pagina, prima di qualsiasi clic: dopo, una finestrella del browser inattesa non
+    passa inosservata (finisce in .inattese invece di essere chiusa in silenzio). Una volta per pagina: chiamata di
     nuovo torna la stessa. Mai insieme a un pg.on('dialog') della raccolta: due gestori sulla stessa domanda
     danno «dialog already handled»."""
     for d in _DOMANDE:
@@ -301,22 +341,46 @@ def prepara_domande(pg):
     return d
 
 
+def _rispondi_nella_pagina(pg, r):
+    """Risponde alla domanda nella pagina, se è aperta: True se ha risposto."""
+    fin = domanda_aperta(pg)
+    if fin.count() != 1 or not fin.is_visible():
+        return False
+    r.testo = fin.evaluate("f => (document.getElementById(f.getAttribute('aria-labelledby')) || f).textContent")
+    si = fin.get_by_role('button').filter(has_not_text=NO)
+    r.verbo = si.first.inner_text().strip() if si.count() == 1 else None
+    r.nella_pagina = True
+    if r.si:
+        # come accettare la finestrella del browser: non si aspetta la pagina dopo (chi la vuole ha «with
+        # pg.expect_navigation():» fuori da rispondi)
+        si.first.click(no_wait_after=True)
+    elif r.esc:
+        pg.keyboard.press('Escape')
+    else:
+        fin.get_by_role('button', name=NO, exact=True).click()
+    return True
+
+
 @contextmanager
-def rispondi(pg, si=True, attesa=3000):
-    """Risponde alla domanda che fa il clic dentro il blocco: OK con si=True, Annulla con si=False.
+def rispondi(pg, si=True, attesa=3000, esc=False):
+    """Risponde alla domanda che fa il clic dentro il blocco: il sì con si=True, il no con si=False («No, torna
+    indietro»; con esc=True il tasto Esc al posto del bottone).
         with rispondi(pg, si=False) as d:
             pg.get_by_role('button', name='Elimina', exact=True).click()
         ok('... fa la domanda', d.testo == "Eliminare D'Esempio Anna?", d.testo)
-    Se la pagina cambia con OK: «with pg.expect_navigation():» fuori, «with rispondi(pg) as d:» dentro.
+    Se la pagina cambia con il sì: «with pg.expect_navigation():» fuori, «with rispondi(pg) as d:» dentro.
     Non lancia eccezioni: se la domanda non arriva entro attesa millisecondi d.testo resta None e la prova che
     lo controlla cade (è il difetto dell'apostrofo della 1.12.7: niente domanda e il modulo partiva lo stesso)."""
     domande = prepara_domande(pg)
-    r = Risposta(si)
+    r = Risposta(si, esc)
     domande.pronte.append(r)
     try:
         yield r
         fine = time.monotonic() + attesa / 1000
         while r.testo is None and time.monotonic() < fine:
+            if r in domande.pronte and _rispondi_nella_pagina(pg, r):
+                domande.pronte.remove(r)
+                break
             pg.wait_for_timeout(50)
     finally:
         if r in domande.pronte:            # non usata: non deve rispondere alla domanda di un altro clic

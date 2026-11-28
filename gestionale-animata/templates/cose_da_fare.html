@@ -12,7 +12,7 @@
     <span class="nota-riga">fatto il {{ x.fatto_il.strftime('%d/%m %H:%M') }}</span>
     <form method="post" action="{{ url_for('segreteria.cosa_fatta', xid=x.id, azione='riapri') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo" type="submit">Riapri</button></form>
     {% endif %}
-    <form method="post" action="{{ url_for('segreteria.cosa_fatta', xid=x.id, azione='elimina') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo stato-disdetto" type="submit" onclick="return confirm('Eliminare?')">Elimina</button></form>
+    <form method="post" action="{{ url_for('segreteria.cosa_fatta', xid=x.id, azione='elimina') }}" class="in-linea"><input type="hidden" name="torna" value="{{ torna }}"><button class="bottone piccolo stato-disdetto" type="submit" data-conferma="Eliminare?" data-conferma-si="Elimina">Elimina</button></form>
   </td>
 </tr>
 {% endmacro %}

@@ -51,7 +51,7 @@ def eliminazione():
                      fine=i + timedelta(minutes=30))
     s.add(a); s.commit(); aid = a.id; s.close()
     A.app.test_client().post('/appuntamento/%d' % aid,
-                             data={'azione': 'elimina', 'struttura': 1})
+                             data={'risposta': 'si', 'azione': 'elimina', 'struttura': 1})
     s2 = Sessione(); resta = s2.get(Appuntamento, aid); s2.close()
     assert resta is None, "l'eliminazione non ha rimosso la riga"
 

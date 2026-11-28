@@ -1566,12 +1566,12 @@ def f_togli():
     singolo_ = s.scalars(select(Turno).where(Turno.valido_da == Turno.valido_a)).first().id       # mercoledi 9
     s.close()
     # un turno di un giorno si elimina
-    r = C.post('/ambulatori/togli', data={'turno': singolo_, 'data': '2026-12-09', 'struttura': 1}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': singolo_, 'data': '2026-12-09', 'struttura': 1}, headers=CASA)
     assert r.status_code == 302 and r.headers['Location'].endswith('/ambulatori/settimana/2026-12-09?struttura=1'), r.headers['Location']
     assert 'Turno tolto: Fintini Ugo, mercoledì dalle 09:00 alle 11:00.' in avvisi(C)
     assert S().get(Turno, singolo_) is None
     # uno che viene da prima si chiude alla domenica precedente
-    r = C.post('/ambulatori/togli', data={'turno': galasso, 'data': '2026-12-16', 'struttura': 1}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': galasso, 'data': '2026-12-16', 'struttura': 1}, headers=CASA)
     assert r.status_code == 302
     a = avvisi(C)
     assert 'Turno di Galasso, lunedì dalle 08:00 alle 13:00 chiuso: vale fino al 13/12/2026' in a, a
@@ -1584,14 +1584,14 @@ def f_togli():
           perche='turno chiuso al 13/12: la settimana prima lo mostra ancora, quella dopo no')
     # uno che comincia in quella settimana (o dopo) si elimina
     nuovo = turno(S, I['Galasso'], I['Ambulatorio 4'], 2, time(8), time(12), valido_da=date(2026, 12, 16))
-    C.post('/ambulatori/togli', data={'turno': nuovo, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
+    C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': nuovo, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
     assert 'Turno tolto: Galasso, mercoledì' in avvisi(C) and S().get(Turno, nuovo) is None
     nuovo = turno(S, I['Galasso'], I['Ambulatorio 4'], 2, time(8), time(12), valido_da=date(2026, 12, 23))
-    C.post('/ambulatori/togli', data={'turno': nuovo, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
+    C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': nuovo, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
     assert 'Turno tolto' in avvisi(C) and S().get(Turno, nuovo) is None
     # id sconosciuto, o di un'altra struttura: avviso, mai un errore
     for turno_id in (99999, 'boh', ''):
-        r = C.post('/ambulatori/togli', data={'turno': turno_id, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
+        r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': turno_id, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
         assert r.status_code == 302 and 'Turno non trovato' in avvisi(C), (turno_id, r.status_code)
     dopo = storico(S)[prima:]
     assert [a for a, _ in dopo] == ['ELIMINATO', 'SALVATO', 'ELIMINATO', 'ELIMINATO'], dopo
@@ -1601,9 +1601,9 @@ def f_togli():
 def f_togli_altra_struttura():
     S, I, C = mondo(seconda=True)
     tid = turno(S, I['Galasso'], I['Stanza Nord'], 0, time(8), time(12))
-    r = C.post('/ambulatori/togli', data={'turno': tid, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': tid, 'data': '2026-12-14', 'struttura': 1}, headers=CASA)
     assert r.status_code == 302 and 'Turno non trovato' in avvisi(C) and S().get(Turno, tid) is not None
-    r = C.post('/ambulatori/togli', data={'turno': tid, 'data': '2026-12-14', 'struttura': 2}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': tid, 'data': '2026-12-14', 'struttura': 2}, headers=CASA)
     assert 'chiuso: vale fino al 13/12/2026' in avvisi(C) and S().get(Turno, tid).valido_a == date(2026, 12, 13)
 
 
@@ -1624,10 +1624,10 @@ def f_torna():
         s.commit()
         s.close()
     tid = turno(S, I['Galasso'], I['Ambulatorio 4'], 0, time(8), time(9))
-    r = C.post('/ambulatori/togli', data={'turno': tid, 'data': '2026-12-07', 'struttura': 1, 'torna': '//evil.example.com'}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': tid, 'data': '2026-12-07', 'struttura': 1, 'torna': '//evil.example.com'}, headers=CASA)
     assert r.headers['Location'].endswith('/ambulatori/settimana/2026-12-07?struttura=1'), r.headers['Location']
     tid = turno(S, I['Galasso'], I['Ambulatorio 4'], 0, time(8), time(9))
-    r = C.post('/ambulatori/togli', data={'turno': tid, 'data': '2026-12-07', 'struttura': 1, 'torna': '/mese/2026-12'}, headers=CASA)
+    r = C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': tid, 'data': '2026-12-07', 'struttura': 1, 'torna': '/mese/2026-12'}, headers=CASA)
     assert r.headers['Location'].endswith('/mese/2026-12'), r.headers['Location']
 
 
@@ -1650,7 +1650,7 @@ def f_lucchetto():
     try:
         C.post('/ambulatori/metti', data=modulo(I, stanza='Ambulatorio 4'), headers=CASA)
         tid = turni_di(S, I['Galasso'], I['Ambulatorio 4'])[0][0]
-        C.post('/ambulatori/togli', data={'turno': tid, 'data': '2026-12-07', 'struttura': 1}, headers=CASA)
+        C.post('/ambulatori/togli', data={'risposta': 'si', 'turno': tid, 'data': '2026-12-07', 'struttura': 1}, headers=CASA)
     finally:
         AM._lucchetto = originale
     assert len(preso) == 2, preso
@@ -1729,7 +1729,7 @@ def g_scheda_turno_con_torna():
     r = C.post('/anagrafiche/turni/nuovo', data=dict(dati, operatore=I['Lippiello'], ora_inizio='09:00', ora_fine='10:00'), headers=CASA)
     assert r.status_code == 200 and 'La stanza è già assegnata a Galasso il mercoledì dalle 08:00 alle 15:00.' in testo(r)
     # elimina con torna
-    r = C.post('/anagrafiche/turni/%d?torna=/ambulatori/settimana/2026-12-07' % tid, data={'azione': 'elimina'}, headers=CASA)
+    r = C.post('/anagrafiche/turni/%d?torna=/ambulatori/settimana/2026-12-07' % tid, data={'risposta': 'si', 'azione': 'elimina'}, headers=CASA)
     assert r.status_code == 302 and r.headers['Location'].endswith('/ambulatori/settimana/2026-12-07'), r.headers['Location']
     assert 'Turno eliminato' in avvisi(C) and turni_di(S, I['Galasso']) == []
     # il collegamento dalla scheda: la pagina della settimana porta torna nell'indirizzo del modulo

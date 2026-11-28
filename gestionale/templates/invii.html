@@ -238,7 +238,7 @@
         {%- if x.errore %}<div class="nota-riga">{{ x.errore }}</div>{% endif %}</td>
       <td class="azione">
         {% if x.stato == 'ERRORE' %}<form method="post" class="in-linea"><input type="hidden" name="azione" value="riprova"><input type="hidden" name="invio" value="{{ x.id }}"><button class="bottone piccolo" type="submit">Riprova</button></form>{% endif %}
-        {% if x.stato == 'DA_INVIARE' %}<form method="post" class="in-linea"><input type="hidden" name="azione" value="annulla"><input type="hidden" name="invio" value="{{ x.id }}"><button class="bottone piccolo" type="submit" onclick="return confirm('Annullare questo messaggio?')">Annulla</button></form>{% endif %}
+        {% if x.stato == 'DA_INVIARE' %}<form method="post" class="in-linea"><input type="hidden" name="azione" value="annulla"><input type="hidden" name="invio" value="{{ x.id }}"><button class="bottone piccolo" type="submit" data-conferma="Annullare questo messaggio?" data-conferma-si="Annulla il messaggio">Annulla</button></form>{% endif %}
       </td>
     </tr>
     {% endfor %}

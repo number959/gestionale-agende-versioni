@@ -203,6 +203,7 @@ def g_colori():
     file_ = {'static/veste.css': VESTE, 'templates/_pezzi.html': PEZZI,
              'strumenti/catalogo_pezzi.html': CATALOGO, 'templates/base.html (testa)': testa_nuova(BASE)}
     file_.update({'templates/' + n: leggi('templates/' + n) for n in CORNICE})      # dalla tappa 2, la cornice
+    file_['static/domande.js'] = leggi('static/domande.js')                     # dalla tappa 3, le domande
     controlla_colori(file_)
     return '%d file' % len(file_)
 
@@ -299,8 +300,10 @@ DALLA_CORNICE = {'marchio', 'giro-invito', 'scorri-turni'}
 NUOVI = {'veste.css', 'gettoni.css', '_pezzi.html',
          '_menu.html', '_barra.html', '_linguette.html',        # dalla tappa 2 i modelli della cornice, fatti con i pezzi v-
          # 1.13, accesso dagli altri PC: la riga di chi è entrato (v-utente-rete) è nuova, non una pagina di oggi
-         '_utente_rete.html'}
-CORNICE = ('_menu.html', '_barra.html', '_linguette.html', '_notifiche.html', '_utente_rete.html')
+         '_utente_rete.html',
+         # dalla tappa 3 la domanda nella pagina (la finestra e il suo script, con il messaggio rosso in basso)
+         '_domanda.html', 'domande.js'}
+CORNICE = ('_menu.html', '_barra.html', '_linguette.html', '_notifiche.html', '_utente_rete.html', '_domanda.html')
 
 
 def classi_vecchie():
@@ -317,6 +320,8 @@ def classi_vecchie():
                     classi |= {c for c in re.split(r'\s+', re.sub(r'\{[{%].*?[}%]\}', ' ', m.group(1)))
                                if c and not (nuove_di_base and c.startswith('v-'))}
         for f in glob.glob(os.path.join(cartella, 'static', '*.js')):
+            if os.path.basename(f) in NUOVI:
+                continue
             t = open(f, encoding='utf-8').read()
             classi |= set(re.findall(r"classList\.(?:add|remove|toggle|contains)\('([\w-]+)'", t))
             classi |= set(re.findall(r"className\s*=\s*'([\w\s-]+)'", t))

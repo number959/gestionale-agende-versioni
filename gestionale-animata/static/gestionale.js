@@ -526,6 +526,12 @@
     return false;
   };
   document.addEventListener('keydown', function (e) {
+    // con una finestra aperta (la domanda, lo schema dei turni, il video della guida) i tasti sono suoi: le frecce
+    // fra «Sì» e «No» non cambiano giorno, Ctrl+Invio non salva il modulo sotto (tappa 3). Resta solo Ctrl+Invio in un
+    // modulo dentro la finestra aperta (lo schema dei turni lo applica, come prima)
+    var finestraAperta = document.querySelector('dialog[open]');
+    if (finestraAperta && !(e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form &&
+                            finestraAperta.contains(e.target.form))) { return; }
     // Ctrl+Invio salva il modulo in cui si sta scrivendo
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form) {
       e.preventDefault();
@@ -707,8 +713,11 @@
           })
           .catch(function (e) {
             casella.checked = !casella.checked;
-            alert(e && e.motivo ? 'Checklist non salvata: ' + e.motivo
-                                : 'Checklist non salvata: il programma non risponde. Riprovare.');
+            // tappa 3: un messaggio rosso in basso (avvisa di static/domande.js), non più la finestrella del browser
+            if (window.avvisa) {
+              window.avvisa(e && e.motivo ? 'Checklist non salvata: ' + e.motivo
+                                          : 'Checklist non salvata: il programma non risponde. Riprovare.', 'errore');
+            }
           })
           .then(function () { casella.disabled = false; });
       });

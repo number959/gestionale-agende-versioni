@@ -106,6 +106,9 @@ struttura nel menu con le proporzioni del suo file, anche quadrato o alto, sosti
 partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
 `prove_112_browser.py` (la pianificazione degli ambulatori: mette e toglie un turno, scarica i due Excel),
 `prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario),
+`prove_domande_browser.py` (dalla tappa 3: ogni domanda che i dati di prova mostrano, con no, Esc e sì, il fuoco, i
+campi mandati con `risposta=si`, lo schermo, i tasti fermi, una cosa da fare eliminata davvero, le due domande di Turni
+in un mese lontano, la checklist rossa in basso),
 `prove_accessi_browser.py` (dalla 1.13: il giro della segreteria in *Aree e accessi*, dal menu Configura → Aree e accessi
 e dal bottone di Impostazioni, accesso dalla rete acceso su una porta libera, mai la 5080, un utente con un nome lungo,
 Agenda da modificare e Cassa, Sala, Turni e Ambulatori da guardare, poi da un'altra scheda sull'indirizzo della rete:
@@ -124,7 +127,9 @@ classe: `vai_dal_menu(pg, 'Segreteria', 'Da confermare')` passa dalla voce e dal
 `linguetta_accesa`, `zona_ricerca`); se il menu cambia, si cambia lì, non in ogni raccolta. Senza browser la cornice
 nell'HTML si legge con `prove_cornice.py` (`voce_accesa`, `linguetta_accesa`, `contatore_della_voce`, `CON_MENU`); un selettore vecchio si toglie solo dopo che `strumenti/equivalenza_selettori.py` ha visto che il nuovo
 trova lo stesso elemento. Ogni pagina aperta chiama subito `prepara_domande(pg)`, e ogni domanda voluta passa da
-`with rispondi(pg, si=...)`: una domanda che nessuno aspettava fa cadere la prova.
+`with rispondi(pg, si=...)` (dalla tappa 3 la domanda nella pagina, `esc=True` per Esc; il sì non aspetta la pagina dopo:
+`with pg.expect_navigation():` fuori): una finestrella del browser che nessuno aspettava fa cadere la prova, e il
+programma non ne fa più nessuna.
 
 Le prove senza browser: `prove.py`, `prove2.py`, `prove100.py`, `prove200.py`,
 `prove_anagrafiche.py`, `prove_personalizzazione.py`, `prove_funzioni.py`, `prove_14.py`,
@@ -167,6 +172,10 @@ senza la condizione; gemello: senza la condizione le voci delle altre aree porta
 revisione dell'unione le `z_rv_…`: la guida sullo schermo senza «La guida con le immagini» a chi non ha la Guida, i Turni
 da guardare con la griglia segnata e senza «Aggiungi» e Strumenti che cambiano, il nome della parte da cui viene il
 livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico).
+`prove_domande.py` (dalla tappa 3) prova le domande senza browser: nessun `confirm(` né `alert(`, l'elenco delle
+domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 23 che cancellano
+o cambiano dati (`CASI`, 29 casi sui dati di `demo.py`), il modulo letto dalla pagina e mandato senza `risposta=si` non
+cambia niente nel database e dice «Non è stato cambiato niente…», con il segno fa quello che faceva (il gemello).
 `prove_canarino.py` è la guardia del Modo schermo: un paziente inventato apposta (il «canarino»), con appuntamenti
 di oggi in ogni stato, un intervento, la lista d'attesa e il nome scritto in note, cose da fare e appunti, non deve
 comparire in nessuna pagina sotto `/riepilogo-live*`, con e senza schermo, per ogni struttura e periodo; i suoi gemelli
@@ -574,7 +583,7 @@ temporanea.
   per pagina. La voce e la linguetta accese hanno `aria-current` (niente classe `attivo`); `data-tasto` resta il primo
   attributo del collegamento (`prove_19.py`, `strumenti/prove_installato.py`). Regola `data-cornice`: ogni pezzo della
   cornice sta in un contenitore con `data-cornice="<tipo>"` (`menu`, `barra`, `linguette`, `campanella`, `messaggi`,
-  `tasti`), altrimenti `confronta_rami.py` lo conta nel confronto di ogni pagina; `base.html` legge il blocco `menu` una
+  `tasti`, dalla tappa 3 `domanda`), altrimenti `confronta_rami.py` lo conta nel confronto di ogni pagina; `base.html` legge il blocco `menu` una
   volta (`self.menu()`) e mette la cornice solo se non è vuoto: le 13 pagine senza menu (i 9 fogli da stampare, le 2
   della dashboard nel Modo schermo, l'accesso e la propria password dagli altri PC) svuotano solo quel blocco, e una
   pagina può svuotare `barra`, `linguette` o `messaggi` (`prove_senza_menu.py` vuole lo stesso numero qui e in
@@ -584,6 +593,18 @@ temporanea.
   proprietà che cambiano, e la tendina Aiuto si apre ancora con le loro regole (mai `display` sulla tendina in
   `veste.css`). `dove.js` mette la scheda sotto la barra in alto (`[data-cornice="barra"]`), non sotto il menu.
   `prove_menu.py` confronta le voci con il menu del ramo principale (`prove_menu_principale.html`).
+- Domande (dalla tappa 3 della base): mai `confirm(` né `alert(` (`prove_domande.py` li cerca in modelli e script).
+  Una domanda si scrive sul bottone o sul modulo: `data-conferma="<testo>"` e `data-conferma-si="<verbo del sì>"`
+  («Elimina», «Togli», «Annulla il pagamento»…), con l'escape di Jinja (mai dentro un testo di JavaScript: un apostrofo
+  lo rompeva); da uno script `chiedi(testo, {si: 'verbo'})`, che rende una promessa (come in `turni.js`). La fa la
+  finestra unica di `_domanda.html` con il controllo di `static/domande.js` (che parte per primo, nella testa di
+  `base.html`): con il sì `requestSubmit(bottone)`, mai `form.submit()` (si perderebbe il bottone premuto), e il campo
+  `risposta=si` solo per quell'invio, messo dallo script. Una pagina con una domanda deve avere la cornice (le pagine
+  senza menu non hanno la finestra). Se la domanda cancella o cambia dati, il programma prima di scrivere fa `if
+  senza_risposta(): return redirect(...)` (`comune.py`: niente cambia e lo dice, `NON_CAMBIATO`) e la domanda va in
+  `prove_domande.py` (`ELENCO` e un caso in `CASI`); le prove senza browser che fanno quella richiesta mandano
+  `'risposta': 'si'`. Il nome non è `conferma`: quello è la spunta di Ripristina e di Unisci. Fuori dal segno solo
+  l'importazione (fa prima la copia), le domande dei Turni (Ctrl+Z) e il JSON di `dove.js`.
 - Icone: `templates/_icone.html` lo scrive `strumenti/genera_icone.py` (Lucide, licenza
   ISC; testi in `static/icone/LICENZE.txt` insieme a Radix Colors, MIT): niente icone da
   internet.
