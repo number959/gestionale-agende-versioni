@@ -207,8 +207,24 @@ file Python e nei modelli) e vuole che ogni legame fuori dalla regola di `moduli
 di `confini.txt` (uguale nelle due cartelle), con il passo in cui si scioglie; un legame nuovo, una riga che non trova più
 il suo legame o un passo oltre quello del primo dei due moduli che si spegne la fanno cadere. Controlla anche che ogni file
 Python del programma e ogni modello stia in un modulo solo, e che aree di `accessi.py` e moduli dicano la stessa cosa (ogni
-pagina del censimento in un file del modulo della sua area, o nell'elenco come «area»). `--resoconto` dà i numeri,
-`--proponi` le righe per i legami nuovi (il passo si decide a mano).
+pagina del censimento in un file del modulo della sua area, o nell'elenco come «area»). Dalla M1, secondo passo, controlla
+anche gli agganci: ogni voce, linguetta, voce della tendina e collegamento nascosto di `menu.py` ha il suo modulo
+(quello dell'area della sua pagina; la condizione del suo modulo), ogni pagina del censimento ha un modulo, le voci e le
+parti scritte in `moduli.py` sono quelle di `menu.py` e di `agganci.py`, registrate da un file del loro modulo e con le
+aree delle notifiche del loro modulo; `menu.py` nomina la pagina o la condizione di un modulo solo nelle voci di quel
+modulo, e non più volte di quante sono le voci («fuori dalle voci»); un giro non resta oltre il passo del primo dei suoi moduli (la M10 se è tutto nel
+nucleo). `--resoconto` dà i numeri, `--proponi` le righe per i legami nuovi (il passo si decide a mano).
+`prove_agganci.py` (dalla M1, secondo passo) prova che con gli agganci il programma fa lo stesso di prima, contro copie
+ferme delle funzioni del commit d3fc35f (la raccolta delle notifiche, la tabella delle loro aree, il libro delle
+esportazioni con i suoi aiuti; con git controlla che le copie siano fedeli e che le funzioni spostate nel nucleo siano le
+stesse, nome per nome): sui dati di `strumenti/dati_prova.py`, in 66 momenti inventati per ogni struttura e senza, con e
+senza backup, aggiornamenti e autoriparazione (anche rotta), le notifiche uguali campo per campo e nello stesso ordine,
+tutti i 13 tipi visti; `/notifiche.json` con l'orologio fermo; le aree delle notifiche uguali alla tabella di prima; ogni
+parte solo con le sue chiavi; le regole di `agganci.py`; le nove esportazioni per ogni struttura in cinque giorni, e con
+le sale spente (con i loro interventi), con l'orologio fermo (la riga «Esportato il» di un foglio senza l'ora prende
+`datetime.now()`), cella per cella (valore, formato, carattere, fondo, bordi, allineamento) e foglio per foglio (unite,
+larghezze, altezze, stampa). Ogni confronto ha il suo gemello (parti scambiate o in meno, una parola o un carattere
+cambiati).
 Il pacchetto di prova per Giovanni (dalla tappa 1 della base): `prova.py` è il programma di oggi sui dati inventati di
 `strumenti/dati_prova.py` (gli stessi di `demo.py`, più `nomi_inventati`), con una cornice «Versione di prova», nella cartella
 `%LOCALAPPDATA%\GestionaleAgendeProva` e sulla porta 5050, senza invii, copie, aggiornamenti né riavvii (`chiudi_le_porte`).
@@ -280,11 +296,25 @@ temporanea.
   Le prove e gli strumenti (demo.py, confronta_rami.py…) importano app: loro sono il «__main__».
 - Moduli (dalla M1): `moduli.py` è l'elenco del nucleo e degli otto moduli (file Python, modelli, file statici, aree di
   `accessi.py`, passo, agganci). Un file Python o un modello nuovo va scritto lì, nel modulo giusto. La regola dei
-  confini: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio dichiarato in `moduli.py`; il nucleo
-  nessun modulo. Un legame nuovo fuori regola non si aggiunge: si fa con un aggancio, oppure, se proprio serve, si scrive
-  in `confini.txt` con il suo passo e il perché nel commit (`prove_confini.py` lo controlla). Un nome di pagina calcolato
-  (`url_for` con una variabile) va scritto per intero o in `PUNTI_CALCOLATI` di `prove_confini.py`, con da dove vengono
-  i nomi. Fino alla M2 nessuno importa `moduli.py` e niente si spegne.
+  confini: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio; il nucleo nessun modulo. Gli
+  agganci sono tre, e ognuno si dichiara in due posti che `prove_confini.py` confronta: nel codice e fra gli `agganci` del
+  modulo in `moduli.py`. Le voci del menu: in `menu.py`, con `modulo=` (il codice di `moduli.py` dell'area della pagina,
+  anche per una linguetta sotto la voce di un altro modulo, e anche per le voci della tendina e i collegamenti nascosti);
+  solo lì `menu.py` può nominare le pagine e la condizione di un modulo. Le notifiche della campanella: ogni modulo
+  registra la sua parte con `agganci.registra_notifiche(modulo, nome, funzione(s, struttura_id, adesso), chiavi=((inizio
+  della chiave, area, pagina se la sua non si apre), …), ordine=…)`, nel suo file (Segreteria 10, Sala 20, Comunicazioni
+  30, aggiornamenti 40, copie 50, autoriparazione 60); `agganci.notifiche` le raccoglie in quell'ordine (`/notifiche.json`,
+  `segreteria.notifiche_di`) e `accessi.area_notifica` legge le aree da lì: una notifica nuova si fa nella parte del suo
+  modulo, con una chiave che comincia con una delle sue chiavi (una nuova si scrive nella registrazione). Le esportazioni:
+  ogni parte (oggi «ambulatori», «sala» e «per medico», di `ambulatori.py`) con `agganci.registra_esportazione(modulo, nome,
+  scrivi(libro, c), in_fondo=…)`; `esportazioni.libro` le chiama per nome e non importa nessun modulo. `agganci.py` non
+  importa niente del programma. Le sale e i loro interventi (`servizi.ha_sale`, `interventi_in_sala`, `sale_della`,
+  `interventi_periodo`), il titolo del periodo (`servizi.titolo_periodo`) e le voci della checklist (`modelli.voci_checklist`)
+  stanno nel nucleo: i nomi di sempre in `sala.py` e `ambulatori.py` portano lì. Un legame nuovo fuori regola non si
+  aggiunge: si fa con un aggancio, oppure, se proprio serve, si scrive in `confini.txt` con il suo passo e il perché nel
+  commit (`prove_confini.py` lo controlla). Un nome di pagina calcolato (`url_for` con una variabile) va scritto per
+  intero o in `PUNTI_CALCOLATI` di `prove_confini.py`, con da dove vengono i nomi. Fino alla M2 nessuno importa
+  `moduli.py` (la prova lo controlla) e niente si spegne.
 - Ogni salvataggio usa il lucchetto condiviso (`LUCCHETTO`); in `invii.py` il lucchetto
   si tiene solo per scrivere nella coda, mai durante l'invio, e la sessione non deve avere
   modifiche in sospeso fuori dal lucchetto.
@@ -346,7 +376,8 @@ temporanea.
   solo delle stanze. Un giorno che c'è solo per la sala ha le stanze chiuse (`GIORNO_SOLO_SALA`).
   Esportazioni (1.12.3, `esportazioni.py`): giorno, settimana e mese × ambulatori, sala, tutto; i fogli li
   scrivono le stesse funzioni delle pagine (`servizi.esporta_giorno(parte=)`, `foglio_matrice`,
-  `fogli_programmazione`, i fogli della sala); in «tutto» ambulatori e sala in fogli separati; gli Excel
+  `fogli_programmazione`, i fogli della sala), dalla M1 attraverso le parti che `ambulatori.py` registra in `agganci.py`
+  (`esporta_ambulatori`, `esporta_sala`, `esporta_per_medico`); in «tutto» ambulatori e sala in fogli separati; gli Excel
   classici (`/esporta/`, matrice, programmazione) restano uguali e solo ambulatori, e `prove_112.py` li
   confronta cella per cella con le esportazioni di solo ambulatori. Negli elenchi della sala mai pazienti.
   Dalla 1.12.5 ogni esportazione ha in fondo il foglio «Per medico» (`attivita_per_medico`, `foglio_per_medico`):
@@ -420,7 +451,8 @@ temporanea.
   aree (`SERVIZIO_PAZIENTI`); la ricerca dei pazienti (`RICERCA_PAZIENTI`, dà tutta l'anagrafica) senza i Pazienti solo
   con Agenda, Segreteria o Dove si fa da modificare (`livello_ricerca_pazienti`; nei modelli `puo_cercare_pazienti()`
   intorno al campo «Cerca in anagrafica», e `dovesifa._paziente` non dà il paziente dell'indirizzo). Un modulo che vale
-  anche per un'altra area si scrive in `ANCHE_PER` (oggi: «Manda» il promemoria delle Conferme per la Segreteria). Una notifica nuova ha una chiave che comincia con un prefisso di `AREA_NOTIFICHE`; un
+  anche per un'altra area si scrive in `ANCHE_PER` (oggi: «Manda» il promemoria delle Conferme per la Segreteria). Una notifica nuova ha una chiave che comincia con una delle chiavi della
+  sua parte registrata in `agganci.py` (dalla M1: lì c'è anche la sua area; prima era `AREA_NOTIFICHE`); un
   Excel o un documento nuovo va in `REGISTRA_LETTURE`. Nei modelli e nelle pagine `puo('area')` e
   `puo_cambiare('area')` (sul PC sempre vero): la prenotazione cambia la scheda di un paziente che c'è già solo con
   `puo_cambiare('pazienti')` (`pazienti.trova_o_crea(aggiorna=)`), importo e convenzione solo con la Cassa, lista
@@ -570,8 +602,8 @@ temporanea.
   (`struttura`, `giorno`, `giorno_data`, `mese`), parola, icona (un nome di `_icone.html`; una nuova con
   `strumenti/genera_icone.py`), sezioni che la accendono, condizione (la Sala: `ci_sono_sale`), `data-tasto`,
   `data-guida` e contatore. Una voce nuova (anche di un modulo) si aggiunge con `menu.registra_voce(gruppo, chiave,
-  endpoint, parola, argomenti, icona=…, sezioni=…)` e le sue pagine con `menu.registra_linguetta(chiave, endpoint,
-  parola, argomenti, sezioni=…, sotto=…, pagine=…, condizione=…)`: rifiutano una sezione, una chiave o un tasto già presi
+  endpoint, parola, argomenti, icona=…, sezioni=…, modulo=…)` e le sue pagine con `menu.registra_linguetta(chiave,
+  endpoint, parola, argomenti, sezioni=…, sotto=…, pagine=…, condizione=…, modulo=…)` (il modulo dalla M1: vedi Moduli): rifiutano una sezione, una chiave o un tasto già presi
   (ogni pagina accende una voce sola), una linguetta che si accenderebbe fuori dalla sua voce e una voce senza icona o
   con un'icona che non c'è in `_icone.html` (`menu.collega` le legge); nessun modello si tocca. Una linguetta si accende
   per sezione e, con `pagine=` (le funzioni, `request.endpoint`), solo in quelle pagine: così più linguette stanno sulla

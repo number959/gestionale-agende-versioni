@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""La prova dei confini fra i moduli (M1, «Fondamenta dei moduli», primo passo, 28/11/2026).
+"""La prova dei confini fra i moduli (M1, «Fondamenta dei moduli», primo passo, 28/11/2026; gli agganci dal secondo
+passo, lo stesso giorno).
 
-L'elenco dei moduli è moduli.py: il nucleo e gli otto moduli, con i loro file, modelli, file statici e aree. La regola:
-un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio dichiarato (moduli.py, «agganci»); il nucleo
-non usa nessun modulo. Oggi non è ancora così: i legami che non rispettano la regola sono scritti, uno per riga, in
-confini.txt (uguale nelle due cartelle), ognuno con il passo del piano in cui si scioglie (M1, M2…).
+L'elenco dei moduli è moduli.py: il nucleo e gli otto moduli, con i loro file, modelli, file statici, aree e agganci. La
+regola: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio; il nucleo non usa nessun modulo. Gli
+agganci sono tre: le voci del menu (in menu.py, ognuna con il suo modulo: menu.py le può nominare solo lì), le parti
+della campanella e quelle delle esportazioni (registrate in agganci.py, del nucleo: nessun legame). I legami che oggi
+non rispettano la regola sono scritti, uno per riga, in confini.txt (uguale nelle due cartelle), ognuno con il passo del
+piano in cui si scioglie (M2, M3…: dopo la M1 non ce n'è più nessuno della M1).
 
 Come si trovano i legami, leggendo i sorgenti (senza far girare le pagine):
 - nei file Python (ast): «import x», «from x import y», importlib.import_module('x') e __import__('x'), anche dentro
@@ -27,14 +30,21 @@ Cosa controlla:
   ogni area e ogni categoria di accessi.py sta in un modulo solo, ogni area di un modulo c'è in accessi.py, e ogni
   pagina del censimento sta in un file del modulo della sua area; quelle che oggi non ci stanno («area») sono
   nell'elenco;
-- i legami di oggi: ognuno trovato è un aggancio dichiarato o sta nell'elenco, con gli stessi nomi; una riga
-  dell'elenco che non trova più il suo legame fa cadere la prova (va tolta); i giri di file che si chiamano a vicenda
-  (anche nel nucleo) sono nell'elenco, uno per riga, con tutti i loro file;
+- i legami di oggi: ognuno trovato è un aggancio o sta nell'elenco, con gli stessi nomi; una riga dell'elenco che non
+  trova più il suo legame fa cadere la prova (va tolta); i giri di file che si chiamano a vicenda (anche nel nucleo) sono
+  nell'elenco, uno per riga, con tutti i loro file;
 - il passo di ogni riga: un legame non può restare oltre il passo in cui uno dei suoi due moduli va nella sua cartella e
-  si può spegnere (per esempio Segreteria → Sala al più tardi M7), e i giri sono della M1;
+  si può spegnere (per esempio Segreteria → Sala al più tardi M7); un giro oltre il passo del primo dei suoi moduli
+  (la M10 se è tutto nel nucleo);
+- gli agganci: ogni voce, linguetta, voce della tendina e collegamento nascosto di menu.py ha il suo modulo, quello
+  dell'area della sua pagina, e la sua condizione è del suo modulo; ogni pagina del censimento ha un modulo; le voci
+  dei moduli in moduli.py sono quelle di menu.py; le parti registrate in agganci.py sono quelle di moduli.py, ognuna
+  registrata da un file del suo modulo, con le aree delle sue notifiche (e le pagine a cui portano) del suo modulo; il
+  programma non importa moduli.py;
 - ogni controllo ha il suo gemello (le prove «gemello: …»): un import finto fra due moduli, un url_for finto, un modello
   di un altro modulo, il nucleo che usa un modulo, un giro nuovo, un elenco con una voce in più o con un nome in più, un
-  passo troppo tardi, un file senza modulo, una pagina fuori posto nuova, un aggancio dichiarato.
+  passo troppo tardi (anche di un giro), un file senza modulo, una pagina fuori posto nuova, una voce del menu con il suo
+  modulo, con quello di un altro o senza, una parte registrata da un altro modulo o non scritta.
 
     python prove_confini.py              # la prova
     python prove_confini.py --resoconto  # anche l'elenco dei legami di oggi, con i numeri
@@ -55,14 +65,16 @@ import tutte_le_prove  # noqa: E402
 import moduli as M  # noqa: E402
 import accessi  # noqa: E402
 import app as A  # noqa: E402
+import agganci as AG  # noqa: E402
+import menu as MENU  # noqa: E402
 from jinja2 import meta, nodes  # noqa: E402
 
 # Le tabelle che descrivono aree e moduli, e per questo nominano le pagine, i modelli e i file statici di tutti: non sono
 # legami (il nucleo non usa i moduli, li descrive). Quelle di accessi.py dicono le aree delle pagine, e la prova le
 # confronta con i moduli (le pagine fuori posto); MODULI di moduli.py è l'elenco dei moduli. Una tabella nuova di
 # questo tipo va scritta qui.
-TABELLE = {'accessi.py': ('CENSIMENTO', 'SISTEMA_DENTRO', 'ANCHE_PER', 'PRIMA_PAGINA', 'AREA_NOTIFICHE',
-                          'REGISTRA_LETTURE', 'RICERCA_PAZIENTI', 'PAGINE_RICERCA_RAPIDA'),
+TABELLE = {'accessi.py': ('CENSIMENTO', 'SISTEMA_DENTRO', 'ANCHE_PER', 'PRIMA_PAGINA', 'REGISTRA_LETTURE',
+                          'RICERCA_PAZIENTI', 'PAGINE_RICERCA_RAPIDA'),
            'moduli.py': ('MODULI',)}
 # i file delle prove: possono usare tutto (aiuti_browser.py è l'aiuto delle prove nel browser)
 PROVE = (set(tutte_le_prove.SENZA_BROWSER) | set(tutte_le_prove.NEL_BROWSER) | set(tutte_le_prove.AIUTI)
@@ -72,7 +84,8 @@ TIPI = ('importa', 'pagina', 'modello', 'funzione dei modelli', 'file statico')
 # il lettore non vede niente, ma vede i nomi dove sono scritti (le tabelle da cui vengono). Quanti ce ne sono per file:
 # uno nuovo si scrive qui, con da dove vengono i suoi nomi, oppure si scrive il nome per intero.
 PUNTI_CALCOLATI = {
-    ('accessi.py', 'url_for'): 2,                   # PRIMA_PAGINA e pagina_notifica: dalle tabelle delle aree
+    ('accessi.py', 'url_for'): 2,                   # PRIMA_PAGINA e pagina_notifica: dalle tabelle delle aree e
+                                                    # dalle chiavi delle notifiche (agganci.registra_notifiche)
     ('guida.py', 'url_for'): 1,                     # l'endpoint di un articolo: scritto negli ARTICOLI (letti)
     ('menu.py', 'url_for'): 1,                      # l'endpoint di una voce: scritto in registra_voce e registra_linguetta
     ('ambulatori_riepilogo.html', 'url_for'): 4,    # «vista»: scritta in ambulatori.py (live.statistiche, ambulatori.riepilogo)
@@ -483,9 +496,14 @@ def _passo(p):
 
 def limite(chiave, di, nomi=()):
     """Il passo entro cui una riga si deve sciogliere: quello del primo dei suoi due moduli che si spegne (il nucleo non
-    si spegne mai); i giri nella M1."""
+    si spegne mai); un giro quello del primo dei suoi moduli, o la M10 se è tutto nel nucleo."""
     if chiave[0] == 'giro':
-        return 'M1'
+        # un giro che passa da un modulo si scioglie al più tardi quando il primo dei suoi moduli va nella sua cartella
+        # (da lì il nucleo non lo importa più: quella riga «importa», con lo stesso passo o prima, lo toglie dal giro);
+        # uno di soli file del nucleo nella M10, il nucleo ripulito
+        passi = [di['passo'].get(di['file'].get(f)) for f in chiave[1]]
+        passi = [p for p in passi if p]
+        return min(passi, key=_passo) if passi else 'M10'
     da, tipo, a = chiave
     if tipo == 'area':
         moduli = [di['file'].get(da)] + [di['area'].get(x) for x in nomi]
@@ -496,38 +514,159 @@ def limite(chiave, di, nomi=()):
     return min(passi, key=_passo) if passi else None
 
 
-def agganci_dichiarati(elenco, di):
-    """{chiave: (nomi o None per tutti, modulo che lo dichiara)} dagli agganci di moduli.py, e i problemi di scrittura."""
-    uscita, problemi = {}, []
+def voci_del_menu():
+    """Ogni voce di menu.py con il suo modulo: [(dove, parola, endpoint, condizione, modulo)] per le voci, le voci delle
+    tendine (Aiuto), le linguette e i collegamenti nascosti."""
+    uscita = []
+    for v in MENU.VOCI:
+        uscita.append(('voce %s' % v['chiave'], v['parola'], v['endpoint'], v['condizione'], v.get('modulo')))
+        for x in v['tendina'] or []:
+            uscita.append(('tendina %s' % v['chiave'], x['parola'], x.get('endpoint'), x.get('condizione'),
+                           x.get('modulo')))
+    for chiave, gruppo in MENU.LINGUETTE.items():
+        for x in gruppo['voci']:
+            uscita.append(('linguetta di %s' % chiave, x['parola'], x['endpoint'], x.get('condizione'), x.get('modulo')))
+            for pagina in sorted(x.get('pagine') or ()):        # le pagine in cui si accende: sono sue anche loro
+                uscita.append(('pagine della linguetta %s' % x['parola'], x['parola'], pagina, None, x.get('modulo')))
+    for x in MENU.NASCOSTI:
+        uscita.append(('nascosto', x['parola'], x.get('endpoint'), x.get('condizione'), x.get('modulo')))
+    return uscita
+
+
+def moduli_della_pagina(endpoint, di, censimento=None):
+    """I moduli delle aree di una pagina (quelle del censimento di accessi.py); il nucleo per chi non porta a una pagina.
+    None se la pagina non è nel censimento."""
+    censimento = accessi.CENSIMENTO if censimento is None else censimento
+    if not endpoint:
+        return {M.NUCLEO}
+    area = censimento.get(endpoint)
+    if area is None:
+        return None
+    return {di['area'].get(a) for a in (area if isinstance(area, tuple) else (area,))}
+
+
+def problemi_del_menu(voci, di, elenco, censimento=None):
+    """Quello che non torna fra menu.py e moduli: una voce senza modulo, o con un modulo che non è quello dell'area della
+    sua pagina; una condizione di un altro modulo; le voci che un modulo scrive in moduli.py diverse da quelle di menu.py."""
+    problemi = []
+    codici = {m['codice'] for m in elenco}
+    for dove_, parola, endpoint, condizione, modulo in voci:
+        nome = '%s «%s» (%s)' % (dove_, parola, endpoint or 'senza pagina')
+        if not modulo:
+            problemi.append('menu.py: %s senza modulo (modulo=…)' % nome)
+            continue
+        if modulo not in codici:
+            problemi.append('menu.py: %s con un modulo sconosciuto: %s' % (nome, modulo))
+            continue
+        attesi = moduli_della_pagina(endpoint, di, censimento)
+        if attesi is None:
+            problemi.append('menu.py: %s porta a una pagina senza area nel censimento di accessi.py' % nome)
+        elif modulo not in attesi:
+            problemi.append('menu.py: %s è del modulo %s, ma la sua pagina è di un\'area di %s' % (
+                nome, modulo, ', '.join(sorted(x or '(nessuno)' for x in attesi))))
+        if isinstance(condizione, str):
+            di_chi = di['file'].get(FUNZIONI.get(condizione))
+            if di_chi not in (modulo, M.NUCLEO):
+                problemi.append('menu.py: %s ha la condizione %s, che è del modulo %s' % (nome, condizione, di_chi))
+    for m in elenco:
+        if m['codice'] == M.NUCLEO:
+            if m['agganci'].get('menu'):
+                problemi.append('moduli.py, nucleo: le voci del nucleo non si scrivono (sono tutte le altre)')
+            continue
+        scritte = set(m['agganci'].get('menu', ()))
+        in_menu = {endpoint for _, _, endpoint, _, modulo in voci if modulo == m['codice'] and endpoint}
+        if scritte != in_menu:
+            problemi.append('moduli.py, %s: le voci del menu scritte (%s) non sono quelle di menu.py con il suo modulo (%s)'
+                            % (m['codice'], ', '.join(sorted(scritte)) or 'nessuna',
+                               ', '.join(sorted(in_menu)) or 'nessuna'))
+    return problemi
+
+
+def problemi_delle_parti(elenco, di, notifiche=None, esportazioni=None):
+    """Quello che non torna fra le parti registrate in agganci.py e moduli.py: una parte registrata da un file di un altro
+    modulo, le aree delle sue notifiche di un altro modulo (o che non ci sono in accessi.py), la pagina a cui portano di
+    un altro modulo, i nomi scritti in moduli.py diversi da quelli registrati."""
+    notifiche = AG.NOTIFICHE if notifiche is None else notifiche
+    esportazioni = AG.ESPORTAZIONI if esportazioni is None else esportazioni
+    problemi = []
+    aree = set(accessi.CODICI_AREE) | set(accessi.CATEGORIE)
+    for tipo, parti, funzione in (('notifiche', notifiche, 'funzione'), ('esportazioni', esportazioni, 'scrivi')):
+        for p in parti:
+            file = (getattr(p[funzione], '__module__', '') or '').split('.')[0] + '.py'
+            if di['file'].get(file) != p['modulo']:
+                problemi.append('agganci.py: la parte %s «%s» del modulo %s è registrata da %s, che è del modulo %s'
+                                % (tipo, p['nome'], p['modulo'], file, di['file'].get(file)))
+            for inizio, area, pagina in p.get('chiavi', ()):
+                if area not in aree:
+                    problemi.append('agganci.py: le notifiche «%s…» di %s hanno un\'area che non c\'è in accessi.py: %s'
+                                    % (inizio, p['nome'], area))
+                elif di['area'].get(area) != p['modulo']:
+                    problemi.append('agganci.py: le notifiche «%s…» di %s (modulo %s) hanno l\'area %s, del modulo %s'
+                                    % (inizio, p['nome'], p['modulo'], area, di['area'].get(area)))
+                if pagina is not None and p['modulo'] not in (moduli_della_pagina(pagina, di) or set()):
+                    problemi.append('agganci.py: le notifiche «%s…» di %s portano a %s, che non è del modulo %s'
+                                    % (inizio, p['nome'], pagina, p['modulo']))
+        for m in elenco:
+            scritte = set(m['agganci'].get(tipo, ()))
+            registrate = {p['nome'] for p in parti if p['modulo'] == m['codice']}
+            if scritte != registrate:
+                problemi.append('moduli.py, %s: le parti %s scritte (%s) non sono quelle registrate in agganci.py (%s)'
+                                % (m['codice'], tipo, ', '.join(sorted(scritte)) or 'nessuna',
+                                   ', '.join(sorted(registrate)) or 'nessuna'))
+        senza = sorted({p['modulo'] for p in parti} - {m['codice'] for m in elenco})
+        if senza:
+            problemi.append('agganci.py: parti %s di moduli che non ci sono: %s' % (tipo, ', '.join(senza)))
+    return problemi
+
+
+def agganci_dichiarati(elenco, di, voci=None, notifiche=None, esportazioni=None):
+    """{chiave: (None, modulo)}: i legami che gli agganci permettono, e i problemi degli agganci. Le parti delle
+    notifiche e delle esportazioni non fanno legami (chi le registra usa agganci.py, del nucleo): qui si controlla solo
+    che dicano lo stesso di moduli.py. Le voci del menu sì: menu.py (nucleo) nomina le pagine dei moduli, e lo può fare
+    solo nelle voci con il modulo di quella pagina (il file della pagina è di quel modulo), e così una condizione
+    (ci_sono_sale, della Sala) solo nelle voci del suo modulo."""
+    voci = voci_del_menu() if voci is None else voci
+    problemi = []
     for m in elenco:
         if set(m['agganci']) != set(M.TIPI_AGGANCIO):
             problemi.append('%s: gli agganci vanno divisi in %s' % (m['codice'], ', '.join(M.TIPI_AGGANCIO)))
-            continue
-        for tipo_aggancio, voci in sorted(m['agganci'].items()):
-            for voce in voci:
-                if not isinstance(voce, tuple) or len(voce) not in (3, 4) or voce[1] not in TIPI:
-                    problemi.append('%s, aggancio %s: %r non è (da, tipo, a[, nomi])' % (m['codice'], tipo_aggancio, voce))
-                    continue
-                chiave = tuple(voce[:3])
-                nomi = tuple(sorted(voce[3].split())) if len(voce) == 4 else None
-                uso = Uso(chiave[0], chiave[1], chiave[2], None, 0)
-                if m['codice'] not in {modulo_di(uso, di, 'da'), modulo_di(uso, di, 'a')}:
-                    problemi.append('%s, aggancio %s: %r non tocca il modulo che lo dichiara'
-                                    % (m['codice'], tipo_aggancio, voce))
-                if chiave in uscita:
-                    problemi.append('%s, aggancio %s: %r dichiarato due volte' % (m['codice'], tipo_aggancio, voce))
-                uscita[chiave] = (nomi, m['codice'])
+        elif not all(isinstance(x, str) and x for v in m['agganci'].values() for x in v):
+            problemi.append('%s: gli agganci sono nomi (pagine del menu, parti registrate in agganci.py)' % m['codice'])
+    if problemi:
+        return {}, problemi
+    problemi += problemi_del_menu(voci, di, elenco)
+    problemi += problemi_delle_parti(elenco, di, notifiche, esportazioni)
+    # (None: tutti i nomi, il modulo, quante voci lo nominano: menu.py non lo può nominare più volte, fuori dalle voci)
+    uscita = {}
+    condizioni = collections.defaultdict(list)
+    for _, _, endpoint, condizione, modulo in voci:
+        if isinstance(condizione, str):
+            condizioni[condizione].append(modulo)
+        if endpoint and modulo and modulo != M.NUCLEO and di['file'].get(PAGINE.get(endpoint)) == modulo:
+            chiave = ('menu.py', 'pagina', endpoint)
+            uscita[chiave] = (None, modulo, uscita.get(chiave, (0, 0, 0))[2] + 1)
+    for condizione, moduli_ in condizioni.items():
+        di_chi = di['file'].get(FUNZIONI.get(condizione))
+        if set(moduli_) == {di_chi} and di_chi != M.NUCLEO:
+            uscita[('menu.py', 'funzione dei modelli', condizione)] = (None, di_chi, len(moduli_))
     return uscita, problemi
 
 
-def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None):
-    """I problemi fra i legami trovati e l'elenco (più gli agganci di moduli.py). Torna (problemi, righe dell'elenco)."""
+def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None, voci=None, notifiche=None,
+              esportazioni=None):
+    """I problemi fra i legami trovati e l'elenco (più gli agganci). Torna (problemi, righe dell'elenco)."""
     elenco_moduli = M.MODULI if elenco_moduli is None else elenco_moduli
     righe, problemi = leggi_elenco(testo_elenco)
-    agganci, problemi_agganci = agganci_dichiarati(elenco_moduli, di)
+    agganci, problemi_agganci = agganci_dichiarati(elenco_moduli, di, voci, notifiche, esportazioni)
     problemi += problemi_agganci
-    for chiave, (nomi, _) in sorted(trovati.items()):
+    for chiave, (nomi, righe_uso) in sorted(trovati.items()):
         # quello che resta da scrivere nell'elenco, tolto quello che permette un aggancio
+        if chiave in agganci and len(agganci[chiave]) > 2 and len(righe_uso) > agganci[chiave][2]:
+            problemi.append('FUORI DALLE VOCI: %s, in %d righe (%s) ma in %d voci del modulo %s: menu.py lo nomina solo '
+                            'nelle voci di quel modulo' % (' '.join(chiave), len(righe_uso),
+                                                          ', '.join(map(str, righe_uso)), agganci[chiave][2],
+                                                          agganci[chiave][1]))
+            continue
         if chiave in agganci:
             permessi = agganci[chiave][0]
             if permessi is not None and set(permessi) - set(nomi):
@@ -554,7 +693,7 @@ def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None):
     for giro in giri_trovati:
         if ('giro', giro) not in righe:
             problemi.append('NUOVO: %s (un giro di file che si chiamano a vicenda: scioglierlo, o scriverlo)'
-                            % scrivi_riga('M1', ('giro', giro), ()))
+                            % scrivi_riga(limite(('giro', giro), di), ('giro', giro), ()))
     presenti = set(trovati) | {('giro', g) for g in giri_trovati}
     for chiave, scritte in sorted(righe.items(), key=lambda x: x[1][0].numero):
         for riga in scritte:
@@ -566,9 +705,10 @@ def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None):
             if massimo and riga.passo in M.PASSI and _passo(riga.passo) > _passo(massimo):
                 problemi.append('TROPPO TARDI (confini.txt:%d): %s si scioglie entro %s, non %s' % (
                     riga.numero, scrivi_riga(riga.passo, chiave, riga.nomi), massimo, riga.passo))
-    for chiave, (nomi, chi) in sorted(agganci.items()):
+    for chiave, (nomi, chi, *_) in sorted(agganci.items()):
         if chiave not in trovati:
-            problemi.append('AGGANCIO CHE NON C\'È (%s): %s (va tolto da moduli.py)' % (chi, ' '.join(chiave)))
+            problemi.append('AGGANCIO CHE NON C\'È (%s): %s (la voce del menu c\'è, ma il lettore non vede il suo legame)'
+                            % (chi, ' '.join(chiave)))
     return problemi, righe
 
 
@@ -742,9 +882,9 @@ def p_punti_calcolati():
 
 
 # ----------------------------------------------------------------- i gemelli dei confini
-def _con(py_in_piu=None, html_in_piu=None, elenco=None, moduli_=None):
+def _con(py_in_piu=None, html_in_piu=None, elenco=None, moduli_=None, voci=None, notifiche=None, esportazioni=None):
     """I problemi della prova con sorgenti cambiati (solo in memoria): file Python e modelli in più o cambiati, un
-    elenco o un moduli.py diversi."""
+    elenco o un moduli.py diversi, voci del menu o parti registrate diverse."""
     py = dict(PY)
     py.update(py_in_piu or {})
     html = dict(HTML)
@@ -756,7 +896,8 @@ def _con(py_in_piu=None, html_in_piu=None, elenco=None, moduli_=None):
         MODELLI_FINTI.clear()
     di = mappa_dei_moduli(moduli_)
     trovati = {**legami(usi, di), **fuori_posto(di)}
-    return confronta(trovati, giri(usi), TESTO_ELENCO if elenco is None else elenco, di, moduli_)[0]
+    return confronta(trovati, giri(usi), TESTO_ELENCO if elenco is None else elenco, di, moduli_, voci, notifiche,
+                     esportazioni)[0]
 
 
 _BASE = []
@@ -860,9 +1001,17 @@ def g_elenco():
     _vede(_con(elenco=TESTO_ELENCO.replace(importa, 'M0' + importa[importa.index('\t'):])), 'passo sconosciuto')
     fatti = 'voce in più, nome in più, voce che manca, passo tardi, doppia, scritta male, passo sconosciuto'
     giro = next((r for r in righe if '\tgiro\t' in r), None)
-    if giro is not None:                    # dopo la M1 i giri non ci saranno più
+    if giro is not None:                    # quando i giri non ci saranno più
         _vede(_con(elenco=TESTO_ELENCO.replace(giro + '\n', '')), 'NUOVO', 'giro')
-        fatti += ', giro'
+        chiave, nomi = _chiave_della_riga(giro)
+        if limite(chiave, DI) != 'M10':
+            _vede(_con(elenco=TESTO_ELENCO.replace(giro, 'M10' + giro[giro.index('\t'):])), 'TROPPO TARDI',
+                  'giro', 'entro ' + limite(chiave, DI))
+        fatti += ', giro tolto o troppo tardi'
+    # il passo di un giro: quello del primo dei suoi moduli, la M10 se è tutto nel nucleo
+    assert limite(('giro', ('comune.py', 'servizi.py')), DI) == 'M10'
+    assert limite(('giro', ('cassa.py', 'comune.py', 'sala.py')), DI) == 'M2'
+    assert limite(('giro', ('comune.py', 'segreteria.py')), DI) == 'M9'
     return fatti
 
 
@@ -873,17 +1022,123 @@ def _chiave_della_riga(riga):
 
 
 def g_aggancio():
-    """Un aggancio dichiarato permette il suo legame (l'import finto Cassa → Turni non cade più), solo con i suoi nomi;
-    uno che non c'è o che non tocca il modulo che lo dichiara cade."""
-    finto = {'cassa.py': PY['cassa.py'] + '\nimport personale\npersonale.turni\n'}
-    con = _moduli_con('turni', agganci={'menu': (('cassa.py', 'importa', 'personale.py', 'turni'),)})
-    assert not _nuovi(_con(finto, moduli_=con)), 'l\'aggancio non permette il suo legame: %s' % _nuovi(_con(finto, moduli_=con))
-    altri = {'cassa.py': PY['cassa.py'] + '\nimport personale\npersonale.turni\npersonale.mese\n'}
-    _vede(_con(altri, moduli_=con), 'NUOVO', 'cassa.py\timporta\tpersonale.py')
-    _vede(_con(moduli_=con), 'AGGANCIO CHE NON C\'È', 'cassa.py importa personale.py')
-    estraneo = _moduli_con('dove', agganci={'menu': (('cassa.py', 'importa', 'personale.py'),)})
-    _vede(_con(finto, moduli_=estraneo), 'non tocca il modulo che lo dichiara')
-    return 'aggancio che permette, con i suoi nomi; aggancio che non c\'è; aggancio di un altro'
+    """Un aggancio del menu permette il suo legame: una linguetta finta dei Turni in menu.py (personale.mese), con
+    modulo='turni' e scritta fra le voci dei Turni in moduli.py, non cade; con il modulo di un altro, o senza, cade (il
+    legame è nuovo, e la voce è fuori posto); scritta in moduli.py e non in menu.py cade; una voce dei Turni con la
+    condizione della Sala cade; una voce con il suo modulo di cui il lettore non vede il legame cade."""
+    sorgente = {'menu.py': PY['menu.py'] + "\nregistra_linguetta('turni', 'personale.mese', 'Mese', modulo='turni')\n"}
+    con = _moduli_con('turni', agganci={'menu': ('personale.turni', 'personale.mese')})
+    voci = voci_del_menu()
+
+    def con_la_voce(modulo, condizione=None):
+        return voci + [('linguetta di turni', 'Mese', 'personale.mese', condizione, modulo)]
+    problemi = _nuovi(_con(sorgente, moduli_=con, voci=con_la_voce('turni')))
+    assert not problemi, 'l\'aggancio del menu non permette il suo legame: %s' % problemi
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce('cassa')), 'NUOVO', 'menu.py\tpagina\tpersonale.mese')
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce('cassa')), 'è del modulo cassa')
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce(None)), 'senza modulo')
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce(None)), 'NUOVO', 'menu.py\tpagina\tpersonale.mese')
+    _vede(_con(sorgente, moduli_=con), 'le voci del menu scritte', 'personale.mese')
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce('turni', 'ci_sono_sale')), 'condizione ci_sono_sale', 'sala')
+    _vede(_con(sorgente, moduli_=con, voci=con_la_voce('turni', 'ci_sono_sale')), 'NUOVO',
+          'menu.py\tfunzione dei modelli\tci_sono_sale')
+    _vede(_con(moduli_=con, voci=con_la_voce('turni')), 'AGGANCIO CHE NON C\'È', 'menu.py pagina personale.mese')
+    # gemello: la stessa linguetta del nucleo (una pagina dei Turni) non è un aggancio, è un legame nuovo
+    _vede(_con(sorgente, voci=con_la_voce('nucleo')), 'NUOVO', 'menu.py\tpagina\tpersonale.mese')
+    # menu.py che nomina la pagina o la condizione di un modulo anche fuori dalle sue voci (la riga piccola di un'altra
+    # voce che chiama da sé ci_sono_sale) cade, anche se la voce del modulo c'è
+    fuori = {'menu.py': PY['menu.py'] + "\ndef _sotto(vale):\n    return vale('ci_sono_sale')\n"}
+    _vede(_con(fuori), 'FUORI DALLE VOCI', 'ci_sono_sale')
+    fuori = {'menu.py': sorgente['menu.py'] + "\ndef _sotto(vale):\n    return url_for('personale.mese')\n"}
+    _vede(_con(fuori, moduli_=con, voci=con_la_voce('turni')), 'FUORI DALLE VOCI', 'personale.mese')
+    return 'voce di un modulo che permette il suo legame; modulo sbagliato o mancante; non in menu.py; condizione ' \
+           'di un altro; legame che non si vede; voce del nucleo; pagina e condizione nominate fuori dalle voci'
+
+
+def p_menu_moduli():
+    """Ogni voce, linguetta, voce della tendina e collegamento nascosto di menu.py ha il suo modulo, quello dell'area
+    della sua pagina, e ogni pagina del censimento di accessi.py ha un modulo; le voci dei moduli sono quelle scritte in
+    moduli.py."""
+    voci = voci_del_menu()
+    problemi = problemi_del_menu(voci, DI, M.MODULI)
+    assert not problemi, '; '.join(problemi)
+    senza = sorted(p for p in accessi.CENSIMENTO if None in moduli_della_pagina(p, DI))
+    assert not senza, 'pagine del censimento senza modulo: %s' % senza
+    conto = collections.Counter(v[4] for v in voci)
+    return '%d voci del menu (%s); %d pagine del censimento, ognuna con il suo modulo' % (
+        len(voci), ', '.join('%s %d' % (m['codice'], conto[m['codice']]) for m in M.MODULI if conto[m['codice']]),
+        len(accessi.CENSIMENTO))
+
+
+def g_menu_moduli():
+    """Gemello di p_menu_moduli: una voce senza modulo, con un modulo sconosciuto, con il modulo di un'altra area (la
+    Sala dei Turni), una voce del nucleo che porta a una pagina di un modulo, una pagina del censimento con un'area di
+    nessuno: ognuna si vede."""
+    voci = voci_del_menu()
+    sala = next(i for i, v in enumerate(voci) if v[2] == 'sala.giornata')
+    casi = []
+    for modulo, atteso in ((None, 'senza modulo'), ('magazzino', 'modulo sconosciuto'), ('turni', 'è del modulo turni'),
+                           ('nucleo', 'è del modulo nucleo')):
+        cambiate = list(voci)
+        cambiate[sala] = cambiate[sala][:4] + (modulo,)
+        problemi = problemi_del_menu(cambiate, DI, M.MODULI)
+        assert any(atteso in p for p in problemi), '%s: non visto (%s)' % (atteso, problemi)
+        casi.append(atteso)
+    censimento = dict(accessi.CENSIMENTO, **{'sala.giornata': 'magazzino'})
+    assert None in moduli_della_pagina('sala.giornata', DI, censimento), 'un\'area di nessuno non si vede'
+    assert None not in moduli_della_pagina('sala.giornata', DI), 'oggi la Sala ha il suo modulo'
+    return '%d casi visti, e l\'area di nessuno' % len(casi)
+
+
+def p_parti():
+    """Le parti delle notifiche e delle esportazioni registrate in agganci.py sono quelle scritte in moduli.py, ognuna
+    registrata da un file del suo modulo, con le aree delle sue notifiche del suo modulo; accessi.py legge da lì l'area di
+    ogni notifica."""
+    problemi = problemi_delle_parti(M.MODULI, DI)
+    assert not problemi, '; '.join(problemi)
+    assert [p['ordine'] for p in AG.NOTIFICHE] == sorted(p['ordine'] for p in AG.NOTIFICHE)
+    for inizio, area, pagina in AG.chiavi_notifiche():
+        assert accessi.area_notifica(inizio + 'x-1') == area, (inizio, area)
+        assert accessi.pagina_notifica(inizio + 'x-1') == (pagina or accessi.PRIMA_PAGINA.get(area)), inizio
+    assert accessi.area_notifica('nuova-cosa-1') == accessi.SISTEMA, 'gemello: una chiave di nessuna parte'
+    # fino alla M2 il programma non importa moduli.py (è solo l'elenco)
+    assert not [u for u in USI if u.tipo == 'importa' and u.a == 'moduli.py'], 'il programma importa moduli.py'
+    return '%d parti delle notifiche (%s), %d delle esportazioni (%s)' % (
+        len(AG.NOTIFICHE), ', '.join('%s: %s' % (p['modulo'], p['nome']) for p in AG.NOTIFICHE), len(AG.ESPORTAZIONI),
+        ', '.join('%s: %s' % (p['modulo'], p['nome']) for p in AG.ESPORTAZIONI))
+
+
+def g_parti():
+    """Gemello di p_parti: una parte registrata da un file di un altro modulo, una non scritta in moduli.py, una scritta e
+    non registrata, le notifiche con l'area di un altro modulo o di nessuno, o che portano a una pagina di un altro: ognuna
+    si vede."""
+    import sala
+    notifiche, esportazioni = list(AG.NOTIFICHE), list(AG.ESPORTAZIONI)
+    della_sala = next(p for p in notifiche if p['modulo'] == 'sala')
+    della_segreteria = next(p for p in notifiche if p['modulo'] == 'segreteria')
+    casi = (
+        ('registrata da un altro', notifiche + [dict(della_sala, modulo='cassa', nome='cassa',
+                                                     chiavi=(('incasso-', 'cassa', None),), ordine=99)], esportazioni,
+         'registrata da sala.py, che è del modulo sala'),
+        ('non scritta', notifiche + [dict(della_sala, nome='sala due', chiavi=(('sala-due-', 'sala', None),),
+                                          ordine=98)], esportazioni, 'le parti notifiche scritte (sala)'),
+        ('non registrata', [p for p in notifiche if p['modulo'] != 'sala'], esportazioni, 'non sono quelle registrate'),
+        ('area di un altro', [dict(p, chiavi=(('checklist-', 'segreteria', None),)) if p is della_sala else p
+                              for p in notifiche], esportazioni, 'hanno l\'area segreteria, del modulo segreteria'),
+        ('area di nessuno', [dict(p, chiavi=(('checklist-', 'magazzino', None),)) if p is della_sala else p
+                             for p in notifiche], esportazioni, 'area che non c\'è in accessi.py'),
+        ('pagina di un altro', [dict(p, chiavi=(('cosa-', 'segreteria', 'sala.giornata'),)) if p is della_segreteria
+                                else p for p in notifiche], esportazioni, 'portano a sala.giornata'),
+        ('esportazione non scritta', notifiche, esportazioni + [dict(esportazioni[0], nome='cassa')],
+         'le parti esportazioni scritte'),
+        ('esportazione di un altro', notifiche, [dict(p, modulo='sala') if p['nome'] == 'sala' else p
+                                                 for p in esportazioni], 'che è del modulo ambulatori'),
+    )
+    for nome, n, e, atteso in casi:
+        problemi = problemi_delle_parti(M.MODULI, DI, n, e)
+        assert any(atteso in p for p in problemi), '%s: non visto (%s)' % (nome, problemi)
+    assert sala.notifiche in [p['funzione'] for p in AG.NOTIFICHE]
+    return '%d casi visti' % len(casi)
 
 
 def g_fuori_posto():
@@ -906,17 +1161,9 @@ def g_fuori_posto():
 
 # =================================================================== resoconto e proposte
 def passo_proposto(chiave, nomi):
-    """Il passo proposto per una riga nuova: i giri, le voci del menu, le notifiche e le parti delle esportazioni nella
-    M1 (sono il lavoro della M1); il resto entro il passo del primo dei due moduli che si spegne."""
-    if chiave[0] == 'giro':
-        return 'M1'
-    da, tipo, a = chiave
-    if da == 'menu.py':
-        return 'M1'
-    if da == 'segreteria.py' and tipo == 'importa' and set(nomi) <= {'notifiche'}:
-        return 'M1'
-    if da == 'esportazioni.py' and tipo == 'importa':
-        return 'M1'
+    """Il passo proposto per una riga nuova: al più tardi quello del primo dei due moduli che si spegne (un giro: il primo
+    dei suoi moduli, la M10 se è tutto nel nucleo). Una voce del menu, una notifica o una parte delle esportazioni non
+    vanno qui: sono agganci."""
     return limite(chiave, DI, nomi) or 'M?'
 
 
@@ -944,6 +1191,10 @@ def resoconto():
     print('  pagine fuori posto (nel file di un modulo, con l\'area di un altro):')
     for (da, a), n in sorted(posto.items(), key=lambda x: (-x[1], x[0])):
         print('    nei file di %-14s pagine di %-14s %3d' % (da, a, n))
+    permessi = agganci_dichiarati(M.MODULI, DI)[0]
+    print('  agganci: %d voci del menu dei moduli (permettono %d legami di menu.py), %d parti delle notifiche, %d delle '
+          'esportazioni' % (sum(1 for v in voci_del_menu() if v[4] != M.NUCLEO), len(permessi), len(AG.NOTIFICHE),
+                            len(AG.ESPORTAZIONI)))
     for giro in GIRI:
         print('  giro di %d file: %s' % (len(giro), ', '.join(giro)))
         print('    si importano a vicenda: %s' % '; '.join('%s ↔ %s' % c for c in a_vicenda(USI, giro)))
@@ -951,9 +1202,10 @@ def resoconto():
 
 def proponi():
     righe, _ = leggi_elenco(TESTO_ELENCO)
+    permessi = agganci_dichiarati(M.MODULI, DI)[0]
     nuove = []
     for chiave, (nomi, _) in sorted(TROVATI.items()):
-        if chiave not in righe:
+        if chiave not in righe and chiave not in permessi:
             nuove.append(scrivi_riga(passo_proposto(chiave, nomi), chiave, nomi))
     for giro in GIRI:
         if ('giro', giro) not in righe:
@@ -979,7 +1231,15 @@ prova('gemello: un url_for finto, in un modello e in Python, e un file statico d
 prova('gemello: render_template, include, extends e funzioni dei modelli di un altro modulo', g_modello_finto)
 prova('gemello: il nucleo che usa un modulo, e un giro nuovo', g_nucleo_dipende)
 prova('gemello: l\'elenco con una voce in più, un nome in più, una voce in meno, un passo troppo tardi…', g_elenco)
-prova('gemello: un aggancio dichiarato permette il suo legame, solo quello', g_aggancio)
+prova('gemello: una voce del menu con il suo modulo permette il suo legame, solo quella', g_aggancio)
+prova('il menu: ogni voce ha il suo modulo, quello dell\'area della sua pagina, e ogni pagina del censimento ha un modulo',
+      p_menu_moduli)
+prova('gemello: una voce senza modulo, con un modulo sconosciuto o di un\'altra area, una pagina di un\'area di nessuno',
+      g_menu_moduli)
+prova('le parti delle notifiche e delle esportazioni registrate in agganci.py sono quelle di moduli.py, al loro posto',
+      p_parti)
+prova('gemello: parti registrate da un altro modulo, non scritte o non registrate, con l\'area o la pagina di un altro',
+      g_parti)
 prova('gemello: una pagina fuori posto nuova; una di più aree con la sua, al suo posto', g_fuori_posto)
 
 for esito, nome, dettaglio in esiti:

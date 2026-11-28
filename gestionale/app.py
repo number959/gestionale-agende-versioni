@@ -66,6 +66,7 @@ import tariffari
 import autoripara
 import menu
 import accessi
+import agganci
 
 # i tipi dei file del programma non si chiedono a Windows: sul PC il registro puo'
 # dire "text/plain" per i .js o non conoscere i video, e il browser li rifiuterebbe
@@ -926,6 +927,21 @@ def autoriparazione():
                            danneggiati=autoripara.dimensione_danneggiati(pdb) if pdb else None,
                            giorni_danneggiati=autoripara.GIORNI_DANNEGGIATI,
                            eventi=autoripara.eventi()[:30], sid=None, sezione='impostazioni')
+
+
+def notifiche_dell_autoriparazione(s, struttura_id, adesso):
+    """La parte dell'autoriparazione nella campanella (nucleo, 1.11): quello che il programma ha riparato da solo, e i
+    problemi di adesso, che portano a Controllo del programma. Un errore qui non ferma le altre notifiche."""
+    try:
+        return autoripara.notifiche(adesso, url_for('autoriparazione'))
+    except Exception:
+        logging.exception('notifiche dell\'autoriparazione')
+        return []
+
+
+# l'ultima della campanella; è del Sistema (dagli altri PC non si mostra)
+agganci.registra_notifiche('nucleo', 'autoriparazione', notifiche_dell_autoriparazione, ordine=60,
+                           chiavi=(('autoripara-', accessi.SISTEMA, None),))
 
 
 # l'accesso dagli altri PC della rete (1.13): dopo tutte le pagine, perche' il censimento le trovi tutte. Dalla rete il

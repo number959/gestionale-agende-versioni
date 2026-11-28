@@ -27,6 +27,11 @@ voce di un altro (per esempio in Configura) e il suo tasto.
 I moduli (dalla 1.14) aggiungono voci e linguette con registra_voce() e registra_linguetta(), senza toccare i modelli;
 una linguetta di un modulo sotto la voce di un altro si accende su una sezione sua, data alla voce con registra_sezioni()
 («Aree e accessi», la settima linguetta di Configura, la registra accessi.py sulla sezione «accessi»).
+Ogni voce, linguetta, voce della tendina Aiuto e collegamento nascosto dice il suo modulo (modulo=…, un codice di
+moduli.py: 'nucleo', 'sala', 'segreteria'…; dalla M1): è quello dell'area della sua pagina in accessi.py, anche quando
+sta sotto la voce di un altro modulo (le Esportazioni in Excel sono di Statistiche e report, sotto Ambulatori). È
+l'aggancio «menu» dei moduli: prove_confini.py lo controlla, con le voci che ogni modulo scrive fra i suoi agganci in
+moduli.py. Dalla M2 le voci e le linguette di un modulo spento spariranno da sole; oggi il modulo non cambia niente.
 
 La condizione per pagina (dalla 1.13, l'accesso dagli altri PC): oltre alla condizione di ognuna, voci, linguette, voci
 della tendina e collegamenti nascosti ci sono solo se la loro pagina si apre per chi guarda. La decide una funzione sola,
@@ -93,10 +98,10 @@ def _tasti_usati():
 
 
 def registra_voce(gruppo, chiave, endpoint, parola, argomenti=(), icona=None, sezioni=(), condizione=None,
-                  tasto=None, guida=None, contatore=None, titolo_contatore=None, tendina=None, dopo=None):
+                  tasto=None, guida=None, contatore=None, titolo_contatore=None, tendina=None, dopo=None, modulo=None):
     """Aggiunge una voce al menu (alla fine del suo gruppo, o dopo la voce «dopo»). Torna la voce.
     Due voci non possono avere la stessa chiave, una sezione in comune o lo stesso tasto. «tendina»: le voci di una
-    tendina che non porta a una pagina (Aiuto)."""
+    tendina che non porta a una pagina (Aiuto). «modulo»: il modulo della voce (moduli.py)."""
     if gruppo not in dict(GRUPPI):
         raise ValueError('gruppo sconosciuto: %s' % gruppo)
     if any(v['chiave'] == chiave for v in VOCI):
@@ -112,7 +117,7 @@ def registra_voce(gruppo, chiave, endpoint, parola, argomenti=(), icona=None, se
     _controlla_icona(chiave, icona)
     voce = dict(gruppo=gruppo, chiave=chiave, endpoint=endpoint, argomenti=_controlla_argomenti(argomenti),
                 parola=parola, icona=icona, sezioni=sezioni, condizione=condizione, tasto=tasto, guida=guida,
-                contatore=contatore, titolo_contatore=titolo_contatore, tendina=tendina)
+                contatore=contatore, titolo_contatore=titolo_contatore, tendina=tendina, modulo=modulo)
     if dopo is not None:
         posto = next((i for i, v in enumerate(VOCI) if v['chiave'] == dopo and v['gruppo'] == gruppo), None)
         if posto is None:
@@ -156,13 +161,13 @@ def _controlla_icona(chiave, icona):
 
 
 def registra_linguetta(voce, endpoint, parola, argomenti=(), sezioni=(), sotto=None, contatore=None, guida=None,
-                       tasto=None, fuori=False, etichetta=None, pagine=(), condizione=None):
+                       tasto=None, fuori=False, etichetta=None, pagine=(), condizione=None, modulo=None):
     """Aggiunge una linguetta alle pagine della voce «voce» (la chiave), in fondo. Torna la linguetta.
     La prima linguetta di una voce dà l'etichetta del gruppo di linguette (per i lettori di schermo).
     «pagine»: se c'è, la linguetta si accende solo nelle pagine di quelle funzioni (request.endpoint), dentro le sue
     sezioni; due linguette della stessa voce possono allora avere una sezione in comune, ma non una pagina.
     «condizione»: come per le voci (il nome di una funzione dei modelli o una funzione senza argomenti); falsa, la
-    linguetta non c'è."""
+    linguetta non c'è. «modulo»: il modulo della linguetta (moduli.py), anche sotto la voce di un altro."""
     sua = next((v for v in VOCI if v['chiave'] == voce), None)
     if sua is None:
         raise ValueError('voce sconosciuta: %s' % voce)
@@ -185,112 +190,122 @@ def registra_linguetta(voce, endpoint, parola, argomenti=(), sezioni=(), sotto=N
             raise ValueError('sezioni già di un\'altra linguetta di %s: %s' % (voce, doppie))
     linguetta = dict(endpoint=endpoint, argomenti=_controlla_argomenti(argomenti), parola=parola, sezioni=sezioni,
                      sotto=sotto, contatore=contatore, guida=guida, tasto=tasto, fuori=fuori, pagine=pagine,
-                     condizione=condizione)
+                     condizione=condizione, modulo=modulo)
     gruppo['voci'].append(linguetta)
     return linguetta
 
 
 # ---------------------------------------------------------------- le voci del programma
 def _sotto_esportazioni(vale):
-    return 'giorno, settimana e mese' + (': ambulatori, sala operatoria o tutto insieme' if vale('ci_sono_sale')
+    # la sala operatoria c'è se nel menu c'è la voce della Sala (la sua condizione: ci sono sale)
+    sala = next((v for v in VOCI if v['chiave'] == 'sala'), None)
+    con_sala = sala is not None and vale(sala['condizione'])
+    return 'giorno, settimana e mese' + (': ambulatori, sala operatoria o tutto insieme' if con_sala
                                          else ' degli ambulatori')
 
 
 registra_voce('agende', 'oggi', 'cruscotto.oggi', 'Oggi', ('struttura',), icona='sun', sezioni={'oggi'},
-              guida='menu-oggi')
+              guida='menu-oggi', modulo='nucleo')
 # l'Agenda: Giorno, Settimana, Mese ed Elenco sono le sue linguette
 registra_voce('agende', 'agenda', 'giorno', 'Agenda', ('giorno', 'struttura'), icona='calendar',
-              sezioni={'giorno', 'settimana', 'mese', 'elenco'}, tasto='g', guida='menu-giorno')
+              sezioni={'giorno', 'settimana', 'mese', 'elenco'}, tasto='g', guida='menu-giorno', modulo='nucleo')
 registra_voce('agende', 'sala', 'sala.giornata', 'Sala', ('giorno', 'struttura'), icona='activity', sezioni={'sala'},
-              condizione='ci_sono_sale', guida='menu-sala')
+              condizione='ci_sono_sale', guida='menu-sala', modulo='sala')
 registra_voce('aree', 'pazienti', 'pazienti.elenco', 'Pazienti', icona='users', sezioni={'pazienti'},
-              guida='menu-pazienti')
+              guida='menu-pazienti', modulo='nucleo')
 registra_voce('aree', 'turni', 'personale.turni', 'Turni', ('struttura',), icona='clock', sezioni={'personale'},
-              guida='menu-turni')
+              guida='menu-turni', modulo='turni')
 registra_voce('aree', 'ambulatori', 'ambulatori.settimana', 'Ambulatori', ('giorno', 'struttura'), icona='door-closed',
               sezioni={'ambulatori', 'programmazione', 'live', 'riepilogo-periodo', 'esportazioni'},
-              guida='menu-ambulatori')
+              guida='menu-ambulatori', modulo='ambulatori')
 registra_voce('aree', 'dove', 'dovesifa.pagina', 'Dove si fa', ('struttura',), icona='map-pin', sezioni={'dove'},
-              tasto='d', guida='menu-dove')
+              tasto='d', guida='menu-dove', modulo='dove')
 # la voce porta alle Conferme, come la prima linguetta: il tasto C resta su un collegamento di ogni pagina
 registra_voce('aree', 'segreteria', 'viste.conferme', 'Segreteria', ('struttura',), icona='phone',
               sezioni={'conferme', 'confermare', 'chiusura', 'cose', 'attesa', 'disponibilita'}, tasto='c',
-              guida='menu-segreteria', contatore='n_da_confermare', titolo_contatore='da confermare')
+              guida='menu-segreteria', contatore='n_da_confermare', titolo_contatore='da confermare',
+              modulo='segreteria')
 registra_voce('aree', 'cassa', 'cassa.cassa_giorno', 'Cassa', ('giorno', 'struttura'), icona='euro',
-              sezioni={'cassa'})
+              sezioni={'cassa'}, modulo='cassa')
 registra_voce('aree', 'statistiche', 'viste.statistiche', 'Statistiche', ('struttura',), icona='chart-no-axes-column',
-              sezioni={'statistiche'})
+              sezioni={'statistiche'}, modulo='statistiche')
 # Aiuto resta una tendina, con le voci di prima (AIUTO)
 registra_voce('aiuto', 'aiuto', None, 'Aiuto', icona='circle-question-mark', sezioni={'aiuto'}, guida='menu-aiuto',
-              tendina=AIUTO)
+              tendina=AIUTO, modulo='nucleo')
 registra_voce('aiuto', 'configura', 'anagrafiche.elenco', 'Configura', icona='sliders-horizontal',
               sezioni={'anagrafiche', 'gruppo', 'invii', 'importa', 'impostazioni', 'aggiornamenti'},
-              guida='menu-configura')
+              guida='menu-configura', modulo='nucleo')
 
 # la tendina Aiuto: «Guida di questa pagina» resta nascosta finché guida.js non la mostra
 AIUTO.extend([
     dict(endpoint=None, classe='avvia-guida', azione_guida='pagina', nascosta=True, parola='Guida di questa pagina',
-         sotto='un giro sullo schermo, passo per passo'),
-    dict(endpoint='guida.indice', parola='Come fare…', sotto='tutte le guide, con immagini e video'),
-    dict(endpoint='aggiornamenti.novita_pagina', parola='Novità', sotto='cosa c\'è di nuovo in questa versione'),
-    dict(endpoint=None, azione_guida='tasti', parola='Tasti rapidi', sotto='anche con il tasto ?'),
+         sotto='un giro sullo schermo, passo per passo', modulo='nucleo'),
+    dict(endpoint='guida.indice', parola='Come fare…', sotto='tutte le guide, con immagini e video', modulo='nucleo'),
+    dict(endpoint='aggiornamenti.novita_pagina', parola='Novità', sotto='cosa c\'è di nuovo in questa versione',
+         modulo='nucleo'),
+    dict(endpoint=None, azione_guida='tasti', parola='Tasti rapidi', sotto='anche con il tasto ?', modulo='nucleo'),
 ])
 
 # il tasto E: nella veste nuova l'Elenco del giorno non è più una voce; un collegamento nascosto in ogni pagina lo
 # tiene (un clic su un <a hidden> apre la pagina: provato con Chromium il 22/11)
 NASCOSTI.append(dict(endpoint='viste.elenco_giorno', argomenti=('giorno', 'struttura'), parola='Elenco del giorno',
-                     tasto='e'))
+                     tasto='e', modulo='nucleo'))
 
 # le linguette: prima le tendine del menu (e Giorno, Settimana, Mese in fila), con le stesse parole e gli stessi indirizzi
 registra_linguetta('agenda', 'giorno', 'Giorno', ('giorno', 'struttura'), sezioni={'giorno'},
-                   etichetta='Viste dell\'agenda')
-registra_linguetta('agenda', 'viste.settimana', 'Settimana', ('giorno', 'struttura'), sezioni={'settimana'})
-registra_linguetta('agenda', 'viste.mese', 'Mese', ('mese', 'struttura'), sezioni={'mese'}, guida='menu-mese')
+                   etichetta='Viste dell\'agenda', modulo='nucleo')
+registra_linguetta('agenda', 'viste.settimana', 'Settimana', ('giorno', 'struttura'), sezioni={'settimana'},
+                   modulo='nucleo')
+registra_linguetta('agenda', 'viste.mese', 'Mese', ('mese', 'struttura'), sezioni={'mese'}, guida='menu-mese',
+                   modulo='nucleo')
 # prima l'Elenco stava nella tendina Segreteria («Elenco del giorno», qui sotto)
 registra_linguetta('agenda', 'viste.elenco_giorno', 'Elenco', ('giorno', 'struttura'), sezioni={'elenco'},
-                   sotto='tutti gli appuntamenti in ordine di ora')
+                   sotto='tutti gli appuntamenti in ordine di ora', modulo='nucleo')
 
 registra_linguetta('segreteria', 'viste.conferme', 'Conferme', ('struttura',), sezioni={'conferme'},
-                   sotto='telefonate per il prossimo giorno', etichetta='Pagine di Segreteria')
+                   sotto='telefonate per il prossimo giorno', etichetta='Pagine di Segreteria', modulo='segreteria')
 registra_linguetta('segreteria', 'segreteria.da_confermare', 'Da confermare', ('struttura',), sezioni={'confermare'},
-                   sotto='prenotazioni ancora in sospeso', contatore='n_da_confermare')
+                   sotto='prenotazioni ancora in sospeso', contatore='n_da_confermare', modulo='segreteria')
 registra_linguetta('segreteria', 'segreteria.chiusura', 'Chiusura della giornata', ('giorno', 'struttura'),
-                   sezioni={'chiusura'}, sotto='arrivati e non presentati')
+                   sezioni={'chiusura'}, sotto='arrivati e non presentati', modulo='segreteria')
 registra_linguetta('segreteria', 'segreteria.cose_da_fare', 'Da fare', ('struttura',), sezioni={'cose'},
-                   sotto='richiamare, sollecitare, ricordare')
+                   sotto='richiamare, sollecitare, ricordare', modulo='segreteria')
 registra_linguetta('segreteria', 'segreteria.attesa', 'Lista d\'attesa', ('struttura',), sezioni={'attesa'},
-                   sotto='chi vuole un posto prima')
+                   sotto='chi vuole un posto prima', modulo='segreteria')
 registra_linguetta('segreteria', 'viste.disponibilita', 'Prima disponibilità', ('struttura',), sezioni={'disponibilita'},
-                   sotto='il primo posto libero di un medico')
+                   sotto='il primo posto libero di un medico', modulo='nucleo')
 # porta all'Agenda (fuori): nella veste nuova qui non si accende; oggi accende la tendina Segreteria
 registra_linguetta('segreteria', 'viste.elenco_giorno', 'Elenco del giorno', ('giorno', 'struttura'),
-                   sezioni={'elenco'}, sotto='tutti gli appuntamenti in ordine di ora', fuori=True)
+                   sezioni={'elenco'}, sotto='tutti gli appuntamenti in ordine di ora', fuori=True, modulo='nucleo')
 
 registra_linguetta('ambulatori', 'ambulatori.settimana', 'Pianificazione della settimana', ('giorno', 'struttura'),
                    sezioni={'ambulatori'}, sotto='chi sta in quale stanza, mattina e pomeriggio; le stanze libere',
-                   etichetta='Pagine di Ambulatori')
+                   etichetta='Pagine di Ambulatori', modulo='ambulatori')
 registra_linguetta('ambulatori', 'ambulatori.mese', 'Programmazione del mese', ('mese', 'struttura'),
-                   sezioni={'programmazione'}, sotto='per specialità e medico, con le date in cui viene')
+                   sezioni={'programmazione'}, sotto='per specialità e medico, con le date in cui viene',
+                   modulo='ambulatori')
 registra_linguetta('ambulatori', 'live.pagina', 'Riepilogo live', ('struttura',), sezioni={'live'},
-                   sotto='adesso: come va la giornata, stanza per stanza; si aggiorna da solo')
+                   sotto='adesso: come va la giornata, stanza per stanza; si aggiorna da solo', modulo='ambulatori')
 registra_linguetta('ambulatori', 'ambulatori.riepilogo', 'Riepilogo del periodo', ('struttura',),
                    sezioni={'riepilogo-periodo'},
-                   sotto='com\'è andata: un giorno, una settimana, un mese, per stanza e per medico')
+                   sotto='com\'è andata: un giorno, una settimana, un mese, per stanza e per medico',
+                   modulo='ambulatori')
 registra_linguetta('ambulatori', 'esportazioni.pagina', 'Esportazioni in Excel', ('giorno_data', 'struttura'),
-                   sezioni={'esportazioni'}, sotto=_sotto_esportazioni)
+                   sezioni={'esportazioni'}, sotto=_sotto_esportazioni, modulo='statistiche')
 
 registra_linguetta('configura', 'anagrafiche.elenco', 'Anagrafiche', sezioni={'anagrafiche'},
-                   sotto='stanze, medici, turni, prestazioni, strutture', etichetta='Pagine di Configura')
+                   sotto='stanze, medici, turni, prestazioni, strutture', etichetta='Pagine di Configura',
+                   modulo='nucleo')
 registra_linguetta('configura', 'dovesifa.strutture', 'Strutture del gruppo', sezioni={'gruppo'},
-                   sotto='database delle prestazioni e recapiti, per Dove si fa')
+                   sotto='database delle prestazioni e recapiti, per Dove si fa', modulo='dove')
 registra_linguetta('configura', 'invii.pagina', 'Email e WhatsApp', sezioni={'invii'},
-                   sotto='email automatiche, promemoria, registro')
+                   sotto='email automatiche, promemoria, registro', modulo='comunicazioni')
 registra_linguetta('configura', 'importa.carica', 'Importa da Excel', sezioni={'importa'},
-                   sotto='rubrica e agende dei file vecchi')
+                   sotto='rubrica e agende dei file vecchi', modulo='nucleo')
 registra_linguetta('configura', 'viste.impostazioni', 'Impostazioni', sezioni={'impostazioni'},
-                   sotto='backup, messaggi, stampa, tema')
+                   sotto='backup, messaggi, stampa, tema', modulo='nucleo')
 registra_linguetta('configura', 'aggiornamenti.pagina', 'Aggiornamenti', sezioni={'aggiornamenti'},
-                   sotto='versione installata, Aggiorna adesso')
+                   sotto='versione installata, Aggiorna adesso', modulo='nucleo')
 # la settima linguetta, «Aree e accessi» (DECISIONI-VESTE.md, Configura), la registra accessi.py, con la sua sezione
 
 

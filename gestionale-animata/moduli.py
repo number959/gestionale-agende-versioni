@@ -14,15 +14,21 @@ Per ognuno:
   pagina di un'area sta in un file di quel modulo (le eccezioni di oggi sono nell'elenco dei legami da sciogliere,
   confini.txt). Lo controlla prove_confini.py, che confronta le due liste: la fonte delle aree resta accessi.py (nomi e
   descrizioni per la pagina «Aree e accessi», il censimento delle pagine), qui c'è solo a quale modulo va ognuna;
-- agganci: i legami con gli altri moduli che sono permessi per sempre, divisi per tipo (le voci del menu, le
-  notifiche, le parti delle esportazioni). Ognuno si scrive come una riga di confini.txt, senza il passo:
-  (da, tipo, a), per esempio ('esportazioni.py', 'importa', 'ambulatori.py'); un aggancio di tipo «importa» può
-  dire anche quali nomi usa: ('esportazioni.py', 'importa', 'ambulatori.py', 'foglio_matrice'). Vale se lo scrive
-  uno dei due moduli del legame. Oggi sono vuoti: nascono nel secondo passo della M1.
+- agganci (dalla M1, secondo passo): quello che il modulo porta nelle parti degli altri, diviso per tipo:
+  - menu: le pagine delle sue voci, linguette, voci della tendina e collegamenti nascosti, che stanno in menu.py e lì
+    dicono il loro modulo (modulo=…, quello dell'area della pagina: le Esportazioni in Excel sono di Statistiche e
+    report anche sotto la voce Ambulatori); il nucleo non le scrive, sono tutte le altre;
+  - notifiche: i nomi delle sue parti della campanella, che registra in agganci.py (agganci.registra_notifiche, con
+    le chiavi delle notifiche e la loro area);
+  - esportazioni: i nomi delle sue parti delle esportazioni in Excel, che registra in agganci.py
+    (agganci.registra_esportazione).
+  prove_confini.py vuole che moduli.py, menu.py e agganci.py dicano lo stesso, che chi registra una parte sia un file
+  del suo modulo, che le aree delle sue notifiche siano del suo modulo, e permette a menu.py di nominare le pagine e la
+  condizione (ci_sono_sale) di un modulo solo nelle voci di quel modulo.
 
-La regola dei confini (prove_confini.py): un modulo usa il nucleo come vuole; un altro modulo solo con un aggancio
-dichiarato qui; il nucleo nessun modulo. Ogni legame di oggi che non la rispetta è scritto in confini.txt (uguale nelle
-due cartelle) con il passo in cui si scioglie; uno nuovo non scritto, o uno scritto che non c'è più, fa cadere la prova.
+La regola dei confini (prove_confini.py): un modulo usa il nucleo come vuole; un altro modulo solo con un aggancio; il
+nucleo nessun modulo. Ogni legame di oggi che non la rispetta è scritto in confini.txt (uguale nelle due cartelle) con il
+passo in cui si scioglie; uno nuovo non scritto, o uno scritto che non c'è più, fa cadere la prova.
 
 Il programma non importa ancora questo file (lo legge solo prove_confini.py): è solo l'elenco. Niente si spegne prima
 della M2, e il programma resta identico.
@@ -49,11 +55,16 @@ def modulo(codice, nome, passo, file, modelli=(), statici=(), aree=(), agganci=N
                 statici=tuple(statici), aree=tuple(aree), agganci=agganci or _agganci())
 
 
+# Le notifiche del nucleo (aggiornamenti.py, viste.py per le copie, app.py per l'autoriparazione): anche loro sono parti
+# registrate, come quelle dei moduli
+NOTIFICHE_DEL_NUCLEO = ('aggiornamenti', 'copie di sicurezza', 'autoriparazione')
+
+
 MODULI = (
     # il nucleo: strutture, stanze, medici, prestazioni, pazienti, agenda, copie di sicurezza, autoriparazione,
     # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida)
     modulo(NUCLEO, 'Nucleo', None,
-           file=('accessi.py', 'aggiornamenti.py', 'anagrafiche.py', 'app.py', 'autoripara.py', 'backup.py',
+           file=('accessi.py', 'agganci.py', 'aggiornamenti.py', 'anagrafiche.py', 'app.py', 'autoripara.py', 'backup.py',
                  'calendario.py', 'codice_fiscale.py', 'comune.py', 'cruscotto.py', 'documenti.py', 'guida.py',
                  'importa.py', 'marchio.py', 'menu.py', 'modelli.py', 'moduli.py', 'novita.py', 'pazienti.py',
                  'prova.py', 'seed.py', 'servizi.py', 'viste.py'),
@@ -69,48 +80,62 @@ MODULI = (
                     'sposta_blocco.html', 'stampa.html', 'stampa_modulo.html', 'unisci.html'),
            # Agenda, Pazienti, Anagrafiche (configura) e Guida, e le pagine che non sono di un'area: sempre aperte,
            # di chi è entrato, del solo PC principale (il Sistema), e le trasversali (notifiche, ricerca rapida)
-           aree=('agenda', 'pazienti', 'configura', 'guida', 'libero', 'utente', 'sistema', 'trasversale')),
+           aree=('agenda', 'pazienti', 'configura', 'guida', 'libero', 'utente', 'sistema', 'trasversale'),
+           agganci=_agganci(notifiche=NOTIFICHE_DEL_NUCLEO)),
     modulo('turni', 'Turni', 'M2',
            file=('personale.py',),
            modelli=('_personale_barra.html', '_personale_cella.html', '_personale_scelta.html',
                     '_personale_schema.html', 'personale_giorno.html', 'personale_persona.html',
                     'personale_persone.html', 'personale_tipi.html', 'personale_turni.html'),
            statici=('turni.js',),
-           aree=('turni',)),
+           aree=('turni',),
+           agganci=_agganci(menu=('personale.turni',))),
     modulo('cassa', 'Cassa', 'M2',
            file=('cassa.py', 'tariffari.py'),
            modelli=('cassa.html', 'cassa_mese.html', 'listino.html', 'tariffari.html', 'tariffari_anteprima.html',
                     'tariffario.html', 'tariffario_stampa.html'),
-           aree=('cassa',)),
+           aree=('cassa',),
+           agganci=_agganci(menu=('cassa.cassa_giorno',))),
     modulo('dove', 'Dove si fa', 'M3',
            file=('dovesifa.py',),
            modelli=('_dove_risultati.html', '_dove_scheda.html', 'dove.html', 'dove_anteprima.html',
                     'dove_registro.html', 'dove_stampa.html', 'dove_struttura.html', 'dove_strutture.html'),
            statici=('dove.js',),
-           aree=('dove',)),
+           aree=('dove',),
+           agganci=_agganci(menu=('dovesifa.pagina', 'dovesifa.strutture'))),
     modulo('comunicazioni', 'Comunicazioni (email e WhatsApp)', 'M4',
            file=('invii.py',),
            modelli=('invii.html', 'regola_email.html'),
-           aree=('comunicazioni',)),
+           aree=('comunicazioni',),
+           agganci=_agganci(menu=('invii.pagina',), notifiche=('comunicazioni',))),
     modulo('statistiche', 'Statistiche e report', 'M5',
            file=('esportazioni.py',),
            modelli=('esportazioni.html', 'riepilogo_medici.html', 'statistiche.html'),
-           aree=('statistiche',)),
+           aree=('statistiche',),
+           # la voce Statistiche e, sotto la voce Ambulatori, la linguetta delle Esportazioni in Excel
+           agganci=_agganci(menu=('esportazioni.pagina', 'viste.statistiche'))),
     # anche il Modo schermo (la categoria «schermo» di accessi.py: le pagine della dashboard sotto /riepilogo-live)
     modulo('ambulatori', 'Ambulatori e dashboard', 'M6',
            file=('ambulatori.py', 'live.py'),
            modelli=('ambulatori_mese.html', 'ambulatori_riepilogo.html', 'ambulatori_settimana.html',
                     'riepilogo_live.html'),
-           aree=('ambulatori', 'schermo')),
+           aree=('ambulatori', 'schermo'),
+           # le parti delle esportazioni: anche quella della sala operatoria, che oggi scrive ambulatori.py
+           agganci=_agganci(menu=('ambulatori.mese', 'ambulatori.riepilogo', 'ambulatori.settimana', 'live.pagina'),
+                            esportazioni=('ambulatori', 'sala', 'per medico'))),
     modulo('sala', 'Sala operatoria', 'M7',
            file=('sala.py',),
            modelli=('chirurghi.html', 'lista_operatoria.html', 'posti_letto.html', 'sala.html'),
-           aree=('sala',)),
+           aree=('sala',),
+           agganci=_agganci(menu=('sala.giornata',), notifiche=('sala',))),
     modulo('segreteria', 'Segreteria', 'M9',
            file=('segreteria.py',),
            modelli=('attesa.html', 'attesa_per.html', 'attesa_scheda.html', 'chiusura.html', 'conferme.html',
                     'cose_da_fare.html', 'da_confermare.html'),
-           aree=('segreteria',)),
+           aree=('segreteria',),
+           agganci=_agganci(menu=('segreteria.attesa', 'segreteria.chiusura', 'segreteria.cose_da_fare',
+                                  'segreteria.da_confermare', 'viste.conferme'),
+                            notifiche=('segreteria',))),
 )
 
 PER_CODICE = {m['codice']: m for m in MODULI}

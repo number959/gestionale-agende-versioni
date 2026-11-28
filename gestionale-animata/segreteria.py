@@ -22,9 +22,8 @@ from comune import (PRIMA, ULTIMA, data_da, destinazione_sicura, giorno_breve, i
                     json_sicuro, struttura_scelta)
 import calendario
 import pazienti
-import backup
-import sala
 import accessi
+import agganci
 
 bp = Blueprint('segreteria', __name__)
 _fornitore = None
@@ -860,10 +859,16 @@ def prenota_appunti():
 
 # ================================================================ notifiche
 def notifiche_di(s, struttura_id, adesso=None):
-    """Le notifiche a scomparsa: cose da fare scadute, conferme del prossimo
-    giorno, giornate da chiudere, backup. Ognuna ha una chiave che cambia
-    quando cambia il contenuto: chiusa una volta, ricompare solo se c'e'
-    qualcosa di nuovo."""
+    """Tutte le notifiche a scomparsa della campanella (la pagina /notifiche.json): dalla M1 le raccoglie
+    agganci.notifiche, dalle parti che ogni modulo registra (qui sotto quella della Segreteria), nello stesso ordine e
+    con gli stessi testi di prima. Il nome è quello di sempre."""
+    return agganci.notifiche(s, struttura_id, adesso)
+
+
+def notifiche_della_segreteria(s, struttura_id, adesso=None):
+    """La parte della Segreteria nella campanella: cose da fare scadute, appunti da confermare, conferme del prossimo
+    giorno, giornate da chiudere e, dalle 18, la giornata di oggi da chiudere. Ognuna ha una chiave che cambia
+    quando cambia il contenuto: chiusa una volta, ricompare solo se c'e' qualcosa di nuovo."""
     adesso = adesso or datetime.now()
     oggi = adesso.date()
     uscita = []
@@ -920,23 +925,15 @@ def notifiche_di(s, struttura_id, adesso=None):
                     'testo': '%d appuntament%s di oggi da chiudere.' % (len(aperti), 'o' if len(aperti) == 1 else 'i'),
                     'link': url_for('segreteria.chiusura', iso=oggi.isoformat(), struttura=struttura_id),
                     'azioni': [], 'livello': 'normale'})
-    if struttura_id:
-        uscita += sala.notifiche(s, struttura_id, adesso)
-    import invii
-    uscita += invii.notifiche(s, adesso)
-    import aggiornamenti
-    uscita += aggiornamenti.notifiche(s, adesso)
-    allarme = backup.allarme(adesso)
-    if allarme:
-        uscita.append({'chiave': 'backup-%s' % oggi.isoformat(), 'titolo': 'Backup', 'testo': allarme,
-                       'link': url_for('viste.impostazioni'), 'azioni': [], 'livello': 'errore'})
-    # 1.11: quello che il programma ha riparato da solo, e i problemi di adesso
-    try:
-        import autoripara
-        uscita += autoripara.notifiche(adesso, url_for('autoriparazione'))
-    except Exception:
-        logging.exception('notifiche dell\'autoriparazione')
     return uscita
+
+
+# la parte della Segreteria, la prima della campanella (le altre: sala.py, invii.py, aggiornamenti.py, viste.py per le
+# copie di sicurezza, app.py per l'autoriparazione); dagli altri PC le sue notifiche solo a chi ha la Segreteria, e
+# una cosa da fare con il paziente porta alle cose da fare a chi non può aprire la sua scheda
+agganci.registra_notifiche('segreteria', 'segreteria', notifiche_della_segreteria, ordine=10, chiavi=(
+    ('cosa-', 'segreteria', 'segreteria.cose_da_fare'), ('appunti-', 'segreteria', None),
+    ('conferme-', 'segreteria', None), ('chiudere-', 'segreteria', None), ('chiudi-oggi-', 'segreteria', None)))
 
 
 @bp.route('/notifiche.json')

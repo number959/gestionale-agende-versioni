@@ -1,8 +1,10 @@
 # I legami fra i moduli di oggi che la regola dei confini non permette, da sciogliere (M1, «Fondamenta dei moduli»,
-# primo passo, 28/11/2026). Lo legge prove_confini.py; uguale nelle due cartelle.
+# primo passo, 28/11/2026; dopo il secondo passo restano solo quelli dei passi dopo). Lo legge prove_confini.py; uguale
+# nelle due cartelle.
 #
-# La regola (moduli.py): un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio dichiarato; il nucleo
-# nessun modulo. Una riga per legame, con i pezzi separati da tab:
+# La regola (moduli.py): un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio (le sue voci in
+# menu.py con modulo=…, le sue parti delle notifiche e delle esportazioni registrate in agganci.py); il nucleo nessun
+# modulo. Una riga per legame, con i pezzi separati da tab:
 #   passo  da  tipo  a  [nomi]
 # - passo: il passo del piano in cui il legame si scioglie (M1…M10); al più tardi quello del primo dei due moduli che va
 #   nella sua cartella e si spegne (la prova lo controlla: Segreteria → Sala entro M7);
@@ -12,35 +14,19 @@
 #   modelli» una funzione data ai modelli da un altro modulo, «file statico» un file di static/ di un modulo;
 #   «area»: la pagina «a», di quell'area di accessi.py, è scritta in «da», un file di un altro modulo;
 # - un «importa» si può dividere in più righe con nomi diversi e passi diversi;
-# - «giro»: i file Python che si chiamano a vicenda (anche passando da altri), tutti in una riga.
+# - «giro»: i file Python che si chiamano a vicenda (anche passando da altri), tutti in una riga; il suo passo è al più
+#   tardi quello del primo dei suoi moduli che si spegne, la M10 se sono tutti del nucleo.
 # Un legame nuovo non scritto fa cadere la prova, e così una riga che non trova più il suo legame (va tolta) o i nomi
 # cambiati. Le righe nuove le propone «python prove_confini.py --proponi»: il passo si decide e si scrive a mano, con il
 # perché nel commit.
 
-# M1, secondo passo (le fondamenta): il giro di file che si chiamano a vicenda; le voci del menu e le linguette dei
-# moduli, che oggi stanno tutte in menu.py (ogni modulo le registrerà da sé con menu.registra_voce e registra_linguetta);
-# le notifiche di Sala e Comunicazioni, che segreteria.notifiche_di chiama direttamente (diventano agganci); le parti
-# delle esportazioni, che esportazioni.py prende da ambulatori.py (diventano agganci).
-M1	esportazioni.py	importa	ambulatori.py	attivita_per_medico fogli_programmazione foglio_interventi foglio_matrice foglio_per_medico foglio_sala_mese foglio_sala_settimana foglio_turni_sala interventi_periodo matrice programmazione sala_del_mese sale_della titolo_periodo
-M1	menu.py	funzione dei modelli	ci_sono_sale
-M1	menu.py	pagina	ambulatori.mese
-M1	menu.py	pagina	ambulatori.riepilogo
-M1	menu.py	pagina	ambulatori.settimana
-M1	menu.py	pagina	cassa.cassa_giorno
-M1	menu.py	pagina	dovesifa.pagina
-M1	menu.py	pagina	dovesifa.strutture
-M1	menu.py	pagina	esportazioni.pagina
-M1	menu.py	pagina	invii.pagina
-M1	menu.py	pagina	live.pagina
-M1	menu.py	pagina	personale.turni
-M1	menu.py	pagina	sala.giornata
-M1	menu.py	pagina	segreteria.attesa
-M1	menu.py	pagina	segreteria.chiusura
-M1	menu.py	pagina	segreteria.cose_da_fare
-M1	menu.py	pagina	segreteria.da_confermare
-M1	segreteria.py	importa	invii.py	notifiche
-M1	segreteria.py	importa	sala.py	notifiche
-M1	giro	accessi.py aggiornamenti.py comune.py documenti.py dovesifa.py importa.py invii.py pazienti.py sala.py segreteria.py servizi.py viste.py
+# Il giro che resta (dopo la M1, 28/11/2026): dieci file che si chiamano a vicenda, passando dal nucleo. Ci sono dentro
+# Dove si fa, Comunicazioni e Segreteria perché viste.py (nucleo) li importa ancora per pagine che stanno lì e sono
+# loro (le Statistiche e le Conferme, «area» qui sotto) e per l'Elenco e la stampa del giorno (righe «importa» di M3,
+# M4 e M9), e importa.py usa la Segreteria (M9); nel nucleo comune ↔ servizi, comune ↔ viste e pazienti ↔ viste
+# (viste.percorso_database, che le prove cambiano su viste._sessionmaker), da mettere in ordine nella M10. Il passo è
+# quello del primo dei suoi moduli che va nella sua cartella: in M3 la riga si riscrive con il giro che resta.
+M3	giro	accessi.py comune.py documenti.py dovesifa.py importa.py invii.py pazienti.py segreteria.py servizi.py viste.py
 
 # M2, Turni e Cassa nelle loro cartelle e spegnibili: chi li usa dal nucleo (app.py li registra, Oggi ne mostra i
 # riquadri, la prenotazione apre l'incasso, la guida ne ha gli articoli, Configura i tariffari).
@@ -117,8 +103,8 @@ M6	guida.py	pagina	ambulatori.riepilogo
 M6	guida.py	pagina	ambulatori.settimana
 M6	guida.py	pagina	live.pagina
 
-# M7, Sala spegnibile: la Sala usata da Agenda, Oggi, Impostazioni, servizi.py, dagli Ambulatori e dalla Segreteria
-# (ci_sono_sale e checklist_di sono funzioni dei modelli date dalla Sala).
+# M7, Sala spegnibile: la Sala usata da Agenda, Oggi, Impostazioni e dagli Ambulatori (checklist_di è una funzione dei
+# modelli data dalla Sala).
 M7	app.py	importa	sala.py	avviso_giorno_sala avviso_letti collega riassunto_giorno stato_checklist voci_checklist
 M7	appuntamento.html	pagina	sala.checklist
 M7	appuntamento.html	pagina	sala.giornata
@@ -133,9 +119,6 @@ M7	impostazioni.html	pagina	sala.giornata
 M7	impostazioni.html	pagina	sala.salva_voci
 M7	oggi.html	pagina	sala.giornata
 M7	oggi.html	pagina	sala.posti_letto
-M7	sala.py	importa	segreteria.py	json_sicuro
-M7	servizi.py	importa	sala.py	ha_sale interventi
-M7	viste.py	importa	sala.py	voci_checklist
 
 # M9, Segreteria spegnibile: le pagine dell'Agenda scritte in segreteria.py (spostare, serie, note del giorno, agenda
 # del medico), la ricerca rapida e la pagina delle notifiche (della cornice, nel nucleo), le Conferme scritte in viste.py,

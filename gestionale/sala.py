@@ -15,15 +15,17 @@ from sqlalchemy import select, func
 
 from modelli import (Struttura, Risorsa, Operatore, Appuntamento, Assenza, STATI_ATTIVI, CHECKLIST_PREDEFINITA,
                      MASSIMO_NOTTI, leggi_impostazione, scrivi_impostazione)
+import modelli
 import servizi
-from comune import data_da, destinazione_sicura, giorno_breve, struttura_scelta
+from comune import data_da, destinazione_sicura, giorno_breve, json_sicuro, struttura_scelta
+import agganci
 
 bp = Blueprint('sala', __name__)
 _fornitore = None
 _lucchetto = threading.Lock()
 
 TIPO_SALA = 'SALA_OPERATORIA'
-MASSIMO_VOCI = 10
+MASSIMO_VOCI = modelli.MASSIMO_VOCI_CHECKLIST
 GIORNI_LETTI = 28           # notti mostrate in "Posti letto"
 GIORNI_AVVISO_LETTI = 14    # notti controllate per le notifiche
 SETTIMANE_PASSATE = 12      # quanto indietro si guarda per proporre i giorni di sala
@@ -47,19 +49,9 @@ def ses():
 
 
 # =============================================================== checklist
-def voci_checklist(s):
-    """Le voci della checklist, da Impostazioni. Una lista vuota salvata vuol
-    dire "nessuna checklist"; un valore rovinato torna a quelle predefinite."""
-    grezzo = leggi_impostazione(s, 'checklist_voci', '')
-    if not grezzo:
-        return list(CHECKLIST_PREDEFINITA)
-    try:
-        voci = json.loads(grezzo)
-    except ValueError:
-        return list(CHECKLIST_PREDEFINITA)
-    if not isinstance(voci, list):
-        return list(CHECKLIST_PREDEFINITA)
-    return [str(v)[:60] for v in voci if str(v).strip()][:MASSIMO_VOCI]
+# le voci della checklist, da Impostazioni (dalla M1 in modelli.py, accanto a quelle predefinite: le legge anche la
+# pagina delle Impostazioni, nel nucleo); qui con il nome di sempre
+voci_checklist = modelli.voci_checklist
 
 
 def leggi_voci(testo):
@@ -122,24 +114,10 @@ def altri_extra(a):
     return [(k, v) for k, v in a.valori_extra.items() if 'anestesi' not in k.lower()]
 
 
-def interventi(s, dal, al, struttura_id=None, stati=STATI_ATTIVI):
-    """Gli interventi dal giorno 'dal' al giorno 'al' compresi, in ordine di ora."""
-    q = (select(Appuntamento).join(Risorsa, Appuntamento.risorsa_id == Risorsa.id)
-         .where(Risorsa.tipo == TIPO_SALA,
-                Appuntamento.inizio >= datetime.combine(dal, time(0, 0)),
-                Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time(0, 0))))
-    if struttura_id:
-        q = q.where(Risorsa.struttura_id == struttura_id)
-    if stati:
-        q = q.where(Appuntamento.stato.in_(stati))
-    return s.scalars(q.order_by(Appuntamento.inizio, Risorsa.ordine)).all()
-
-
-def ha_sale(s, struttura_id):
-    q = select(Risorsa.id).where(Risorsa.tipo == TIPO_SALA, Risorsa.attiva == True)
-    if struttura_id:
-        q = q.where(Risorsa.struttura_id == struttura_id)
-    return s.scalars(q).first() is not None
+# gli interventi di un periodo e se ci sono sale: dalla M1 in servizi.py (le stanze e l'agenda, nel nucleo), perché li
+# usa anche il calendario del mese; qui con i nomi di sempre
+interventi = servizi.interventi_in_sala
+ha_sale = servizi.ha_sale
 
 
 @bp.route('/appuntamento/<int:aid>/checklist', methods=['POST'])
@@ -176,7 +154,6 @@ def checklist(aid):
         s.commit()
     stato = stato_checklist(a, voci)
     if request.headers.get('X-Richiesta') == 'fetch':
-        from segreteria import json_sicuro
         return json_sicuro({'fatte': stato['fatte'] if stato else len(spunte),
                             'totale': stato['totale'] if stato else len(voci),
                             'completa': bool(stato and stato['completa']),
@@ -455,3 +432,9 @@ def notifiche(s, struttura_id, adesso=None):
             'link': url_for('sala.posti_letto', dal=n.isoformat(), struttura=st.id),
             'azioni': [], 'livello': 'errore'})
     return uscita
+
+
+# la parte della Sala nella campanella, dopo quella della Segreteria (senza una struttura non ne fa: st è None);
+# dagli altri PC solo a chi ha la Sala
+agganci.registra_notifiche('sala', 'sala', notifiche, ordine=20, chiavi=(('checklist-', 'sala', None),
+                                                                        ('letti-', 'sala', None)))

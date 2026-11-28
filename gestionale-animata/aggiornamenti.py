@@ -71,6 +71,7 @@ import backup
 import novita
 import accessi
 import viste
+import agganci
 
 bp = Blueprint('aggiornamenti', __name__)
 
@@ -726,6 +727,13 @@ def notifiche(s, adesso=None):
                        'testo': '%d %s, con i video: un minuto per vederle.' % (n, 'cosa nuova' if n == 1 else 'cose nuove'),
                        'link': url_for('aggiornamenti.novita_pagina'), 'azioni': [], 'livello': 'normale'})
     return uscita
+
+
+# la parte degli aggiornamenti nella campanella (nucleo), dopo Comunicazioni: le novità sono della Guida, il resto del
+# Sistema (dagli altri PC non si mostra)
+agganci.registra_notifiche('nucleo', 'aggiornamenti', lambda s, struttura_id, adesso: notifiche(s, adesso), ordine=40,
+                           chiavi=(('novita-', 'guida', None), ('aggiornamenti-', accessi.SISTEMA, None),
+                                   ('aggiornamento-', accessi.SISTEMA, None)))
 
 
 # =================================================================== pagine

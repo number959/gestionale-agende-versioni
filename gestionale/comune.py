@@ -172,6 +172,15 @@ def colore_libero(s):
     return next((c for c in PALETTE if c.lower() not in usati), PALETTE[0])
 
 
+def nuovo_foglio(wb):
+    """Il primo foglio vuoto del libro appena creato, poi uno nuovo per volta (per le esportazioni: dalla M1 qui, perché
+    i fogli li scrivono le parti dei moduli)."""
+    ws = wb.active
+    if len(wb.worksheets) == 1 and ws.max_row == 1 and ws['A1'].value is None and ws.title == 'Sheet':
+        return ws
+    return wb.create_sheet()
+
+
 def scarica_excel(libro, nome):
     """Il file Excel da scaricare nasce in memoria: nella cartella temporanea
     di Windows non ne resta una copia, e i fogli hanno nomi e telefoni dei

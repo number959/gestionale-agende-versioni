@@ -54,6 +54,7 @@ import documenti
 import viste
 import comune
 from comune import intero, destinazione_sicura
+import agganci
 
 bp = Blueprint('invii', __name__, url_prefix='/invii')
 _fornitore = None
@@ -1295,6 +1296,11 @@ def notifiche(s, adesso=None):
              'testo': '%d messagg%s ai pazienti non partit%s. L\'ultimo: %s' % (
                  n, 'io' if n == 1 else 'i', 'o' if n == 1 else 'i', (rotti[0].errore or '')[:120]),
              'link': url_for('invii.pagina') + '#registro', 'azioni': [], 'livello': 'errore'}]
+
+
+# la parte di Comunicazioni nella campanella, dopo la Sala; dagli altri PC solo a chi ha Email e WhatsApp
+agganci.registra_notifiche('comunicazioni', 'comunicazioni', lambda s, struttura_id, adesso: notifiche(s, adesso),
+                           ordine=30, chiavi=(('invii-errore-', 'comunicazioni', None),))
 
 
 def invii_di(s, a):

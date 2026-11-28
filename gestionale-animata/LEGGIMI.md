@@ -3228,6 +3228,109 @@ approvati), la cornice senza differenze (457 parti approvate) e 49 fogli e pagin
 diverso; `allinea_animata.py`: 265 file comuni, tutti uguali. I file del programma sono quelli di d3fc35f: in più solo
 `moduli.py`, che il programma non importa.
 
+### Gli agganci dei moduli (M1, secondo passo, 28/11/2026)
+
+Il secondo passo della M1: il codice, finché nell'elenco dei legami da sciogliere (`confini.txt`) restano solo quelli dei
+passi dopo. Il programma fa le stesse cose di prima (nessun modulo si spegne: è la M2); cambia solo dove stanno le
+cose. Dentro c'è un file nuovo del nucleo, `agganci.py`, che non importa niente del programma: lì i moduli registrano
+le loro parti, e chi le usa le prende da lì senza importare il modulo.
+
+- **Le notifiche della campanella.** Ogni modulo registra la sua parte con `agganci.registra_notifiche`: la funzione che
+  dà le sue notifiche, le chiavi che fa (l'inizio di ogni chiave, con l'area di `accessi.py` e la pagina a cui porta se
+  la sua non si apre) e il suo posto. Sono sei: Segreteria (cose da fare, appunti, conferme, giornate da chiudere, fine
+  giornata), Sala (checklist e posti letto), Comunicazioni (messaggi non partiti), e nel nucleo aggiornamenti e novità,
+  copie di sicurezza (da `viste.py`, che ha le Impostazioni) e autoriparazione (da `app.py`, che ha la sua pagina; un suo
+  errore non ferma le altre, come prima). `agganci.notifiche` le raccoglie nello stesso ordine di prima: è la pagina
+  `/notifiche.json` (`segreteria.notifiche_di` resta con il suo nome e passa da lì). Le aree delle notifiche per gli altri
+  PC (`accessi.area_notifica`, `pagina_notifica`) arrivano dalle parti registrate: la tabella `AREA_NOTIFICHE` non c'è
+  più, e l'area di una notifica la dice chi la fa. La forma di `/notifiche.json` non cambia.
+- **Le esportazioni in Excel.** `ambulatori.py` registra tre parti con `agganci.registra_esportazione`: «ambulatori»
+  (la matrice della settimana, la programmazione e il calendario del mese), «sala» (chirurghi e interventi della
+  settimana, la sala giorno per giorno e i turni dei chirurghi del mese, l'elenco degli interventi) e «per medico» (in
+  fondo a ogni file, anche quello del giorno). `esportazioni.libro` le chiama per nome nell'ordine di prima e non importa
+  più `ambulatori.py`. La parte della sala la scrive `ambulatori.py` (è lì che stavano i fogli): nella M7 si decide se
+  passa alla Sala.
+- **Il menu.** Le voci restano in `menu.py`, ma ognuna (voci, linguette, voci della tendina Aiuto, collegamenti nascosti,
+  e la linguetta «Aree e accessi» di `accessi.py`) dice il suo modulo con `modulo=…`: quello dell'area della sua pagina,
+  anche sotto la voce di un altro modulo (le Esportazioni in Excel sono di Statistiche e report, sotto Ambulatori; Prima
+  disponibilità ed Elenco del giorno sono dell'Agenda, sotto Segreteria). Nella M2 le voci e le linguette di un modulo
+  spento spariranno da sole. La riga piccola delle Esportazioni («ambulatori, sala operatoria o tutto insieme») guarda la
+  condizione della voce della Sala, invece di chiamare da sé la funzione della Sala: oggi dice lo stesso, e con la Sala
+  spenta dirà «degli ambulatori».
+- **In `moduli.py`** ogni modulo scrive i suoi agganci (le pagine delle sue voci, i nomi delle sue parti della
+  campanella e delle esportazioni); `prove_confini.py` li confronta con `menu.py` e `agganci.py`.
+- **I giri.** Sciolti quelli fra file di moduli diversi e fra un modulo e il nucleo che si chiamavano direttamente e non
+  avevano bisogno di spostare pagine: Sala ↔ Segreteria (le notifiche ora sono un aggancio; `sala.py` prendeva
+  `json_sicuro` da `segreteria.py`, ora da `comune.py`, dove sta), Sala ↔ servizi.py (gli interventi e le sale, che usa
+  anche il calendario del mese, ora in `servizi.py`: `servizi.ha_sale` e `interventi_in_sala`), Impostazioni → Sala (le
+  voci della checklist ora in `modelli.py`, accanto a quelle predefinite), Statistiche → Ambulatori (le parti delle
+  esportazioni; `sale_della`, `interventi_periodo` e `titolo_periodo` ora in `servizi.py`, perché li usa anche
+  `esportazioni.py`); e la Segreteria non importa più aggiornamenti, copie e autoriparazione (sono parti della
+  campanella per conto loro). Le funzioni spostate sono le stesse di prima (la prova lo controlla con git) e i loro nomi
+  di sempre in `sala.py` e `ambulatori.py` portano lì. Nessun import pigro nuovo (quelli tolti erano tutti pigri).
+- **Il giro che resta**: 10 file (accessi, comune, documenti, dovesifa, importa, invii, pazienti, segreteria, servizi,
+  viste), non più 12 (sono usciti `sala.py` e `aggiornamenti.py`). Ci sono dentro Dove si fa, Comunicazioni e Segreteria
+  perché `viste.py` (nucleo) li importa ancora per pagine che stanno lì e sono loro (le Statistiche usano i conteggi di
+  Dove si fa, M3; le Conferme usano Comunicazioni, M4, e sono della Segreteria, M9) e per l'Elenco e la stampa del giorno
+  (note, appunti e lista d'attesa della Segreteria, M9), e perché `importa.py` chiude gli appunti della Segreteria (M9).
+  Nel nucleo si chiamano a vicenda comune ↔ servizi, comune ↔ viste e pazienti ↔ viste: il nodo è
+  `viste.percorso_database`, che le prove cambiano su `viste._sessionmaker` (una ventina di raccolte), da mettere in
+  ordine nella M10 (il nucleo ripulito). La regola nuova di `prove_confini.py`: un giro resta al più fino al passo del
+  primo dei suoi moduli (qui M3, quando Dove si fa va nella sua cartella e il nucleo non lo importa più: la riga si
+  riscrive con il giro che resta), uno di soli file del nucleo fino alla M10.
+- **Le prove.** `prove_confini.py` ha quattro prove in più (17): ogni voce del menu ha il suo modulo, quello dell'area
+  della sua pagina, e la sua condizione è del suo modulo; ogni pagina del censimento ha un modulo; le voci e le parti di
+  `moduli.py` sono quelle di `menu.py` e di `agganci.py`, ognuna registrata da un file del suo modulo, con le aree e le
+  pagine delle sue notifiche del suo modulo; il programma non importa `moduli.py`; menu.py nomina la pagina o la
+  condizione di un modulo solo in una voce di quel modulo. Ognuna con i suoi gemelli. `prove_agganci.py`, nuova, nel giro
+  senza browser: le copie ferme delle funzioni del commit d3fc35f (la raccolta delle notifiche, la tabella delle loro aree,
+  il libro delle esportazioni con i suoi aiuti) confrontate con il programma di oggi.
+
+I legami che restano, il 28/11/2026, dopo il secondo passo: **122 righe** (122 legami), nessuna della M1. Per passo: M2
+19 (Turni e Cassa usati da app.py, Oggi, la prenotazione, la guida, Configura e i tariffari), M3 9 (Dove si fa dalla
+ricerca rapida, dalle statistiche, dalla scheda del paziente, dalle anagrafiche, e il giro), M4 12 (email e WhatsApp
+dalla prenotazione, dalle conferme, dalle anagrafiche, dalla prova), M5 14 (le pagine delle statistiche e del riepilogo
+dei medici scritte nel nucleo, i collegamenti alle esportazioni dalle pagine degli Ambulatori e dalla griglia), M6 10 (il
+Modo schermo in `accessi.py`, la guida, app.py), M7 14 (la Sala usata da Agenda, Oggi, Impostazioni, cruscotto e dagli
+Ambulatori), M9 44 (le pagine dell'Agenda in `segreteria.py`, la ricerca rapida e la pagina delle notifiche, le Conferme
+in `viste.py`, i collegamenti alla Segreteria da griglia, prenotazione, Oggi, scheda del paziente, guida). Per tipo: 80
+pagine, 24 import, 3 modelli, 1 funzione dei modelli (`checklist_di` nella griglia), 13 pagine fuori posto, 1 giro. Gli
+agganci: 19 voci del menu dei moduli (permettono 16 legami di `menu.py`, prima righe della M1), 6 parti della campanella,
+3 delle esportazioni.
+
+Restano da decidere (fra i tipi di aggancio della M1 non ci sono): la guida (`guida.py` nomina 24 pagine dei moduli), i
+riquadri di Oggi (`cruscotto.py`), i controlli prima di eliminare (`anagrafiche.py` → tariffari, invii, dovesifa), le
+parti delle Impostazioni (la checklist della Sala) e dell'Elenco del giorno (gli appunti e la lista d'attesa della
+Segreteria): sono righe dei loro passi, e il passo che spegne il modulo sceglie se farne un aggancio nuovo.
+
+Le verifiche del 28/11/2026, dalle due cartelle: tutte le prove senza browser verdi (39 raccolte, in 828 s ognuna, le due
+cartelle insieme; `prove_confini.py` 17 prove, `prove_agganci.py` 9: 792 risposte della campanella con 4854 notifiche,
+tutte uguali e di tutti i 13 tipi, 12 risposte di `/notifiche.json`, 47 chiavi con le stesse aree, 117 esportazioni con
+384 fogli e 61447 celle uguali, anche con le sale spente; `prove_112.py` e `prove_112_excel.py` verdi senza toccarle);
+nel browser, con le due cartelle provate insieme (demo sulle porte 5721 e 5722), 15 raccolte nella normale (1370 controlli) e 17 nell'animata (1435), tutte verdi; il confronto con il ramo
+principale dalle due cartelle con 610 pagine e nessuna diversa (206 solo per i cambiamenti approvati, 43 regole), la
+cornice senza differenze (457 parti approvate) e 49 fogli e pagine che si stampano in PDF, nessuno diverso (1 approvato
+dalla regola «foglio»): gli stessi numeri di prima del passo; `/notifiche.json` con l'orologio fermo uguale a quella del
+commit di partenza d3fc35f (36 risposte, 136 notifiche); `allinea_animata.py`: 267 file comuni, tutti uguali.
+
+I mutanti, ognuno su una copia nuova in /dev/shm, sono presi tutti, 32 su 32. Quattordici sul programma, presi da
+`prove_agganci.py`: la campanella raccolta al contrario, la Sala dopo Comunicazioni, la fine giornata alle 19, la chiave
+del backup con l'ora, l'autoriparazione senza il try, l'area dei posti letto cambiata; nelle esportazioni la sala prima
+degli ambulatori, il foglio «Ambulatori» senza nome, la sala solo con le sale accese (senza gli interventi in quelle
+spente), la programmazione senza la sala in «tutto insieme», il foglio per medico senza la sala; e tre funzioni spostate
+cambiate (gli interventi senza il filtro degli stati, la checklist con 9 voci, il titolo del periodo con uno spazio in
+più). Nove sul programma, presi da `prove_confini.py`: la voce della Sala del nucleo, la linguetta delle Esportazioni
+degli Ambulatori, una voce senza modulo, `moduli.py` senza una voce o senza una parte della campanella, una parte
+registrata con il modulo sbagliato, la riga piccola delle Esportazioni che chiama di nuovo `ci_sono_sale`, il nucleo che
+importa di nuovo la Sala, le esportazioni che importano di nuovo gli Ambulatori. Nove sulle prove stesse: il confronto
+delle notifiche solo nel numero, la foto dei fogli senza i caratteri, il menu senza il controllo del modulo, l'aggancio
+che permette ogni voce o la condizione di un altro modulo, il giro sempre nella M10, le parti senza il controllo del file
+o delle aree, menu.py fuori dalle voci non controllato. Al primo giro tre non erano presi (la sala solo con le sale
+accese, la riga piccola, i caratteri): la prova ora spegne anche le sale, conta le righe in cui menu.py nomina una pagina
+o una condizione («fuori dalle voci»), e ferma l'orologio nei fogli (la riga «Esportato il» di un foglio senza l'ora la
+prendeva da `datetime.now()`: fra il libro di prima e quello di oggi poteva scattare un minuto, ed è così che il gemello
+dei caratteri sembrava vedere la differenza).
+
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
 Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica, senza toccare il programma della

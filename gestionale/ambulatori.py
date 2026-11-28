@@ -40,8 +40,9 @@ import calendario
 import servizi
 from anagrafiche import Modulo, stanza_gia_assegnata
 from comune import (FORMATO_ORA, FORMATO_ORE, FORMATO_PERCENTO, apri_foglio_excel, data_da, destinazione_sicura,
-                    imposta_stampa_excel, intero, json_sicuro, mese_da, scarica_excel, stile_intestazione_excel,
-                    struttura_scelta, tabella_excel, testo_excel, una_pagina_se_manca_poco)
+                    imposta_stampa_excel, intero, json_sicuro, mese_da, nuovo_foglio, scarica_excel,
+                    stile_intestazione_excel, struttura_scelta, tabella_excel, testo_excel, una_pagina_se_manca_poco)
+import agganci
 from modelli import STATI_ATTIVI, Appuntamento, Operatore, Risorsa, Turno
 
 bp = Blueprint('ambulatori', __name__, url_prefix='/ambulatori')
@@ -118,11 +119,9 @@ def stanze_della(st):
     return [r for r in st.risorse if r.attiva and r.tipo != TIPO_SALA]
 
 
-def sale_della(st):
-    """Le sale operatorie attive della struttura, nel loro ordine. Dalla 1.12.3 la matrice della settimana e
-    la programmazione del mese le mostrano in una parte loro, sotto gli ambulatori: chi opera e quanti
-    interventi, mai nei conti delle mezze giornate libere degli ambulatori."""
-    return [r for r in st.risorse if r.attiva and r.tipo == TIPO_SALA]
+# le sale operatorie attive della struttura, nel loro ordine (dalla M1 in servizi.py, nel nucleo: le usano anche le
+# esportazioni; qui con il nome di sempre)
+sale_della = servizi.sale_della
 
 
 def interventi_attivi(ses, sale_ids, dal, al):
@@ -926,16 +925,8 @@ def foglio_turni_sala(ws, st, vista, adesso=None):
     return ws
 
 
-def interventi_periodo(ses, st, dal, al):
-    """Tutti gli interventi nelle sale operatorie della struttura (anche in quelle spente dopo), in ogni stato,
-    dal giorno 'dal' al giorno 'al' compresi, in ordine di ora."""
-    ids = [r.id for r in st.risorse if r.tipo == TIPO_SALA]
-    if not ids:
-        return []
-    return ses.scalars(select(Appuntamento).where(
-        Appuntamento.risorsa_id.in_(ids), Appuntamento.inizio >= datetime.combine(dal, time(0)),
-        Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time(0)))
-        .order_by(Appuntamento.inizio, Appuntamento.risorsa_id)).all()
+# tutti gli interventi nelle sale della struttura in un periodo (dalla M1 in servizi.py, come sale_della)
+interventi_periodo = servizi.interventi_periodo
 
 
 def attivita_per_medico(ses, st, dal, al):
@@ -1066,6 +1057,56 @@ def foglio_interventi(ws, st, lista, periodo):
         ws.cell(riga + 1, 1, 'Nessun intervento in questo periodo.')
     imposta_stampa_excel(ws, True, '%d:%d' % (riga, riga), None, st, 'interventi · ' + periodo)
     return ws
+
+
+# ============================================= le parti delle esportazioni
+# Le esportazioni in Excel (esportazioni.py, Statistiche e report) prendono da qui, con gli agganci (agganci.py), i
+# fogli della settimana e del mese: la parte «ambulatori» (la matrice, la programmazione e il calendario), la parte
+# «sala» (chirurghi e interventi, la sala giorno per giorno, i turni dei chirurghi, l'elenco degli interventi) e, in
+# fondo a ogni file, il foglio «Per medico». c è il libro che esportazioni.libro prepara (s, st, periodo, parte scelta,
+# g, primo, ultimo, adesso, titolo); la matrice della settimana e la programmazione del mese si fanno una volta per libro
+# e servono a tutte e due le parti. I fogli sono gli stessi, nello stesso ordine, di quando li chiamava esportazioni.py
+# (prove_agganci.py lo confronta, cella per cella, con quel codice copiato fermo).
+def _vista_del_libro(c):
+    if 'vista' not in c:
+        c['vista'] = matrice(c['s'], c['primo'], c['st']) if c['periodo'] == 'settimana' else \
+            programmazione(c['s'], c['primo'].year, c['primo'].month, c['st'])
+    return c['vista']
+
+
+def esporta_ambulatori(wb, c):
+    """La parte degli ambulatori: la matrice della settimana (nel file di tutto insieme il foglio si chiama
+    «Ambulatori»), o la programmazione e il calendario del mese (con la sala nel calendario, nel file di tutto insieme)."""
+    if c['periodo'] == 'settimana':
+        ws = foglio_matrice(nuovo_foglio(wb), c['st'], _vista_del_libro(c), c['adesso'])
+        if c['parte'] == 'tutto':
+            ws.title = 'Ambulatori'
+    else:
+        fogli_programmazione(wb, c['st'], _vista_del_libro(c), c['adesso'], con_sala=(c['parte'] == 'tutto'))
+
+
+def esporta_sala(wb, c):
+    """La parte della sala operatoria: chirurghi e interventi della settimana, o la sala giorno per giorno e i turni dei
+    chirurghi del mese; poi l'elenco degli interventi (senza i pazienti)."""
+    s, st = c['s'], c['st']
+    if c['periodo'] == 'settimana':
+        foglio_sala_settimana(nuovo_foglio(wb), st, _vista_del_libro(c), c['adesso'])
+    else:
+        foglio_sala_mese(nuovo_foglio(wb), st, sala_del_mese(s, st, c['primo'], c['ultimo']), c['adesso'])
+        foglio_turni_sala(nuovo_foglio(wb), st, _vista_del_libro(c), c['adesso'])
+    foglio_interventi(nuovo_foglio(wb), st, interventi_periodo(s, st, c['primo'], c['ultimo']), c['titolo'])
+
+
+def esporta_per_medico(wb, c, parti):
+    """In fondo a ogni file (1.12.5): quanti appuntamenti e quanti interventi ha ogni medico, giorno per giorno, delle
+    parti che il file contiene (ambulatori, sala)."""
+    foglio_per_medico(wb.create_sheet(), c['st'], attivita_per_medico(c['s'], c['st'], c['primo'], c['ultimo']),
+                      [{'ambulatori': 'amb', 'sala': 'sala'}[x] for x in parti], c['titolo'], c['adesso'])
+
+
+agganci.registra_esportazione('ambulatori', 'ambulatori', esporta_ambulatori)
+agganci.registra_esportazione('ambulatori', 'sala', esporta_sala)
+agganci.registra_esportazione('ambulatori', 'per medico', esporta_per_medico, in_fondo=True)
 
 
 # =============================================================== pagine
@@ -1325,15 +1366,8 @@ def ore_in_parole(minuti):
     return ore + (' e %s' % minuti_ if m else '')
 
 
-def titolo_periodo(da, a):
-    """'martedì 3 novembre 2026', 'dal 2 all'8 novembre 2026', 'dal 26 ottobre al 1° novembre 2026'."""
-    if da == a:
-        return servizi.etichetta_giorno(da)
-    mese_a = '%s %d' % (servizi.MESI[a.month - 1], a.year)
-    if (da.year, da.month) == (a.year, a.month):
-        return '%s %s %s' % (_dal(da.day), _al(a.day), mese_a)
-    inizio = '%s %s' % (_dal(da.day), servizi.MESI[da.month - 1]) + ('' if da.year == a.year else ' %d' % da.year)
-    return '%s %s %s' % (inizio, _al(a.day), mese_a)
+# 'dal 2 all'8 novembre 2026' (dalla M1 in servizi.py, accanto a etichetta_giorno: lo usano anche le esportazioni)
+titolo_periodo = servizi.titolo_periodo
 
 
 def il_percento(valore):

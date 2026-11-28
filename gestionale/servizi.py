@@ -840,12 +840,11 @@ def sala_del_mese(ses, st, dal, al, regole, operatore_id=None, oggi=None):
     'liberi': i chirurghi che di solito operano in quel giorno della
     settimana e non hanno ancora niente (solo da oggi in poi). Con il filtro
     sul medico, solo i suoi."""
-    import sala
-    if st is None or not sala.ha_sale(ses, st.id):
+    if st is None or not ha_sale(ses, st.id):
         return {}
     oggi = oggi or date.today()
     per_giorno = {}
-    for a in sala.interventi(ses, dal, al, st.id):
+    for a in interventi_in_sala(ses, dal, al, st.id):
         if not operatore_id or a.operatore_id == operatore_id:
             per_giorno.setdefault(a.inizio.date(), []).append(a)
     chirurghi = [o for o in ses.scalars(select(Operatore).where(Operatore.attivo == True)
@@ -1100,6 +1099,60 @@ PARTI_ESPORTAZIONE = ('ambulatori', 'sala', 'tutto')
 def di_sala(risorsa):
     """Se la stanza e' una sala operatoria (nelle esportazioni la sala sta a parte dagli ambulatori)."""
     return risorsa is not None and risorsa.tipo == SALA
+
+
+# Le sale operatorie e i loro interventi: dalla M1 qui, nel nucleo (le stanze e l'agenda), perché li usano il calendario
+# del mese, Oggi, la Sala, gli Ambulatori e le esportazioni, e nessuno di loro deve importare un altro modulo per saperlo.
+# Sono le stesse funzioni di prima, spostate: sala.interventi e sala.ha_sale, ambulatori.sale_della e interventi_periodo
+# (i loro nomi di sempre restano lì).
+def interventi_in_sala(s, dal, al, struttura_id=None, stati=STATI_ATTIVI):
+    """Gli interventi dal giorno 'dal' al giorno 'al' compresi, in ordine di ora."""
+    q = (select(Appuntamento).join(Risorsa, Appuntamento.risorsa_id == Risorsa.id)
+         .where(Risorsa.tipo == SALA,
+                Appuntamento.inizio >= datetime.combine(dal, time(0, 0)),
+                Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time(0, 0))))
+    if struttura_id:
+        q = q.where(Risorsa.struttura_id == struttura_id)
+    if stati:
+        q = q.where(Appuntamento.stato.in_(stati))
+    return s.scalars(q.order_by(Appuntamento.inizio, Risorsa.ordine)).all()
+
+
+def ha_sale(s, struttura_id):
+    q = select(Risorsa.id).where(Risorsa.tipo == SALA, Risorsa.attiva == True)
+    if struttura_id:
+        q = q.where(Risorsa.struttura_id == struttura_id)
+    return s.scalars(q).first() is not None
+
+
+def sale_della(st):
+    """Le sale operatorie attive della struttura, nel loro ordine. Dalla 1.12.3 la matrice della settimana e
+    la programmazione del mese le mostrano in una parte loro, sotto gli ambulatori: chi opera e quanti
+    interventi, mai nei conti delle mezze giornate libere degli ambulatori."""
+    return [r for r in st.risorse if r.attiva and r.tipo == SALA]
+
+
+def interventi_periodo(ses, st, dal, al):
+    """Tutti gli interventi nelle sale operatorie della struttura (anche in quelle spente dopo), in ogni stato,
+    dal giorno 'dal' al giorno 'al' compresi, in ordine di ora."""
+    ids = [r.id for r in st.risorse if r.tipo == SALA]
+    if not ids:
+        return []
+    return ses.scalars(select(Appuntamento).where(
+        Appuntamento.risorsa_id.in_(ids), Appuntamento.inizio >= datetime.combine(dal, time(0)),
+        Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time(0)))
+        .order_by(Appuntamento.inizio, Appuntamento.risorsa_id)).all()
+
+
+def titolo_periodo(da, a):
+    """'martedì 3 novembre 2026', 'dal 2 all'8 novembre 2026', 'dal 26 ottobre al 1° novembre 2026'."""
+    if da == a:
+        return etichetta_giorno(da)
+    mese_a = '%s %d' % (MESI[a.month - 1], a.year)
+    if (da.year, da.month) == (a.year, a.month):
+        return '%s %s %s' % (dal_giorno(da.day), al_giorno(a.day), mese_a)
+    inizio = '%s %s' % (dal_giorno(da.day), MESI[da.month - 1]) + ('' if da.year == a.year else ' %d' % da.year)
+    return '%s %s %s' % (inizio, al_giorno(a.day), mese_a)
 
 
 def esporta_giorno(ses, g, struttura_id, percorso, parte=None, in_piu=None, con_cassa=True, con_pazienti=True):

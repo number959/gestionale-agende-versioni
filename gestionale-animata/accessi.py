@@ -60,6 +60,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import menu
+import agganci
 
 bp = Blueprint('accessi', __name__)
 registro = logging.getLogger('gestionale.accessi')
@@ -198,16 +199,12 @@ PRIMA_PAGINA = {'agenda': 'cruscotto.oggi', 'pazienti': 'pazienti.elenco', 'segr
                 'ambulatori': 'ambulatori.inizio', 'statistiche': 'viste.statistiche', 'dove': 'dovesifa.pagina',
                 'comunicazioni': 'invii.pagina', 'configura': 'anagrafiche.elenco', 'guida': 'guida.indice'}
 
-# Le notifiche: l'area di ognuna dall'inizio della sua chiave (la chiave la scrive chi la fa: segreteria.notifiche_di,
-# sala, invii, aggiornamenti, autoripara), e la pagina a cui porta se la sua (per esempio la scheda del paziente)
-# non è disponibile. Una notifica con una chiave che non è qui, dalla rete, non si mostra (come il Sistema):
-# prove_accessi.py cerca le chiavi nei sorgenti e cade se ne trova una senza area.
-AREA_NOTIFICHE = (('cosa-', 'segreteria', 'segreteria.cose_da_fare'), ('appunti-', 'segreteria', None),
-                  ('conferme-', 'segreteria', None), ('chiudere-', 'segreteria', None),
-                  ('chiudi-oggi-', 'segreteria', None), ('checklist-', 'sala', None), ('letti-', 'sala', None),
-                  ('invii-errore-', 'comunicazioni', None), ('novita-', 'guida', None),
-                  ('aggiornamenti-', SISTEMA, None), ('aggiornamento-', SISTEMA, None), ('backup-', SISTEMA, None),
-                  ('autoripara-', SISTEMA, None))
+# Le notifiche: l'area di ognuna dall'inizio della sua chiave, e la pagina a cui porta se la sua (per esempio la scheda
+# del paziente) non è disponibile. Dalla M1 le dice chi fa le notifiche, quando registra la sua parte della campanella
+# (agganci.registra_notifiche, con le chiavi: segreteria.py, sala.py, invii.py, aggiornamenti.py, viste.py per le copie,
+# app.py per l'autoriparazione); area_notifica e pagina_notifica le leggono da agganci.chiavi_notifiche(). Una notifica
+# con una chiave che non è lì, dalla rete, non si mostra (come il Sistema): prove_accessi.py cerca le chiavi nei
+# sorgenti e cade se ne trova una senza area.
 
 # le letture dalla rete che si scrivono nel registro, oltre a ogni salvataggio: schede dei pazienti, documenti,
 # allegati e ogni file Excel (prove_accessi.py controlla che ogni Excel e ogni documento scaricato sia qui)
@@ -464,14 +461,14 @@ def area_di_indirizzo(indirizzo, metodo='GET'):
 
 
 def area_notifica(chiave):
-    for inizio, area, _ in AREA_NOTIFICHE:
+    for inizio, area, _ in agganci.chiavi_notifiche():
         if (chiave or '').startswith(inizio):
             return area
     return SISTEMA
 
 
 def pagina_notifica(chiave):
-    for inizio, area, pagina in AREA_NOTIFICHE:
+    for inizio, area, pagina in agganci.chiavi_notifiche():
         if (chiave or '').startswith(inizio):
             return pagina or PRIMA_PAGINA.get(area)
     return None
@@ -1158,7 +1155,7 @@ PERCORSO_PAGINA = 'Configura → Aree e accessi'
 menu.registra_sezioni('configura', {'accessi'})
 LINGUETTA = menu.registra_linguetta('configura', 'accessi.pagina', 'Aree e accessi', sezioni={'accessi'},
                                     sotto='chi può aprire il programma dagli altri PC, e quali parti',
-                                    condizione=sul_pc_principale)
+                                    condizione=sul_pc_principale, modulo='nucleo')
 PAGINA_NO = '''<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ titolo }}</title><link rel="stylesheet" href="/static/stile.css"><link rel="icon" type="image/png" href="/static/icona.png"></head><body>
 <main class="pagina" style="max-width:40em;margin:4em auto"><h1>{{ titolo }}</h1><p>{{ motivo }}</p>

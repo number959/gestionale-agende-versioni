@@ -155,3 +155,32 @@ non cambia (nessuno importa moduli.py). Decisioni:
   rapida restano in segreteria.py fino alla M9 (spostarle cambierebbe i modelli della cornice, che rifà la tappa 3).
 - Numeri del 28/11: 144 righe (143 legami): M1 20, M2 19, M3 8, M4 12, M5 14, M6 10, M7 17, M9 44; 95 pagine, 30 import,
   3 modelli, 2 funzioni dei modelli, 13 pagine fuori posto, 1 giro (12 file).
+
+## M1, secondo passo: gli agganci (28/11, ramo `m1`)
+`gestionale/agganci.py` (nucleo, non importa niente del programma): i moduli registrano lì le loro parti della campanella
+(`registra_notifiche`, con le chiavi e la loro area) e delle esportazioni (`registra_esportazione`); le voci del menu
+restano in `menu.py` con `modulo=…`. `prove_agganci.py` (nuova) confronta il programma con le funzioni di d3fc35f copiate
+ferme. Il programma fa lo stesso di prima; nessun modulo si spegne. Decisioni:
+- *Le aree delle notifiche*: una fonte sola, la registrazione della parte (ogni chiave con la sua area e la pagina di
+  riserva); `accessi.AREA_NOTIFICHE` non c'è più, `area_notifica` e `pagina_notifica` leggono `agganci.chiavi_notifiche()`
+  (prove_agganci: uguali alla tabella di prima, nello stesso ordine). prove_confini vuole le aree del modulo della parte.
+- *Il modulo di una voce del menu* è quello dell'area della sua pagina (anche sotto la voce di un altro modulo); menu.py
+  può nominare la pagina o la condizione di un modulo solo in una voce di quel modulo (è l'aggancio «menu»). La riga
+  piccola delle Esportazioni guarda la condizione della voce della Sala invece di chiamare `ci_sono_sale` da sé.
+- *Gli agganci in moduli.py* sono nomi (le pagine delle voci, i nomi delle parti), non più legami (da, tipo, a): le parti
+  registrate in agganci.py non fanno legami. prove_confini confronta moduli.py con menu.py e agganci.py.
+- *Le parti delle esportazioni* le registra ambulatori.py (anche quella della sala: i fogli stanno lì); nella M7 si
+  decide se passano alla Sala.
+- *Le funzioni spostate nel nucleo* (identiche, con i nomi di sempre che portano lì): `servizi.ha_sale`,
+  `interventi_in_sala` (da sala.py), `sale_della`, `interventi_periodo`, `titolo_periodo` (da ambulatori.py),
+  `modelli.voci_checklist` (da sala.py), `comune.nuovo_foglio` (da esportazioni.py).
+- *I giri*: sciolti Sala ↔ Segreteria, Sala ↔ servizi.py, Impostazioni → Sala, Statistiche → Ambulatori, Segreteria →
+  aggiornamenti/copie/autoriparazione. Resta un giro di 10 file (prima 12), che passa da Dove si fa, Comunicazioni e
+  Segreteria per pagine loro che stanno in viste.py (Statistiche, Conferme) o loro pezzi nell'Elenco e nella stampa, e
+  nel nucleo per viste.percorso_database (che le prove cambiano su viste._sessionmaker): regola nuova, un giro resta al più
+  fino al passo del primo dei suoi moduli (M3), uno solo del nucleo fino alla M10.
+- *Non sono tipi di aggancio della M1* (restano righe dei loro passi): guida, riquadri di Oggi, controlli prima di
+  eliminare, la checklist in Impostazioni, appunti e lista d'attesa nell'Elenco del giorno.
+- Numeri del 28/11 dopo il secondo passo: 122 righe (122 legami), nessuna della M1: M2 19, M3 9, M4 12, M5 14, M6 10,
+  M7 14, M9 44; 80 pagine, 24 import, 3 modelli, 1 funzione dei modelli, 13 pagine fuori posto, 1 giro (10 file).
+  Agganci: 19 voci del menu dei moduli (16 legami di menu.py permessi), 6 parti della campanella, 3 delle esportazioni.

@@ -15,14 +15,15 @@ from sqlalchemy import select
 
 from modelli import (Risorsa, Operatore, Prestazione, Appuntamento, Paziente,
                      STATI, STATI_ATTIVI, ETICHETTA_STATO, leggi_impostazione,
-                     scrivi_impostazione, aggiorna_database, importo_in_testo)
+                     scrivi_impostazione, aggiorna_database, importo_in_testo, voci_checklist)
 import servizi
 from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, struttura_scelta
 import calendario
 import pazienti
 import backup
 import autoripara
-import sala
+import accessi
+import agganci
 
 bp = Blueprint('viste', __name__)
 _fornitore = None
@@ -529,6 +530,20 @@ def copie_di(s, percorso_db):
     return sorted(uscita, key=lambda x: x['quando'], reverse=True)
 
 
+def notifiche_delle_copie(s, struttura_id, adesso):
+    """La parte delle copie di sicurezza nella campanella (nucleo): l'allarme dei backup, che porta alle Impostazioni."""
+    allarme = backup.allarme(adesso)
+    if not allarme:
+        return []
+    return [{'chiave': 'backup-%s' % adesso.date().isoformat(), 'titolo': 'Backup', 'testo': allarme,
+             'link': url_for('viste.impostazioni'), 'azioni': [], 'livello': 'errore'}]
+
+
+# dopo gli aggiornamenti; è del Sistema (dagli altri PC non si mostra)
+agganci.registra_notifiche('nucleo', 'copie di sicurezza', notifiche_delle_copie, ordine=50,
+                           chiavi=(('backup-', accessi.SISTEMA, None),))
+
+
 @bp.route('/impostazioni', methods=['GET', 'POST'])
 def impostazioni():
     s = ses()
@@ -610,7 +625,7 @@ def impostazioni():
         copie=copie, stato=backup.stato, percorso_db=percorso_db, modello=modello,
         oggetto=oggetto, esempio=testo_messaggio(esempio, modello) if esempio else '',
         segnaposto=SEGNAPOSTO, colonne_stampa=COLONNE_STAMPA, stampa=impostazioni_stampa(s),
-        voci_checklist=sala.voci_checklist(s),
+        voci_checklist=voci_checklist(s),
         sid=None, sezione='impostazioni')
 
 
