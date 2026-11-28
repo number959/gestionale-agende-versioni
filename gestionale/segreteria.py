@@ -930,8 +930,11 @@ def notifiche_della_segreteria(s, struttura_id, adesso=None):
 
 # la parte della Segreteria, la prima della campanella (le altre: sala.py, invii.py, aggiornamenti.py, viste.py per le
 # copie di sicurezza, app.py per l'autoriparazione); dagli altri PC le sue notifiche solo a chi ha la Segreteria, e
-# una cosa da fare con il paziente porta alle cose da fare a chi non può aprire la sua scheda
-agganci.registra_notifiche('segreteria', 'segreteria', notifiche_della_segreteria, ordine=10, chiavi=(
+# una cosa da fare con il paziente porta alle cose da fare a chi non può aprire la sua scheda. Chiamata per nome a ogni
+# giro, come le altre parti
+agganci.registra_notifiche('segreteria', 'segreteria',
+                           lambda s, struttura_id, adesso: notifiche_della_segreteria(s, struttura_id, adesso),
+                           ordine=10, chiavi=(
     ('cosa-', 'segreteria', 'segreteria.cose_da_fare'), ('appunti-', 'segreteria', None),
     ('conferme-', 'segreteria', None), ('chiudere-', 'segreteria', None), ('chiudi-oggi-', 'segreteria', None)))
 

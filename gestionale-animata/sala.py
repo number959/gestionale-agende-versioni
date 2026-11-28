@@ -14,7 +14,7 @@ from flask import (Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import select, func
 
 from modelli import (Struttura, Risorsa, Operatore, Appuntamento, Assenza, STATI_ATTIVI, CHECKLIST_PREDEFINITA,
-                     MASSIMO_NOTTI, leggi_impostazione, scrivi_impostazione)
+                     MASSIMO_NOTTI, scrivi_impostazione)
 import modelli
 import servizi
 from comune import data_da, destinazione_sicura, giorno_breve, json_sicuro, struttura_scelta
@@ -435,6 +435,7 @@ def notifiche(s, struttura_id, adesso=None):
 
 
 # la parte della Sala nella campanella, dopo quella della Segreteria (senza una struttura non ne fa: st è None);
-# dagli altri PC solo a chi ha la Sala
-agganci.registra_notifiche('sala', 'sala', notifiche, ordine=20, chiavi=(('checklist-', 'sala', None),
-                                                                        ('letti-', 'sala', None)))
+# dagli altri PC solo a chi ha la Sala. La funzione si chiama per nome a ogni giro (come prima della M1, quando la
+# chiamava segreteria.notifiche_di): chi sostituisce sala.notifiche cambia anche la campanella
+agganci.registra_notifiche('sala', 'sala', lambda s, struttura_id, adesso: notifiche(s, struttura_id, adesso),
+                           ordine=20, chiavi=(('checklist-', 'sala', None), ('letti-', 'sala', None)))

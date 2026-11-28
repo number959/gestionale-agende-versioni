@@ -16,11 +16,9 @@ import calendario
 PASSO = 30                      # minuti per fascia, se la struttura non dice altro
 APERTURA = time(8, 0)
 CHIUSURA = time(19, 30)         # inizio dell'ultima fascia
-GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì',
-          'venerdì', 'sabato', 'domenica']
+GIORNI = calendario.GIORNI      # dalla M1 in calendario.py (le stesse liste)
 GIORNI_BREVI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
-MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
-        'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+MESI = calendario.MESI
 
 
 STANZE_INIZIALI = ['Ambulatorio 1', 'Ambulatorio 2', 'Ambulatorio 3',

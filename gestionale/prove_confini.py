@@ -4,23 +4,37 @@ passo, lo stesso giorno).
 
 L'elenco dei moduli è moduli.py: il nucleo e gli otto moduli, con i loro file, modelli, file statici, aree e agganci. La
 regola: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio; il nucleo non usa nessun modulo. Gli
-agganci sono tre: le voci del menu (in menu.py, ognuna con il suo modulo: menu.py le può nominare solo lì), le parti
-della campanella e quelle delle esportazioni (registrate in agganci.py, del nucleo: nessun legame). I legami che oggi
-non rispettano la regola sono scritti, uno per riga, in confini.txt (uguale nelle due cartelle), ognuno con il passo del
-piano in cui si scioglie (M2, M3…: dopo la M1 non ce n'è più nessuno della M1).
+agganci sono tre: le voci del menu (registra_voce e registra_linguetta, ognuna con il suo modulo: in menu.py, che le può
+nominare solo lì, o nel file del loro modulo), le parti della campanella e quelle delle esportazioni (registrate in
+agganci.py, del nucleo: nessun legame). I legami che oggi non rispettano la regola sono scritti, uno per riga, in
+confini.txt (uguale nelle due cartelle), ognuno con il passo del piano in cui si scioglie (M2, M3…: dopo la M1 nessuno
+della M1, e nessun giro di soli file del nucleo; PASSO_FATTO).
 
 Come si trovano i legami, leggendo i sorgenti (senza far girare le pagine):
-- nei file Python (ast): «import x», «from x import y», importlib.import_module('x') e __import__('x'), anche dentro
-  le funzioni, con i nomi che il file usa di x; ogni testo scritto nel file che è il nome di una pagina (url_for, voci
-  del menu, articoli della guida, confronti con request.endpoint…), di un modello di pagina (render_template), di una
-  funzione dei modelli (la condizione di una voce del menu) o di un file statico di un modulo;
+- nei file Python (ast): «import x», «from x import y», importlib.import_module('x') e __import__('x') (anche con
+  name='x' e con un altro nome, from importlib import import_module as _carica), sys.modules['x'], anche dentro le
+  funzioni, con i nomi che il file usa di x; anche passando da un file del nucleo che importa x (cruscotto.cassa,
+  from importa import segreteria: un uso «via» quel file, che non fa giri); ogni testo scritto nel file che è il nome di
+  una pagina (url_for, voci del menu, articoli della guida, confronti con request.endpoint…, anche fatto con una somma
+  di testi scritti), di un gruppo di pagine («sala.», request.blueprint == 'sala': tutte le pagine della Sala, «sala.*»),
+  di un modello di pagina (render_template), di una funzione dei modelli (la condizione di una voce del menu) o di un
+  file statico di un modulo; ogni indirizzo scritto a mano in un testo che non è una docstring (redirect('/cassa'),
+  '/personale/turni/giorno/' + iso, f'…{x}', '…/%s' % x), che il programma riconosce (url_map, in GET o in POST);
 - nei modelli (l'albero di Jinja): include, extends, import (e ogni testo che è il nome di un modello), url_for con il
   nome di una pagina, url_for('static', filename=…) di un file di un modulo, le funzioni e i filtri dei modelli che
-  dà un altro modulo (per esempio ci_sono_sale, della Sala).
-Non sono legami le tabelle che descrivono aree e moduli (TABELLE qui sotto): il censimento di accessi.py e le sue
-compagne dicono le aree delle pagine, e la prova le confronta con i moduli (le pagine fuori posto); MODULI di moduli.py
-è l'elenco stesso. Dove un nome è calcolato (url_for con una variabile) il lettore non lo vede: quei punti sono contati
-in PUNTI_CALCOLATI, con da dove vengono i nomi, e uno nuovo fa cadere la prova.
+  dà un altro modulo (per esempio ci_sono_sale, della Sala), gli indirizzi scritti nell'HTML e negli script della pagina
+  (href="/cassa", fetch('/personale/turni'), anche con dentro i {{ … }}), request.blueprint confrontato con un gruppo;
+- nei file JavaScript di static/ (gestionale.js, turni.js, dove.js…): gli indirizzi scritti nei loro testi, senza i
+  commenti (fetch('/…'), location, '/…/' + x, `/…/${x}`). Il JavaScript che non scrive indirizzi (una classe della
+  pagina, un modulo cercato per nome) non si vede: è fra le cose da decidere del LEGGIMI e in un commento di confini.txt.
+Una pagina è del modulo della sua area nel censimento di accessi.py, anche quando è fuori posto (scritta nel file di un
+altro modulo): così un collegamento alle Conferme (Segreteria, scritte in viste.py) è un legame, uno alla pagina per
+spostare (Agenda, scritta in segreteria.py) no; un file che nomina le sue pagine non fa legami. Un argomento con per
+valore predefinito un file importato (def f(cassa=cassa)) resta quel file. Non sono legami le tabelle che descrivono
+aree e moduli (TABELLE qui sotto): il censimento di accessi.py e le sue compagne dicono le aree delle pagine, e la prova
+le confronta con i moduli (le pagine fuori posto); MODULI di moduli.py è l'elenco stesso. Dove un nome è calcolato
+(url_for con una variabile, anche con endpoint=…, con un altro nome o passato senza chiamarlo; sys.modules[x]) il lettore
+non lo vede: quei punti sono contati in PUNTI_CALCOLATI, con da dove vengono i nomi, e uno nuovo fa cadere la prova.
 
 Cosa controlla:
 - moduli.py: ogni file Python del programma (fuori dalle prove), ogni modello e ogni file statico scritto sta in un modulo
@@ -34,13 +48,17 @@ Cosa controlla:
   trova più il suo legame fa cadere la prova (va tolta); i giri di file che si chiamano a vicenda (anche nel nucleo) sono
   nell'elenco, uno per riga, con tutti i loro file;
 - il passo di ogni riga: un legame non può restare oltre il passo in cui uno dei suoi due moduli va nella sua cartella e
-  si può spegnere (per esempio Segreteria → Sala al più tardi M7); un giro oltre il passo del primo dei suoi moduli
-  (la M10 se è tutto nel nucleo);
+  si può spegnere (per esempio Segreteria → Sala al più tardi M7); un giro oltre il passo del primo dei suoi moduli; un
+  giro di soli file del nucleo, anche dentro un giro più grande, si scioglie nella M1; nessuna riga di un passo finito
+  (PASSO_FATTO, oggi la M1);
 - gli agganci: ogni voce, linguetta, voce della tendina e collegamento nascosto di menu.py ha il suo modulo, quello
   dell'area della sua pagina, e la sua condizione è del suo modulo; ogni pagina del censimento ha un modulo; le voci
   dei moduli in moduli.py sono quelle di menu.py; le parti registrate in agganci.py sono quelle di moduli.py, ognuna
-  registrata da un file del suo modulo, con le aree delle sue notifiche (e le pagine a cui portano) del suo modulo; il
-  programma non importa moduli.py;
+  registrata da un file del suo modulo, con le aree delle sue notifiche (e le pagine a cui portano) del suo modulo; una
+  parte delle esportazioni non in fondo sta in un posto della pagina (esportazioni.PARTI, agganci.POSTI_ESPORTAZIONI); una
+  voce di un modulo sta scritta in menu.py o in un file del suo modulo; il programma non importa moduli.py;
+- ogni nome che un file del programma importa da un altro file del programma serve (a lui o a chi passa da lui): un
+  import inutile è un legame finto; quelli di prima della M1 sono in NON_USATI_DI_PRIMA;
 - ogni controllo ha il suo gemello (le prove «gemello: …»): un import finto fra due moduli, un url_for finto, un modello
   di un altro modulo, il nucleo che usa un modulo, un giro nuovo, un elenco con una voce in più o con un nome in più, un
   passo troppo tardi (anche di un giro), un file senza modulo, una pagina fuori posto nuova, una voce del menu con il suo
@@ -53,7 +71,9 @@ Cosa controlla:
 import ast
 import collections
 import os
+import re
 import sys
+from urllib.parse import urlsplit
 
 from prove_dove import dove
 
@@ -67,7 +87,10 @@ import accessi  # noqa: E402
 import app as A  # noqa: E402
 import agganci as AG  # noqa: E402
 import menu as MENU  # noqa: E402
+import esportazioni as ESP  # noqa: E402
 from jinja2 import meta, nodes  # noqa: E402
+from werkzeug.exceptions import HTTPException  # noqa: E402
+from werkzeug.routing import RequestRedirect  # noqa: E402
 
 # Le tabelle che descrivono aree e moduli, e per questo nominano le pagine, i modelli e i file statici di tutti: non sono
 # legami (il nucleo non usa i moduli, li descrive). Quelle di accessi.py dicono le aree delle pagine, e la prova le
@@ -92,6 +115,17 @@ PUNTI_CALCOLATI = {
     ('personale_turni.html', 'url_for'): 1,         # 'personale.' ~ vista: una pagina dei Turni stessi
 }
 CHIAMATE_CON_NOME = ('url_for', 'render_template', 'get_template', 'select_template', 'import_module', '__import__')
+# il nome di ogni chiamata dato per parola chiave (url_for(endpoint=…), import_module(name=…)…)
+PAROLA_DEL_NOME = {'url_for': 'endpoint', 'render_template': 'template_name_or_list', 'get_template': 'name',
+                   'select_template': 'names', 'import_module': 'name', '__import__': 'name'}
+# I passi del piano già finiti: in confini.txt non può restare nessuna riga loro (la M1 scioglie i suoi legami, e un
+# giro di soli file del nucleo, che non aspetta nessun modulo, si scioglie nella M1). Si sposta avanti a ogni passo.
+PASSO_FATTO = 'M1'
+# Gli import di nomi del programma che il file non usa, già lì prima della M1 (d3fc35f): non fanno danni, ma un import
+# che non serve è un legame finto (anche fra due moduli), e uno nuovo fa cadere la prova. Si tolgono nella M10.
+NON_USATI_DI_PRIMA = {('anagrafiche.py', 'calendario.py', None),
+                      ('cruscotto.py', 'comune.py', 'testo_excel'), ('segreteria.py', 'calendario.py', None),
+                      ('viste.py', 'modelli.py', 'ETICHETTA_STATO')}
 
 esiti = []
 
@@ -140,6 +174,13 @@ def statici(cartella=CARTELLA):
     return uscita
 
 
+def sorgenti_js(cartella=CARTELLA):
+    """{percorso dentro static/: testo} dei file JavaScript (gestionale.js, turni.js, dove.js…): anche loro chiedono
+    pagine (fetch, location) e file statici, con gli indirizzi scritti nei loro testi."""
+    radice = os.path.join(cartella, 'static')
+    return {n: leggi(os.path.join(radice, n)) for n in sorted(statici(cartella)) if n.endswith('.js')}
+
+
 def pagine_del_programma():
     """{nome della pagina (endpoint): il file Python in cui è scritta}, dal programma vero (app.view_functions). La pagina
     dei file statici è di Flask: conta come app.py, che la apre."""
@@ -175,12 +216,18 @@ PROGRAMMA = set(file_del_programma())
 PAGINE = pagine_del_programma()
 FUNZIONI = funzioni_dei_modelli()
 PY, HTML = sorgenti()
+JS = sorgenti_js()
 STATICI = statici()
 STATICI_DEI_MODULI = {s for m in M.MODULI for s in m['statici']}
+# i gruppi di pagine (blueprint di Flask) e il file che li scrive: «sala.» davanti al nome di una pagina, o
+# request.blueprint == 'sala', sono tutte le pagine della Sala
+GRUPPI = {nome: b.import_name.split('.')[0] + '.py' for nome, b in A.app.blueprints.items()}
 
 
 # =================================================================== gli usi
-Uso = collections.namedtuple('Uso', 'da tipo a nome riga')
+# via: il file del nucleo da cui passa un uso indiretto (live.py che usa cruscotto.cassa: un uso di cassa.py «via»
+# cruscotto.py); None per gli usi diretti. I giri guardano solo quelli diretti
+Uso = collections.namedtuple('Uso', 'da tipo a nome riga via', defaults=(None,))
 
 
 def _dentro_le_tabelle(albero, nome_file):
@@ -205,27 +252,211 @@ FUNZIONE = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 
 def _locali(funzione):
     """I nomi locali di una funzione: gli argomenti e i nomi a cui assegna (non quelli che importa: un import dentro
-    la funzione è proprio l'uso di un altro file). Quelli delle funzioni dentro di lei contano anche qui (basta così)."""
+    la funzione è proprio l'uso di un altro file). Quelli delle funzioni dentro di lei contano anche qui (basta così).
+    Torna anche gli argomenti che hanno per valore predefinito un nome (def f(cassa=cassa), lambda c=sala: …): {argomento:
+    nome}, perché quel nome si legge fuori dalla funzione (un file importato resta quel file)."""
     a = funzione.args
     nomi = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
     nomi |= {x.arg for x in (a.vararg, a.kwarg) if x is not None}
+    posizionali = a.posonlyargs + a.args
+    predefiniti = list(zip(posizionali[len(posizionali) - len(a.defaults):], a.defaults)) + \
+        [(x, d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is not None]
+    da_fuori = {x.arg: d.id for x, d in predefiniti if isinstance(d, ast.Name)}
     if not isinstance(funzione, ast.Lambda):
         for n in ast.walk(funzione):
             if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
                 nomi.add(n.id)
             elif isinstance(n, (ast.Global, ast.Nonlocal)):
                 nomi -= set(n.names)
-    return nomi
+    return nomi, da_fuori
 
 
-def usi_python(nome_file, testo, programma=None):
-    """Gli usi di un file Python: import (con i nomi usati) e testi che nominano pagine, modelli, funzioni dei modelli o
-    file statici. Il file che usa è nome_file; «a» è il file, la pagina, il modello, la funzione o il file statico usato."""
+def _docstring(albero):
+    """Gli id delle docstring (file, classi, funzioni): non sono testi del programma."""
+    uscita = set()
+    for n in ast.walk(albero):
+        if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.body \
+                and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant) \
+                and isinstance(n.body[0].value.value, str):
+            uscita.add(id(n.body[0].value))
+    return uscita
+
+
+def in_testa(albero):
+    """Gli import che il file fa fuori dalle funzioni e dalle classi (diventano nomi del file: altri li possono usare
+    passando da lui): [(nodo, nome locale, file importato, nome importato o None per il file intero)]."""
+    uscita = []
+
+    def giu(nodo):
+        for c in ast.iter_child_nodes(nodo):
+            if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                continue
+            if isinstance(c, ast.Import):
+                for a in c.names:
+                    uscita.append((c, a.asname or a.name.split('.')[0], a.name.split('.')[0] + '.py', None))
+            elif isinstance(c, ast.ImportFrom) and c.level == 0 and c.module:
+                for a in c.names:
+                    uscita.append((c, a.asname or a.name, c.module.split('.')[0] + '.py', a.name))
+            giu(c)
+    giu(albero)
+    return uscita
+
+
+def nomi_esposti(py, programma):
+    """Per ogni file del nucleo, i nomi che prende da un altro file del programma con un import in testa: {file: {nome:
+    (file da cui viene, nome là o None per il file intero)}}. Chi usa cruscotto.cassa usa la Cassa, anche se passa dal
+    nucleo (e così chi fa «from importa import segreteria»)."""
+    uscita = {}
+    for nome, testo in py.items():
+        if M.modulo_del_file(nome) != M.NUCLEO:
+            continue
+        chiave = ('esposti', nome, testo, programma)
+        if chiave not in _GIA_LETTI:
+            esposti = {}
+            for _, locale, bersaglio, originale in in_testa(ast.parse(testo)):
+                if bersaglio in programma and bersaglio != nome and locale != '*':
+                    esposti[locale] = (bersaglio, originale)
+            _GIA_LETTI[chiave] = esposti
+        uscita[nome] = _GIA_LETTI[chiave]
+    return uscita
+
+
+def _risali(esposti, file, nome, visti=()):
+    """Da file.nome (file del nucleo) a dove porta davvero: [(file, nome o None)], risalendo i file del nucleo uno dopo
+    l'altro (cruscotto.cassa → cassa.py intero; importa.chiudi_appunto_prenotato → segreteria.py)."""
+    dove_ = esposti.get(file, {}).get(nome)
+    if dove_ is None or (file, nome) in visti:
+        return []
+    bersaglio, originale = dove_
+    uscita = [(bersaglio, originale)]
+    if originale is not None and bersaglio in esposti:
+        uscita += _risali(esposti, bersaglio, originale, visti + ((file, nome),))
+    return uscita
+
+
+SEGNO = '\x00'          # al posto di una parte variabile di un indirizzo ({{ … }}, una variabile in una somma, %s)
+_INDIRIZZO = re.compile(r'(?:^|(?<=[\s"\'=(,`]))(/[A-Za-z0-9_\-.~/%\x00]*)')
+_SEGNAPOSTO = re.compile(r'%(?:\([^)]*\))?[-+ #0]*\d*(?:\.\d+)?[sdirf]|\{[^{}]*\}')
+_ADATTATORE = A.app.url_map.bind('localhost')
+_GIA_VISTI = {}
+
+
+def dove_porta(percorso):
+    """La pagina a cui porta un indirizzo scritto («/personale/turni», con SEGNO al posto delle parti variabili):
+    ('pagina', nome) o ('file statico', nome dentro static/) o None. Il programma lo riconosce come le richieste vere
+    (url_map), in GET o in POST; una parte variabile vale un pezzo qualsiasi, e un indirizzo che finisce con «/» anche
+    con un pezzo dopo («'/personale/turni/giorno/' + iso»)."""
+    if percorso in _GIA_VISTI:
+        return _GIA_VISTI[percorso]
+    pulito = percorso.split('?')[0].split('#')[0]
+    candidati = [pulito.replace(SEGNO, '1')]
+    if pulito.endswith('/'):
+        candidati.append(candidati[0] + '1')
+    trovato = None
+    for c in candidati:
+        for metodo in ('GET', 'POST'):
+            for _ in range(2):          # un rimando (la «/» in fondo) si segue una volta
+                try:
+                    endpoint, argomenti = _ADATTATORE.match(c, method=metodo)
+                except RequestRedirect as e:
+                    c = urlsplit(e.new_url).path
+                    continue
+                except HTTPException:
+                    break
+                trovato = ('file statico', argomenti.get('filename')) if endpoint == 'static' else ('pagina', endpoint)
+                break
+            if trovato:
+                break
+        if trovato:
+            break
+    _GIA_VISTI[percorso] = trovato
+    return trovato
+
+
+def _indirizzi(da, testo, riga):
+    """Gli usi degli indirizzi scritti in un testo (pagine e file statici dei moduli)."""
+    uscita = []
+    for m in _INDIRIZZO.finditer(testo):
+        porta = dove_porta(m.group(1))
+        if porta is None:
+            continue
+        tipo, a = porta
+        if tipo == 'pagina' or a in STATICI_DEI_MODULI:
+            uscita.append(Uso(da, tipo, a, None, riga + testo.count('\n', 0, m.start())))
+    return uscita
+
+
+def _testo_python(nodo):
+    """Il testo di un'espressione che fa una stringa, con SEGNO al posto delle parti variabili, e se è tutto scritto
+    (None se non è una stringa): 'a', f'a{x}', 'a' + x + 'b', 'a/%s' % x, 'a/{}'.format(x)."""
+    if isinstance(nodo, ast.Constant):
+        return (nodo.value, True) if isinstance(nodo.value, str) else None
+    if isinstance(nodo, ast.JoinedStr):
+        pezzi = [x.value if isinstance(x, ast.Constant) else SEGNO for x in nodo.values]
+        return ''.join(str(p) for p in pezzi), all(isinstance(x, ast.Constant) for x in nodo.values)
+    if isinstance(nodo, ast.BinOp) and isinstance(nodo.op, ast.Add):
+        sinistra, destra = _testo_python(nodo.left), _testo_python(nodo.right)
+        if sinistra is None and destra is None:
+            return None
+        sinistra, destra = sinistra or (SEGNO, False), destra or (SEGNO, False)
+        return sinistra[0] + destra[0], sinistra[1] and destra[1]
+    if isinstance(nodo, ast.BinOp) and isinstance(nodo.op, ast.Mod) and isinstance(nodo.left, ast.Constant) \
+            and isinstance(nodo.left.value, str):
+        return _SEGNAPOSTO.sub(SEGNO, nodo.left.value), False
+    if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute) and nodo.func.attr == 'format' \
+            and isinstance(nodo.func.value, ast.Constant) and isinstance(nodo.func.value.value, str):
+        return _SEGNAPOSTO.sub(SEGNO, nodo.func.value.value), False
+    return None
+
+
+def _chiamate_con_nome(albero):
+    """Gli altri nomi delle chiamate con il nome (from flask import url_for as _u; _carica = import_module) e i nomi
+    del modulo sys: ({nome locale: chiamata}, {nomi di sys})."""
+    alias, di_sys = {}, set()
+    for n in ast.walk(albero):
+        if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module in ('flask', 'importlib', 'jinja2'):
+            for a in n.names:
+                if a.name in CHIAMATE_CON_NOME:
+                    alias[a.asname or a.name] = a.name
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name == 'sys':
+                    di_sys.add(a.asname or 'sys')
+    for n in ast.walk(albero):
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) \
+                and alias.get(n.value.id, n.value.id) in CHIAMATE_CON_NOME:
+            for t in n.targets:
+                if isinstance(t, ast.Name):
+                    alias[t.id] = alias.get(n.value.id, n.value.id)
+    return alias, di_sys
+
+
+def _nome_della_chiamata(f, alias):
+    if isinstance(f, ast.Attribute):
+        return f.attr
+    if isinstance(f, ast.Name):
+        return alias.get(f.id, f.id)
+    return None
+
+
+def _argomento_nome(n, chiamata):
+    """L'argomento con il nome di una chiamata: il primo, o quello con la sua parola chiave."""
+    if n.args:
+        return n.args[0]
+    return next((k.value for k in n.keywords if k.arg == PAROLA_DEL_NOME.get(chiamata)), None)
+
+
+def usi_python(nome_file, testo, programma=None, esposti=None):
+    """Gli usi di un file Python: import (con i nomi usati, anche passando da un file del nucleo) e testi che nominano
+    pagine, gruppi di pagine, modelli, funzioni dei modelli o file statici, o che sono indirizzi di una pagina. Il file
+    che usa è nome_file; «a» è il file, la pagina, il modello, la funzione o il file statico usato."""
     programma = PROGRAMMA if programma is None else programma
+    esposti = {} if esposti is None else esposti
     albero = ast.parse(testo, filename=nome_file)
     usi = []
-    importati = {}                       # nome locale -> file importato (import x, import x as y)
+    importati = {}                       # nome locale -> (file importato, via): import x, import x as y
     genitori = {id(c): n for n in ast.walk(albero) for c in ast.iter_child_nodes(n)}
+    alias, di_sys = _chiamate_con_nome(albero)
 
     def importa(modulo, riga, nomi, locale=None):
         if not modulo:
@@ -234,56 +465,110 @@ def usi_python(nome_file, testo, programma=None):
         if bersaglio not in programma or bersaglio == nome_file:
             return
         if locale:
-            importati[locale] = bersaglio
+            importati[locale] = (bersaglio, None)
         for n in nomi:
             usi.append(Uso(nome_file, 'importa', bersaglio, n, riga))
         if not nomi:
             usi.append(Uso(nome_file, 'importa', bersaglio, None, riga))
+
+    def indiretto(file, nome, riga, attributo=None):
+        """Gli usi di file.nome quando file è del nucleo e nome viene da un altro file (anche il file intero)."""
+        for bersaglio, originale in _risali(esposti, file, nome):
+            if bersaglio == nome_file:
+                continue
+            usi.append(Uso(nome_file, 'importa', bersaglio, originale or attributo or '(tutto il modulo)', riga, file))
+
     for n in ast.walk(albero):
         if isinstance(n, ast.Import):
             for a in n.names:
                 importa(a.name, n.lineno, (), a.asname or a.name.split('.')[0])
         elif isinstance(n, ast.ImportFrom) and n.level == 0:
             importa(n.module, n.lineno, [a.name for a in n.names])
+            bersaglio = (n.module or '').split('.')[0] + '.py'
+            for a in n.names:
+                indiretto(bersaglio, a.name, n.lineno)
+                for b, originale in _risali(esposti, bersaglio, a.name)[:1]:
+                    if originale is None:            # from cruscotto import cassa: «cassa» qui è la Cassa
+                        importati[a.asname or a.name] = (b, bersaglio)
         elif isinstance(n, ast.Call):
-            f = n.func
-            chiamata = f.attr if isinstance(f, ast.Attribute) else getattr(f, 'id', None)
-            if chiamata in ('import_module', '__import__') and n.args and isinstance(n.args[0], ast.Constant) \
-                    and isinstance(n.args[0].value, str):
-                importa(n.args[0].value, n.lineno, ('(importlib)',))
+            chiamata = _nome_della_chiamata(n.func, alias)
+            if chiamata in ('import_module', '__import__'):
+                x = _argomento_nome(n, chiamata)
+                if isinstance(x, ast.Constant) and isinstance(x.value, str):
+                    importa(x.value, n.lineno, ('(importlib)',))
+        elif isinstance(n, ast.Subscript) and isinstance(n.value, ast.Attribute) and n.value.attr == 'modules' \
+                and isinstance(n.value.value, ast.Name) and n.value.value.id in di_sys \
+                and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+            importa(n.slice.value, n.lineno, ('(sys.modules)',))
 
     locali = {}
 
-    def coperto(nodo, nome):
-        """Il nome, in questo punto, è una variabile di una funzione (cassa=True, «cassa, x = …»), non il file importato."""
-        su = genitori.get(id(nodo))
+    def file_del_nome(nodo, nome):
+        """Il file importato a cui porta il nome in questo punto, (file, via); None se lì il nome è una variabile di una
+        funzione (cassa=True, «cassa, x = …»). Un valore predefinito e i decoratori si leggono fuori dalla funzione; un
+        argomento con per valore predefinito un file importato (def f(cassa=cassa)) resta quel file."""
+        su, prima, fuori_da = genitori.get(id(nodo)), nodo, None
         while su is not None:
-            if isinstance(su, FUNZIONE):
-                if id(su) not in locali:
-                    locali[id(su)] = _locali(su)
-                if nome in locali[id(su)]:
-                    return True
-            su = genitori.get(id(su))
-        return False
+            if isinstance(su, ast.arguments) and (any(prima is d for d in su.defaults)
+                                                   or any(prima is d for d in su.kw_defaults if d is not None)):
+                fuori_da = genitori.get(id(su))
+            elif isinstance(su, FUNZIONE):
+                salta = su is fuori_da or (not isinstance(su, ast.Lambda) and (any(prima is d for d in su.decorator_list)
+                                                                             or prima is su.returns))
+                if not salta:
+                    if id(su) not in locali:
+                        locali[id(su)] = _locali(su)
+                    nomi, da_fuori = locali[id(su)]
+                    if nome in da_fuori:
+                        nome = da_fuori[nome]        # il valore predefinito: il nome si legge fuori da qui
+                    elif nome in nomi:
+                        return None
+            prima, su = su, genitori.get(id(su))
+        return importati.get(nome)
     # i nomi usati dei file importati con «import x»: x.qualcosa; x da solo (passato a qualcuno) vale «tutto il modulo»
     attributi = set()
     for n in ast.walk(albero):
-        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in importati:
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name):
+            dove_ = file_del_nome(n, n.value.id)
+            if dove_ is None:
+                continue
             attributi.add(id(n.value))
-            if not coperto(n, n.value.id):
-                usi.append(Uso(nome_file, 'importa', importati[n.value.id], n.attr, n.lineno))
+            file, via = dove_
+            usi.append(Uso(nome_file, 'importa', file, n.attr, n.lineno, via))
+            if via is None:
+                su = genitori.get(id(n))
+                dopo = su.attr if isinstance(su, ast.Attribute) and su.value is n else None
+                indiretto(file, n.attr, n.lineno, dopo)
     for n in ast.walk(albero):
-        if isinstance(n, ast.Name) and n.id in importati and id(n) not in attributi and isinstance(n.ctx, ast.Load) \
-                and not coperto(n, n.id):
-            usi.append(Uso(nome_file, 'importa', importati[n.id], '(tutto il modulo)', n.lineno))
-    # i testi: nomi di pagine, modelli, file statici dei moduli; le funzioni dei modelli solo come argomento di una
-    # chiamata (la condizione di una voce del menu), non come chiave di un dizionario che si chiama allo stesso modo
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and id(n) not in attributi:
+            dove_ = file_del_nome(n, n.id)
+            if dove_ is not None:
+                usi.append(Uso(nome_file, 'importa', dove_[0], '(tutto il modulo)', n.lineno, dove_[1]))
+    # i testi: nomi di pagine, gruppi di pagine, modelli, file statici dei moduli; le funzioni dei modelli solo come
+    # argomento di una chiamata (la condizione di una voce del menu), non come chiave di un dizionario che si chiama
+    # allo stesso modo; gli indirizzi delle pagine (non nelle docstring); le somme di testi scritti
+    # ('sala.' + 'giornata') e i gruppi confrontati con request.blueprint
     fuori = _dentro_le_tabelle(albero, nome_file)
+    docstring = _docstring(albero)
     for n in ast.walk(albero):
-        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in fuori:
+        if id(n) in fuori:
+            continue
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
             su = genitori.get(id(n))
             argomento = isinstance(su, ast.keyword) or (isinstance(su, ast.Call) and n in su.args)
             usi.extend(_testo(nome_file, n.value, n.lineno, funzioni=argomento))
+        testo_ = _testo_python(n)
+        if testo_ is not None and id(n) not in docstring:
+            usi.extend(_indirizzi(nome_file, testo_[0], n.lineno))
+            if testo_[1] and not isinstance(n, ast.Constant):
+                usi.extend(_testo(nome_file, testo_[0], n.lineno))
+        if isinstance(n, ast.Compare):
+            lati = [n.left] + n.comparators
+            if any(isinstance(x, ast.Attribute) and x.attr == 'blueprint' for x in lati):
+                for x in lati:
+                    for c in ([x] if isinstance(x, ast.Constant) else getattr(x, 'elts', [])):
+                        if isinstance(c, ast.Constant) and c.value in GRUPPI:
+                            usi.append(Uso(nome_file, 'pagina', c.value + '.*', None, n.lineno))
     return [u for u in usi if not (u.tipo == 'importa' and u.nome is None and
                                    any(x.a == u.a and x.tipo == 'importa' and x.nome for x in usi))]
 
@@ -292,6 +577,8 @@ def _testo(da, valore, riga, funzioni=True):
     uscita = []
     if valore in PAGINE:
         uscita.append(Uso(da, 'pagina', valore, None, riga))
+    if valore.endswith('.') and valore[:-1] in GRUPPI:          # 'live.': tutte le pagine di quel gruppo
+        uscita.append(Uso(da, 'pagina', valore + '*', None, riga))
     if valore in HTML or valore in MODELLI_FINTI:
         uscita.append(Uso(da, 'modello', valore, None, riga))
     if funzioni and valore in FUNZIONI:
@@ -304,13 +591,49 @@ def _testo(da, valore, riga, funzioni=True):
 MODELLI_FINTI = set()                    # i modelli in più delle prove gemelle
 
 
+def _testo_jinja(nodo):
+    """Il testo di un pezzo di modello, con SEGNO al posto delle parti variabili, e se è tutto scritto: l'HTML scritto
+    con dentro i {{ … }} (Output), 'a' ~ b (Concat)."""
+    if isinstance(nodo, nodes.Output):
+        pezzi = nodo.nodes
+    elif isinstance(nodo, nodes.Concat):
+        pezzi = nodo.nodes
+    else:
+        return None
+    testo, scritto = '', True
+    for p in pezzi:
+        if isinstance(p, nodes.TemplateData):
+            testo += p.data
+        elif isinstance(p, nodes.Const) and isinstance(p.value, str):
+            testo += p.value
+        else:
+            testo += SEGNO
+            scritto = False
+    return testo, scritto
+
+
 def usi_modello(nome, testo):
-    """Gli usi di un modello: i testi (pagine, modelli, file statici), le funzioni e i filtri dei modelli."""
+    """Gli usi di un modello: i testi (pagine, modelli, file statici), le funzioni e i filtri dei modelli, gli indirizzi
+    scritti nell'HTML e negli script della pagina (anche con dentro i {{ … }}), i gruppi confrontati con
+    request.blueprint."""
     albero = A.app.jinja_env.parse(testo, name=nome)
     usi = []
     for n in albero.find_all(nodes.Const):
         if isinstance(n.value, str):
             usi.extend(_testo(nome, n.value, n.lineno))
+            usi.extend(_indirizzi(nome, n.value, n.lineno))
+    for n in albero.find_all((nodes.Output, nodes.Concat)):
+        testo_, scritto = _testo_jinja(n)
+        usi.extend(_indirizzi(nome, testo_, n.lineno))
+        if scritto and isinstance(n, nodes.Concat):
+            usi.extend(_testo(nome, testo_, n.lineno))
+    for n in albero.find_all(nodes.Compare):
+        lati = [n.expr] + [o.expr for o in n.ops]
+        if any(isinstance(x, nodes.Getattr) and x.attr == 'blueprint' for x in lati):
+            for x in lati:
+                for c in ([x] if isinstance(x, nodes.Const) else getattr(x, 'items', [])):
+                    if isinstance(c, nodes.Const) and c.value in GRUPPI:
+                        usi.append(Uso(nome, 'pagina', c.value + '.*', None, n.lineno))
     for nome_var in meta.find_undeclared_variables(albero):
         if nome_var in FUNZIONI:
             riga = next((x.lineno for x in albero.find_all(nodes.Name) if x.name == nome_var), 0)
@@ -321,24 +644,51 @@ def usi_modello(nome, testo):
     return usi
 
 
+# i testi di un file JavaScript (fra apici, virgolette o accenti gravi), saltando i commenti; nei testi con gli accenti
+# gravi un ${ … } è una parte variabile
+_PEZZI_JS = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", re.S)
+
+
+def usi_js(nome, testo):
+    """Gli usi di un file JavaScript di static/: gli indirizzi scritti nei suoi testi (fetch('/…'), location…). Il
+    JavaScript che non scrive indirizzi (una classe, un modulo della pagina cercato per nome) qui non si vede: quello è
+    fra le cose da decidere nel LEGGIMI."""
+    usi = []
+    for m in _PEZZI_JS.finditer(testo):
+        pezzo = m.group(0)
+        if pezzo.startswith('/'):
+            continue                                        # un commento
+        dentro = re.sub(r'\$\{[^}]*\}', SEGNO, pezzo[1:-1]) if pezzo[0] == '`' else pezzo[1:-1]
+        usi.extend(_indirizzi(nome, dentro, testo.count('\n', 0, m.start()) + 1))
+    return usi
+
+
 _GIA_LETTI = {}                          # (file, testo, …) -> usi: i gemelli rileggono solo i file che cambiano
 
 
-def tutti_gli_usi(py=None, html=None):
+def tutti_gli_usi(py=None, html=None, js=None):
     py = PY if py is None else py
     html = HTML if html is None else html
+    js = JS if js is None else js
     programma = frozenset(py)
     finti = frozenset(MODELLI_FINTI)
+    esposti = nomi_esposti(py, programma)
+    chiave_esposti = tuple(sorted((f, tuple(sorted(v.items()))) for f, v in esposti.items()))
     usi = []
     for nome, testo in sorted(py.items()):
-        chiave = ('py', nome, testo, programma, finti)
+        chiave = ('py', nome, testo, programma, finti, chiave_esposti)
         if chiave not in _GIA_LETTI:
-            _GIA_LETTI[chiave] = usi_python(nome, testo, programma)
+            _GIA_LETTI[chiave] = usi_python(nome, testo, programma, esposti)
         usi += _GIA_LETTI[chiave]
     for nome, testo in sorted(html.items()):
         chiave = ('html', nome, testo, finti)
         if chiave not in _GIA_LETTI:
             _GIA_LETTI[chiave] = usi_modello(nome, testo)
+        usi += _GIA_LETTI[chiave]
+    for nome, testo in sorted(js.items()):
+        chiave = ('js', nome, testo)
+        if chiave not in _GIA_LETTI:
+            _GIA_LETTI[chiave] = usi_js(nome, testo)
         usi += _GIA_LETTI[chiave]
     return usi
 
@@ -361,13 +711,35 @@ def mappa_dei_moduli(elenco=None):
     return di
 
 
+def modulo_della_pagina(endpoint, di, censimento=None):
+    """Il modulo di una pagina: quello della sua area nel censimento di accessi.py (come per i modelli e le voci del
+    menu; revisione della M1: prima quello del file, e così le pagine fuori posto contavano per il file che le scrive).
+    Una pagina di più aree è del modulo del suo file se è una di quelle, altrimenti di quello della prima; una fuori dal
+    censimento (o di un'area di nessuno) è del modulo del suo file. «sala.*» (un gruppo di pagine) è del file che lo
+    scrive."""
+    if endpoint.endswith('.*'):
+        return di['file'].get(GRUPPI.get(endpoint[:-2]))
+    censimento = accessi.CENSIMENTO if censimento is None else censimento
+    del_file = di['file'].get(PAGINE.get(endpoint))
+    area = censimento.get(endpoint)
+    aree = [di['area'].get(a) for a in (area if isinstance(area, tuple) else (area,))] if area else []
+    aree = [m for m in aree if m]
+    if not aree or del_file in aree:
+        return del_file
+    return aree[0]
+
+
 def modulo_di(uso, di, chi):
     """Il modulo della parte «da» (chi='da') o «a» (chi='a') di un uso."""
     x = getattr(uso, chi)
+    if chi == 'da' and x.endswith('.js'):
+        return di['statico'].get(x, M.NUCLEO)            # un file JavaScript: del nucleo se non è di un modulo
     if chi == 'da' or uso.tipo == 'importa':
         return di['file'].get(x) or di['modello'].get(x)
     if uso.tipo == 'pagina':
-        return di['file'].get(PAGINE.get(x))
+        if PAGINE.get(x) == uso.da:
+            return modulo_di(uso, di, 'da')               # le pagine del file stesso (le sue route, i suoi url_for)
+        return modulo_della_pagina(x, di)
     if uso.tipo == 'modello':
         return di['modello'].get(x)
     if uso.tipo == 'funzione dei modelli':
@@ -396,7 +768,7 @@ def giri(usi):
     con più di un file del grafo degli import. Una tupla ordinata di file per giro."""
     archi = collections.defaultdict(set)
     for u in usi:
-        if u.tipo == 'importa' and u.da.endswith('.py'):
+        if u.tipo == 'importa' and u.da.endswith('.py') and u.via is None:
             archi[u.da].add(u.a)
     nodi = sorted(set(archi) | {a for v in archi.values() for a in v})
     indice, basso, pila, sulla_pila, uscita = {}, {}, [], set(), []
@@ -429,9 +801,21 @@ def giri(usi):
     return sorted(uscita)
 
 
+def giri_del_nucleo(usi, di):
+    """I giri fatti di soli file del nucleo, anche quando stanno dentro un giro più grande che passa da un modulo
+    (revisione della M1: accessi, comune, pazienti, servizi e viste si chiamavano a vicenda dentro il giro di 10 file,
+    e la sua riga, con il passo del primo dei suoi moduli, li nascondeva)."""
+    return giri([u for u in usi if u.tipo == 'importa' and di['file'].get(u.da) == M.NUCLEO
+                 and di['file'].get(u.a) == M.NUCLEO])
+
+
+def tutti_i_giri(usi, di):
+    return sorted(set(giri(usi)) | set(giri_del_nucleo(usi, di)))
+
+
 def a_vicenda(usi, giro):
     """Le coppie di file del giro che si importano direttamente l'uno con l'altro (per il resoconto)."""
-    archi = {(u.da, u.a) for u in usi if u.tipo == 'importa'}
+    archi = {(u.da, u.a) for u in usi if u.tipo == 'importa' and u.via is None}
     return sorted({tuple(sorted((a, b))) for a, b in archi if a in giro and b in giro and (b, a) in archi})
 
 
@@ -500,10 +884,11 @@ def limite(chiave, di, nomi=()):
     if chiave[0] == 'giro':
         # un giro che passa da un modulo si scioglie al più tardi quando il primo dei suoi moduli va nella sua cartella
         # (da lì il nucleo non lo importa più: quella riga «importa», con lo stesso passo o prima, lo toglie dal giro);
-        # uno di soli file del nucleo nella M10, il nucleo ripulito
+        # uno di soli file del nucleo nella M1, che scioglie i giri (non aspetta nessun modulo; revisione della M1: prima
+        # la prova gli dava la M10, una regola che il piano non dice)
         passi = [di['passo'].get(di['file'].get(f)) for f in chiave[1]]
         passi = [p for p in passi if p]
-        return min(passi, key=_passo) if passi else 'M10'
+        return min(passi, key=_passo) if passi else 'M1'
     da, tipo, a = chiave
     if tipo == 'area':
         moduli = [di['file'].get(da)] + [di['area'].get(x) for x in nomi]
@@ -616,16 +1001,58 @@ def problemi_delle_parti(elenco, di, notifiche=None, esportazioni=None):
         senza = sorted({p['modulo'] for p in parti} - {m['codice'] for m in elenco})
         if senza:
             problemi.append('agganci.py: parti %s di moduli che non ci sono: %s' % (tipo, ', '.join(senza)))
+    # una parte delle esportazioni che non va in fondo sta in un posto della pagina (esportazioni.PARTI, senza «tutto
+    # insieme»): altrimenti non comparirebbe mai (revisione della M1); agganci.POSTI_ESPORTAZIONI dice gli stessi posti
+    posti = [p for p, _ in ESP.PARTI if p != 'tutto']
+    for p in esportazioni:
+        if not p['in_fondo'] and p['nome'] not in posti:
+            problemi.append('agganci.py: la parte delle esportazioni «%s» del modulo %s non è un posto della pagina (%s): '
+                            'non comparirebbe mai' % (p['nome'], p['modulo'], ', '.join(posti)))
+    if list(AG.POSTI_ESPORTAZIONI) != posti:
+        problemi.append('agganci.POSTI_ESPORTAZIONI (%s) non sono le parti della pagina di esportazioni.py (%s)'
+                        % (', '.join(AG.POSTI_ESPORTAZIONI), ', '.join(posti)))
     return problemi
 
 
-def agganci_dichiarati(elenco, di, voci=None, notifiche=None, esportazioni=None):
-    """{chiave: (None, modulo)}: i legami che gli agganci permettono, e i problemi degli agganci. Le parti delle
-    notifiche e delle esportazioni non fanno legami (chi le registra usa agganci.py, del nucleo): qui si controlla solo
-    che dicano lo stesso di moduli.py. Le voci del menu sì: menu.py (nucleo) nomina le pagine dei moduli, e lo può fare
-    solo nelle voci con il modulo di quella pagina (il file della pagina è di quel modulo), e così una condizione
-    (ci_sono_sale, della Sala) solo nelle voci del suo modulo."""
+REGISTRA_MENU = {'registra_voce': 2, 'registra_linguetta': 1}     # la funzione e la posizione dell'endpoint
+
+
+def voci_scritte(py=None):
+    """{file: pagine delle voci e delle linguette che quel file registra (registra_voce, registra_linguetta, anche le
+    pagine= di una linguetta)}: dove sta scritta ogni voce. Oggi tutte in menu.py; un modulo può registrare le sue dal
+    suo file (dalla M2, quando va nella sua cartella)."""
+    py = PY if py is None else py
+    uscita = collections.defaultdict(set)
+    for nome, testo in py.items():
+        chiave = ('voci', nome, testo)
+        if chiave not in _GIA_LETTI:
+            trovate = set()
+            for n in ast.walk(ast.parse(testo)):
+                if isinstance(n, ast.Call):
+                    f = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, 'id', None)
+                    if f in REGISTRA_MENU:
+                        x = n.args[REGISTRA_MENU[f]] if len(n.args) > REGISTRA_MENU[f] else \
+                            next((k.value for k in n.keywords if k.arg == 'endpoint'), None)
+                        valori = [x] + [y for k in n.keywords if k.arg == 'pagine' for y in getattr(k.value, 'elts', [])]
+                        trovate |= {v.value for v in valori if isinstance(v, ast.Constant) and isinstance(v.value, str)}
+            _GIA_LETTI[chiave] = trovate
+        if _GIA_LETTI[chiave]:
+            uscita[nome] = _GIA_LETTI[chiave]
+    return uscita
+
+
+def agganci_dichiarati(elenco, di, voci=None, notifiche=None, esportazioni=None, usi=None, scritte=None):
+    """{chiave: (None, modulo, quante voci)}: i legami che gli agganci permettono, e i problemi degli agganci. Le parti
+    delle notifiche e delle esportazioni non fanno legami (chi le registra usa agganci.py, del nucleo): qui si controlla
+    solo che dicano lo stesso di moduli.py. Le voci del menu sì, quando stanno in menu.py (nucleo), che nomina così le
+    pagine dei moduli: lo può fare solo nelle voci con il modulo di quella pagina (quello della sua area), e così una
+    condizione (ci_sono_sale, della Sala) solo nelle voci del suo modulo. Una voce che un modulo registra dal suo file
+    (registra_voce o registra_linguetta: revisione della M1, prima la prova la voleva in menu.py) non fa legami; da un
+    file di un altro modulo è un legame come gli altri. Una voce di un modulo che non sta scritta né in menu.py né in un
+    file del suo modulo è un aggancio che non c'è (il lettore non la vede)."""
     voci = voci_del_menu() if voci is None else voci
+    usi = USI if usi is None else usi
+    scritte = voci_scritte() if scritte is None else scritte
     problemi = []
     for m in elenco:
         if set(m['agganci']) != set(M.TIPI_AGGANCIO):
@@ -636,15 +1063,23 @@ def agganci_dichiarati(elenco, di, voci=None, notifiche=None, esportazioni=None)
         return {}, problemi
     problemi += problemi_del_menu(voci, di, elenco)
     problemi += problemi_delle_parti(elenco, di, notifiche, esportazioni)
+    nel_menu = {u.a for u in usi if u.da == 'menu.py' and u.tipo == 'pagina'}
     # (None: tutti i nomi, il modulo, quante voci lo nominano: menu.py non lo può nominare più volte, fuori dalle voci)
     uscita = {}
     condizioni = collections.defaultdict(list)
-    for _, _, endpoint, condizione, modulo in voci:
-        if isinstance(condizione, str):
+    for dove_, parola, endpoint, condizione, modulo in voci:
+        in_menu = not endpoint or endpoint in nel_menu
+        if isinstance(condizione, str) and in_menu:
             condizioni[condizione].append(modulo)
-        if endpoint and modulo and modulo != M.NUCLEO and di['file'].get(PAGINE.get(endpoint)) == modulo:
+        if not endpoint or not modulo or modulo == M.NUCLEO or modulo_della_pagina(endpoint, di) != modulo:
+            continue
+        if in_menu:
             chiave = ('menu.py', 'pagina', endpoint)
             uscita[chiave] = (None, modulo, uscita.get(chiave, (0, 0, 0))[2] + 1)
+        elif not any(endpoint in pagine for f, pagine in scritte.items() if di['file'].get(f) == modulo):
+            problemi.append('AGGANCIO CHE NON C\'È (%s): %s «%s» (%s) non è scritta né in menu.py né in un file del suo '
+                            'modulo (registra_voce, registra_linguetta): il lettore non la vede' % (
+                                modulo, dove_, parola, endpoint))
     for condizione, moduli_ in condizioni.items():
         di_chi = di['file'].get(FUNZIONI.get(condizione))
         if set(moduli_) == {di_chi} and di_chi != M.NUCLEO:
@@ -653,11 +1088,11 @@ def agganci_dichiarati(elenco, di, voci=None, notifiche=None, esportazioni=None)
 
 
 def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None, voci=None, notifiche=None,
-              esportazioni=None):
+              esportazioni=None, usi=None, scritte=None):
     """I problemi fra i legami trovati e l'elenco (più gli agganci). Torna (problemi, righe dell'elenco)."""
     elenco_moduli = M.MODULI if elenco_moduli is None else elenco_moduli
     righe, problemi = leggi_elenco(testo_elenco)
-    agganci, problemi_agganci = agganci_dichiarati(elenco_moduli, di, voci, notifiche, esportazioni)
+    agganci, problemi_agganci = agganci_dichiarati(elenco_moduli, di, voci, notifiche, esportazioni, usi, scritte)
     problemi += problemi_agganci
     for chiave, (nomi, righe_uso) in sorted(trovati.items()):
         # quello che resta da scrivere nell'elenco, tolto quello che permette un aggancio
@@ -695,11 +1130,15 @@ def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None, voci=
             problemi.append('NUOVO: %s (un giro di file che si chiamano a vicenda: scioglierlo, o scriverlo)'
                             % scrivi_riga(limite(('giro', giro), di), ('giro', giro), ()))
     presenti = set(trovati) | {('giro', g) for g in giri_trovati}
-    for chiave, scritte in sorted(righe.items(), key=lambda x: x[1][0].numero):
-        for riga in scritte:
+    for chiave, scritte_ in sorted(righe.items(), key=lambda x: x[1][0].numero):
+        for riga in scritte_:
             if chiave not in presenti:
                 problemi.append('NON C\'È PIÙ (confini.txt:%d): %s (si è sciolto: la riga va tolta)'
                                 % (riga.numero, scrivi_riga(riga.passo, chiave, riga.nomi)))
+                continue
+            if riga.passo in M.PASSI and _passo(riga.passo) <= _passo(PASSO_FATTO):
+                problemi.append('GIÀ FATTO (confini.txt:%d): %s (il passo %s è finito: il legame va sciolto ora)'
+                                % (riga.numero, scrivi_riga(riga.passo, chiave, riga.nomi), riga.passo))
                 continue
             massimo = limite(chiave, di, riga.nomi)
             if massimo and riga.passo in M.PASSI and _passo(riga.passo) > _passo(massimo):
@@ -716,7 +1155,7 @@ def confronta(trovati, giri_trovati, testo_elenco, di, elenco_moduli=None, voci=
 DI = mappa_dei_moduli()
 USI = tutti_gli_usi()
 TROVATI = {**legami(USI, DI), **fuori_posto(DI)}
-GIRI = giri(USI)
+GIRI = tutti_i_giri(USI, DI)
 TESTO_ELENCO = leggi(ELENCO) if os.path.exists(ELENCO) else ''
 
 
@@ -798,14 +1237,16 @@ def p_usi_letti():
     """Il lettore vede gli usi di ogni tipo, nei file Python e nei modelli, anche quelli permessi (il gemello di tutta la
     prova: se non vedesse niente, un elenco vuoto passerebbe); ci_sono_sale la dà la Sala; i giri li trova (su un grafo
     finto: a → b → c → a, e d fuori)."""
-    conto = collections.Counter((u.tipo, 'py' if u.da.endswith('.py') else 'html') for u in USI)
-    attesi = [('importa', 'py'), ('pagina', 'py'), ('pagina', 'html'), ('modello', 'py'), ('modello', 'html'),
-              ('funzione dei modelli', 'py'), ('funzione dei modelli', 'html'), ('file statico', 'html')]
+    conto = collections.Counter((u.tipo, u.da.rsplit('.', 1)[-1]) for u in USI)
+    attesi = [('importa', 'py'), ('pagina', 'py'), ('pagina', 'html'), ('pagina', 'js'), ('modello', 'py'),
+              ('modello', 'html'), ('funzione dei modelli', 'py'), ('funzione dei modelli', 'html'),
+              ('file statico', 'html')]
     mancano = [a for a in attesi if not conto[a]]
     assert not mancano, 'il lettore non vede nessun uso di: %s' % mancano
     chiavi = {(u.da, u.tipo, u.a) for u in USI}
     for a in (('personale.py', 'importa', 'calendario.py'), ('base.html', 'modello', '_menu.html'),
-              ('personale_turni.html', 'file statico', 'turni.js'), ('esportazioni.py', 'modello', 'esportazioni.html')):
+              ('personale_turni.html', 'file statico', 'turni.js'), ('esportazioni.py', 'modello', 'esportazioni.html'),
+              ('guida.js', 'pagina', 'guida.indice'), ('ambulatori.py', 'importa', 'modelli.py')):
         assert a in chiavi, 'il lettore non vede %s' % (a,)
     assert FUNZIONI.get('ci_sono_sale') == 'sala.py' and FUNZIONI.get('puo') == 'accessi.py', FUNZIONI
     finto = [Uso('a.py', 'importa', 'b.py', None, 1), Uso('b.py', 'importa', 'c.py', None, 1),
@@ -844,23 +1285,52 @@ def p_confini():
 
 
 def punti_calcolati(py=None, html=None):
-    """Quanti url_for, render_template e import con il nome calcolato ci sono in ogni file: {(file, chiamata): quanti}."""
+    """Quanti url_for, render_template e import con il nome calcolato ci sono in ogni file: {(file, chiamata): quanti}.
+    Il nome si cerca nel primo argomento o in quello con la sua parola chiave (url_for(endpoint=…), import_module(name=…),
+    render_template(template_name_or_list=…)), anche con un altro nome (from flask import url_for as _u, {% set _u =
+    url_for %}); uno tutto scritto ('sala.' + 'giornata', 'personale.' ~ 'giorno') il lettore lo vede e non conta. Contano
+    anche url_for e import_module non chiamati (passati o assegnati: chi li riceve chiede un nome che non si vede) e
+    sys.modules con un nome calcolato."""
     py = PY if py is None else py
     html = HTML if html is None else html
     conto = collections.Counter()
     for nome, testo in py.items():
-        for n in ast.walk(ast.parse(testo)):
+        albero = ast.parse(testo)
+        alias, di_sys = _chiamate_con_nome(albero)
+        chiamate = set()
+        for n in ast.walk(albero):
             if isinstance(n, ast.Call):
-                chiamata = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, 'id', None)
-                if chiamata in CHIAMATE_CON_NOME and n.args and not (isinstance(n.args[0], ast.Constant)
-                                                                     and isinstance(n.args[0].value, str)):
-                    conto[(nome, chiamata)] += 1
+                chiamata = _nome_della_chiamata(n.func, alias)
+                if chiamata in CHIAMATE_CON_NOME:
+                    chiamate.add(id(n.func))
+                    x = _argomento_nome(n, chiamata)
+                    scritto = _testo_python(x) if x is not None else None
+                    if not (scritto and scritto[1]):
+                        conto[(nome, chiamata)] += 1
+            elif isinstance(n, ast.Subscript) and isinstance(n.value, ast.Attribute) and n.value.attr == 'modules' \
+                    and isinstance(n.value.value, ast.Name) and n.value.value.id in di_sys \
+                    and not (isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str)):
+                conto[(nome, 'sys.modules')] += 1
+        for n in ast.walk(albero):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and id(n) not in chiamate \
+                    and alias.get(n.id, n.id) in CHIAMATE_CON_NOME:
+                conto[(nome, alias.get(n.id, n.id) + ' non chiamata')] += 1
     for nome, testo in html.items():
         albero = A.app.jinja_env.parse(testo)
+        altri = {'url_for'} | {n.target.name for n in albero.find_all(nodes.Assign)
+                               if isinstance(n.node, nodes.Name) and n.node.name == 'url_for'
+                               and isinstance(n.target, nodes.Name)}
+        chiamate = set()
         for n in albero.find_all(nodes.Call):
-            if isinstance(n.node, nodes.Name) and n.node.name == 'url_for' and n.args \
-                    and not isinstance(n.args[0], nodes.Const):
-                conto[(nome, 'url_for')] += 1
+            if isinstance(n.node, nodes.Name) and n.node.name in altri:
+                chiamate.add(id(n.node))
+                x = n.args[0] if n.args else next((k.value for k in n.kwargs if k.key == 'endpoint'), None)
+                scritto = isinstance(x, nodes.Const) or (isinstance(x, nodes.Concat) and _testo_jinja(x)[1])
+                if not scritto:
+                    conto[(nome, 'url_for')] += 1
+        for n in albero.find_all(nodes.Name):
+            if n.name == 'url_for' and n.ctx == 'load' and id(n) not in chiamate:
+                conto[(nome, 'url_for non chiamata')] += 1
         for n in albero.find_all((nodes.Include, nodes.Extends, nodes.Import, nodes.FromImport)):
             if not isinstance(n.template, nodes.Const):
                 conto[(nome, type(n).__name__.lower())] += 1
@@ -878,26 +1348,52 @@ def p_punti_calcolati():
                             {'listino.html': HTML['listino.html'] + '{{ url_for(dove) }}{% include nome %}'})
     assert finti.get(('cassa.py', 'url_for')) == 1 and finti.get(('listino.html', 'url_for')) == 1 \
         and finti.get(('listino.html', 'include')) == 1, finti
-    return '%d punti, tutti scritti con da dove vengono i nomi' % sum(trovati.values())
+    # revisione della M1: il nome dato con la parola chiave, url_for e import_module con un altro nome o non chiamati,
+    # sys.modules con un nome calcolato; uno tutto scritto ('sala.' + 'giornata') non conta (il lettore lo vede)
+    forme = (('def _x(dove):\n    return url_for(endpoint=dove)\n', 'url_for'),
+             ('from flask import url_for as _indirizzo\ndef _x(dove):\n    return _indirizzo(dove)\n', 'url_for'),
+             ('import importlib\ndef _x(nome):\n    return importlib.import_module(name=nome)\n', 'import_module'),
+             ('from importlib import import_module as _carica\ndef _x(nome):\n    return _carica(nome)\n',
+              'import_module'),
+             ('def _x(nome):\n    return render_template(template_name_or_list=nome)\n', 'render_template'),
+             ('def _x(f=url_for):\n    return f\n', 'url_for non chiamata'),
+             ('_x = import_module\n', 'import_module non chiamata'),
+             ('import sys as _sys\ndef _x(nome):\n    return _sys.modules[nome]\n', 'sys.modules'))
+    for forma, chiamata in forme:
+        finti = punti_calcolati({'cassa.py': PY['cassa.py'] + '\n' + forma}, {})
+        assert finti.get(('cassa.py', chiamata)) == 1, (forma, finti)
+    for forma, chiamata in (('{{ url_for(endpoint=dove) }}', 'url_for'),
+                            ('{% set _u = url_for %}{{ _u(dove) }}', 'url_for'),
+                            ('{% set _u = url_for %}', 'url_for non chiamata')):
+        finti = punti_calcolati({}, {'listino.html': HTML['listino.html'] + forma})
+        assert finti.get(('listino.html', chiamata)) == 1, (forma, finti)
+    scritti = punti_calcolati({'cassa.py': PY['cassa.py'] + "\ndef _x():\n    return url_for('sala.' + 'giornata')\n"},
+                              {'listino.html': HTML['listino.html'] + "{{ url_for('personale.' ~ 'giorno') }}"})
+    assert not scritti.get(('cassa.py', 'url_for')) and not scritti.get(('listino.html', 'url_for')), scritti
+    return '%d punti, tutti scritti con da dove vengono i nomi; gemelli: %d forme calcolate viste, quelle tutte ' \
+        'scritte no' % (sum(trovati.values()), 3 + len(forme) + 3)
 
 
 # ----------------------------------------------------------------- i gemelli dei confini
-def _con(py_in_piu=None, html_in_piu=None, elenco=None, moduli_=None, voci=None, notifiche=None, esportazioni=None):
-    """I problemi della prova con sorgenti cambiati (solo in memoria): file Python e modelli in più o cambiati, un
-    elenco o un moduli.py diversi, voci del menu o parti registrate diverse."""
+def _con(py_in_piu=None, html_in_piu=None, elenco=None, moduli_=None, voci=None, notifiche=None, esportazioni=None,
+         js_in_piu=None):
+    """I problemi della prova con sorgenti cambiati (solo in memoria): file Python, modelli e file JavaScript in più o
+    cambiati, un elenco o un moduli.py diversi, voci del menu o parti registrate diverse."""
     py = dict(PY)
     py.update(py_in_piu or {})
     html = dict(HTML)
     html.update(html_in_piu or {})
+    js = dict(JS)
+    js.update(js_in_piu or {})
     MODELLI_FINTI.update(set(html) - set(HTML))
     try:
-        usi = tutti_gli_usi(py, html)
+        usi = tutti_gli_usi(py, html, js)
     finally:
         MODELLI_FINTI.clear()
     di = mappa_dei_moduli(moduli_)
     trovati = {**legami(usi, di), **fuori_posto(di)}
-    return confronta(trovati, giri(usi), TESTO_ELENCO if elenco is None else elenco, di, moduli_, voci, notifiche,
-                     esportazioni)[0]
+    return confronta(trovati, tutti_i_giri(usi, di), TESTO_ELENCO if elenco is None else elenco, di, moduli_, voci,
+                     notifiche, esportazioni, usi, voci_scritte(py))[0]
 
 
 _BASE = []
@@ -924,7 +1420,11 @@ def g_import_finto():
     assert not any(k[0] == 'cassa.py' and k[2] == 'personale.py' for k in TROVATI), 'oggi la Cassa non usa i Turni'
     forme = ('\nimport personale\npersonale.turni\n', '\nimport personale as p\np.giorno\n',
              '\nfrom personale import riposi\n', '\ndef _x():\n    import personale\n    return personale.mese\n',
-             '\nimport importlib\nimportlib.import_module("personale")\n')
+             '\nimport importlib\nimportlib.import_module("personale")\n',
+             # revisione della M1: con la parola chiave, con un altro nome, da sys.modules
+             '\nimport importlib\nimportlib.import_module(name="personale")\n',
+             '\nfrom importlib import import_module as _carica\n_carica("personale")\n',
+             '\nimport sys as _sys\n_sys.modules["personale"]\n')
     for forma in forme:
         _vede(_con({'cassa.py': PY['cassa.py'] + forma}), 'NUOVO', 'cassa.py\timporta\tpersonale.py')
     assert not _nuovi(_con({'cassa.py': PY['cassa.py'] + '\nimport calendario\ncalendario.lunedi_di\n'})), \
@@ -1009,7 +1509,7 @@ def g_elenco():
                   'giro', 'entro ' + limite(chiave, DI))
         fatti += ', giro tolto o troppo tardi'
     # il passo di un giro: quello del primo dei suoi moduli, la M10 se è tutto nel nucleo
-    assert limite(('giro', ('comune.py', 'servizi.py')), DI) == 'M10'
+    assert limite(('giro', ('comune.py', 'servizi.py')), DI) == 'M1'
     assert limite(('giro', ('cassa.py', 'comune.py', 'sala.py')), DI) == 'M2'
     assert limite(('giro', ('comune.py', 'segreteria.py')), DI) == 'M9'
     return fatti
@@ -1042,7 +1542,14 @@ def g_aggancio():
     _vede(_con(sorgente, moduli_=con, voci=con_la_voce('turni', 'ci_sono_sale')), 'condizione ci_sono_sale', 'sala')
     _vede(_con(sorgente, moduli_=con, voci=con_la_voce('turni', 'ci_sono_sale')), 'NUOVO',
           'menu.py\tfunzione dei modelli\tci_sono_sale')
-    _vede(_con(moduli_=con, voci=con_la_voce('turni')), 'AGGANCIO CHE NON C\'È', 'menu.py pagina personale.mese')
+    _vede(_con(moduli_=con, voci=con_la_voce('turni')), 'AGGANCIO CHE NON C\'È', 'personale.mese', 'non è scritta')
+    # revisione della M1: la stessa voce registrata dal file del suo modulo (personale.py) va bene, senza legami; da un
+    # file di un altro modulo (cassa.py) è un legame nuovo
+    dal_modulo = "\nimport menu as _menu\n_menu.registra_linguetta('turni', 'personale.mese', 'Mese', modulo='turni')\n"
+    problemi = _nuovi(_con({'personale.py': PY['personale.py'] + dal_modulo}, moduli_=con, voci=con_la_voce('turni')))
+    assert not problemi, 'la voce registrata dal file del suo modulo non è permessa: %s' % problemi
+    _vede(_con({'cassa.py': PY['cassa.py'] + dal_modulo}, moduli_=con, voci=con_la_voce('turni')), 'NUOVO',
+          'cassa.py\tpagina\tpersonale.mese')
     # gemello: la stessa linguetta del nucleo (una pagina dei Turni) non è un aggancio, è un legame nuovo
     _vede(_con(sorgente, voci=con_la_voce('nucleo')), 'NUOVO', 'menu.py\tpagina\tpersonale.mese')
     # menu.py che nomina la pagina o la condizione di un modulo anche fuori dalle sue voci (la riga piccola di un'altra
@@ -1052,7 +1559,8 @@ def g_aggancio():
     fuori = {'menu.py': sorgente['menu.py'] + "\ndef _sotto(vale):\n    return url_for('personale.mese')\n"}
     _vede(_con(fuori, moduli_=con, voci=con_la_voce('turni')), 'FUORI DALLE VOCI', 'personale.mese')
     return 'voce di un modulo che permette il suo legame; modulo sbagliato o mancante; non in menu.py; condizione ' \
-           'di un altro; legame che non si vede; voce del nucleo; pagina e condizione nominate fuori dalle voci'
+           'di un altro; voce che non si vede; voce del nucleo; pagina e condizione nominate fuori dalle voci; voce ' \
+           'registrata dal file del suo modulo (permessa) e da quello di un altro (legame)'
 
 
 def p_menu_moduli():
@@ -1133,12 +1641,17 @@ def g_parti():
          'le parti esportazioni scritte'),
         ('esportazione di un altro', notifiche, [dict(p, modulo='sala') if p['nome'] == 'sala' else p
                                                  for p in esportazioni], 'che è del modulo ambulatori'),
+        ('esportazione fuori dalla pagina', notifiche, esportazioni + [dict(esportazioni[0], nome='finto')],
+         'non è un posto della pagina'),
     )
     for nome, n, e, atteso in casi:
         problemi = problemi_delle_parti(M.MODULI, DI, n, e)
         assert any(atteso in p for p in problemi), '%s: non visto (%s)' % (nome, problemi)
-    assert sala.notifiche in [p['funzione'] for p in AG.NOTIFICHE]
-    return '%d casi visti' % len(casi)
+    # una parte in fondo con un nome suo va bene (il foglio «Per medico»)
+    in_fondo = esportazioni + [dict(esportazioni[0], nome='finto in fondo', in_fondo=True)]
+    assert not [p for p in problemi_delle_parti(M.MODULI, DI, notifiche, in_fondo) if 'posto della pagina' in p]
+    assert 'sala' in [p['funzione'].__module__ for p in AG.NOTIFICHE] and sala.__name__ == 'sala'
+    return '%d casi visti; una parte in fondo con un nome suo va bene' % len(casi)
 
 
 def g_fuori_posto():
@@ -1157,6 +1670,208 @@ def g_fuori_posto():
     assert ('personale.py', 'area', 'personale.turni') in fuori_posto(
         di, dict(accessi.CENSIMENTO, **{'personale.turni': ('cassa', 'sala')}))
     return 'pagina fuori posto nuova vista; una di più aree con la sua, al suo posto'
+
+
+# ----------------------------------------------------------------- i gemelli della revisione della M1
+def g_indirizzi():
+    """Gli indirizzi scritti a mano verso le pagine di un altro modulo (revisione della M1): nei file JavaScript (fetch,
+    anche con ${…}), negli script e negli href dei modelli (anche dal nucleo, anche con {{ … }} dentro), in un redirect,
+    in una somma, in un f-string e con %s in Python; un file statico di un altro modulo chiamato per indirizzo. Gemelli: lo
+    stesso indirizzo in un commento del JavaScript o in una docstring non conta, e uno verso il nucleo è permesso."""
+    casi = (
+        (dict(js_in_piu={'dove.js': JS['dove.js'] + "\nfetch('/cassa/listino');\n"}), 'dove.js\tpagina\tcassa.listino'),
+        (dict(js_in_piu={'gestionale.js': JS['gestionale.js'] + "\nfetch('/posti-letto');\n"}),
+         'gestionale.js\tpagina\tsala.posti_letto'),
+        (dict(js_in_piu={'dove.js': JS['dove.js'] + "\nvar u = `/personale/turni/giorno/${iso}`;\n"}),
+         'dove.js\tpagina\tpersonale.giorno'),
+        (dict(js_in_piu={'dove.js': JS['dove.js'] + "\nlocation.href = '/personale/turni/giorno/' + iso;\n"}),
+         'dove.js\tpagina\tpersonale.giorno'),
+        (dict(html_in_piu={'cassa.html': HTML['cassa.html'] + "\n<script>fetch('/personale/turni');</script>\n"}),
+         'cassa.html\tpagina\tpersonale.turni'),
+        (dict(html_in_piu={'cassa.html': HTML['cassa.html'] + '\n<script src="/static/dove.js"></script>\n'}),
+         'cassa.html\tfile statico\tdove.js'),
+        (dict(html_in_piu={'cassa.html': HTML['cassa.html'] + '\n<a href="/personale/turni">x</a>\n'}),
+         'cassa.html\tpagina\tpersonale.turni'),
+        (dict(html_in_piu={'oggi.html': HTML['oggi.html'] + '\n<a href="/dove-si-fa/">x</a>\n'}),
+         'oggi.html\tpagina\tdovesifa.pagina'),
+        (dict(html_in_piu={'cassa.html': HTML['cassa.html'] + '\n<a href="/personale/turni/giorno/{{ iso }}">x</a>\n'}),
+         'cassa.html\tpagina\tpersonale.giorno'),
+        (dict(py_in_piu={'cassa.py': PY['cassa.py'] + "\ndef _x():\n    return redirect('/personale/turni')\n"}),
+         'cassa.py\tpagina\tpersonale.turni'),
+        (dict(py_in_piu={'cruscotto.py': PY['cruscotto.py'] + "\ndef _x(iso):\n    return '/personale/turni/giorno/' + iso\n"}),
+         'cruscotto.py\tpagina\tpersonale.giorno'),
+        (dict(py_in_piu={'cruscotto.py': PY['cruscotto.py'] + "\ndef _x(iso):\n    return f'/personale/turni/giorno/{iso}'\n"}),
+         'cruscotto.py\tpagina\tpersonale.giorno'),
+        (dict(py_in_piu={'cruscotto.py': PY['cruscotto.py'] + "\ndef _x(iso):\n    return '/personale/turni/giorno/%s' % iso\n"}),
+         'cruscotto.py\tpagina\tpersonale.giorno'),
+    )
+    for cambio, atteso in casi:
+        _vede(_con(**cambio), 'NUOVO', atteso)
+    for cambio in (dict(js_in_piu={'dove.js': JS['dove.js'] + "\n// fetch('/cassa/listino');\n/* '/posti-letto' */\n"}),
+                   dict(py_in_piu={'cassa.py': PY['cassa.py'] + "\ndef _x():\n    \"\"\"Come '/personale/turni'.\"\"\"\n"}),
+                   dict(html_in_piu={'cassa.html': HTML['cassa.html'] + '\n<a href="/pazienti">x</a>\n'}),
+                   dict(js_in_piu={'turni.js': JS['turni.js'] + "\nfetch('/oggi');\n"})):
+        assert not _nuovi(_con(**cambio)), (cambio, _nuovi(_con(**cambio)))
+    return '%d indirizzi visti (JavaScript, modelli, Python); commenti, docstring e il nucleo no' % len(casi)
+
+
+def g_gruppi():
+    """Un modulo riconosciuto dal nome delle sue pagine (revisione della M1: aggiornamenti.py faceva
+    endpoint.startswith('live.')): il prefisso di un gruppo di pagine, request.blueprint confrontato con un gruppo (anche
+    in una tupla e nei modelli), un nome di pagina fatto con una somma di testi scritti. Gemello: il prefisso di un
+    gruppo del nucleo è permesso."""
+    for codice, atteso in (("endpoint.startswith('sala.')", 'sala.*'), ("request.blueprint == 'sala'", 'sala.*'),
+                           ("request.blueprint in ('cassa', 'viste')", 'cassa.*'),
+                           ("endpoint == 'sala.' + 'giornata'", 'sala.giornata')):
+        _vede(_con({'accessi.py': PY['accessi.py'] + '\ndef _x(endpoint, request):\n    return %s\n' % codice}),
+              'NUOVO', 'accessi.py\tpagina\t' + atteso)
+    _vede(_con(html_in_piu={'oggi.html': HTML['oggi.html'] + "{% if request.blueprint == 'sala' %}x{% endif %}"}),
+          'NUOVO', 'oggi.html\tpagina\tsala.*')
+    _vede(_con(html_in_piu={'oggi.html': HTML['oggi.html'] + "{% if request.endpoint.startswith('cassa.') %}x{% endif %}"}),
+          'NUOVO', 'oggi.html\tpagina\tcassa.*')
+    assert not _nuovi(_con({'accessi.py': PY['accessi.py'] + "\ndef _x(endpoint):\n    return endpoint.startswith('viste.')\n"}))
+    assert modulo_della_pagina('live.*', DI) == 'ambulatori' and modulo_della_pagina('viste.*', DI) == M.NUCLEO
+    return 'prefisso, request.blueprint (anche in una tupla e nei modelli) e nome fatto di pezzi visti; il nucleo no'
+
+
+def g_via_nucleo():
+    """Un modulo che usa un altro modulo passando da un file del nucleo che lo importa (revisione della M1): live.py con
+    cruscotto.cassa, esportazioni.py con importa.segreteria, from cruscotto import cassa, from importa import un nome della
+    Segreteria. Gemello: un nome che il file del nucleo scrive lui è del nucleo; e un uso indiretto non fa giri."""
+    for file, codice, atteso in (
+            ('live.py', '\ndef _x(s, giorno):\n    return cruscotto.cassa.incassi(s, giorno)\n',
+             'live.py\timporta\tcassa.py\tincassi'),
+            ('esportazioni.py', '\ndef _x():\n    import importa\n    return importa.segreteria.chiudi_appunto_prenotato\n',
+             'esportazioni.py\timporta\tsegreteria.py\tchiudi_appunto_prenotato'),
+            ('live.py', '\nfrom cruscotto import cassa as _c\ndef _x():\n    return _c.incassi\n',
+             'live.py\timporta\tcassa.py'),
+            ('live.py', '\nfrom cruscotto import struttura_scelta as _s\n', 'live.py\timporta\tcomune.py')):
+        if atteso.endswith('comune.py'):
+            continue                    # (comune è del nucleo: qui sotto, il gemello)
+        _vede(_con({file: PY[file] + codice}), 'NUOVO', atteso)
+    # il nucleo: cruscotto.servizi (un file del nucleo) non è un legame, e nemmeno una funzione di cruscotto.py
+    assert not _nuovi(_con({'live.py': PY['live.py'] + '\ndef _x(s):\n    return cruscotto.servizi.oggi, cruscotto.oggi\n'}))
+    usi = tutti_gli_usi(dict(PY, **{'live.py': PY['live.py'] + '\ndef _x(s, g):\n    return cruscotto.cassa.incassi(s, g)\n'}))
+    assert [u for u in usi if u.da == 'live.py' and u.a == 'cassa.py' and u.via == 'cruscotto.py'], 'uso indiretto'
+    assert not [g for g in giri(usi) if 'live.py' in g and 'cassa.py' in g], 'un uso indiretto ha fatto un giro'
+    return 'quattro forme viste (attributo, import dentro la funzione, from … import, nome preso dal nucleo); il nucleo no'
+
+
+def g_predefiniti():
+    """Un argomento con per valore predefinito il file importato (def f(cassa=cassa), lambda sala=sala, def f(c=cassa)):
+    i nomi che usa sono di quel file (revisione della M1: prima la variabile copriva il file); e un valore predefinito si
+    legge fuori dalla funzione (def f(cassa=cassa.cassa_mese)). Gemello: un argomento con lo stesso nome e un altro valore
+    (cassa=True) resta una variabile."""
+    for codice, atteso in (('\ndef _x(cassa=cassa):\n    return cassa.cassa_mese\n', ('cassa.py', 'cassa_mese')),
+                           ('\n_x = lambda sala=sala: sala.giornata\n', ('sala.py', 'giornata')),
+                           ('\ndef _x(c=cassa):\n    return c.cassa_mese\n', ('cassa.py', 'cassa_mese')),
+                           # il valore predefinito si legge fuori: qui «cassa» è ancora il file, non l'argomento
+                           ('\ndef _x(cassa=cassa.cassa_mese):\n    return cassa\n', ('cassa.py', 'cassa_mese'))):
+        _vede(_con({'cruscotto.py': PY['cruscotto.py'] + codice}), 'CAMBIATO', 'cruscotto.py importa ' + atteso[0],
+              atteso[1])
+    assert not _nuovi(_con({'cruscotto.py': PY['cruscotto.py'] + '\ndef _x(cassa=True):\n    return cassa.real\n'}))
+    return 'quattro forme viste; cassa=True resta una variabile'
+
+
+def g_pagine_per_area():
+    """Una pagina conta per il modulo della sua area, anche fuori posto (revisione della M1): un collegamento nuovo alle
+    Conferme (Segreteria, scritte in viste.py) dalla Cassa è un legame, uno alla pagina per spostare (Agenda, scritta in
+    segreteria.py) no; un file che nomina le sue pagine (viste.py e le Conferme) non fa legami. Una pagina di più aree è
+    del modulo del suo file se è una di loro, altrimenti di quello della prima."""
+    _vede(_con(html_in_piu={'cassa.html': HTML['cassa.html'] + "{{ url_for('viste.conferme') }}"}), 'NUOVO',
+          'cassa.html\tpagina\tviste.conferme')
+    assert not _nuovi(_con(html_in_piu={'cassa.html': HTML['cassa.html'] + "{{ url_for('segreteria.sposta', aid=1) }}"}))
+    assert not _nuovi(_con({'viste.py': PY['viste.py'] + "\ndef _x():\n    return url_for('viste.conferme')\n"}))
+    assert modulo_della_pagina('viste.conferme', DI) == 'segreteria'
+    assert modulo_della_pagina('segreteria.sposta', DI) == M.NUCLEO
+    due = dict(accessi.CENSIMENTO, **{'personale.turni': ('cassa', 'turni')})
+    assert modulo_della_pagina('personale.turni', DI, due) == 'turni'
+    due = dict(accessi.CENSIMENTO, **{'personale.turni': ('cassa', 'sala')})
+    assert modulo_della_pagina('personale.turni', DI, due) == 'cassa'
+    return 'Conferme dalla Cassa: legame; spostare dalla Cassa e Conferme da viste.py: no; pagine di più aree'
+
+
+def g_giri_del_nucleo():
+    """Un giro di soli file del nucleo si vede anche dentro un giro più grande, e si scioglie nella M1, che è fatta
+    (revisione della M1): comune.py che importa di nuovo viste.py fa un giro nuovo che non si può scrivere; una riga con
+    il passo M1 è «già fatta»."""
+    problemi = _vede(_con({'comune.py': PY['comune.py'] + '\ndef _x():\n    import viste\n    return viste.cartella_effettiva\n'}),
+                     'NUOVO', 'giro', 'comune.py', 'viste.py')
+    assert any(p.startswith('NUOVO: M1\tgiro\t') and 'comune.py' in p and 'viste.py' in p for p in problemi), problemi
+    finto = [Uso('comune.py', 'importa', 'viste.py', None, 1), Uso('viste.py', 'importa', 'comune.py', None, 1),
+             Uso('viste.py', 'importa', 'sala.py', None, 1), Uso('sala.py', 'importa', 'comune.py', None, 1)]
+    assert tutti_i_giri(finto, DI) == [('comune.py', 'sala.py', 'viste.py'), ('comune.py', 'viste.py')], \
+        tutti_i_giri(finto, DI)
+    righe = [r for r in TESTO_ELENCO.splitlines() if r and not r.startswith('#') and '\timporta\t' in r]
+    _vede(_con(elenco=TESTO_ELENCO.replace(righe[0], 'M1' + righe[0][righe[0].index('\t'):])), 'GIÀ FATTO')
+    assert not [r for r in TESTO_ELENCO.splitlines() if r.startswith(PASSO_FATTO + '\t')]
+    return 'giro del nucleo nuovo visto (anche dentro un giro più grande); una riga della M1 è già fatta'
+
+
+def import_non_usati(py, programma, altri=None):
+    """[(file, file importato, nome o None per il file intero)]: i nomi del programma che un file importa e non usa, né
+    lui né chi passa da lui (le prove e gli altri file: cruscotto.py usa sala.ha_sale, che sala.py prende da
+    servizi.py). altri: i testi degli altri file Python (le prove), che possono usarli."""
+    altri = {} if altri is None else altri
+    alberi = {n: ast.parse(t) for n, t in list(py.items()) + list(altri.items())}
+    esterni = set()
+    for n, albero in alberi.items():
+        di_file = {}
+        for x in ast.walk(albero):
+            if isinstance(x, ast.Import):
+                for a in x.names:
+                    di_file[a.asname or a.name.split('.')[0]] = a.name.split('.')[0] + '.py'
+            elif isinstance(x, ast.ImportFrom) and x.level == 0 and x.module:
+                esterni.update((x.module.split('.')[0] + '.py', a.name) for a in x.names)
+        for x in ast.walk(albero):
+            if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and x.value.id in di_file:
+                esterni.add((di_file[x.value.id], x.attr))
+    uscita = []
+    for n in py:
+        albero = alberi[n]
+        usati = {x.id for x in ast.walk(albero) if isinstance(x, ast.Name) and not isinstance(x.ctx, ast.Store)}
+        for x in ast.walk(albero):
+            if isinstance(x, ast.ImportFrom) and x.level == 0 and x.module and x.module.split('.')[0] + '.py' in programma:
+                for a in x.names:
+                    nome = a.asname or a.name
+                    if a.name != '*' and nome not in usati and (n, nome) not in esterni:
+                        uscita.append((n, x.module.split('.')[0] + '.py', a.name))
+            elif isinstance(x, ast.Import):
+                for a in x.names:
+                    nome = a.asname or a.name.split('.')[0]
+                    if a.name.split('.')[0] + '.py' in programma and nome not in usati and (n, nome) not in esterni:
+                        uscita.append((n, a.name.split('.')[0] + '.py', None))
+    return uscita
+
+
+def _prove_e_strumenti():
+    """I testi delle prove e degli strumenti (usano i nomi del programma anche passando da un file)."""
+    uscita = {}
+    for cartella in (CARTELLA, os.path.join(CARTELLA, 'strumenti')):
+        for n in sorted(os.listdir(cartella)):
+            percorso = os.path.join(cartella, n)
+            if n.endswith('.py') and os.path.isfile(percorso) and (cartella != CARTELLA or n not in PROGRAMMA):
+                uscita[os.path.relpath(percorso, CARTELLA)] = leggi(percorso)
+    return uscita
+
+
+def p_import_usati():
+    """Ogni nome che un file del programma importa da un altro file del programma lo usa lui, o chi passa da lui
+    (revisione della M1: sala.py importava ancora leggi_impostazione, che non serviva più; un import che non serve è un
+    legame finto, e fra due moduli sarebbe una riga di confini.txt in più). Quelli di prima della M1 sono scritti in
+    NON_USATI_DI_PRIMA. Gemello: sala.py che importa di nuovo leggi_impostazione si vede."""
+    altri = _prove_e_strumenti()
+    trovati = set(import_non_usati(PY, PROGRAMMA, altri))
+    nuovi = sorted(trovati - NON_USATI_DI_PRIMA, key=str)
+    assert not nuovi, 'import che il file non usa (toglierli): %s' % nuovi
+    via = sorted(NON_USATI_DI_PRIMA - trovati, key=str)
+    assert not via, 'in NON_USATI_DI_PRIMA ma ora usati o tolti (toglierli dall\'elenco): %s' % via
+    finto = dict(PY, **{'sala.py': PY['sala.py'].replace('MASSIMO_NOTTI, scrivi_impostazione)',
+                                                         'MASSIMO_NOTTI, leggi_impostazione, scrivi_impostazione)')})
+    assert finto['sala.py'] != PY['sala.py']
+    assert ('sala.py', 'modelli.py', 'leggi_impostazione') in import_non_usati(finto, PROGRAMMA, altri), \
+        'gemello: l\'import inutile in sala.py non si vede'
+    return 'nessun import nuovo che non serve (%d di prima della M1, scritti); gemello visto' % len(NON_USATI_DI_PRIMA)
 
 
 # =================================================================== resoconto e proposte
@@ -1241,6 +1956,15 @@ prova('le parti delle notifiche e delle esportazioni registrate in agganci.py so
 prova('gemello: parti registrate da un altro modulo, non scritte o non registrate, con l\'area o la pagina di un altro',
       g_parti)
 prova('gemello: una pagina fuori posto nuova; una di più aree con la sua, al suo posto', g_fuori_posto)
+prova('gemello: indirizzi scritti a mano verso un altro modulo, in JavaScript, nei modelli e in Python', g_indirizzi)
+prova('gemello: un modulo riconosciuto dal nome delle sue pagine (prefisso, request.blueprint, nome fatto di pezzi)',
+      g_gruppi)
+prova('gemello: un modulo usato passando da un file del nucleo che lo importa', g_via_nucleo)
+prova('gemello: un argomento con per valore predefinito il file importato', g_predefiniti)
+prova('gemello: una pagina conta per il modulo della sua area, anche fuori posto', g_pagine_per_area)
+prova('gemello: un giro di soli file del nucleo, anche dentro un giro più grande, e una riga di un passo finito',
+      g_giri_del_nucleo)
+prova('ogni nome importato da un file del programma serve (gemello: l\'import inutile di sala.py)', p_import_usati)
 
 for esito, nome, dettaglio in esiti:
     print('%-6s %s %s' % (esito, nome, dettaglio))

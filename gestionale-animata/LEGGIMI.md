@@ -3187,7 +3187,8 @@ servizi, viste), dentro il quale si importano direttamente l'uno con l'altro com
 ↔ viste, invii ↔ viste, pazienti ↔ viste, sala ↔ segreteria, sala ↔ servizi.
 
 Nella M1 (secondo passo) si sciolgono: il giro; le voci e le linguette dei moduli che oggi stanno in `menu.py` (16 pagine
-e `ci_sono_sale`: ogni modulo le registrerà da sé); le notifiche della Sala e di Comunicazioni chiamate da
+e `ci_sono_sale`: ogni modulo le registrerà da sé; nel secondo passo sono rimaste in `menu.py`, con il loro modulo, e
+dalla revisione un modulo le può registrare anche dal suo file); le notifiche della Sala e di Comunicazioni chiamate da
 `segreteria.notifiche_di`; le parti delle esportazioni che `esportazioni.py` prende da `ambulatori.py`. La pagina
 `/notifiche.json` (`segreteria.notifiche`) e la ricerca rapida restano dove sono fino alla M9: spostarle cambierebbe i
 modelli della cornice, che intanto la tappa 3 rifà. Il resto si scioglie nel passo del suo modulo.
@@ -3248,8 +3249,9 @@ le loro parti, e chi le usa le prende da lì senza importare il modulo.
   (la matrice della settimana, la programmazione e il calendario del mese), «sala» (chirurghi e interventi della
   settimana, la sala giorno per giorno e i turni dei chirurghi del mese, l'elenco degli interventi) e «per medico» (in
   fondo a ogni file, anche quello del giorno). `esportazioni.libro` le chiama per nome nell'ordine di prima e non importa
-  più `ambulatori.py`. La parte della sala la scrive `ambulatori.py` (è lì che stavano i fogli): nella M7 si decide se
-  passa alla Sala.
+  più `ambulatori.py`. La parte della sala la scrive `ambulatori.py` (è lì che stavano i fogli): passa alla Sala nel
+  primo dei passi M6 e M7 che si fa (revisione della M1: con Ambulatori spento le esportazioni della Sala resterebbero
+  vuote; `piano/piano/s4.md`).
 - **Il menu.** Le voci restano in `menu.py`, ma ognuna (voci, linguette, voci della tendina Aiuto, collegamenti nascosti,
   e la linguetta «Aree e accessi» di `accessi.py`) dice il suo modulo con `modulo=…`: quello dell'area della sua pagina,
   anche sotto la voce di un altro modulo (le Esportazioni in Excel sono di Statistiche e report, sotto Ambulatori; Prima
@@ -3267,7 +3269,9 @@ le loro parti, e chi le usa le prende da lì senza importare il modulo.
   esportazioni; `sale_della`, `interventi_periodo` e `titolo_periodo` ora in `servizi.py`, perché li usa anche
   `esportazioni.py`); e la Segreteria non importa più aggiornamenti, copie e autoriparazione (sono parti della
   campanella per conto loro). Le funzioni spostate sono le stesse di prima (la prova lo controlla con git) e i loro nomi
-  di sempre in `sala.py` e `ambulatori.py` portano lì. Nessun import pigro nuovo (quelli tolti erano tutti pigri).
+  di sempre in `sala.py` e `ambulatori.py` portano lì. Nessun import pigro nuovo; tolti gli import in testa di
+  `sala` e `backup` in `segreteria.py` e di `sala` in `viste.py`, e quelli pigri di `invii`, `aggiornamenti` e `autoripara`
+  in `notifiche_di`, di `sala` in `servizi.sala_del_mese` e di `segreteria` in `sala.checklist`.
 - **Il giro che resta**: 10 file (accessi, comune, documenti, dovesifa, importa, invii, pazienti, segreteria, servizi,
   viste), non più 12 (sono usciti `sala.py` e `aggiornamenti.py`). Ci sono dentro Dove si fa, Comunicazioni e Segreteria
   perché `viste.py` (nucleo) li importa ancora per pagine che stanno lì e sono loro (le Statistiche usano i conteggi di
@@ -3330,6 +3334,123 @@ accese, la riga piccola, i caratteri): la prova ora spegne anche le sale, conta 
 o una condizione («fuori dalle voci»), e ferma l'orologio nei fogli (la riga «Esportato il» di un foglio senza l'ora la
 prendeva da `datetime.now()`: fra il libro di prima e quello di oggi poteva scattare un minuto, ed è così che il gemello
 dei caratteri sembrava vedere la differenza).
+
+### La revisione della M1 (28/11/2026)
+
+Tre revisori hanno guardato i due passi della M1 e hanno trovato 18 problemi. Ognuno è stato prima riprodotto su una
+copia, poi corretto con la sua prova e il suo mutante (o, per uno, rimandato con il perché scritto nel piano). Il
+programma fa sempre le stesse cose della 1.13 (il commit d3fc35f): cambia solo dove stanno alcune cose.
+
+Nel programma:
+- **Le parti della campanella si chiamano per nome.** Sala e Segreteria registravano in `agganci.py` la loro funzione
+  stessa, fissata quando il file si carica: chi sostituiva `sala.notifiche` (una prova, il lavoro della M2) non cambiava
+  più la campanella, e nessuno se ne accorgeva. Ora tutte e sei le parti si registrano con una lambda che chiama per nome
+  la funzione del loro file, come quando le chiamava tutte `segreteria.notifiche_di`.
+- **`sala.py` non importa più `leggi_impostazione`**, che serviva alle voci della checklist (ora in `modelli.py`).
+- **Il popup dell'aggiornamento** riconosce la dashboard dalle pagine del Modo schermo del censimento di `accessi.py`
+  (`accessi.area_di`), non più dal nome delle pagine («live.»): così il nucleo non conosce più i nomi delle pagine di
+  Ambulatori e dashboard. Le pagine sono le stesse quattro, e `prove_agganci.py` confronta il popup con quello di prima su
+  tutte le 139 pagine del programma.
+- **Il giro del nucleo è sciolto.** Dentro il giro di 10 file ce n'era uno di soli file del nucleo (accessi, comune,
+  pazienti, servizi e viste), che la riga del giro (passo M3) nascondeva, e la prova aveva una regola sua («un giro del
+  nucleo resta fino alla M10») che il piano non dice: la M1 i giri li scioglie. Ora i nomi dei giorni e dei mesi stanno in
+  `calendario.py`, che non importa niente (`servizi.GIORNI` e `servizi.MESI` sono le stesse liste), e il database lo
+  dice `viste.py` a `comune.py` quando si carica (`comune.registra_database`, con due funzioni che chiamano per nome
+  `viste.percorso_database` e `viste.cartella_effettiva`, così le prove che cambiano `viste._sessionmaker` vanno come
+  prima): `comune.cartella_dati` e la pagina dei codici fiscali di `pazienti.py` non importano più `viste.py`. Resta un
+  giro di 5 file (`dovesifa`, `importa`, `invii`, `segreteria`, `viste`), che passa da Dove si fa, Comunicazioni e
+  Segreteria: si scioglie con i loro passi (M3 il primo). Nel nucleo non c'è più nessun giro.
+- **Le parti delle esportazioni stanno nei posti della pagina.** `agganci.registra_esportazione` accettava una parte con
+  un nome nuovo, che poi non compariva mai. Ora i posti della pagina sono scritti in `agganci.POSTI_ESPORTAZIONI`
+  («ambulatori», «sala»: gli stessi di `esportazioni.PARTI`, le prove li confrontano) e una parte con un altro nome è
+  rifiutata, a meno che vada in fondo a ogni file (come «per medico»).
+
+Nella prova dei confini (`prove_confini.py`, da 17 a 24 prove):
+- **Legge anche il JavaScript** (`static/*.js`, senza i commenti) e gli script e l'HTML dei modelli, e **gli indirizzi
+  scritti a mano**, in Python (non nelle docstring), nei modelli e nel JavaScript: `redirect('/personale/turni')`,
+  `href="/dove-si-fa/"`, `fetch('/cassa/listino')`, `'/personale/turni/giorno/' + iso`, `f'…{iso}'`, `'…/%s' % iso`,
+  `` `…/${iso}` ``, `href="…/{{ iso }}"`. Un indirizzo vale se il programma lo riconosce (`url_map`, in GET o in POST);
+  una parte variabile vale un pezzo qualsiasi. Oggi questa lettura non trova legami nuovi.
+- **Vede un modulo riconosciuto dal nome delle sue pagine**: un testo come `'sala.'` (tutte le pagine della Sala, «sala.*»
+  in `confini.txt`), `request.blueprint == 'sala'` (anche nei modelli e con una tupla), un nome fatto di pezzi scritti
+  (`'sala.' + 'giornata'`, `'personale.' ~ 'giorno'`). L'unico di oggi era il popup, ora sciolto.
+- **Vede un modulo usato passando da un file del nucleo** che lo importa: `cruscotto.cassa.incassi`, `importa.segreteria`,
+  `from cruscotto import cassa`, un nome che il file del nucleo prende da un modulo. È un uso «via» quel file: conta come
+  legame, ma non fa giri.
+- **I nomi calcolati** si cercano anche dati per parola chiave (`url_for(endpoint=…)`, `import_module(name=…)`,
+  `render_template(template_name_or_list=…)`), con un altro nome (`from flask import url_for as _u`, `{% set _u = url_for
+  %}`, `from importlib import import_module as _carica`), passati senza chiamarli e in `sys.modules[…]`; un
+  `sys.modules['personale']` scritto è un import. Uno fatto solo di pezzi scritti il lettore lo vede, e non conta.
+- **Un argomento con per valore predefinito un file importato** (`def f(cassa=cassa)`, `lambda sala=sala`, `def f(c=cassa)`)
+  resta quel file: i nomi che usa contano. Un valore predefinito e i decoratori si leggono fuori dalla funzione.
+- **Una pagina conta per il modulo della sua area**, come i modelli e le voci del menu (prima per il file che la scrive).
+  Le 13 pagine fuori posto restano righe «area»; i collegamenti alle pagine dell'Agenda e della cornice scritte in
+  `segreteria.py` non sono più legami (11 righe in meno: la prenotazione, la griglia, la barra, le note del giorno,
+  l'agenda del medico, spostare un blocco…), quelli alle Conferme (della Segreteria, scritte in `viste.py`) e alle
+  Statistiche sì (4 righe nuove: la guida alle Conferme, M9, e alle Statistiche, M5; Oggi alle Conferme, M9; la pagina di
+  Email e WhatsApp alle Conferme, M4). Un file che nomina le sue pagine (le sue route, i suoi `url_for`) non fa legami.
+- **Le voci del menu di un modulo possono stare anche nel suo file.** I documenti dicevano che un modulo aggiunge le sue
+  voci con `registra_voce`, ma la prova le voleva in `menu.py`: chi faceva la M2 ci sarebbe caduto. Ora una voce
+  registrata da un file del suo modulo va bene, senza legami; da un file di un altro modulo è un legame nuovo; una voce
+  che non sta scritta né in `menu.py` né nel suo modulo è un aggancio che non c'è. Oggi stanno ancora tutte in `menu.py`.
+- **I giri di soli file del nucleo** si cercano da soli, anche dentro un giro più grande, e si sciolgono nella M1; e
+  nessuna riga di `confini.txt` può avere il passo di un passo finito (`PASSO_FATTO`, oggi la M1: «GIÀ FATTO»).
+- **Ogni nome importato da un file del programma serve**, a lui o a chi passa da lui (le prove comprese): un import
+  inutile è un legame finto, e fra due moduli una riga in più. I 4 di prima della M1 sono scritti in `NON_USATI_DI_PRIMA`
+  (si tolgono nella M10).
+- **Ogni parte delle esportazioni non in fondo è un posto della pagina** (e `agganci.POSTI_ESPORTAZIONI` è uguale a
+  `esportazioni.PARTI`).
+
+Nelle prove degli agganci (`prove_agganci.py`, da 9 a 12 prove): ogni parte della campanella chiama per nome la sua
+funzione (con il gemello di una parte fissata); il popup dell'aggiornamento uguale a quello di prima, copiato fermo da
+d3fc35f; il database da `viste.py` a `comune.py`, anche cambiando `viste._sessionmaker` o le sue funzioni; i nomi dei
+giorni e dei mesi uguali a quelli di prima. Le copie ferme non si cambiano per far passare la prova (prima la
+documentazione diceva «mai più da cambiare», ma la M6 cambia le notifiche apposta): un campo nuovo di una notifica si
+scrive in `CAMPI_NUOVI`, con il passo e il perché, e il confronto lo toglie (controllando che nelle copie ferme non ci
+sia); un campo di prima o un foglio che cambia apposta chiude il confronto con d3fc35f, e quel passo lo rifà dal suo
+commit di partenza scrivendolo in `piano/ESECUZIONE.md`.
+
+Restano da decidere, perché la prova non li vede (scritti anche come commento in `confini.txt`): il JavaScript che non
+scrive indirizzi. Oggi in `static/gestionale.js`, del nucleo, ci sono il salvataggio della checklist della Sala
+(`form.checklist[data-auto]`, nelle pagine della Sala e della prenotazione: con la Sala nella sua cartella, nella M7, va
+in un `sala.js` fra i suoi file statici) e la classe `pagina-live` della dashboard (lì le notifiche non si chiedono: M6).
+
+Rimandato, con il perché nel piano: la parte «sala» delle esportazioni (e «per medico») la registra ancora
+`ambulatori.py`, perché i fogli usano la sua matrice e la sua programmazione; spostarla adesso vorrebbe dire spostare
+anche quelle. Con Ambulatori spento e la Sala accesa le esportazioni della Sala resterebbero vuote: va fatto nel primo dei
+due passi, M6 o M7, che si fa (`piano/piano/s4.md`, M6 e M7).
+
+I legami che restano, dopo la revisione: **115 righe** (115 legami), nessuna della M1. Per passo: M2 19, M3 9, M4 13, M5
+15, M6 10, M7 14, M9 35. Per tipo: 73 pagine, 24 import, 3 modelli, 1 funzione dei modelli, 13 pagine fuori posto, 1 giro
+(5 file). Gli agganci: 19 voci del menu dei moduli (permettono 18 legami di `menu.py`), 6 parti della campanella, 3 delle
+esportazioni.
+
+Le verifiche del 28/11/2026, dalle due cartelle, sullo stato della revisione (prima dell'unione con il report delle
+sale): tutte le prove senza browser verdi (39 raccolte, 810 e 805 s, le due cartelle insieme; `prove_confini.py` 24 prove,
+`prove_agganci.py` 12: 792 risposte della campanella con 4854 notifiche uguali, 12 di `/notifiche.json`, 47 chiavi, 117
+esportazioni con 384 fogli e 61447 celle, il popup su 139 pagine); e il confronto chiesto dal piano, direttamente con la
+1.13 (`python strumenti/confronta_rami.py --principale d3fc35f --senza-approvati --con-ordine`, cioè senza nessuna regola di
+cambiamenti approvati e guardando anche l'ordine): 603 pagine, nessuna diversa; la cornice senza differenze (barra 2,
+campanella 2, linguette 23, menu 27, su 452 pagine); 48 fogli e pagine che si stampano in PDF, nessuno diverso, in tutte e
+due le cartelle. Prima la M1 si era confrontata solo con il ramo principale (la 1.12.x), con 43 regole approvate: un
+controllo più debole, perché una regola approvata può coprire un cambiamento nuovo. `allinea_animata.py`: 267 file
+comuni, tutti uguali.
+
+I mutanti, ognuno su una copia nuova in /dev/shm, sono presi tutti: i 23 dei revisori (JavaScript, script e href nei
+modelli, indirizzi in Python, prefissi e request.blueprint, il passaggio dal nucleo, i nomi calcolati con la parola chiave
+o con un altro nome e sys.modules, gli argomenti con il file per valore predefinito), che prima davano 17 prove su 17;
+14 sul programma (Sala e Segreteria che registrano di nuovo la funzione fissata, l'import inutile di nuovo in `sala.py`,
+il popup senza la regola del Modo schermo o di nuovo con «live.», `comune.py` che importa di nuovo `viste.py` o
+`servizi.py`, `viste.py` che registra il database con le funzioni fissate, `servizi.GIORNI` una lista sua, il controllo
+dei posti delle esportazioni tolto, un posto in più, il campo della M6 nelle notifiche della Segreteria, la Cassa che
+collega le Conferme o registra una linguetta dei Turni); 18 sulle prove stesse (il lettore senza JavaScript, senza gli
+indirizzi in Python o nei modelli, senza prefissi, senza usi indiretti, con i valori predefiniti che coprono o senza gli
+argomenti presi dal file, la pagina per file, senza giri del nucleo, senza «già fatto», il giro del nucleo nella M10, le
+voci scritte non lette, i posti non controllati, gli import non usati non letti, i punti calcolati senza parole chiave, i
+campi nuovi non tolti, la campanella «per nome» sempre vera, il popup di prima uguale a quello di oggi). Al primo giro due
+non erano presi: `servizi.GIORNI` una lista sua (il controllo stava dopo quello con git, che sulla copia non c'è: ora
+viene prima) e i valori predefiniti che coprono (il gemello aveva solo forme che passavano da un'altra strada: ora c'è
+anche `def f(cassa=cassa.cassa_mese)`).
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 

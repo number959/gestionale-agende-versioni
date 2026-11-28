@@ -203,7 +203,10 @@ vede gli indirizzi della cornice per forma e una seconda voce accesa. Ogni contr
 nuovo voluto si scrive con `python prove_live_json.py --scrivi`, nello stesso commit.
 `prove_confini.py` (dalla M1, primo passo) è la prova dei confini fra i moduli: legge i sorgenti (import anche dentro le
 funzioni e con `importlib`, con i nomi usati; i nomi di pagine, modelli, file statici e funzioni dei modelli scritti nei
-file Python e nei modelli) e vuole che ogni legame fuori dalla regola di `moduli.py` sia un aggancio dichiarato o una riga
+file Python e nei modelli; dalla revisione della M1 anche gli indirizzi scritti a mano in Python, nei modelli, negli
+script delle pagine e nei file `.js` di `static/`, i gruppi di pagine come `'sala.'` e `request.blueprint`, i moduli usati
+passando da un file del nucleo, come `cruscotto.cassa`, i nomi dati per parola chiave o con un altro nome, `sys.modules`,
+gli argomenti come `cassa=cassa`) e vuole che ogni legame fuori dalla regola di `moduli.py` sia un aggancio dichiarato o una riga
 di `confini.txt` (uguale nelle due cartelle), con il passo in cui si scioglie; un legame nuovo, una riga che non trova più
 il suo legame o un passo oltre quello del primo dei due moduli che si spegne la fanno cadere. Controlla anche che ogni file
 Python del programma e ogni modello stia in un modulo solo, e che aree di `accessi.py` e moduli dicano la stessa cosa (ogni
@@ -212,8 +215,13 @@ anche gli agganci: ogni voce, linguetta, voce della tendina e collegamento nasco
 (quello dell'area della sua pagina; la condizione del suo modulo), ogni pagina del censimento ha un modulo, le voci e le
 parti scritte in `moduli.py` sono quelle di `menu.py` e di `agganci.py`, registrate da un file del loro modulo e con le
 aree delle notifiche del loro modulo; `menu.py` nomina la pagina o la condizione di un modulo solo nelle voci di quel
-modulo, e non più volte di quante sono le voci («fuori dalle voci»); un giro non resta oltre il passo del primo dei suoi moduli (la M10 se è tutto nel
-nucleo). `--resoconto` dà i numeri, `--proponi` le righe per i legami nuovi (il passo si decide a mano).
+modulo, e non più volte di quante sono le voci («fuori dalle voci»); un giro non resta oltre il passo del primo dei suoi moduli. Dalla revisione
+della M1: una pagina conta per il modulo della sua area (anche fuori posto); un giro di soli file del nucleo, anche dentro
+uno più grande, si scioglie nella M1, e nessuna riga può avere il passo di un passo finito (`PASSO_FATTO`, oggi M1); una
+voce di un modulo può stare anche nel file del suo modulo; una parte delle esportazioni non in fondo sta in un posto della
+pagina; ogni nome importato da un file del programma serve (`NON_USATI_DI_PRIMA` quelli di prima). Il JavaScript che non
+scrive indirizzi non si vede (cose da decidere nel LEGGIMI e in confini.txt).
+`--resoconto` dà i numeri, `--proponi` le righe per i legami nuovi (il passo si decide a mano).
 `prove_agganci.py` (dalla M1, secondo passo) prova che con gli agganci il programma fa lo stesso di prima, contro copie
 ferme delle funzioni del commit d3fc35f (la raccolta delle notifiche, la tabella delle loro aree, il libro delle
 esportazioni con i suoi aiuti; con git controlla che le copie siano fedeli e che le funzioni spostate nel nucleo siano le
@@ -224,7 +232,11 @@ parte solo con le sue chiavi; le regole di `agganci.py`; le nove esportazioni pe
 le sale spente (con i loro interventi), con l'orologio fermo (la riga «Esportato il» di un foglio senza l'ora prende
 `datetime.now()`), cella per cella (valore, formato, carattere, fondo, bordi, allineamento) e foglio per foglio (unite,
 larghezze, altezze, stampa). Ogni confronto ha il suo gemello (parti scambiate o in meno, una parola o un carattere
-cambiati).
+cambiati). Dalla revisione della M1 anche: ogni parte della campanella chiama per nome la funzione del suo file (chi la
+sostituisce cambia la campanella), il popup dell'aggiornamento nelle stesse pagine di prima e il database da viste.py a
+comune.py. Le copie ferme non si cambiano per far passare la prova: un passo che aggiunge apposta un campo a una
+notifica lo scrive in `CAMPI_NUOVI` (con il passo e il perché); uno che cambia apposta un campo di prima o un foglio
+chiude il confronto con d3fc35f e lo rifà dal suo commit di partenza, scrivendolo in `piano/ESECUZIONE.md`.
 Il pacchetto di prova per Giovanni (dalla tappa 1 della base): `prova.py` è il programma di oggi sui dati inventati di
 `strumenti/dati_prova.py` (gli stessi di `demo.py`, più `nomi_inventati`), con una cornice «Versione di prova», nella cartella
 `%LOCALAPPDATA%\GestionaleAgendeProva` e sulla porta 5050, senza invii, copie, aggiornamenti né riavvii (`chiudi_le_porte`).
@@ -298,19 +310,29 @@ temporanea.
   `accessi.py`, passo, agganci). Un file Python o un modello nuovo va scritto lì, nel modulo giusto. La regola dei
   confini: un modulo usa il nucleo come vuole, un altro modulo solo con un aggancio; il nucleo nessun modulo. Gli
   agganci sono tre, e ognuno si dichiara in due posti che `prove_confini.py` confronta: nel codice e fra gli `agganci` del
-  modulo in `moduli.py`. Le voci del menu: in `menu.py`, con `modulo=` (il codice di `moduli.py` dell'area della pagina,
-  anche per una linguetta sotto la voce di un altro modulo, e anche per le voci della tendina e i collegamenti nascosti);
-  solo lì `menu.py` può nominare le pagine e la condizione di un modulo. Le notifiche della campanella: ogni modulo
+  modulo in `moduli.py`. Le voci del menu: con `registra_voce`/`registra_linguetta` e `modulo=` (il codice di
+  `moduli.py` dell'area della pagina, anche per una linguetta sotto la voce di un altro modulo, e anche per le voci della
+  tendina e i collegamenti nascosti), oggi tutte in `menu.py`, che solo lì può nominare le pagine e la condizione di un
+  modulo; un modulo le può registrare anche dal suo file (dalla M2, nella sua cartella), da un altro modulo no. Le
+  notifiche della campanella: ogni modulo
   registra la sua parte con `agganci.registra_notifiche(modulo, nome, funzione(s, struttura_id, adesso), chiavi=((inizio
   della chiave, area, pagina se la sua non si apre), …), ordine=…)`, nel suo file (Segreteria 10, Sala 20, Comunicazioni
-  30, aggiornamenti 40, copie 50, autoriparazione 60); `agganci.notifiche` le raccoglie in quell'ordine (`/notifiche.json`,
+  30, aggiornamenti 40, copie 50, autoriparazione 60), con una lambda che chiama per nome la sua funzione (`lambda s,
+  struttura_id, adesso: notifiche(s, struttura_id, adesso)`: chi la sostituisce cambia la campanella, `prove_agganci.py`
+  lo controlla); `agganci.notifiche` le raccoglie in quell'ordine (`/notifiche.json`,
   `segreteria.notifiche_di`) e `accessi.area_notifica` legge le aree da lì: una notifica nuova si fa nella parte del suo
   modulo, con una chiave che comincia con una delle sue chiavi (una nuova si scrive nella registrazione). Le esportazioni:
   ogni parte (oggi «ambulatori», «sala» e «per medico», di `ambulatori.py`) con `agganci.registra_esportazione(modulo, nome,
-  scrivi(libro, c), in_fondo=…)`; `esportazioni.libro` le chiama per nome e non importa nessun modulo. `agganci.py` non
+  scrivi(libro, c), in_fondo=…)`, con un nome che è un posto della pagina (`agganci.POSTI_ESPORTAZIONI`, gli stessi di
+  `esportazioni.PARTI`; un altro è rifiutato) o in fondo; `esportazioni.libro` le chiama per nome e non importa nessun
+  modulo. La parte «sala» (e «per medico») va alla Sala (e al nucleo o a Statistiche) nel primo dei passi M6 e M7 che si
+  fa: con Ambulatori spento le esportazioni della Sala resterebbero vuote. `agganci.py` non
   importa niente del programma. Le sale e i loro interventi (`servizi.ha_sale`, `interventi_in_sala`, `sale_della`,
   `interventi_periodo`), il titolo del periodo (`servizi.titolo_periodo`) e le voci della checklist (`modelli.voci_checklist`)
-  stanno nel nucleo: i nomi di sempre in `sala.py` e `ambulatori.py` portano lì. Un legame nuovo fuori regola non si
+  stanno nel nucleo: i nomi di sempre in `sala.py` e `ambulatori.py` portano lì. I nomi dei giorni e dei mesi stanno in
+  `calendario.py` (`servizi.GIORNI` e `MESI` sono le stesse liste), e il database lo dice `viste.py` a `comune.py` con
+  `comune.registra_database` (`comune.percorso_database`, `cartella_effettiva`, `cartella_dati`): così `comune.py` e
+  `pazienti.py` non importano `viste.py` e il nucleo non ha giri. Un legame nuovo fuori regola non si
   aggiunge: si fa con un aggancio, oppure, se proprio serve, si scrive in `confini.txt` con il suo passo e il perché nel
   commit (`prove_confini.py` lo controlla). Un nome di pagina calcolato (`url_for` con una variabile) va scritto per
   intero o in `PUNTI_CALCOLATI` di `prove_confini.py`, con da dove vengono i nomi. Fino alla M2 nessuno importa
@@ -525,7 +547,8 @@ temporanea.
   tecnico stanno in `<details class="per-assistenza">`, gli utenti in `<details>` chiusi (aperto quello appena salvato,
   `?aperto=`).
 - Popup dell'aggiornamento (dalla 1.12.6): `aggiornamenti.popup_aggiornamento` decide, `_popup_aggiornamento.html` lo
-  mostra (incluso in `base.html`); solo con `installato()`, mai nella dashboard (`live.*`), nelle stampe, nella
+  mostra (incluso in `base.html`); solo con `installato()`, mai nella dashboard (le pagine del Modo schermo del
+  censimento di `accessi.py`, dalla revisione della M1; prima `live.*`), nelle stampe, nella
   guida e nella pagina degli aggiornamenti. Il pulsante è il POST di «Aggiorna adesso», nient'altro.
 - Stampe (dalla 1.12): il foglio del giorno è una `table.impaginazione` con testata in `thead` e
   piede in `tfoot` (il browser li ripete su ogni pagina); il numero di pagina viene dai margin box di

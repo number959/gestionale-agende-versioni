@@ -17,6 +17,7 @@ from modelli import (Risorsa, Operatore, Prestazione, Appuntamento, Paziente,
                      STATI, STATI_ATTIVI, ETICHETTA_STATO, leggi_impostazione,
                      scrivi_impostazione, aggiorna_database, importo_in_testo, voci_checklist)
 import servizi
+import comune
 from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, struttura_scelta
 import calendario
 import pazienti
@@ -509,6 +510,11 @@ def cartella_effettiva(s, percorso_db):
     return scelta or (backup.cartella_predefinita(percorso_db) if percorso_db else '')
 
 
+# comune.py (cartella_dati) e pazienti.py (i codici fiscali) chiedono il database da qui, per nome (M1: senza importare
+# viste.py, che importa loro)
+comune.registra_database(lambda: percorso_database(), lambda s, percorso_db: cartella_effettiva(s, percorso_db))
+
+
 def copie_di(s, percorso_db):
     """Le copie da mostrare e da poter rimettere: quelle della cartella scelta e
     (1.11) anche quelle della cartella accanto al database, dove vanno le copie
@@ -540,7 +546,8 @@ def notifiche_delle_copie(s, struttura_id, adesso):
 
 
 # dopo gli aggiornamenti; è del Sistema (dagli altri PC non si mostra)
-agganci.registra_notifiche('nucleo', 'copie di sicurezza', notifiche_delle_copie, ordine=50,
+agganci.registra_notifiche('nucleo', 'copie di sicurezza',
+                           lambda s, struttura_id, adesso: notifiche_delle_copie(s, struttura_id, adesso), ordine=50,
                            chiavi=(('backup-', accessi.SISTEMA, None),))
 
 

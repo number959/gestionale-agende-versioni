@@ -3,11 +3,20 @@
 prima, anche se adesso le notifiche della campanella e le parti delle esportazioni le registrano i moduli (agganci.py).
 
 Come prove_110.py con le funzioni della 1.9.1, qui sotto ci sono le funzioni di prima copiate ferme (dal commit d3fc35f,
-il programma prima della M1) e mai più da cambiare: la raccolta delle notifiche (segreteria.notifiche_di), la tabella
-delle aree delle notifiche (accessi.AREA_NOTIFICHE) e il libro delle esportazioni (esportazioni.libro, con i suoi aiuti).
-Con git e quel commit, la prova controlla che le copie siano fedeli, e che le funzioni spostate nel nucleo (gli
-interventi e le sale in servizi.py, le voci della checklist in modelli.py, il titolo del periodo) siano le stesse di
-prima, nome per nome.
+il programma prima della M1): la raccolta delle notifiche (segreteria.notifiche_di), la tabella delle aree delle notifiche
+(accessi.AREA_NOTIFICHE), il libro delle esportazioni (esportazioni.libro, con i suoi aiuti) e, dalla revisione della M1,
+il popup dell'aggiornamento (aggiornamenti.popup_aggiornamento, che riconosceva la dashboard dal nome «live.»). Con git e
+quel commit, la prova controlla che le copie siano fedeli, e che le funzioni spostate nel nucleo (gli interventi e le
+sale in servizi.py, le voci della checklist in modelli.py, il titolo del periodo, i nomi dei giorni e dei mesi in
+calendario.py) siano le stesse di prima, nome per nome.
+
+Le copie non si cambiano per far passare la prova. Un passo che cambia apposta una notifica o un foglio (la M6 aggiunge
+alle notifiche un campo con il testo senza il nome) fa così:
+- un campo NUOVO di una notifica si scrive in CAMPI_NUOVI, con il passo e il perché: il confronto lo toglie dalle
+  notifiche di oggi (e controlla che nelle copie ferme non ci sia, così non nasconde un campo di prima cambiato);
+- un campo di prima che cambia valore, o un foglio delle esportazioni che cambia apposta: quel passo chiude il confronto
+  con d3fc35f e lo rifà con il suo commit di partenza (COMMIT_DI_PRIMA e le copie prese da lì), e lo scrive in
+  piano/ESECUZIONE.md con il cambiamento voluto (come fa confronta_rami.py con cambiamenti_approvati.txt).
 
 - le notifiche: sui dati di prova di demo.py (strumenti/dati_prova.py), in tanti momenti inventati (giorni prima e dopo,
   la mezzanotte, le 18 della fine giornata), per ogni struttura e senza, con e senza le notifiche di backup,
@@ -18,7 +27,11 @@ prima, nome per nome.
 - le esportazioni: i nove file (giorno, settimana e mese × ambulatori, sala, tutto insieme) per ogni struttura, in più
   settimane e mesi, uguali a quelli del libro di prima cella per cella (valore, formato, carattere, fondo, bordi,
   allineamento), con celle unite, larghezze, altezze, impostazioni di stampa e nomi dei fogli;
-- le regole di agganci.py (un nome di un modulo solo, chiavi che non si pestano, un posto solo nella campanella).
+- le regole di agganci.py (un nome di un modulo solo, chiavi che non si pestano, un posto solo nella campanella, una
+  parte delle esportazioni solo in un posto della pagina o in fondo);
+- ogni parte della campanella chiama per nome la funzione del suo file (chi la sostituisce cambia la campanella, come
+  quando le chiamava tutte segreteria.notifiche_di);
+- il popup dell'aggiornamento e il database del programma (comune.registra_database) come prima.
 Ogni confronto ha il suo gemello: con le parti in un altro ordine, una parte in meno o una che cambia una cella (anche
 solo il carattere), il confronto se ne accorge. Dati inventati.
 
@@ -61,6 +74,9 @@ import backup  # noqa: E402
 import comune  # noqa: E402
 import dati_prova  # noqa: E402
 import esportazioni  # noqa: E402
+import calendario  # noqa: E402
+import invii  # noqa: E402
+import pazienti  # noqa: E402
 import sala  # noqa: E402
 import segreteria  # noqa: E402
 import servizi  # noqa: E402
@@ -91,8 +107,12 @@ def prova(nome, f):
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
 
+# I campi nuovi delle notifiche, aggiunti apposta da un passo dopo la M1 (vedi sopra): {campo: 'passo: perché'}. Vuoto
+# fino alla M6.
+CAMPI_NUOVI = {}
+
 # ============================================================== le copie ferme (d3fc35f)
-# segreteria.notifiche_di com'era prima della M1: tutte le notifiche in una funzione sola. Copiata e mai più cambiata.
+# segreteria.notifiche_di com'era prima della M1: tutte le notifiche in una funzione sola. Copiata e non cambiata.
 def notifiche_di(s, struttura_id, adesso=None):
     """Le notifiche a scomparsa: cose da fare scadute, conferme del prossimo
     giorno, giornate da chiudere, backup. Ognuna ha una chiave che cambia
@@ -184,7 +204,7 @@ AREA_NOTIFICHE = (('cosa-', 'segreteria', 'segreteria.cose_da_fare'), ('appunti-
 
 
 # esportazioni.libro com'era prima della M1, con i suoi aiuti (_nuovo_foglio, titolo_periodo, intervallo): i fogli li
-# chiedeva tutti ad ambulatori.py. Copiati e mai più cambiati; girano in uno spazio loro (_ESPORTAZIONI_DI_PRIMA), dove
+# chiedeva tutti ad ambulatori.py. Copiati e non cambiati; girano in uno spazio loro (_ESPORTAZIONI_DI_PRIMA), dove
 # «ambulatori» è il file di oggi (che ha ancora tutti quei nomi).
 ESPORTAZIONI_DI_PRIMA = r'''
 def intervallo(periodo, g):
@@ -266,6 +286,43 @@ exec(compile(ESPORTAZIONI_DI_PRIMA, 'prove_agganci.py (esportazioni di prima)', 
 libro_di_prima = _ESPORTAZIONI_DI_PRIMA['libro']
 
 
+# aggiornamenti.popup_aggiornamento com'era prima della M1 (riconosceva la dashboard dal nome delle sue pagine, «live.»,
+# e così il nucleo conosceva Ambulatori e dashboard); gira con i nomi di aggiornamenti.py di adesso
+POPUP_DI_PRIMA = r'''
+def popup_aggiornamento(s, endpoint, adesso=None):
+    """Il popup «E' disponibile un aggiornamento» con «Clicca qui per installare» (1.12.6, richiesta di Giovanni).
+    Solo nel programma installato con il Setup (altrove «Aggiorna adesso» non si puo'), con una versione piu' nuova
+    gia' scaricata e integra, non mentre parte, non nella dashboard (anche quella vista dagli altri PC), nelle stampe e
+    nella pagina degli aggiornamenti; «Piu' tardi» lo rimanda di ORE_RIMANDO ore. None se non va mostrato."""
+    adesso = adesso or datetime.now()
+    if not endpoint or endpoint.startswith(('live.', 'aggiornamenti.', 'static', 'guida.')) or 'stampa' in endpoint:
+        return None
+    if not installato():
+        return None
+    vista = dict(stato)
+    m, pronto = vista['disponibile'], vista['pronto']
+    if not m or not pronto or vista.get('partito') or vista.get('in_corso') \
+            or novita.confronta(m['versione'], VERSIONE) <= 0 or not os.path.exists(pronto):
+        return None
+    versione, _, quando = leggi_impostazione(s, CHIAVE_RIMANDO, '').partition('|')
+    if versione == m['versione']:
+        try:
+            if adesso - datetime.fromisoformat(quando) < timedelta(hours=ORE_RIMANDO):
+                return None
+        except ValueError:
+            pass
+    voci = [x for v in novita_del_manifesto(m) for x in v.get('voci', [])]
+    return {'versione': m['versione'], 'novita': [x.get('titolo', '') for x in voci[:4] if x.get('titolo')],
+            'altre': max(0, len(voci) - 4)}
+'''
+
+
+def popup_di_prima(s, endpoint, adesso=None):
+    spazio = dict(vars(aggiornamenti))         # i nomi di aggiornamenti.py di adesso (anche quelli sostituiti dalla prova)
+    exec(compile(POPUP_DI_PRIMA, 'prove_agganci.py (popup di prima)', 'exec'), spazio)
+    return spazio['popup_aggiornamento'](s, endpoint, adesso)
+
+
 # ============================================================== il confronto con git
 def _sorgente_di_prima(file):
     """Il file com'era al commit di prima (None senza git o senza quel commit)."""
@@ -310,7 +367,10 @@ def a_copie_fedeli():
     interventi_periodo e titolo_periodo in servizi.py, sala.voci_checklist in modelli.py; i nomi di sempre portano lì."""
     import modelli
     prima = {f: _sorgente_di_prima(f) for f in ('segreteria.py', 'esportazioni.py', 'accessi.py', 'sala.py',
-                                                 'ambulatori.py')}
+                                                 'ambulatori.py', 'aggiornamenti.py', 'servizi.py')}
+    # i nomi dei giorni e dei mesi (revisione della M1): servizi.py li prende da calendario.py, le stesse liste
+    for nome in ('GIORNI', 'MESI'):
+        assert getattr(servizi, nome) is getattr(calendario, nome), 'servizi.%s non porta a calendario.%s' % (nome, nome)
     if any(v is None for v in prima.values()):
         return 'senza git o senza il commit %s: confronto dei sorgenti saltato' % COMMIT_DI_PRIMA
     qui = _funzioni(inspect.getsource(sys.modules[__name__]))
@@ -324,6 +384,14 @@ def a_copie_fedeli():
                    and any(getattr(t, 'id', None) == 'AREA_NOTIFICHE' for t in n.targets))
     assert eval(compile(ast.Expression(tabella), 'accessi', 'eval'), {'SISTEMA': SISTEMA}) == AREA_NOTIFICHE, \
         'la copia di AREA_NOTIFICHE non è quella di prima'
+    assert _impronta(_funzioni(prima['aggiornamenti.py'])['popup_aggiornamento']) == \
+        _impronta(_funzioni(POPUP_DI_PRIMA)['popup_aggiornamento']), 'la copia del popup non è quella di prima'
+    # i nomi dei giorni e dei mesi, da servizi.py a calendario.py (revisione della M1): le stesse liste
+    for nome in ('GIORNI', 'MESI'):
+        valore = next(n.value for n in ast.parse(prima['servizi.py']).body if isinstance(n, ast.Assign)
+                      and any(getattr(t, 'id', None) == nome for t in n.targets))
+        assert ast.literal_eval(valore) == getattr(calendario, nome), 'servizi.%s di prima non è calendario.%s' % (
+            nome, nome)
     # le funzioni spostate
     di_sala, di_ambulatori = _funzioni(prima['sala.py']), _funzioni(prima['ambulatori.py'])
     nuove = _funzioni(inspect.getsource(servizi))
@@ -347,8 +415,8 @@ def a_copie_fedeli():
     assert ambulatori.sale_della is servizi.sale_della and ambulatori.interventi_periodo is servizi.interventi_periodo
     assert ambulatori.titolo_periodo is servizi.titolo_periodo
     _vede_la_differenza()
-    return 'copie fedeli (notifiche_di, AREA_NOTIFICHE, libro e i suoi aiuti); %d funzioni spostate uguali a prima' % \
-        len(spostate)
+    return 'copie fedeli (notifiche_di, AREA_NOTIFICHE, libro e i suoi aiuti, popup); %d funzioni spostate uguali a ' \
+        'prima, e i nomi dei giorni e dei mesi' % len(spostate)
 
 
 def _vede_la_differenza():
@@ -424,6 +492,12 @@ def notifiche_di_oggi(s, sid, adesso):
     return segreteria.notifiche_di(s, sid, adesso)
 
 
+def senza_campi_nuovi(lista, campi=None):
+    """Le notifiche senza i campi aggiunti apposta da un passo dopo la M1 (CAMPI_NUOVI)."""
+    campi = CAMPI_NUOVI if campi is None else campi
+    return [{k: v for k, v in n.items() if k not in campi} for n in lista]
+
+
 def confronta_notifiche(funzione=notifiche_di_oggi, scene=(0, 1, 2)):
     """Le notifiche di funzione e della copia di prima in ogni momento, per ogni struttura (e senza, 0 e None), in ogni
     scena: (quante risposte, quante notifiche, le chiavi viste per inizio, le differenze)."""
@@ -443,6 +517,8 @@ def confronta_notifiche(funzione=notifiche_di_oggi, scene=(0, 1, 2)):
                         quante += len(prima)
                         viste_ |= {next((i for i, _, _ in AREA_NOTIFICHE if n['chiave'].startswith(i)), '?')
                                    for n in prima}
+                        assert not [n for n in prima if set(CAMPI_NUOVI) & set(n)], 'un campo «nuovo» c\'era già'
+                        dopo = senza_campi_nuovi(dopo)
                         if json.dumps(prima, sort_keys=False, default=repr) != json.dumps(dopo, sort_keys=False,
                                                                                          default=repr):
                             diverse.append((numero, adesso.isoformat(), sid, prima, dopo))
@@ -467,12 +543,34 @@ def a_notifiche():
 
 def g_notifiche():
     """Gemello di a_notifiche: con due parti scambiate di posto, una parte in meno o una che cambia una parola, il
-    confronto trova la differenza (solo nei momenti con quelle notifiche, e la scena 1 le ha tutte)."""
+    confronto trova la differenza (solo nei momenti con quelle notifiche, e la scena 1 le ha tutte). Un campo nuovo
+    (quello della M6) si vede, finché non si scrive in CAMPI_NUOVI; scritto lì, una parola cambiata si vede ancora."""
     originali = list(agganci.NOTIFICHE)
     casi = 0
     try:
-        for cambio in ('scambiate', 'senza la sala', 'una parola'):
+        for cambio in ('scambiate', 'senza la sala', 'una parola', 'un campo nuovo'):
             agganci.NOTIFICHE[:] = originali
+            if cambio == 'un campo nuovo':
+                # il campo della M6, senza scriverlo in CAMPI_NUOVI: si vede; scritto lì, no (e una parola cambiata sì)
+                segr = next(p for p in originali if p['modulo'] == 'segreteria')
+
+                def con_il_campo(s, sid, adesso, f=segr['funzione']):
+                    return [dict(n, testo_senza_nome=n['testo'].split(' — ')[0]) for n in f(s, sid, adesso)]
+                agganci.NOTIFICHE[:] = [dict(p, funzione=con_il_campo) if p is segr else p for p in originali]
+                assert confronta_notifiche(scene=(1,))[3], 'un campo nuovo non scritto non si vede'
+                CAMPI_NUOVI['testo_senza_nome'] = 'M6: il testo senza il nome (prova)'
+                try:
+                    assert not confronta_notifiche(scene=(1,))[3], 'un campo nuovo scritto in CAMPI_NUOVI si vede'
+
+                    def e_una_parola(s, sid, adesso, f=con_il_campo):
+                        return [dict(n, testo=n['testo'] + '!') for n in f(s, sid, adesso)]
+                    agganci.NOTIFICHE[:] = [dict(p, funzione=e_una_parola) if p is segr else p for p in originali]
+                    diverse = confronta_notifiche(scene=(1,))[3]
+                finally:
+                    CAMPI_NUOVI.clear()
+                assert diverse, 'con un campo nuovo scritto, una parola cambiata non si vede'
+                casi += 1
+                continue
             if cambio == 'scambiate':
                 agganci.NOTIFICHE[0], agganci.NOTIFICHE[1] = agganci.NOTIFICHE[1], agganci.NOTIFICHE[0]
             elif cambio == 'senza la sala':
@@ -572,7 +670,8 @@ def a_parti_con_le_loro_chiavi():
 def a_regole_agganci():
     """agganci.py rifiuta un nome già di un altro modulo, una chiave che si pesta con quella di un'altra parte (anche
     solo l'inizio), un posto già preso nella campanella, una parte senza chiavi o senza area; lo stesso modulo che
-    registra di nuovo la sua parte la sostituisce (non la raddoppia). Lo stesso per le esportazioni."""
+    registra di nuovo la sua parte la sostituisce (non la raddoppia). Lo stesso per le esportazioni, che rifiutano anche
+    una parte (non in fondo) con un nome che la pagina non ha."""
     notifiche, parti = list(agganci.NOTIFICHE), list(agganci.ESPORTAZIONI)
     rifiutati = []
     try:
@@ -601,6 +700,16 @@ def a_regole_agganci():
         agganci.registra_esportazione('ambulatori', 'sala', parti[1]['scrivi'])
         assert agganci.ESPORTAZIONI == parti and list(agganci.parti_esportazione()) == ['ambulatori', 'sala',
                                                                                          'per medico']
+        # revisione della M1: una parte con un nome che la pagina non ha non comparirebbe mai, si rifiuta; in fondo va bene
+        try:
+            agganci.registra_esportazione('ambulatori', 'finto', len)
+        except ValueError as e:
+            assert 'non è un posto della pagina' in str(e), e
+            rifiutati.append('posto che la pagina non ha')
+        assert 'finto' not in agganci.parti_esportazione()
+        agganci.registra_esportazione('ambulatori', 'finto in fondo', len, in_fondo=True)
+        assert 'finto in fondo' in agganci.parti_esportazione()
+        assert list(agganci.POSTI_ESPORTAZIONI) == [p for p, _ in esportazioni.PARTI if p != 'tutto']
     finally:
         agganci.NOTIFICHE[:] = notifiche
         agganci.ESPORTAZIONI[:] = parti
@@ -799,15 +908,143 @@ def _tutto_al_contrario(s, st, periodo, g, adesso):
     return wb
 
 
+# ============================================================== la revisione della M1
+# le parti della campanella e la funzione che ognuna chiama per nome nel suo file
+PER_NOME = (('segreteria', segreteria, 'notifiche_della_segreteria'), ('sala', sala, 'notifiche'),
+            ('comunicazioni', invii, 'notifiche'), ('aggiornamenti', aggiornamenti, 'notifiche'),
+            ('copie di sicurezza', viste, 'notifiche_delle_copie'), ('autoriparazione', A, 'notifiche_dell_autoriparazione'))
+
+
+def _cambia_per_nome():
+    """[(nome della parte, la campanella cambia?)]: per ogni parte, la funzione del suo file sostituita con una che dà
+    una notifica sentinella; la campanella la mostra se la parte la chiama per nome."""
+    esito = []
+    with A.app.test_request_context('/'):
+        for nome, modulo, funzione in PER_NOME:
+            prima = getattr(modulo, funzione)
+            sentinella = {'chiave': 'sentinella-' + nome}
+            setattr(modulo, funzione, lambda *a, **k: [sentinella])
+            s = S()
+            try:
+                uscita = agganci.notifiche(s, STRUTTURE[0], datetime.combine(OGGI, time(9, 0)))
+            finally:
+                s.close()
+                setattr(modulo, funzione, prima)
+            esito.append((nome, sentinella in uscita))
+    return esito
+
+
+def a_per_nome():
+    """Ogni parte della campanella chiama per nome la funzione del suo file: chi la sostituisce (una prova, un passo dopo)
+    cambia anche la campanella, come quando le chiamava tutte segreteria.notifiche_di (revisione della M1: Sala e
+    Segreteria registravano la funzione stessa, fissata quando il file si carica). Gemello: una parte registrata con la
+    funzione stessa non cambia, e si vede."""
+    assert [p['nome'] for p in agganci.NOTIFICHE] == [x[0] for x in PER_NOME], [p['nome'] for p in agganci.NOTIFICHE]
+    fisse = [n for n, cambia in _cambia_per_nome() if not cambia]
+    assert not fisse, 'parti che non chiamano per nome la loro funzione: %s' % fisse
+    originali = list(agganci.NOTIFICHE)
+    try:
+        agganci.NOTIFICHE[:] = [dict(p, funzione=sala.notifiche) if p['nome'] == 'sala' else p for p in originali]
+        assert dict(_cambia_per_nome())['sala'] is False, 'gemello: la funzione fissata sembra chiamata per nome'
+    finally:
+        agganci.NOTIFICHE[:] = originali
+    return '%d parti, tutte chiamate per nome; gemello visto' % len(PER_NOME)
+
+
+def a_popup():
+    """Il popup dell'aggiornamento compare nelle stesse pagine di prima (revisione della M1: la dashboard sono le pagine
+    del Modo schermo del censimento, non più quelle che cominciano con «live.», un nome di Ambulatori e dashboard nel
+    nucleo): per ogni pagina del programma, con un aggiornamento pronto e senza, la risposta è quella della funzione di
+    prima. Gemello: senza la regola del Modo schermo le pagine della dashboard danno un'altra risposta."""
+    pronto = os.path.join(PROVVISORIA, 'setup-finto.exe')
+    with open(pronto, 'wb') as f:
+        f.write(b'finto')
+    pagine = sorted({r.endpoint for r in A.app.url_map.iter_rules()}) + [None, '']
+
+    def confronta(cambi):
+        prima = {k: getattr(aggiornamenti, k) for k in cambi}
+        for k, v in cambi.items():
+            setattr(aggiornamenti, k, v)
+        diverse, mostrato = [], 0
+        s = S()
+        try:
+            for e in pagine:
+                a, b = popup_di_prima(s, e), aggiornamenti.popup_aggiornamento(s, e)
+                mostrato += a is not None
+                if a != b:
+                    diverse.append(e)
+        finally:
+            s.close()
+            for k, v in prima.items():
+                setattr(aggiornamenti, k, v)
+        return diverse, mostrato
+    pronto_ = {'installato': lambda: True, 'novita_del_manifesto': lambda m: [],
+               'stato': dict(aggiornamenti.stato, disponibile={'versione': '99.0'}, pronto=pronto, partito=False,
+                             in_corso=False)}
+    diverse, mostrato = confronta(pronto_)
+    assert not diverse, 'pagine con il popup diverso da prima: %s' % diverse
+    assert 0 < mostrato < len(pagine), mostrato
+    assert confronta({}) == ([], 0), 'senza aggiornamento pronto il popup non c\'è'
+    vera = accessi.area_di
+    accessi.area_di = lambda endpoint: accessi.SISTEMA
+    try:
+        diverse, _ = confronta(pronto_)
+    finally:
+        accessi.area_di = vera
+    assert {'live.pagina', 'live.statistiche'} <= set(diverse), 'gemello: %s' % diverse
+    return '%d pagine, il popup in %d come prima (e in nessuna senza aggiornamento); gemello visto' % (len(pagine),
+                                                                                                    mostrato)
+
+
+def a_database():
+    """Il database del programma lo dice viste.py a comune.py e a pazienti.py (comune.registra_database; revisione della
+    M1: prima lo importavano, e i file si chiamavano a vicenda): comune.percorso_database e cartella_effettiva danno
+    quello di viste.py, anche quando una prova cambia viste._sessionmaker o le sue funzioni, e comune.cartella_dati è la
+    cartella di sempre (senza fabbrica, quella predefinita). Gemello: registrato con le funzioni stesse, il cambio di
+    viste.percorso_database non si vedrebbe."""
+    import modelli
+    s = S()
+    vera = viste.percorso_database
+    try:
+        assert comune.percorso_database() == viste.percorso_database() and comune.percorso_database()[0]
+        assert comune.cartella_effettiva(s, 'x/agende.db') == viste.cartella_effettiva(s, 'x/agende.db')
+        assert comune.cartella_dati() == os.path.dirname(viste.percorso_database()[0])
+        fabbrica = viste._sessionmaker
+        viste._sessionmaker = None
+        try:
+            assert comune.percorso_database() == (None, None)
+            assert comune.cartella_dati() == os.path.dirname(modelli.percorso_db())
+        finally:
+            viste._sessionmaker = fabbrica
+        viste.percorso_database = lambda: (os.path.join('finto', 'agende.db'), None)
+        assert comune.cartella_dati() == 'finto'
+        viste.percorso_database = vera
+        salvato = dict(comune._DATABASE)
+        try:
+            comune.registra_database(viste.percorso_database, viste.cartella_effettiva)
+            viste.percorso_database = lambda: (os.path.join('finto', 'agende.db'), None)
+            assert comune.cartella_dati() != 'finto', 'gemello: la funzione fissata sembra chiamata per nome'
+        finally:
+            comune._DATABASE.update(salvato)
+    finally:
+        viste.percorso_database = vera
+        s.close()
+    return 'percorso, cartella delle copie e cartella dei dati come viste.py, anche cambiati; gemello visto'
+
+
 area('le copie di prima')
 prova('le copie di prima sono fedeli, e le funzioni spostate nel nucleo sono le stesse', a_copie_fedeli)
 area('notifiche: le parti dei moduli, come prima')
 prova('le notifiche delle parti registrate sono quelle di prima, in ogni momento, struttura e scena', a_notifiche)
-prova('gemello: parti scambiate, una parte in meno, una parola cambiata', g_notifiche)
+prova('gemello: parti scambiate, una parte in meno, una parola cambiata, un campo nuovo', g_notifiche)
 prova('/notifiche.json con l\'orologio fermo come la funzione di prima', a_pagina_notifiche)
 prova('le aree delle notifiche (dalle parti registrate) sono quelle della tabella di prima', a_aree_notifiche)
 prova('ogni parte fa solo notifiche con le sue chiavi', a_parti_con_le_loro_chiavi)
 prova('agganci.py rifiuta nomi, chiavi e posti già presi; una parte registrata di nuovo si sostituisce', a_regole_agganci)
+prova('ogni parte della campanella chiama per nome la funzione del suo file', a_per_nome)
+area('il nucleo senza i nomi dei moduli e senza giri')
+prova('il popup dell\'aggiornamento nelle stesse pagine di prima (la dashboard dal Modo schermo)', a_popup)
+prova('il database del programma da viste.py a comune.py e pazienti.py, come prima', a_database)
 area('esportazioni: le parti dei moduli, come prima')
 prova('le nove esportazioni sono quelle del libro di prima, cella per cella', b_esportazioni)
 prova('gemello: la sala prima degli ambulatori, senza il foglio per medico, un carattere cambiato', g_esportazioni)

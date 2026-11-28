@@ -184,3 +184,35 @@ ferme. Il programma fa lo stesso di prima; nessun modulo si spegne. Decisioni:
 - Numeri del 28/11 dopo il secondo passo: 122 righe (122 legami), nessuna della M1: M2 19, M3 9, M4 12, M5 14, M6 10,
   M7 14, M9 44; 80 pagine, 24 import, 3 modelli, 1 funzione dei modelli, 13 pagine fuori posto, 1 giro (10 file).
   Agganci: 19 voci del menu dei moduli (16 legami di menu.py permessi), 6 parti della campanella, 3 delle esportazioni.
+
+## M1, revisione: i 18 problemi dei revisori (28/11, ramo `m1`)
+Ogni problema riprodotto su una copia, poi corretto con la sua prova e il suo mutante. Il programma fa le stesse cose della
+1.13 (d3fc35f). Decisioni:
+- *Il giro del nucleo* (accessi, comune, pazienti, servizi, viste, nascosto nel giro di 10 file): sciolto ora, non
+  rimandato alla M10 (il piano chiede alla M1 di sciogliere i giri). I nomi dei giorni e dei mesi in `calendario.py`; il
+  database lo registra `viste.py` in `comune.py` (`comune.registra_database`, chiamato per nome). Resta il giro di 5 file
+  che passa da Dove si fa, Comunicazioni e Segreteria (M3). La regola della prova «un giro del nucleo fino alla M10» non c'è
+  più: un giro di soli file del nucleo si scioglie nella M1, e nessuna riga può avere il passo di un passo finito
+  (`PASSO_FATTO = 'M1'`).
+- *Le voci del menu di un modulo*: possono stare anche nel file del modulo (registra_voce, registra_linguetta), come
+  dicono `menu.py` e il LEGGIMI; da un file di un altro modulo sono un legame. Oggi stanno ancora tutte in `menu.py`.
+- *Una pagina conta per la sua area* (come i modelli e le voci del menu), non per il file che la scrive: 11 righe in meno
+  (Agenda e cornice scritte in `segreteria.py`), 4 in più (Conferme e Statistiche scritte nel nucleo: guida, Oggi,
+  Email e WhatsApp).
+- *Il popup dell'aggiornamento* riconosce la dashboard dal Modo schermo del censimento, non dal nome «live.»: niente riga
+  M6 per `aggiornamenti.py`.
+- *Le parti delle esportazioni*: un posto della pagina (`agganci.POSTI_ESPORTAZIONI`, uguale a `esportazioni.PARTI`) o in
+  fondo; un altro nome è rifiutato.
+- *Rimandato*: la parte «sala» delle esportazioni (e «per medico») resta di `ambulatori.py` (i fogli usano la sua matrice e
+  la sua programmazione); va alla Sala nel primo dei passi M6 e M7 che si fa (scritto in `s4.md`, M6 e M7).
+- *Le copie ferme di prove_agganci.py*: un campo nuovo voluto si scrive in `CAMPI_NUOVI`; un campo di prima o un foglio
+  cambiato apposta chiude il confronto con d3fc35f e quel passo lo rifà dal suo commit di partenza, scrivendolo qui.
+- *Da decidere* (la prova non lo vede): il JavaScript senza indirizzi in `gestionale.js` (la checklist della Sala, M7; la
+  classe `pagina-live`, M6).
+- Numeri del 28/11 dopo la revisione: 115 righe (115 legami), nessuna della M1: M2 19, M3 9, M4 13, M5 15, M6 10, M7 14,
+  M9 35; 73 pagine, 24 import, 3 modelli, 1 funzione dei modelli, 13 pagine fuori posto, 1 giro (5 file). Agganci: 19 voci
+  del menu (18 legami di menu.py permessi), 6 parti della campanella, 3 delle esportazioni.
+- Verifiche: tutte le prove senza browser verdi nelle due cartelle (39 raccolte); il confronto direttamente con la 1.13,
+  `confronta_rami.py --principale d3fc35f --senza-approvati --con-ordine`, dalle due cartelle: 603 pagine, 0 diverse;
+  cornice 0 differenze; 48 PDF, 0 diversi (prima la M1 si era confrontata solo con il ramo principale, con 43 regole
+  approvate). Mutanti: i 23 dei revisori, 14 sul programma e 18 sulle prove, presi tutti.

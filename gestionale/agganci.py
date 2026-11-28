@@ -11,8 +11,9 @@ Tre tipi di aggancio (moduli.TIPI_AGGANCIO). Due si registrano qui:
 - le parti delle esportazioni in Excel (registra_esportazione): ognuna scrive i suoi fogli nel libro che le passa
   esportazioni.py, con quello che le serve del libro (struttura, periodo, giorni…); quelle «in fondo» vanno in fondo a
   ogni file (il foglio «Per medico»).
-Il terzo, le voci del menu, si scrive in menu.py: ogni voce, linguetta, voce della tendina Aiuto e collegamento nascosto
-dice il suo modulo (modulo=…).
+Il terzo, le voci del menu, si scrive con menu.registra_voce e registra_linguetta: ogni voce, linguetta, voce della
+tendina Aiuto e collegamento nascosto dice il suo modulo (modulo=…). Oggi stanno tutte in menu.py; un modulo le può
+registrare anche dal suo file (dalla M2, quando va nella sua cartella).
 
 Ogni modulo registra le sue parti quando il suo file si carica (app.py li carica tutti), e le scrive anche fra i suoi
 agganci in moduli.py: prove_confini.py controlla che le due cose dicano lo stesso, che chi registra una parte sia un file
@@ -40,7 +41,10 @@ def _di_prima(elenco, modulo, nome, tipo):
 
 # ================================================================ notifiche
 def registra_notifiche(modulo, nome, funzione, chiavi, ordine):
-    """Aggiunge alla campanella le notifiche di un modulo. funzione(sessione, struttura_id, adesso) dà la sua lista;
+    """Aggiunge alla campanella le notifiche di un modulo. funzione(sessione, struttura_id, adesso) dà la sua lista: si
+    passa una lambda che chiama per nome la funzione del file (lambda s, struttura_id, adesso: notifiche(s, struttura_id,
+    adesso)), così chi sostituisce quella funzione nel suo file (una prova, un passo dopo) cambia anche la campanella,
+    come quando le chiamava tutte segreteria.notifiche_di (prove_agganci.py lo controlla per ogni parte);
     chiavi: ((inizio della chiave, area, pagina se la sua non si apre, o None), …), una per ogni tipo di notifica che fa;
     ordine: il suo posto (le parti si raccolgono dalla più piccola). Rifiuta un inizio di chiave che si pesta con quello
     di un'altra parte (una chiave avrebbe due aree) e un ordine già preso. Torna la parte."""
@@ -81,12 +85,24 @@ def chiavi_notifiche():
 
 
 # ============================================================ esportazioni
+# I posti della pagina delle esportazioni (esportazioni.PARTI, senza «tutto insieme», che li unisce): una parte che non
+# va in fondo si registra con uno di questi nomi, perché la pagina e i file mostrano solo questi. Un posto nuovo si
+# scrive qui e in esportazioni.py (PARTI, PREFISSI, CONTENUTO e le parti di ogni file in libro): prove_agganci.py e
+# prove_confini.py controllano che dicano lo stesso.
+POSTI_ESPORTAZIONI = ('ambulatori', 'sala')
+
+
 def registra_esportazione(modulo, nome, scrivi, in_fondo=False):
     """Aggiunge una parte alle esportazioni in Excel (esportazioni.py). Il nome è quello della parte nella pagina
-    (esportazioni.PARTI: «ambulatori», «sala»); scrivi(libro, c) scrive i suoi fogli, con c il dizionario del libro
-    (sessione s, struttura st, periodo, parte scelta, g, primo, ultimo, adesso, titolo del periodo). Una parte «in fondo»
-    va in fondo a ogni file, giorno compreso, e riceve anche le parti che il file contiene: scrivi(libro, c, parti).
-    Torna la parte."""
+    (POSTI_ESPORTAZIONI, cioè esportazioni.PARTI: «ambulatori», «sala»); scrivi(libro, c) scrive i suoi fogli, con c il
+    dizionario del libro (sessione s, struttura st, periodo, parte scelta, g, primo, ultimo, adesso, titolo del periodo).
+    Una parte «in fondo» va in fondo a ogni file, giorno compreso, con un nome qualsiasi, e riceve anche le parti che il
+    file contiene: scrivi(libro, c, parti). Rifiuta (ValueError) una parte non in fondo con un nome che la pagina non ha:
+    non comparirebbe mai (M1, revisione). Torna la parte."""
+    if not in_fondo and nome not in POSTI_ESPORTAZIONI:
+        raise ValueError('la parte delle esportazioni «%s» non è un posto della pagina (%s): un posto nuovo si scrive in '
+                         'agganci.POSTI_ESPORTAZIONI e in esportazioni.py, oppure la parte va in fondo (in_fondo=True)'
+                         % (nome, ', '.join(POSTI_ESPORTAZIONI)))
     prima = _di_prima(ESPORTAZIONI, modulo, nome, 'delle esportazioni')
     parte = dict(modulo=modulo, nome=nome, scrivi=scrivi, in_fondo=bool(in_fondo))
     if prima is not None:

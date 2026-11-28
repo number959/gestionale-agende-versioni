@@ -22,6 +22,7 @@ from modelli import (Paziente, Appuntamento, Attivita, Attesa, Documento, Appunt
 import servizi
 import accessi
 import codice_fiscale as CF
+import comune
 from comune import json_sicuro
 
 bp = Blueprint('pazienti', __name__, url_prefix='/pazienti')
@@ -680,17 +681,16 @@ def codici_fiscali():
     s = ses()
     if request.method == 'POST' and request.form.get('azione') == 'calcola':
         import backup
-        import viste
         with _lucchetto:
             calcolabili = esamina_archivio(s)['calcolabili']
             if not calcolabili:
                 flash('Non c\'è nessun codice fiscale da calcolare.', 'ok')
                 return redirect(url_for('pazienti.codici_fiscali'))
-            percorso, _ = viste.percorso_database()
+            percorso, _ = comune.percorso_database()     # quello di viste.py (M1: senza importarlo)
             copia = ''
             if percorso:
                 try:
-                    copia = backup.esegui(percorso, viste.cartella_effettiva(s, percorso), 'prima-dei-codici-fiscali')
+                    copia = backup.esegui(percorso, comune.cartella_effettiva(s, percorso), 'prima-dei-codici-fiscali')
                 except Exception as e:
                     flash('La copia di sicurezza non è riuscita (%s): nessun codice calcolato.' % e, 'errore')
                     return redirect(url_for('pazienti.codici_fiscali'))

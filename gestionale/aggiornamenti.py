@@ -668,9 +668,12 @@ def popup_aggiornamento(s, endpoint, adesso=None):
     """Il popup «E' disponibile un aggiornamento» con «Clicca qui per installare» (1.12.6, richiesta di Giovanni).
     Solo nel programma installato con il Setup (altrove «Aggiorna adesso» non si puo'), con una versione piu' nuova
     gia' scaricata e integra, non mentre parte, non nella dashboard (anche quella vista dagli altri PC), nelle stampe e
-    nella pagina degli aggiornamenti; «Piu' tardi» lo rimanda di ORE_RIMANDO ore. None se non va mostrato."""
+    nella pagina degli aggiornamenti; «Piu' tardi» lo rimanda di ORE_RIMANDO ore. None se non va mostrato.
+    La dashboard sono le pagine del Modo schermo del censimento di accessi.py (M1: prima le si riconosceva dal nome,
+    «live.», cioè il nucleo conosceva le pagine di Ambulatori e dashboard; le pagine sono le stesse quattro)."""
     adesso = adesso or datetime.now()
-    if not endpoint or endpoint.startswith(('live.', 'aggiornamenti.', 'static', 'guida.')) or 'stampa' in endpoint:
+    if not endpoint or accessi.area_di(endpoint) == accessi.SCHERMO \
+            or endpoint.startswith(('aggiornamenti.', 'static', 'guida.')) or 'stampa' in endpoint:
         return None
     if not installato():
         return None

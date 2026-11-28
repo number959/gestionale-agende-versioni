@@ -940,7 +940,9 @@ def notifiche_dell_autoriparazione(s, struttura_id, adesso):
 
 
 # l'ultima della campanella; è del Sistema (dagli altri PC non si mostra)
-agganci.registra_notifiche('nucleo', 'autoriparazione', notifiche_dell_autoriparazione, ordine=60,
+agganci.registra_notifiche('nucleo', 'autoriparazione',
+                           lambda s, struttura_id, adesso: notifiche_dell_autoriparazione(s, struttura_id, adesso),
+                           ordine=60,
                            chiavi=(('autoripara-', accessi.SISTEMA, None),))
 
 

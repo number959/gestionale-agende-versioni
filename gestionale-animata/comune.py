@@ -19,7 +19,7 @@ from flask import Response, request, send_file
 from sqlalchemy import select
 
 from modelli import Struttura, Operatore, percorso_db
-import servizi
+import calendario
 
 # SQLite conserva interi fino a 2^63-1: un numero piu' grande scritto nella
 # barra degli indirizzi arriverebbe alla query e la farebbe cadere con un
@@ -132,7 +132,7 @@ def mese_da(aaaamm):
 
 def giorno_breve(g):
     """'martedì 13 ottobre'."""
-    return '%s %d %s' % (servizi.GIORNI[g.weekday()], g.day, servizi.MESI[g.month - 1])
+    return '%s %d %s' % (calendario.GIORNI[g.weekday()], g.day, calendario.MESI[g.month - 1])
 
 
 def destinazione_sicura(torna, ripiego):
@@ -194,12 +194,36 @@ def scarica_excel(libro, nome):
     return send_file(dati, mimetype=MIME_XLSX, as_attachment=True, download_name=nome)
 
 
+# ================================================== il database del programma
+# Dov'è il database lo sa viste.py, che ha la fabbrica delle sessioni (viste._sessionmaker: le prove la cambiano), e lo
+# registra qui quando si carica (registra_database), con due funzioni che chiamano per nome le sue: chi cambia
+# viste.percorso_database o viste.cartella_effettiva cambia anche queste. Dalla M1: prima cartella_dati e la pagina dei
+# codici fiscali (pazienti.py) importavano viste.py, che importa tutti e due, e i tre file si chiamavano a vicenda.
+# Senza viste.py caricato (nessuno ha ancora collegato la fabbrica) il database non si sa, come prima con
+# _sessionmaker vuoto: (None, None).
+_DATABASE = {'percorso': lambda: (None, None), 'cartella': lambda s, percorso: ''}
+
+
+def registra_database(percorso, cartella):
+    """percorso(): (file del database, motore), o (None, None); cartella(s, percorso): la cartella delle copie."""
+    _DATABASE.update(percorso=percorso, cartella=cartella)
+
+
+def percorso_database():
+    """(file del database, motore) del programma, o (None, None): viste.percorso_database."""
+    return _DATABASE['percorso']()
+
+
+def cartella_effettiva(s, percorso):
+    """La cartella delle copie di sicurezza: viste.cartella_effettiva."""
+    return _DATABASE['cartella'](s, percorso)
+
+
 # ================================================== connessioni protette
 def cartella_dati():
     """La cartella del database: li' stanno anche backup, aggiornamenti e
     il file dei certificati in piu'."""
-    import viste                                   # qui, non in testa: viste importa comune
-    percorso, _ = viste.percorso_database()
+    percorso, _ = percorso_database()
     return os.path.dirname(percorso or percorso_db())
 
 

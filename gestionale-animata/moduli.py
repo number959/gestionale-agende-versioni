@@ -15,13 +15,14 @@ Per ognuno:
   confini.txt). Lo controlla prove_confini.py, che confronta le due liste: la fonte delle aree resta accessi.py (nomi e
   descrizioni per la pagina «Aree e accessi», il censimento delle pagine), qui c'è solo a quale modulo va ognuna;
 - agganci (dalla M1, secondo passo): quello che il modulo porta nelle parti degli altri, diviso per tipo:
-  - menu: le pagine delle sue voci, linguette, voci della tendina e collegamenti nascosti, che stanno in menu.py e lì
-    dicono il loro modulo (modulo=…, quello dell'area della pagina: le Esportazioni in Excel sono di Statistiche e
-    report anche sotto la voce Ambulatori); il nucleo non le scrive, sono tutte le altre;
+  - menu: le pagine delle sue voci, linguette, voci della tendina e collegamenti nascosti, che dicono il loro modulo
+    (modulo=…, quello dell'area della pagina: le Esportazioni in Excel sono di Statistiche e report anche sotto la voce
+    Ambulatori). Oggi stanno tutte in menu.py; un modulo le può registrare anche dal suo file, con registra_voce e
+    registra_linguetta (dalla M2, quando va nella sua cartella). Il nucleo non le scrive, sono tutte le altre;
   - notifiche: i nomi delle sue parti della campanella, che registra in agganci.py (agganci.registra_notifiche, con
     le chiavi delle notifiche e la loro area);
   - esportazioni: i nomi delle sue parti delle esportazioni in Excel, che registra in agganci.py
-    (agganci.registra_esportazione).
+    (agganci.registra_esportazione): un posto della pagina (agganci.POSTI_ESPORTAZIONI) o una parte in fondo.
   prove_confini.py vuole che moduli.py, menu.py e agganci.py dicano lo stesso, che chi registra una parte sia un file
   del suo modulo, che le aree delle sue notifiche siano del suo modulo, e permette a menu.py di nominare le pagine e la
   condizione (ci_sono_sale) di un modulo solo nelle voci di quel modulo.
@@ -120,7 +121,10 @@ MODULI = (
            modelli=('ambulatori_mese.html', 'ambulatori_riepilogo.html', 'ambulatori_settimana.html',
                     'riepilogo_live.html'),
            aree=('ambulatori', 'schermo'),
-           # le parti delle esportazioni: anche quella della sala operatoria, che oggi scrive ambulatori.py
+           # le parti delle esportazioni: anche quella della sala operatoria, che oggi scrive ambulatori.py (i fogli stanno
+           # lì e usano la sua matrice e la sua programmazione). Va alla Sala (e «per medico» al nucleo o a Statistiche)
+           # nel primo dei passi M6 e M7 che si fa: con Ambulatori spento e la Sala accesa le esportazioni della Sala
+           # resterebbero vuote (piano/piano/s4.md, M6)
            agganci=_agganci(menu=('ambulatori.mese', 'ambulatori.riepilogo', 'ambulatori.settimana', 'live.pagina'),
                             esportazioni=('ambulatori', 'sala', 'per medico'))),
     modulo('sala', 'Sala operatoria', 'M7',
