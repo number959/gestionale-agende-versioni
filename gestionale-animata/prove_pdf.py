@@ -10,14 +10,17 @@ vedere due differenze, e ce ne sono altre due da non lasciare al caso:
   bisogno guarda scopri(), fatta una volta sola all'inizio, che lo prova su un PDF piccolo fatto qui (non dal nome
   del programma); se manca, quelle prove dicono «saltata:» con il nome e la versione del pdftotext trovato;
 - xpdf non legge il PDF da stdin («-»): sempre un file;
-- il pdfinfo di xpdf forse non scrive il nome del foglio («(A3)»): le misure si leggono dai numeri.
+- il pdfinfo di xpdf forse non scrive il nome del foglio («(A3)»): le misure si leggono dai numeri;
+- Poppler e xpdf non mettono righe e spazi allo stesso modo (e non li mettono uguali -layout, -raw e senza opzioni):
+  nell'esecuzione 79 delle Prove su Windows (29/11) il 14/01/2027 del PDF pieno, con data, giorno e ora cercati di
+  seguito, non sembrava diviso. I controlli cercano parole intere o pezzi scritti in una riga sola e li contano.
 
 testo() e info() fanno cadere la prova con il perché se il programma esce con un errore o scrive qualcosa che non
 è UTF-8: mai un testo vuoto o con le lettere buttate via, che farebbe passare da soli i controlli «non c'è».
 
 finto_xpdf() scrive un pdftotext e un pdfinfo che fanno come xpdf sopra quelli veri che ci sono: lo usano i gemelli
 (prove_report_sale.py, prove_cerca_dati_veri.py) per provare, anche dove c'è Poppler, che la lettura va con xpdf e
-che scopri() dice no quando -bbox-layout non c'è.
+che scopri() dice no quando -bbox-layout non c'è. Non imita come xpdf mette le righe: sotto c'è Poppler.
 """
 import os
 import re
@@ -63,7 +66,8 @@ def _righe_v(comando):
 
 
 def e_poppler(comando):
-    """Solo per il gemello di scopri() (con Poppler -bbox-layout c'è sempre), mai per decidere cosa provare."""
+    """Solo per i gemelli, mai per decidere cosa provare: con Poppler -bbox-layout c'è sempre (scopri) e con -layout il
+    modo di prima e quello nuovo dei giorni divisi vedono le stesse pagine (prove_report_sale.r_giorno_pieno)."""
     return bool(comando) and 'poppler' in ' '.join(_righe_v(comando)).lower()
 
 

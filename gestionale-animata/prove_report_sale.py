@@ -62,6 +62,16 @@ LibreOffice, la stampa dell'Excel e il suo gemello si saltavano in silenzio, e i
 vero). z_senza_strumenti, per ultima, rifà senza nessuno dei tre ogni prova che li guarda (gemello: dove ci sono,
 nessuna prova li dà per mancanti).
 
+Dalle Prove su Windows del 29/11 (esecuzione 79, 30 su 31): con il pdftotext di xpdf «un giorno più alto di una pagina»
+non vedeva diviso il 14/01/2027, che a pagina 7 ha una riga sola, la prima dopo le intestazioni. Il controllo cercava
+data, giorno e ora di seguito nel testo -layout; l'ipotesi (non provata: xpdf qui non c'è) è che xpdf scriva quella riga
+in un altro modo. Ora i giorni divisi si leggono dalle date, ovunque stiano nella pagina (_giorni_divisi), tolta solo
+quella della riga «compilato … il <data> alle <ora>» a pagina 1: le prove fermano l'orologio del report al 20 del mese
+(orologio()), e prima quel giorno sarebbe sembrato diviso. Lo stesso con -raw e senza opzioni; se il modo di prima vede
+altre pagine, la riga della prova lo dice (il giorno, la pagina e il pezzo di testo) senza cadere (_diagnosi). Gemelli
+scritti a mano, senza pdftotext (r_giorni_divisi_a_mano). Anche il modello aperto con LibreOffice si conta parola per
+parola (date, fasce e nomi dei giorni), non più con data, giorno e ora di seguito.
+
     python prove_report_sale.py
 """
 import ast
@@ -76,7 +86,8 @@ import sys
 import tempfile
 import traceback
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from html import unescape
 from io import BytesIO
@@ -318,6 +329,24 @@ def url(primo, cosa='compilata.xlsx', struttura=1):
     return '/esportazioni/pianificazione-sale/%s/%s?struttura=%d' % (primo.strftime('%Y-%m'), cosa, struttura)
 
 
+@contextmanager
+def orologio(quando):
+    """L'orologio del report (report_sale.datetime) fermo a 'quando': la riga «compilato dal Gestionale Agende il <data>
+    alle <ora>» dell'Excel e del PDF dice quella data. Le prove dei giorni divisi la mettono al 20 del mese, così la data
+    di «compilato» è un giorno del mese, lontano da pagina 1 (il caso peggiore, sempre lo stesso in ogni giorno dell'anno)."""
+    vero = RS.datetime
+
+    class Fermo(vero):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(quando.year, quando.month, quando.day, quando.hour, quando.minute)
+    RS.datetime = Fermo
+    try:
+        yield
+    finally:
+        RS.datetime = vero
+
+
 # ===================================================================== leggere i PDF
 def testo_pdf(dati, comando=None):
     """Il testo del PDF con pdftotext -layout (-enc UTF-8, da un file: prove_pdf.testo)."""
@@ -328,6 +357,13 @@ def unito(testo):
     """Il testo con gli spazi e gli a capo ridotti a uno spazio: i controlli su più parole non dipendono da come il
     pdftotext (Poppler o xpdf) mette gli spazi in -layout."""
     return ' '.join(testo.split())
+
+
+# Una data dd/mm/aaaa, ovunque stia nel testo di una pagina: una parola sola, che Poppler e xpdf scrivono uguale in ogni
+# modo (-layout, -raw, senza opzioni). Prove su Windows del 29/11 (esecuzione 79): il modo di prima, DI_SEGUITO (data,
+# giorno e ora di seguito), dipende da come pdftotext mette le righe, e con xpdf non vedeva il 14/01/2027 a pagina 7.
+UNA_DATA = re.compile(r'(?<!\d)(\d\d/\d\d/\d{4})(?!\d)')
+DI_SEGUITO = re.compile(r'(\d\d/\d\d/\d{4})\s+\S+\s+\d\d:\d\d')          # solo per _diagnosi e i gemelli
 
 
 def senza_bbox():
@@ -858,29 +894,43 @@ def _converti(dati, nome, cartella):
         return testo_pdf(f.read())
 
 
+def _calendario_letto(testo, primo):
+    """Il modello aperto con LibreOffice, letto parola per parola e non da come pdftotext mette le righe (Poppler e xpdf
+    le mettono diverse: prove su Windows del 29/11). Nelle pagine del foglio Programmazione mensile (pdftotext le divide
+    con «\\f»; senza quelle delle Istruzioni) ogni giorno del mese 12 volte e nessun altro giorno; ogni fascia dalle 08:00
+    alle 19:00 una volta per giorno; ogni nome di giorno, in italiano, 12 volte per ogni giorno del mese che si chiama
+    così: il nome è quello della data (in dicembre 2026 martedì, mercoledì e giovedì sono cinque, gli altri quattro)."""
+    foglio = '\f'.join(p for p in testo.split('\f') if 'ISTRUZIONI PER L' not in p)
+    giorni = [primo + timedelta(days=k) for k in range(RS._fine_del_mese(primo).day)]
+    date_lette, attese = Counter(UNA_DATA.findall(foglio)), {g.strftime('%d/%m/%Y'): 12 for g in giorni}
+    assert date_lette == attese, (primo, sorted(set(date_lette.items()) ^ set(attese.items()))[:4])
+    ore = Counter(re.findall(r'(?<!\d)(\d\d:\d\d)(?!\d)', foglio))
+    assert ore == {'%02d:00' % h: len(giorni) for h in range(8, 20)}, (primo, sorted(ore.items()))
+    for k, nome in enumerate(GIORNI_IT):
+        n = len(re.findall(r'(?<!\w)%s(?!\w)' % nome, foglio))
+        assert n == 12 * sum(1 for g in giorni if g.weekday() == k), (primo, nome, n)
+
+
 def m_libreoffice():
-    """Aperto con LibreOffice i giorni si calcolano: febbraio 2027 ha 28 giorni da 12 fasce, dicembre 31; gemello:
-    cambiando mese e anno nelle celle gialle (febbraio 2028) compare il 29."""
+    """Aperto con LibreOffice i giorni si calcolano: febbraio 2027 ha 28 giorni da 12 fasce, dicembre 31, ognuno con il
+    suo nome in italiano (_calendario_letto, parola per parola); gemello: cambiando mese e anno nelle celle gialle
+    (febbraio 2028) compare il 29."""
     if not c_e('LibreOffice', 'pdftotext'):
         return 'saltata: manca %s' % ' e '.join(_mancati)
     cartella = os.path.join(PROVVISORIA, 'libreoffice')
     feb = _converti(scarica(url(date(2027, 2, 1), 'modello.xlsx')).data, 'febbraio.xlsx', cartella)
-    for g in range(1, 29):
-        assert feb.count('%02d/02/2027' % g) == 12, (g, feb.count('%02d/02/2027' % g))
+    _calendario_letto(feb, date(2027, 2, 1))
     assert '29/02/2027' not in feb and '01/03/2027' not in feb
-    # ogni giorno dalle 08:00 alle 19:00, con il nome del giorno in italiano (il 28/02/2027 è una domenica)
-    for ora in ('08:00', '13:00', '19:00'):
-        assert len(re.findall(r'\d\d/02/2027\s+\S+\s+%s' % ora, feb)) == 28, (ora, re.findall(r'\S+\s+%s' % ora, feb)[:3])
-    assert re.search(r'28/02/2027\s+domenica\s+08:00', feb) and re.search(r'01/02/2027\s+lunedì\s+19:00', feb)
     dic = _converti(scarica(url(date(2026, 12, 1), 'modello.xlsx')).data, 'dicembre.xlsx', cartella)
-    assert dic.count('31/12/2026') == 12 and dic.count('01/12/2026') == 12 and 'martedì' in dic
+    _calendario_letto(dic, date(2026, 12, 1))
     wb = libro(url(date(2027, 2, 1), 'modello.xlsx'))
     wb['Programmazione mensile']['D2'] = 2028
     dati = BytesIO()
     wb.save(dati)
     bis = _converti(dati.getvalue(), 'bisestile.xlsx', cartella)
+    _calendario_letto(bis, date(2028, 2, 1))
     assert bis.count('29/02/2028') == 12 and '29/02/2027' not in bis, bis.count('29/02/2028')
-    return 'febbraio 2027, dicembre 2026 e (gemello) febbraio 2028 calcolati da LibreOffice'
+    return 'febbraio 2027, dicembre 2026 e (gemello) febbraio 2028 calcolati da LibreOffice: date, fasce e nomi dei giorni'
 
 
 prova('le formule, il mese e l\'anno, i formati e le istruzioni del modello di Giovanni', m_formule)
@@ -1035,22 +1085,51 @@ def _pdf_libreoffice(dati, nome):
         return f.read()
 
 
-def _pagina_per_pagina(dati):
-    """Il testo di ogni pagina di un PDF (pdftotext -layout, una pagina alla volta). Le pagine le dice pdfinfo, se c'è,
-    altrimenti gli oggetti /Page del file; mai zero: un elenco vuoto farebbe passare da soli i controlli «su ogni pagina»
-    (prima, senza pdfinfo e con un PDF compresso, poteva succedere)."""
+def _pagina_per_pagina(dati, modo='-layout'):
+    """Il testo di ogni pagina di un PDF (pdftotext una pagina alla volta, con -layout, o con 'modo': '-raw', o None senza
+    opzioni). Le pagine le dice pdfinfo, se c'è, altrimenti gli oggetti /Page del file; mai zero: un elenco vuoto farebbe
+    passare da soli i controlli «su ogni pagina» (prima, senza pdfinfo e con un PDF compresso, poteva succedere)."""
     with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
         f.write(dati)
     try:
         n = PP.pagine_di(PP.info(f.name)) if PDFINFO else pagine_pdf(dati)
         assert n, 'non so quante pagine ha il PDF (pdfinfo: %s)' % ('c\'è' if PDFINFO else 'manca')
-        return [PP.testo(f.name, '-f', str(k), '-l', str(k), '-layout') for k in range(1, n + 1)]
+        opzioni = [modo] if modo else []
+        return [PP.testo(f.name, '-f', str(k), '-l', str(k), *opzioni) for k in range(1, n + 1)]
     finally:
         os.remove(f.name)
 
 
-def _giorni_divisi(pagine, alti=()):
-    """I giorni (dd/mm/yyyy) che compaiono in più di una pagina, tolti quelli in 'alti' (più alti di una pagina)."""
+def _pagine_dei_giorni(pagine, compilato=None, cerca=UNA_DATA, rigido=True):
+    """{data: le pagine (da 1) dove c'è}: ogni data che 'cerca' trova nel testo di una pagina, ovunque stia, e non da
+    come pdftotext mette le righe e gli spazi (Poppler e xpdf li mettono diversi: prove su Windows del 29/11). L'unica
+    data che non è di una riga della tabella è quella della riga «compilato dal Gestionale Agende il <data> alle <ora>»
+    (report_sale.riga_compilato, nel PDF e nell'Excel), a pagina 1: 'compilato' è quella data, e a pagina 1 si conta una
+    volta di meno (così un giorno che ha davvero una riga a pagina 1 resta lì). Con 'rigido' la data deve esserci, se
+    no la prova cade: una riga «compilato» che non si trova non conta mai in silenzio. Il modello vuoto la riga non ce
+    l'ha, e le Istruzioni non hanno date (chi le chiama toglie lo stesso le pagine delle Istruzioni)."""
+    dove = defaultdict(set)
+    for k, testo in enumerate(pagine, start=1):
+        quante = Counter(cerca.findall(testo))
+        if k == 1 and compilato:
+            assert quante[compilato] or not rigido, 'la data della riga «compilato», %s, non è a pagina 1: %r' % (
+                compilato, unito(testo)[:300])
+            quante[compilato] -= 1
+        for g, n in quante.items():
+            if n > 0:
+                dove[g].add(k)
+    return dove
+
+
+def _giorni_divisi(pagine, alti=(), compilato=None):
+    """I giorni (dd/mm/aaaa) che compaiono in più di una pagina, tolti quelli in 'alti' (più alti di una pagina) e la data
+    della riga «compilato» a pagina 1 (vedi _pagine_dei_giorni)."""
+    return sorted(g for g, p in _pagine_dei_giorni(pagine, compilato).items() if len(p) > 1 and g not in alti)
+
+
+def _giorni_divisi_di_prima(pagine, alti=()):
+    """Il _giorni_divisi fino al 29/11, tale e quale, per i gemelli: data, giorno e ora di seguito, anche la riga
+    «compilato … il <data> alle <ora>» (che così, con la data di un giorno del mese, divideva quel giorno)."""
     dove = defaultdict(set)
     for k, t in enumerate(pagine):
         for g in re.findall(r'(\d\d/\d\d/\d{4})\s+\S+\s+\d\d:\d\d', t):
@@ -1058,17 +1137,65 @@ def _giorni_divisi(pagine, alti=()):
     return sorted(g for g, p in dove.items() if len(p) > 1 and g not in alti)
 
 
+def _pezzo(testo, g):
+    """Le righe intorno alla prima volta che c'è la data g, come le scrive pdftotext (gli spazi di fila ridotti a uno):
+    la fine della riga prima, la riga della data intorno alla data, e le righe dopo fino a 120 caratteri, ognuna
+    tagliata a 60. In tutto al massimo 250 caratteri: si vede se l'ora è sulla stessa riga, sotto, o più avanti."""
+    righe = [re.sub(r'[ \t]+', ' ', x) for x in testo.replace('\r\n', '\n').split('\n')]
+    k = next(i for i, x in enumerate(righe) if g in x)
+    i = righe[k].find(g)
+    pezzi = ([righe[k - 1][-30:]] if k else []) + [righe[k][max(0, i - 60):i + 70]]
+    resto = 120
+    for x in righe[k + 1:]:
+        if resto <= 0:
+            break
+        pezzi.append(x[:min(60, resto)])
+        resto -= len(pezzi[-1]) + 1
+    return '\n'.join(pezzi)[:250]
+
+
+def _diagnosi(pagine, compilato=None):
+    """Per le prove su Windows (xpdf): dove il modo di prima (DI_SEGUITO: data, giorno e ora di seguito) e quello nuovo
+    (la data ovunque) non vedono un giorno nelle stesse pagine, il giorno, la pagina e il pezzo di testo di quella riga
+    come lo scrive questo pdftotext (repr). '' se vedono le stesse. La prova non cade per questo: lo scrive nella sua
+    riga, e il registro dice cosa fa quel pdftotext."""
+    nuovo = _pagine_dei_giorni(pagine, compilato)
+    prima = _pagine_dei_giorni(pagine, compilato, DI_SEGUITO, rigido=False)
+    note = []
+    for g in sorted(set(nuovo) | set(prima), key=lambda x: (x[6:], x[3:5], x[:2])):
+        for k in sorted(nuovo.get(g, set()) ^ prima.get(g, set())):
+            chi = 'il modo di prima non vede' if k in nuovo.get(g, ()) else 'solo il modo di prima vede'
+            note.append('%s il %s a pagina %d: %r' % (chi, g, k, _pezzo(pagine[k - 1], g)))
+    if not note:
+        return ''
+    return 'diagnosi (il modo di prima: data, giorno e ora di seguito): %s%s' % (
+        '; '.join(note[:3]), '; e altre %d' % (len(note) - 3) if len(note) > 3 else '')
+
+
+def _dove_sono(pagine, giorni, compilato=None):
+    """«13/01/2027 a pagina 4, 5; …»: le pagine dei giorni dati (con la data ovunque), per i messaggi."""
+    dove = _pagine_dei_giorni(pagine, compilato, rigido=False)
+    return '; '.join('%s a pagina %s' % (g, ', '.join(str(k) for k in sorted(dove.get(g, ()))) or 'nessuna')
+                     for g in giorni)
+
+
 def r_giorno_pieno():
     """Un giorno più alto di una pagina A3: prima il PDF non si faceva (LayoutError, «Qualcosa non è andato»). Ora si fa,
     il giorno si divide fra due pagine con le intestazioni ripetute, e le celle sono quelle dell'Excel, che è uguale
-    all'oracolo. Gemello: con il giorno sempre intero, come prima, reportlab si ferma."""
-    primo = date(2027, 1, 1)
+    all'oracolo. Gemello: con il giorno sempre intero, come prima, reportlab si ferma.
+    Prove su Windows del 29/11 (esecuzione 79): con xpdf il 14 non sembrava diviso. I giorni divisi si leggono dalle
+    date, ovunque stiano nella pagina (_giorni_divisi), e sono gli stessi anche con -raw e senza opzioni. Il PDF si
+    chiede con l'orologio del report fermo al 20/01/2027: la data della riga «compilato» è a pagina 1 e il 20 sta in
+    un'altra pagina sola, e non deve sembrare diviso (con il modo di prima lo sembrava). Se il modo di prima vede altre
+    pagine, la riga lo dice (_diagnosi) senza cadere; con Poppler -layout i due modi vedono le stesse (gemello)."""
+    primo, compilato = date(2027, 1, 1), '20/01/2027'
     ws = libro(url(primo, struttura=PIENA))['Programmazione mensile']
     teste, attese = oracolo(primo, struttura=PIENA)
     assert teste_excel(ws) == teste and len(teste) == 8, teste_excel(ws)
     diverse = confronta(attese, righe_excel(ws))
     assert not diverse, '%d righe diverse, la prima %r' % (len(diverse), diverse[0])
-    r = C.get(url(primo, 'compilata.pdf', PIENA))
+    with orologio(datetime(2027, 1, 20, 9, 5)):
+        r = C.get(url(primo, 'compilata.pdf', PIENA))
     assert r.status_code == 200 and r.data[:5] == b'%PDF-', (r.status_code, r.data[:300])
     n = pagine_pdf(r.data)
     assert misure_pdf(r.data) == [(1191, 842)] * n, misure_pdf(r.data)
@@ -1076,10 +1203,24 @@ def r_giorno_pieno():
     if c_e('pdftotext'):
         pagine = _pagina_per_pagina(r.data)
         assert len(pagine) == n, (len(pagine), n)
-        divisi = _giorni_divisi(pagine)
-        assert divisi == ['13/01/2027', '14/01/2027', '21/01/2027'], divisi    # solo i tre giorni pieni
+        pieni = ['13/01/2027', '14/01/2027', '21/01/2027']
+        divisi, diagnosi = _giorni_divisi(pagine, compilato=compilato), _diagnosi(pagine, compilato)
+        assert divisi == pieni, 'divisi %s invece del 13, del 14 e del 21 (%s)%s' % (
+            divisi, _dove_sono(pagine, pieni, compilato), '; ' + diagnosi if diagnosi else '')    # solo i tre giorni pieni
+        venti = _pagine_dei_giorni(pagine, compilato)[compilato]
+        assert len(venti) == 1 and 1 not in venti, 'gemello: il 20 non è in una pagina sola dopo la 1: %s' % sorted(venti)
+        for modo in ('-raw', None):
+            testi = _pagina_per_pagina(r.data, modo)
+            assert testi != pagine, 'gemello: %s il testo è quello di -layout, il confronto non prova niente' % (
+                'con -raw' if modo else 'senza opzioni')
+            altri = _giorni_divisi(testi, compilato=compilato)
+            assert altri == divisi, (modo or 'senza opzioni', altri)
+        if PP.e_poppler(PDFTOTEXT):
+            assert not diagnosi, 'gemello della diagnosi: con Poppler -layout i due modi vedono le stesse pagine: %s' % (
+                diagnosi)
         assert all('FASCIA' in t and 'SALA P8' in unito(t) for t in pagine)  # con otto sale «FASCIA ORARIA» va a capo
-        fatto += ', divisi solo il 13, il 14 e il 21'
+        fatto += ', divisi solo il 13, il 14 e il 21 (%s), anche con -raw e senza opzioni; la data di «compilato», ' \
+            'il 20, non lo divide%s' % (_dove_sono(pagine, pieni, compilato), '; ' + diagnosi if diagnosi else '')
     if senza_bbox():
         fatto += '; %s' % senza_bbox()
     else:
@@ -1194,10 +1335,17 @@ def r_stampa_giorni_interi():
     """L'Excel compilato stampato non divide i giorni fra due pagine, come il PDF: interruzioni di pagina alla fine dei
     giorni e scala fissa (con «Adatta a» Excel le ignora). Con le altezze delle righe del file ogni pagina ha solo giorni
     interi (tranne quelli più alti di una pagina); con LibreOffice, se c'è, ogni giorno sta in una pagina e ogni pagina
-    ha tutte le colonne. Gemello: il modello vuoto, senza interruzioni, divide i giorni."""
+    ha tutte le colonne. Gemello: il modello vuoto, senza interruzioni, divide i giorni.
+    Prove su Windows del 29/11: i giorni divisi si leggono dalle date (_giorni_divisi), e l'Excel si chiede con
+    l'orologio del report fermo al 20 del mese: la data della riga «compilato» (riga 2, a pagina 1) è un giorno del mese
+    che sta in un'altra pagina sola, e non deve sembrare diviso (con il modo di prima lo sembrava: in dicembre 2026 la
+    prova sarebbe caduta da sola). Se il modo di prima vede altre pagine, la riga lo dice (_diagnosi)."""
     fatti = []
     for primo, struttura in ((date(2026, 12, 1), 1), (date(2027, 1, 1), PIENA)):
-        dati = scarica(url(primo, struttura=struttura)).data
+        oggi = datetime(primo.year, primo.month, 20, 9, 5)
+        compilato = oggi.strftime('%d/%m/%Y')
+        with orologio(oggi):
+            dati = scarica(url(primo, struttura=struttura)).data
         ws = load_workbook(BytesIO(dati))['Programmazione mensile']
         assert not ws.sheet_properties.pageSetUpPr.fitToPage, 'con «Adatta a» Excel ignora le interruzioni di pagina'
         n_sale = ws.max_column - 4
@@ -1227,17 +1375,24 @@ def r_stampa_giorni_interi():
         if c_e('LibreOffice', 'pdftotext'):
             pagine = _pagina_per_pagina(_pdf_libreoffice(dati, 'stampa-%s-%d.xlsx' % (primo.strftime('%Y%m'), struttura)))
             pagine = [t for t in pagine if 'ISTRUZIONI PER L' not in t]          # il foglio Istruzioni, in fondo
-            assert _giorni_divisi(pagine, alti) == [], _giorni_divisi(pagine, alti)
+            divisi_lo, diagnosi = _giorni_divisi(pagine, alti, compilato), _diagnosi(pagine, compilato)
+            assert divisi_lo == [], '%s divisi (%s)%s' % (divisi_lo, _dove_sono(pagine, divisi_lo, compilato),
+                                                         '; ' + diagnosi if diagnosi else '')
+            venti = _pagine_dei_giorni(pagine, compilato)[compilato]
+            assert len(venti) == 1 and 1 not in venti, 'gemello: il 20 non è in una pagina sola dopo la 1: %s' % sorted(venti)
             ultima = teste_excel(ws)[-1].split('\n')[0].strip()
             assert all(ultima in unito(t) and 'FASCIA' in t for t in pagine), (ultima, [t[:200] for t in pagine
                                                                                   if ultima not in unito(t)][:1])
-            fatto += ', LibreOffice: %d pagine, nessun giorno diviso' % len(pagine)
+            fatto += ', LibreOffice: %d pagine, nessun giorno diviso (la data di «compilato», il 20, non conta)%s' % (
+                len(pagine), '; ' + diagnosi if diagnosi else '')
         fatti.append(fatto)
     # il gemello: il modello vuoto (con «Adatta a», senza interruzioni) stampato divide i giorni
     if c_e('LibreOffice', 'pdftotext'):
         pagine = _pagina_per_pagina(_pdf_libreoffice(scarica(url(date(2026, 12, 1), 'modello.xlsx')).data, 'modello-stampa.xlsx'))
-        assert _giorni_divisi(pagine), 'gemello: anche il modello vuoto non divide nessun giorno: il controllo è cieco'
-        fatti.append('gemello: il modello vuoto divide %d giorni' % len(_giorni_divisi(pagine)))
+        pagine = [t for t in pagine if 'ISTRUZIONI PER L' not in t]              # anche qui, senza le Istruzioni
+        divisi = _giorni_divisi(pagine)
+        assert divisi, 'gemello: anche il modello vuoto non divide nessun giorno: il controllo è cieco'
+        fatti.append('gemello: il modello vuoto divide %d giorni' % len(divisi))
     else:
         fatti.append('saltato: la stampa con LibreOffice e il suo gemello, il modello vuoto (manca %s)' % ' e '.join(_mancati))
     return '; '.join(fatti)
@@ -1362,6 +1517,93 @@ def r_licenze():
     assert 'charset-normalizer' in chiede or 'charset_normalizer' in chiede, chiede
 
 
+# ===================================================================== i giorni divisi, senza pdftotext
+# Quattro pagine scritte a mano come le scrive pdftotext -layout (gennaio 2027 della Clinica Piena, una sala sola): il 13
+# alle pagine 1 e 2, il 14 alle pagine 2 e 3 (a pagina 3 solo la riga delle 19:00, la prima dopo le intestazioni, come
+# nel PDF vero a pagina 7), il 15 solo alla 3, il 20 solo alla 4; a pagina 1 la riga «compilato». La riga delle 19:00
+# del 14 in cinque modi: com'è con Poppler, e come potrebbe scriverla un altro pdftotext (l'ipotesi delle prove su
+# Windows del 29/11, non provata: xpdf qui non c'è; «le colonne una dopo l'altra» è come fa Poppler senza -layout).
+TESTA_A_MANO = ('                         FASCIA                              SALA P1\n'
+                '   DATA       GIORNO                  MEDICO\n'
+                '                         ORARIA                        TIPO DI INTERVENTO\n')
+PRIMA_RIGA = {
+    'di seguito': ('14/01/2027    giovedì    19:00   =Fittizi Lia / Èsempini    Artroscopia del ginocchio\n'
+                   '                                 Pia / Esempiucci Dario     (Galasso)\n'),
+    'l\'ora sotto': ('14/01/2027    giovedì            =Fittizi Lia / Èsempini    Artroscopia del ginocchio\n'
+                     '                         19:00   Pia / Esempiucci Dario     (Galasso)\n'),
+    'la data da sola': ('14/01/2027\n'
+                        '              giovedì            =Fittizi Lia / Èsempini    Artroscopia del ginocchio\n'
+                        '                         19:00   Pia / Esempiucci Dario     (Galasso)\n'),
+    'la data in fondo alla riga': ('              giovedì    19:00   =Fittizi Lia / Èsempini    Artroscopia del '
+                                   'ginocchio    14/01/2027\n'
+                                   '                                 Pia / Esempiucci Dario     (Galasso)\n'),
+    'le colonne una dopo l\'altra': ('14/01/2027\n\ngiovedì\n\nMEDICO\n\n=Fittizi Lia / Èsempini\nPia / Esempiucci Dario\n\n'
+                                     'FASCIA\nORARIA\n\n19:00\n\nArtroscopia del ginocchio\n(Galasso)\n\n'),
+}
+
+
+def _pagine_a_mano(prima_riga, compilato='29/11/2026', prime_del_13=5):
+    """Le quattro pagine scritte a mano, con la riga delle 19:00 del 14 scritta come PRIMA_RIGA[prima_riga], la data
+    'compilato' nella riga «compilato» e 'prime_del_13' righe del 13 a pagina 1 (le altre a pagina 2)."""
+    def righe(g, ore, dentro=''):
+        nome = GIORNI_IT[datetime.strptime(g, '%d/%m/%Y').weekday()]
+        return ''.join('%s    %-9s  %02d:00   %s\n' % (g, nome, h, dentro) for h in ore)
+    testata = '                         Clinica Piena · pianificazione sale operatorie · gennaio 2027\n\n\n'
+
+    def piede(k):
+        return '\n  Clinica Piena                                                          Pagina %d di 4\n' % k
+    cataratta, artroscopia = 'Galasso                    Cataratta', '=Fittizi Lia / Èsempini    Artroscopia del ginocchio'
+    return [
+        testata + '                    PIANIFICAZIONE MENSILE SALE OPERATORIE\n'
+        '   MESE 1    ANNO 2027          Struttura: Clinica Piena · compilato dal Gestionale Agende il %s alle 09:05\n'
+        '\n' % compilato + TESTA_A_MANO + righe('13/01/2027', range(8, 8 + prime_del_13), cataratta) + piede(1),
+        testata + TESTA_A_MANO + righe('13/01/2027', range(8 + prime_del_13, 20), cataratta)
+        + righe('14/01/2027', range(8, 19), artroscopia) + piede(2),
+        testata + TESTA_A_MANO + PRIMA_RIGA[prima_riga] + righe('15/01/2027', range(8, 20)) + piede(3),
+        testata + TESTA_A_MANO + righe('20/01/2027', range(8, 20)) + piede(4)]
+
+
+def r_giorni_divisi_a_mano():
+    """Prove su Windows del 29/11 (esecuzione 79): con il pdftotext di xpdf il 14/01/2027 del PDF pieno non sembrava
+    diviso. Senza pdftotext, sulle pagine scritte a mano: il modo di prima (data, giorno e ora di seguito) vede il 14
+    diviso solo con la riga delle 19:00 «di seguito», com'è con Poppler; _giorni_divisi (la data ovunque) in tutti e
+    cinque i modi, e _diagnosi dice il giorno, la pagina e il pezzo di testo negli altri quattro (con «di seguito»
+    niente). Gemelli che il nuovo non è cieco: una pagina senza la data del 14 → il 14 non è diviso; la data della riga
+    «compilato» non divide il 20, e senza dirla sì (la data c'è; il modo di prima ci cascava); il 13 con una riga sola a
+    pagina 1 e la data di «compilato» uguale resta diviso; una data di «compilato» che a pagina 1 non c'è fa cadere;
+    i giorni alti si tolgono."""
+    attesi = ['13/01/2027', '14/01/2027']
+    for modo in PRIMA_RIGA:
+        pagine = _pagine_a_mano(modo)
+        divisi, prima, diagnosi = (_giorni_divisi(pagine, compilato='29/11/2026'), _giorni_divisi_di_prima(pagine),
+                                   _diagnosi(pagine, '29/11/2026'))
+        assert divisi == attesi, (modo, divisi)
+        if modo == 'di seguito':        # gemello: le pagine scritte a mano vanno bene anche per il modo di prima
+            assert prima == attesi and not diagnosi, (modo, prima, diagnosi)
+        else:
+            assert prima == ['13/01/2027'], 'gemello: il modo di prima vede il 14 diviso anche con «%s»: %s' % (modo, prima)
+            assert ('non vede il 14/01/2027 a pagina 3: ' in diagnosi and diagnosi.count(' a pagina ') == 1
+                    and '19:00' in diagnosi and len(diagnosi) < 400), (modo, diagnosi)
+    pagine = _pagine_a_mano('l\'ora sotto')
+    pagine[2] = pagine[2].replace(PRIMA_RIGA['l\'ora sotto'], '')
+    assert _giorni_divisi(pagine, compilato='29/11/2026') == ['13/01/2027'], 'una pagina senza il 14 lo divide lo stesso'
+    pagine = _pagine_a_mano('l\'ora sotto', compilato='20/01/2027')
+    assert _giorni_divisi(pagine, compilato='20/01/2027') == attesi, _giorni_divisi(pagine, compilato='20/01/2027')
+    assert _giorni_divisi(pagine) == attesi + ['20/01/2027'], 'gemello: la data di «compilato» non c\'è nemmeno'
+    assert _giorni_divisi_di_prima(pagine) == ['13/01/2027', '20/01/2027'], _giorni_divisi_di_prima(pagine)
+    pagine = _pagine_a_mano('di seguito', compilato='13/01/2027', prime_del_13=1)
+    assert _giorni_divisi(pagine, compilato='13/01/2027') == attesi, 'il 13 con una riga sola a pagina 1 non è diviso'
+    assert _giorni_divisi(_pagine_a_mano('di seguito'), ['13/01/2027'], '29/11/2026') == ['14/01/2027']
+    try:
+        _giorni_divisi(_pagine_a_mano('di seguito'), compilato='21/01/2027')
+        cade = ''
+    except AssertionError as e:
+        cade = str(e)
+    assert 'non è a pagina 1' in cade, 'una data di «compilato» che a pagina 1 non c\'è passa: %r' % cade
+    return '%d modi di scrivere la prima riga dopo le intestazioni: il nuovo vede sempre il 14 diviso, il modo di prima ' \
+        'solo «di seguito»; la data di «compilato» non divide il 20; una pagina senza il 14 non lo divide' % len(PRIMA_RIGA)
+
+
 prova('un giorno più alto di una pagina: il PDF si fa, celle uguali all\'Excel (gemello: con il giorno sempre intero cade)',
       r_giorno_pieno)
 prova('una riga sola più alta di una pagina: il PDF ha tutte le voci, l\'Excel non va oltre i 409 punti',
@@ -1374,6 +1616,9 @@ prova('la testata del modello vuoto senza mese (gemello: il compilato lo ha)', r
 prova('le lettere che i caratteri del PDF non hanno: un segno simile o «?», mai un buco (gemello: → non c\'è)',
       r_lettere_nel_pdf)
 prova('le licenze di ReportLab e charset-normalizer (gemello: reportlab chiede charset-normalizer)', r_licenze)
+area('Prove su Windows del 29/11')
+prova('i giorni divisi letti dalle date, non da come pdftotext mette le righe (gemelli scritti a mano: l\'ora sotto, la data '
+      'da sola, in fondo alla riga, le colonne una dopo l\'altra; la data di «compilato»)', r_giorni_divisi_a_mano)
 
 
 # ===================================================================== pagine e indirizzi
