@@ -48,6 +48,14 @@ Dalla verifica finale della M1 (29/11): il lanciatore (strumenti/confronta_rami.
 l'identificativo che reportlab ci scrive a ogni richiesta (gemelli: i byte di due richieste sono diversi; un altro mese e
 l'autore cambiato restano diversi).
 
+Dalle prove su Windows del 29/11 (7 da sistemare: lì il pdftotext è quello di xpdf, che arriva con Git per Windows): il
+PDF si legge solo da prove_pdf.py, sempre con «-enc UTF-8» (senza, xpdf scrive in Latin-1) e da un file; all'inizio
+prove_pdf.scopri() prova su un PDF piccolo se il pdftotext trovato legge il testo e sa dire la posizione delle parole
+(-bbox-layout, che xpdf non ha): le prove delle celle del PDF ci sono solo se sì, altrimenti dicono «saltata:» con il nome
+e la versione del pdftotext (gemelli: con Poppler la scoperta deve dire sì; con un pdftotext e un pdfinfo come quelli di
+xpdf, fatti sopra quelli veri, dice no, e il testo e le misure si leggono come con Poppler). Il canarino che non c'è nel
+PDF ha il suo gemello nel PDF: lo stesso canarino scritto in una cella si trova, letto nello stesso modo.
+
     python prove_report_sale.py
 """
 import ast
@@ -66,6 +74,7 @@ from datetime import date, datetime, time, timedelta
 from html import unescape
 from io import BytesIO
 
+import prove_pdf as PP
 from prove_dove import dove
 from prove_gemelli import manca
 
@@ -95,8 +104,9 @@ CATARATTA_LUNGA = 'Facoemulsificazione della cataratta con impianto di IOL'
 INIEZIONE_LUNGA = 'Iniezione intravitreale di farmaco anti-VEGF con controllo della pressione oculare'
 LETTERE_STRANE = 'Laser CO₂ → μ-chirurgia ≥ 2 cm ✓ Ω'
 LETTERE_NEL_PDF = 'Laser CO2 › µ-chirurgia >= 2 cm v ?'        # come deve uscire nel PDF (oracolo scritto a mano)
-PDFTOTEXT = shutil.which('pdftotext')
-PDFINFO = shutil.which('pdfinfo')
+PDFTOTEXT = PP.PDFTOTEXT                          # [percorso] o None; si leggono solo con PP.testo e PP.info
+PDFINFO = PP.PDFINFO
+SCOPERTA = PP.scopri()                            # una volta sola: testo in UTF-8 e -bbox-layout, provati su un PDF piccolo
 SOFFICE = shutil.which('soffice') or shutil.which('libreoffice')
 
 
@@ -274,13 +284,47 @@ def url(primo, cosa='compilata.xlsx', struttura=1):
 
 
 # ===================================================================== leggere i PDF
-def testo_pdf(dati):
-    with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
-        f.write(dati)
-    try:
-        return subprocess.run([PDFTOTEXT, '-layout', f.name, '-'], capture_output=True, timeout=120).stdout.decode('utf-8')
-    finally:
-        os.remove(f.name)
+def testo_pdf(dati, comando=None):
+    """Il testo del PDF con pdftotext -layout (-enc UTF-8, da un file: prove_pdf.testo)."""
+    return PP.testo(dati, '-layout', comando=comando, cartella=PROVVISORIA)
+
+
+def unito(testo):
+    """Il testo con gli spazi e gli a capo ridotti a uno spazio: i controlli su più parole non dipendono da come il
+    pdftotext (Poppler o xpdf) mette gli spazi in -layout."""
+    return ' '.join(testo.split())
+
+
+def senza_bbox():
+    """None se il pdftotext di questo PC sa dire la posizione delle parole; altrimenti il «saltata: …» da scrivere."""
+    if not PDFTOTEXT:
+        return 'saltata: manca pdftotext'
+    if SCOPERTA.bbox:
+        return 'saltata: il pdftotext di questo PC, %s, %s: le celle del PDF qui non si confrontano con l\'Excel' % (
+            SCOPERTA.nome, SCOPERTA.bbox)
+    return None
+
+
+TITOLO_DICEMBRE = 'Pianificazione mensile sale operatorie · Clinica Prova · dicembre 2026'
+
+
+def _info_del_pdf(dati, n, comando=None):
+    """Quello che dice pdfinfo (-enc UTF-8, da un file): le pagine, le misure lette dai numeri (il pdfinfo di xpdf forse
+    non scrive «(A3)») e il titolo, con il «·» che senza -enc UTF-8 xpdf scriverebbe in Latin-1."""
+    info = PP.info(dati, '-f', '1', '-l', str(n), comando=comando, cartella=PROVVISORIA)
+    assert PP.pagine_di(info) == n, info[-400:]
+    assert PP.misure_di(info) == [(1191, 842)] * n, PP.misure_di(info)
+    assert PP.titolo_di(info) == TITOLO_DICEMBRE, PP.titolo_di(info)
+
+
+def _pagine_del_pdf(dati, n, comando=None):
+    """Il testo di ogni pagina (pdftotext -f k -l k -layout): intestazioni, testata e «Pagina k di n»."""
+    for k in range(1, n + 1):
+        t = unito(PP.testo(dati, '-f', str(k), '-l', str(k), '-layout', comando=comando, cartella=PROVVISORIA))
+        assert 'Pagina %d di %d' % (k, n) in t, k
+        for testa in ('DATA', 'GIORNO', 'FASCIA ORARIA', 'MEDICO', 'SALA A', 'SALA C (SPENTA)', 'TIPO DI INTERVENTO'):
+            assert testa in t, (k, testa)
+        assert 'Clinica Prova · pianificazione sale operatorie · dicembre 2026' in t and 'Prova & Soci Srl' in t
 
 
 def pagine_pdf(dati):
@@ -297,12 +341,8 @@ def celle_dal_pdf(dati, n_sale):
     """Le righe della tabella lette dal PDF con pdftotext -bbox-layout: le parole al loro posto. La colonna dal centro
     della parola (le larghezze sono quelle del PDF, report_sale.larghezze_pdf); la riga dall'orario della colonna FASCIA
     ORARIA (le celle sono allineate in alto: le righe a capo di una cella stanno sotto il suo orario)."""
-    with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
-        f.write(dati)
-    try:
-        xml = subprocess.run([PDFTOTEXT, '-bbox-layout', f.name, '-'], capture_output=True, timeout=120).stdout.decode('utf-8')
-    finally:
-        os.remove(f.name)
+    assert senza_bbox() is None, senza_bbox()              # chi la chiama guarda prima senza_bbox()
+    xml = PP.testo(dati, '-bbox-layout', cartella=PROVVISORIA)
     righe = []
     for pagina in re.finditer(r'<page width="([\d.]+)" height="([\d.]+)">(.*?)</page>', xml, re.S):
         larga, alta = float(pagina.group(1)), float(pagina.group(2))
@@ -311,8 +351,7 @@ def celle_dal_pdf(dati, n_sale):
         for x in larghezze:
             bordi.append(bordi[-1] + x)
         parole = []
-        for p in re.finditer(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>',
-                             pagina.group(3)):
+        for p in PP.PAROLA_BBOX.finditer(pagina.group(3)):
             x0, y0, x1, _ = (float(v) for v in p.groups()[:4])
             if y0 > alta - RS.MARGINE_SOTTO:
                 continue                                              # il piede della pagina
@@ -436,6 +475,63 @@ def confronta(attese, trovate):
 
 def teste_excel(ws):
     return [ws.cell(RS.RIGA_TESTA, c).value for c in range(5, ws.max_column + 1)]
+
+
+# ===================================================================== leggere i PDF su questo PC
+area('Lettura dei PDF')
+
+
+def l_scoperta():
+    """Il pdftotext di questo PC, provato una volta sola all'inizio su un PDF piccolo (prove_pdf.scopri): legge il testo
+    in UTF-8 (con «-enc UTF-8»)? Sa dire la posizione delle parole (-bbox-layout)? Le prove delle celle del PDF ci sono
+    solo se sì. Gemello: con Poppler -bbox-layout c'è sempre, e se la scoperta dice di no sbaglia lei (le prove delle
+    celle si salterebbero da sole); che sia Poppler lo dice «-v», usato solo qui, per controllare la scoperta."""
+    if not PDFTOTEXT:
+        return 'saltata: manca pdftotext (le prove che leggono il testo del PDF si saltano, e lo dicono)'
+    assert SCOPERTA.testo is None, 'il pdftotext di questo PC, %s, non legge bene il testo: %s' % (SCOPERTA.nome,
+                                                                                                  SCOPERTA.testo)
+    if PP.e_poppler(PDFTOTEXT):
+        assert SCOPERTA.bbox is None, 'con Poppler -bbox-layout c\'è, ma la scoperta dice: %s' % SCOPERTA.bbox
+    if SCOPERTA.bbox:
+        return '%s legge il testo in UTF-8, ma %s: le prove delle celle del PDF si saltano (lo dicono una per una)' % (
+            SCOPERTA.nome, SCOPERTA.bbox)
+    return '%s: testo in UTF-8 e posizione delle parole' % SCOPERTA.nome
+
+
+def l_gemello_xpdf():
+    """Il gemello della lettura: con un pdftotext e un pdfinfo come quelli di xpdf (prove_pdf.finto_xpdf, sopra quelli
+    veri) la scoperta dice sì al testo e no a -bbox-layout; il testo del PDF (con «·» e «›»), le pagine una per una e le
+    misure si leggono come con il programma vero. E il finto è davvero come xpdf: chiamato senza -enc scrive «·» in
+    Latin-1 (il byte 0xb7 delle prove su Windows del 29/11), così una lettura senza «-enc UTF-8» qui cadrebbe."""
+    if not PDFTOTEXT:
+        return 'saltata: manca pdftotext (il finto xpdf va sopra quello vero)'
+    finto = PP.finto_xpdf(os.path.join(PROVVISORIA, 'finto-xpdf'))
+    scoperta = PP.scopri(finto['pdftotext'])
+    assert 'xpdfreader' in scoperta.nome and scoperta.testo is None and scoperta.bbox, scoperta
+    dati = scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf').data
+    vero, come_xpdf = unito(testo_pdf(dati)), unito(testo_pdf(dati, comando=finto['pdftotext']))
+    assert come_xpdf == vero, (come_xpdf[:300], vero[:300])
+    assert 'Poliambulatorio Senza Sale · pianificazione sale operatorie · dicembre 2026' in vero and '›' in vero, vero[:300]
+    file_pdf = os.path.join(PROVVISORIA, 'senza-sale.pdf')
+    with open(file_pdf, 'wb') as f:
+        f.write(dati)
+    grezzo = subprocess.run(finto['pdftotext'] + ['-layout', file_pdf, '-'], capture_output=True, timeout=120).stdout
+    assert b'\xb7' in grezzo and b'\xc2\xb7' not in grezzo, 'gemello: il finto senza -enc non scrive in Latin-1: %r' % (
+        grezzo[:200],)
+    dicembre = scarica(url(date(2026, 12, 1), 'compilata.pdf'), 'application/pdf').data
+    _pagine_del_pdf(dicembre, pagine_pdf(dicembre), comando=finto['pdftotext'])
+    fatto = 'il finto «%s» legge il testo e non ha -bbox-layout; testo uguale a quello di %s, anche pagina per pagina; ' \
+        'senza -enc in Latin-1' % (PP.prima_riga_v(finto['pdftotext']), SCOPERTA.nome)
+    if not finto['pdfinfo']:
+        return fatto + '; saltato: il pdfinfo come xpdf (manca pdfinfo)'
+    _info_del_pdf(dicembre, pagine_pdf(dicembre), comando=finto['pdfinfo'])
+    return fatto + '; pdfinfo come xpdf: pagine, misure e titolo'
+
+
+prova('il pdftotext di questo PC: testo in UTF-8 e posizione delle parole, provati su un PDF piccolo (gemello: con '
+      'Poppler la posizione c\'è)', l_scoperta)
+prova('gemello della lettura: un pdftotext e un pdfinfo come quelli di xpdf leggono lo stesso testo, -bbox-layout no',
+      l_gemello_xpdf)
 
 
 # ===================================================================== l'Excel compilato
@@ -635,14 +731,31 @@ def testo_libro(wb):
     return '\n'.join(pezzi).lower()
 
 
+def _pdf_con_il_canarino():
+    """Il gemello del PDF (prove su Windows del 29/11): lo stesso report di dicembre con il canarino scritto in una cella
+    (nome, telefoni, codice fiscale, nota), letto con testo_pdf come gli altri. Se la lettura del PDF non va (testo vuoto
+    o lettere perse), qui il canarino non si trova e la prova cade, invece di passare da sola."""
+    s = S()
+    try:
+        piano = RS.pianificazione(s, s.get(Struttura, 1), date(2026, 12, 1))
+        piano['giorni'][0]['righe'][9]['celle'][1] = ' '.join(
+            CANARINO[k] for k in ('cognome', 'nome', 'telefono', 'telefono2', 'codice_fiscale', 'note'))
+        dati = RS.documento_pdf(piano).getvalue()
+    finally:
+        s.close()
+    return testo_pdf(dati).lower()
+
+
 def n_canarino():
     """Il canarino non compare nell'Excel, nel PDF e nel modello di nessun mese; il gemello: c'è nella lista operatoria
-    del 1° dicembre e nella sua scheda, lette nello stesso modo (minuscole)."""
+    del 1° dicembre e nella sua scheda, lette nello stesso modo (minuscole), e per il PDF in un PDF dove è scritto, letto
+    con lo stesso pdftotext (_pdf_con_il_canarino)."""
     dove_ce = [lambda: C.get('/lista-operatoria/2026-12-01?struttura=1').get_data(as_text=True).lower(),
                lambda: C.get('/pazienti/%d' % PZ[0]).get_data(as_text=True).lower()]
     for c in CERCATI:
         assert any(c in f() for f in dove_ce), 'gemello: %s non c\'è nemmeno nella lista operatoria o nella scheda' % c
     letti = 0
+    nel_pdf = [_pdf_con_il_canarino()] if PDFTOTEXT else []
     for primo in MESI:
         for cosa in ('compilata.xlsx', 'modello.xlsx'):
             t = testo_libro(libro(url(primo, cosa)))
@@ -653,12 +766,14 @@ def n_canarino():
             t = testo_pdf(scarica(url(primo, 'compilata.pdf'), 'application/pdf').data).lower()
             assert len(t) > 2000, len(t)
             for c in CERCATI:
-                manca(t, c, dove_ce=dove_ce, perche='mai dati dei pazienti nel PDF (%s)' % primo)
+                manca(t, c, dove_ce=nel_pdf, perche='mai dati dei pazienti nel PDF (%s)' % primo)
             letti += 1
-    return '%d file, %d testi del canarino' % (letti, len(CERCATI))
+    return '%d file, %d testi del canarino%s' % (letti, len(CERCATI), ' (gemello del PDF: il canarino scritto in un PDF si '
+                                                 'trova)' if nel_pdf else ' (senza pdftotext: i PDF non si leggono)')
 
 
-prova('nessun dato del canarino nell\'Excel, nel PDF e nel modello (gemello: lista operatoria e scheda)', n_canarino)
+prova('nessun dato del canarino nell\'Excel, nel PDF e nel modello (gemelli: lista operatoria, scheda e un PDF con il '
+      'canarino)', n_canarino)
 
 
 # ===================================================================== il modello vuoto
@@ -741,7 +856,9 @@ area('PDF')
 
 
 def p_pagine():
-    """Le pagine: A3 orizzontale, la riga delle intestazioni e «Pagina X di Y» su ognuna, i caratteri Inter dentro."""
+    """Le pagine: A3 orizzontale, la riga delle intestazioni e «Pagina X di Y» su ognuna, i caratteri Inter dentro.
+    pdfinfo e pdftotext ognuno per conto suo (prima senza pdfinfo, come nelle prove su Windows, non si leggeva nemmeno il
+    testo delle pagine), e quello che non c'è lo dice."""
     dati = scarica(url(date(2026, 12, 1), 'compilata.pdf'), 'application/pdf').data
     r = C.get(url(date(2026, 12, 1), 'compilata.pdf'))
     assert 'attachment; filename=pianificazione-sale-operatorie-2026-12.pdf' == r.headers['Content-Disposition']
@@ -749,27 +866,24 @@ def p_pagine():
     assert dati[:5] == b'%PDF-' and 6 <= n <= 14, n
     assert misure_pdf(dati) == [(1191, 842)] * n, misure_pdf(dati)                     # A3 orizzontale, ogni pagina
     assert b'+Inter-Regular' in dati and b'+Inter-Bold' in dati and b'+Manrope-Bold' in dati and b'/FontFile2' in dati
-    if not PDFINFO or not PDFTOTEXT:
-        return '%d pagine (senza pdfinfo o pdftotext: solo misure e caratteri)' % n
-    info = subprocess.run([PDFINFO, '-f', '1', '-l', str(n), '-'], input=dati, capture_output=True).stdout.decode()
-    assert info.count('pts (A3)') == n and 'Pages:           %d' % n in info, info[-400:]
-    for k in range(1, n + 1):
-        with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
-            f.write(dati)
-        t = subprocess.run([PDFTOTEXT, '-f', str(k), '-l', str(k), '-layout', f.name, '-'],
-                           capture_output=True).stdout.decode()
-        os.remove(f.name)
-        assert 'Pagina %d di %d' % (k, n) in t, k
-        for testa in ('DATA', 'GIORNO', 'FASCIA ORARIA', 'MEDICO', 'SALA A', 'SALA C (SPENTA)', 'TIPO DI INTERVENTO'):
-            assert testa in t, (k, testa)
-        assert 'Clinica Prova · pianificazione sale operatorie · dicembre 2026' in t and 'Prova & Soci Srl' in t
-    return '%d pagine A3 orizzontali con intestazioni, testata e «Pagina X di Y»' % n
+    fatto, saltato = ['%d pagine A3 orizzontali (misure e caratteri nel file)' % n], []
+    if PDFINFO:
+        _info_del_pdf(dati, n)
+        fatto.append('pdfinfo: pagine, misure e titolo')
+    else:
+        saltato.append('manca pdfinfo (pagine, misure e titolo letti da pdfinfo)')
+    if PDFTOTEXT:
+        _pagine_del_pdf(dati, n)
+        fatto.append('pdftotext: intestazioni, testata e «Pagina X di Y» su ogni pagina')
+    else:
+        saltato.append('manca pdftotext (il testo delle pagine)')
+    return '; '.join(fatto) + ('; saltato: ' + '; '.join(saltato) if saltato else '')
 
 
 def p_celle():
     """Le celle del PDF, lette dalla posizione delle parole, sono quelle dell'Excel, riga per riga, nei quattro mesi."""
-    if not PDFTOTEXT:
-        return 'saltata: manca pdftotext'
+    if senza_bbox():
+        return senza_bbox()
     fatti = 0
     for primo in MESI:
         ws = libro(url(primo))['Programmazione mensile']
@@ -783,8 +897,8 @@ def p_celle():
 
 def p_gemello_celle():
     """Il gemello: un PDF fatto da un piano con una cella cambiata non torna con l'Excel (il confronto non è cieco)."""
-    if not PDFTOTEXT:
-        return 'saltata: manca pdftotext'
+    if senza_bbox():
+        return senza_bbox()
     s = S()
     try:
         piano = RS.pianificazione(s, s.get(Struttura, 1), date(2026, 12, 1))
@@ -829,7 +943,10 @@ def p_confronta_rami():
     """Il lanciatore (strumenti/confronta_rami.py) confronta il PDF senza la data e l'identificativo che reportlab ci scrive
     a ogni richiesta (DATA_DEL_PDF; verifica finale della M1, 29/11/2026: prima lo stesso programma, chiesto due volte,
     dava due PDF diversi, e il confronto con il ramo principale non poteva mai dare 0). Gemelli: i byte delle due
-    richieste sono davvero diversi; un altro mese, e lo stesso PDF con l'autore cambiato, restano diversi."""
+    richieste sono davvero diversi; un altro mese, e lo stesso PDF con l'autore cambiato, restano diversi. Il PDF scrive
+    anche «compilato … alle HH:MM»: se il minuto scatta fra le due richieste (una volta su 50 circa: nella verifica del
+    29/11 cadeva così, a caso, in una cartella sola) le due si rifanno, letto il minuto dallo stesso orologio del report,
+    come fa il lanciatore con una pagina diversa."""
     import time as orologio
     sys.path.insert(0, os.path.join(CARTELLA, 'strumenti'))
     import confronta_rami as CR
@@ -837,9 +954,13 @@ def p_confronta_rami():
     def per_il_confronto(dati):
         return CR.riassunto(200, {'Content-Type': 'application/pdf'}, dati, True)[0]
     indirizzo = url(date(2026, 12, 1), 'compilata.pdf')
-    uno = scarica(indirizzo, 'application/pdf').data
-    orologio.sleep(1.1)                         # un secondo dopo: cambia anche la data scritta nel file
-    due = scarica(indirizzo, 'application/pdf').data
+    for _ in range(3):
+        minuto = RS.datetime.now().strftime('%H:%M')
+        uno = scarica(indirizzo, 'application/pdf').data
+        orologio.sleep(1.1)                     # un secondo dopo: cambia anche la data scritta nel file
+        due = scarica(indirizzo, 'application/pdf').data
+        if RS.datetime.now().strftime('%H:%M') == minuto:
+            break                               # «alle HH:MM» è lo stesso nei due PDF
     assert uno != due, 'i due PDF hanno gli stessi byte: reportlab non li scrive più diversi, il gemello va rifatto'
     assert len(CR.DATA_DEL_PDF.findall(uno)) == 3, CR.DATA_DEL_PDF.findall(uno)     # le due date e l'identificativo
     assert per_il_confronto(uno) == per_il_confronto(due), 'lo stesso PDF un secondo dopo è diverso per il confronto'
@@ -879,16 +1000,15 @@ def _pdf_libreoffice(dati, nome):
 
 
 def _pagina_per_pagina(dati):
-    """Il testo di ogni pagina di un PDF (pdftotext -layout, una pagina alla volta)."""
-    n = pagine_pdf(dati) if b'/Type /Page' in dati else 0
+    """Il testo di ogni pagina di un PDF (pdftotext -layout, una pagina alla volta). Le pagine le dice pdfinfo, se c'è,
+    altrimenti gli oggetti /Page del file; mai zero: un elenco vuoto farebbe passare da soli i controlli «su ogni pagina»
+    (prima, senza pdfinfo e con un PDF compresso, poteva succedere)."""
     with tempfile.NamedTemporaryFile(suffix='.pdf', dir=PROVVISORIA, delete=False) as f:
         f.write(dati)
     try:
-        info = subprocess.run([PDFINFO, f.name], capture_output=True).stdout.decode('utf-8', 'replace') if PDFINFO else ''
-        m = re.search(r'Pages:\s+(\d+)', info)
-        n = int(m.group(1)) if m else n
-        return [subprocess.run([PDFTOTEXT, '-f', str(k), '-l', str(k), '-layout', f.name, '-'],
-                               capture_output=True).stdout.decode('utf-8', 'replace') for k in range(1, n + 1)]
+        n = PP.pagine_di(PP.info(f.name)) if PDFINFO else pagine_pdf(dati)
+        assert n, 'non so quante pagine ha il PDF (pdfinfo: %s)' % ('c\'è' if PDFINFO else 'manca')
+        return [PP.testo(f.name, '-f', str(k), '-l', str(k), '-layout') for k in range(1, n + 1)]
     finally:
         os.remove(f.name)
 
@@ -918,14 +1038,19 @@ def r_giorno_pieno():
     assert misure_pdf(r.data) == [(1191, 842)] * n, misure_pdf(r.data)
     fatto = '%d pagine' % n
     if PDFTOTEXT:
+        pagine = _pagina_per_pagina(r.data)
+        assert len(pagine) == n, (len(pagine), n)
+        divisi = _giorni_divisi(pagine)
+        assert divisi == ['13/01/2027', '14/01/2027', '21/01/2027'], divisi    # solo i tre giorni pieni
+        assert all('FASCIA' in t and 'SALA P8' in unito(t) for t in pagine)  # con otto sale «FASCIA ORARIA» va a capo
+        fatto += ', divisi solo il 13, il 14 e il 21'
+    if senza_bbox():
+        fatto += '; %s' % senza_bbox()
+    else:
         trovate = celle_dal_pdf(r.data, 8)
         diverse = confronta([tuple(_norm(v) for v in x) for x in righe_excel(ws)], trovate)
         assert not diverse, '%d righe del PDF diverse dall\'Excel, la prima %r' % (len(diverse), diverse[0])
-        pagine = _pagina_per_pagina(r.data)
-        divisi = _giorni_divisi(pagine)
-        assert divisi == ['13/01/2027', '14/01/2027', '21/01/2027'], divisi    # solo i tre giorni pieni
-        assert all('FASCIA' in t and 'SALA P8' in t for t in pagine)       # con otto sale «FASCIA ORARIA» va a capo
-        fatto += ', %d righe uguali all\'Excel, divisi solo il 13, il 14 e il 21' % len(trovate)
+        fatto += ', %d righe uguali all\'Excel' % len(trovate)
     # il gemello: lo stesso piano con il giorno sempre intero (il NOSPLIT su ogni giorno, come prima)
     from reportlab.platypus.doctemplate import LayoutError
     s = S()
@@ -1068,7 +1193,8 @@ def r_stampa_giorni_interi():
             pagine = [t for t in pagine if 'ISTRUZIONI PER L' not in t]          # il foglio Istruzioni, in fondo
             assert _giorni_divisi(pagine, alti) == [], _giorni_divisi(pagine, alti)
             ultima = teste_excel(ws)[-1].split('\n')[0].strip()
-            assert all(ultima in t and 'FASCIA' in t for t in pagine), (ultima, [t[:200] for t in pagine if ultima not in t][:1])
+            assert all(ultima in unito(t) and 'FASCIA' in t for t in pagine), (ultima, [t[:200] for t in pagine
+                                                                                  if ultima not in unito(t)][:1])
             fatto += ', LibreOffice: %d pagine, nessun giorno diviso' % len(pagine)
         fatti.append(fatto)
     # il gemello: il modello vuoto (con «Adatta a», senza interruzioni) stampato divide i giorni
@@ -1169,10 +1295,12 @@ def r_lettere_nel_pdf():
     assert RS.lettere_pdf(LETTERE_STRANE, car['testo']) == LETTERE_NEL_PDF, RS.lettere_pdf(LETTERE_STRANE, car['testo'])
     assert not all(ha(c, car['testo']) for c in LETTERE_STRANE), 'gemello: i caratteri hanno già tutte le lettere'
     if not PDFTOTEXT:
-        return 'senza pdftotext: solo i testi'
-    t = ' '.join(testo_pdf(scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf').data).split())
+        return 'senza pdftotext: solo i testi (saltato: il testo del PDF)'
+    t = unito(testo_pdf(scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf').data))
     assert 'si sceglie in Configura › Anagrafiche.' in t, t[-300:]
     dati = scarica(url(date(2026, 12, 1), 'compilata.pdf', VILLA), 'application/pdf').data
+    if senza_bbox():
+        return 'testi fissi, «›» al posto di «→» nel PDF; %s' % senza_bbox()
     righe = [x for x in celle_dal_pdf(dati, 1) if x[0] == '15/12/2026' and x[2] == '11:00']
     assert righe and righe[0][4] == LETTERE_NEL_PDF, righe
     return 'testi fissi, «›» al posto di «→», «%s» nel PDF' % LETTERE_NEL_PDF
@@ -1259,5 +1387,8 @@ shutil.rmtree(PROVVISORIA, ignore_errors=True)
 for esito, ar, nome, dettaglio in esiti:
     print('%-6s [%s] %s %s' % (esito, ar, nome, dettaglio))
 rotte = [e for e in esiti if e[0] != 'OK']
+saltate = [e for e in esiti if e[0] == 'OK' and 'saltat' in str(e[3])]
+if saltate:
+    print('%d prove saltate, in tutto o in parte, su questo PC: il perché è nella loro riga' % len(saltate))
 print('%d prove totali, %d superate, %d da sistemare' % (len(esiti), len(esiti) - len(rotte), len(rotte)))
 sys.exit(1 if rotte else 0)

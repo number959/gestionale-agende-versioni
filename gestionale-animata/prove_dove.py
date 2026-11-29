@@ -10,7 +10,8 @@ import traceback
 os.environ.setdefault('GESTIONALE_PROVE_RIGIDE', '1')
 
 
-AIUTI = {'prove_dove.py', 'prove_messaggi.py', 'prove_gemelli.py'}       # i loro messaggi d'errore dicono già la riga di chi li chiama
+# i loro messaggi d'errore dicono già la riga di chi li chiama
+AIUTI = {'prove_dove.py', 'prove_messaggi.py', 'prove_gemelli.py', 'prove_pdf.py'}
 
 
 def dove(errore):

@@ -33,7 +33,8 @@ SENZA_BROWSER = ['prove_indirizzi.py', 'prove_accessi.py', 'prove_canarino.py', 
                  'prove_145.py', 'prove_146.py', 'prove_anagrafiche.py', 'prove_funzioni.py', 'prove_guida.py',
                  'prove_personalizzazione.py', 'prove_15.py', 'prove_16.py', 'prove_17.py', 'prove_18.py',
                  'prove_19.py', 'prove_191.py', 'prove_110.py', 'prove_autoriparazione.py', 'prove_111.py', 'prove_111_importa.py', 'prove_111_turni.py',
-                 'prove_112.py', 'prove_112_excel.py', 'prove_report_sale.py', 'prove_tariffari.py', 'campagna.py']
+                 'prove_112.py', 'prove_112_excel.py', 'prove_report_sale.py', 'prove_cerca_dati_veri.py',
+                 'prove_tariffari.py', 'campagna.py']
 # in quest'ordine: prima quelle che non cambiano niente, per ultima quella che cambia l'indirizzo degli aggiornamenti
 NEL_BROWSER = ['prove_guida_browser.py', 'prove_sicurezza_browser.py', 'prove_mattoni_browser.py', 'prove_animazioni.py', 'prove_icone_animate.py',
                'prove_tendine_browser.py', 'prove_cornice_browser.py', 'prove_15_browser.py', 'prove_17_browser.py', 'prove_18_browser.py',
@@ -44,7 +45,7 @@ NEL_BROWSER = ['prove_guida_browser.py', 'prove_sicurezza_browser.py', 'prove_ma
 # cartella, e ogni file che scrive la riga finale di una raccolta, sta in SENZA_BROWSER o in NEL_BROWSER (revisione
 # dell'unione con l'accesso dagli altri PC: una riga persa risolvendo un conflitto qui non la vedeva nessuno, e le prove
 # restavano tutte verdi). Lo controllano fuori_elenco(), qui all'inizio di ogni giro completo, e prove_mattoni.py.
-AIUTI = ['prove_cornice.py', 'prove_dove.py', 'prove_gemelli.py', 'prove_messaggi.py']
+AIUTI = ['prove_cornice.py', 'prove_dove.py', 'prove_gemelli.py', 'prove_messaggi.py', 'prove_pdf.py']
 # le righe finali che giudica() sa leggere, come le scrivono le raccolte («N / M» anche con print(n, '/', m))
 RIGA_FINALE = re.compile(r"da sistemare|prove nel browser, |'%d / %d'|'/', len\(|Nessun guasto")
 

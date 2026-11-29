@@ -34,6 +34,19 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt playwright --quiet --disable-pip-version-check
           python -m playwright install chromium
 
+      # Solo per capire, non fa mai cadere niente: quale pdftotext e pdfinfo trovano le prove (con lo stesso PATH) e
+      # la loro versione. Il 29/11/2026 le prove dei PDF cadevano perche' qui il pdftotext e' quello di xpdf (senza
+      # -enc scrive in Latin-1, non ha -bbox-layout): prove_pdf.py lo scopre da se', questo lo scrive nel registro.
+      - name: Quale pdftotext c'e' (solo per capire)
+        continue-on-error: true
+        shell: cmd
+        run: |
+          set "PATH=%PATH%;C:\Program Files\Git\usr\bin"
+          where pdftotext pdfinfo pdftoppm
+          pdftotext -v
+          pdfinfo -v
+          exit /b 0
+
       - name: Prove senza browser (tutte le raccolte)
         shell: cmd
         working-directory: ${{ matrix.cartella }}

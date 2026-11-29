@@ -37,7 +37,9 @@ completo: architettura, scelte, prove, storico dei difetti).
   --cartella . --cartella ../gestionale-animata --ammessi lippiello,galasso,3339876543,3331234567`
   (3339876543 e 3331234567 sono i numeri d'esempio dei fogli istruzioni di due agende, usati
   nei dati di prova): deve finire con «Niente di grave trovato», e le parole da guardare a
-  occhio devono essere parole normali, nomi di prestazioni o intestazioni. Se un nome
+  occhio devono essere parole normali, nomi di prestazioni o intestazioni. «CONTROLLO INCOMPLETO» (uscita 2) vuol dire
+  che qualche file non si è letto (per esempio un PDF senza pdftotext): non è pulito. I PDF delle cartelle li legge da
+  sé (`pdftotext -enc UTF-8`; `prove_cerca_dati_veri.py`). Se un nome
   inventato delle prove coincide con uno di un file vero arrivato dopo, si cambia il nome
   inventato (alla 1.8 l'esempio di cognome con «De» dell'importazione, ora «De Fittizi
   Teresa»), senza mai scrivere quello vero nei file.
@@ -88,7 +90,11 @@ pagina *Actions*) fa tutte e due le cartelle a ogni push del ramo di lavoro o a 
 browser e poi nel browser sul gestionale di prova; i registri sono negli artefatti dell'esecuzione.
 Una prova che va su Linux e non su Windows si guarda lì (alla 1.12.1: `wmic` non c'è più nei
 Windows recenti, mai usarlo; l'elenco delle radici di Windows c'è sempre; una porta chiusa su
-127.0.0.1 si dice rifiutata solo dopo un paio di secondi).
+127.0.0.1 si dice rifiutata solo dopo un paio di secondi). Regola dal 29/11/2026 (lì il pdftotext è quello di xpdf, di
+Git per Windows): pdftotext e pdfinfo sempre con `-enc UTF-8` (senza, xpdf scrive in Latin-1) e da un file, nelle prove
+solo da `prove_pdf.py`; `-bbox-layout` solo se c'è (`prove_pdf.scopri()`, provato su un PDF piccolo, mai dal nome),
+altrimenti «saltata:» con nome e versione del pdftotext; un controllo «non c'è» su un testo letto da un PDF ha il gemello
+in un PDF dove c'è.
 
 Senza `--solo` e con `--browser` le lancia tutte, anche quelle nel browser (Playwright con
 Chromium): `prove_guida_browser.py`, `prove_sicurezza_browser.py`, `prove_mattoni_browser.py` (dalla tappa 1-bis: avvia
@@ -146,7 +152,9 @@ ambulatori: matrice della settimana contro un oracolo minuto per minuto, program
 Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.13: la
 pianificazione mensile delle sale operatorie contro un oracolo minuto per minuto, il modello vuoto calcolato da
 LibreOffice e le celle del PDF lette con pdftotext, se ci sono; dalla verifica finale della M1 anche il PDF come lo
-confronta il lanciatore) e
+confronta il lanciatore; dalle prove su Windows del 29/11 la lettura dei PDF con `prove_pdf.py`, anche con un pdftotext
+come quello di xpdf), `prove_cerca_dati_veri.py` (il controllo dei dati veri anche nei PDF, e mai «Niente di grave» con un
+file non letto) e
 `campagna.py` (casi generati con oracoli e
 invarianti), e dalla tappa 1 della base `prove_indirizzi.py`: l'elenco degli indirizzi in
 `indirizzi.txt` (uguale nelle due cartelle), con come risponde ogni pagina senza parametri; un indirizzo che

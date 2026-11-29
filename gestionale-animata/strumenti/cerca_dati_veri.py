@@ -6,10 +6,22 @@ copiarli nel progetto):
 
     python strumenti/cerca_dati_veri.py FILE_VERI... [--cartella DIR]... [--ammessi parola,parola]
 
-Senza --cartella si guarda questa cartella del programma. Si leggono i file
+Senza --cartella si guarda questa cartella del programma (--cartella puo'
+essere anche un file solo, per esempio il PDF della guida). Si leggono i file
 di testo (.py .html .md .js .css .iss .bat .txt .spec .json .csv), tranne
-dati/luoghi_nascita.json, l'elenco pubblico dei comuni. Per il PDF della
-guida: pdftotext "Guida ... .pdf" in una cartella da passare con --cartella.
+dati/luoghi_nascita.json, l'elenco pubblico dei comuni, e i PDF (.pdf), con
+pdftotext -enc UTF-8: quello di Poppler o quello di xpdf, che arriva con Git
+per Windows e senza -enc scrive in Latin-1 (prove su Windows del 29/11/2026).
+I file veri possono essere anche .txt e .pdf.
+
+Un file che non si legge bene non diventa mai «niente trovato»: un PDF senza
+pdftotext, con un errore, con un testo che non e' UTF-8 o senza parole (per
+esempio fatto di immagini), un file vero di un tipo che non si sa leggere, una
+cartella che non c'e'. Sono elencati come NON controllati e la riga finale
+dice «CONTROLLO INCOMPLETO» (uscita 2). Un file di testo che non e' UTF-8 (per
+esempio fatto con un pdftotext senza -enc UTF-8) si legge come Windows-1252 e
+si segnala: prima le lettere accentate si buttavano via in silenzio
+(«Fintinò» diventava «Fintin» e non si trovava piu').
 
 Cerca:
 - numeri di 8 cifre o piu' (telefoni, codici; non le date) che ci sono nei
@@ -24,12 +36,14 @@ Cerca:
 
 I nomi dei medici, nei dati di prova di proposito, e i numeri d'esempio si
 passano con --ammessi. Esce con 1 se trova numeri, email, codici fiscali o
-coppie con un nome di battesimo."""
+coppie con un nome di battesimo, con 2 se qualche file non si e' letto bene."""
 import argparse
 import csv
 import io
 import os
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 
@@ -41,6 +55,51 @@ PAROLA = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]+")
 CF = re.compile(r'[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]')
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 NUMERO = re.compile(r'\d[\d .\-/]{6,}\d')
+VERI_LETTI = ('.xlsx', '.xlsm', '.csv', '.txt', '.pdf')
+PDFTOTEXT = [shutil.which('pdftotext')] if shutil.which('pdftotext') else None
+
+
+def testo_pdf(percorso):
+    """(testo, None) o (None, perche'): il testo di un PDF con pdftotext, sempre -enc UTF-8 (il pdftotext di xpdf,
+    che arriva con Git per Windows, senza scrive in Latin-1, e le lettere accentate non si leggerebbero)."""
+    if not PDFTOTEXT:
+        return None, 'manca pdftotext (Poppler, o xpdf di Git per Windows): il PDF non si legge'
+    try:
+        r = subprocess.run(PDFTOTEXT + ['-enc', 'UTF-8', percorso, '-'], capture_output=True, timeout=600)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, 'pdftotext non parte: %s' % e
+    if r.returncode != 0:
+        errore = ' '.join(r.stderr.decode('utf-8', 'replace').split())[:200]
+        return None, 'pdftotext esce con %d: %s' % (r.returncode, errore or 'nessun messaggio')
+    try:
+        testo = r.stdout.decode('utf-8')
+    except UnicodeDecodeError:
+        return None, 'il testo di pdftotext non e\' UTF-8 (ha ignorato -enc UTF-8?)'
+    if not PAROLA.search(testo):
+        return None, 'nessuna parola nel testo (forse il PDF e\' fatto di immagini)'
+    return testo, None
+
+
+def testo_file(percorso):
+    """(testo, avviso, perche'): un file di testo in UTF-8 (anche UTF-16 con il segno iniziale); se non e' UTF-8, letto
+    come Windows-1252 con un avviso. Mai lettere buttate via in silenzio. perche' se non si legge affatto."""
+    try:
+        with open(percorso, 'rb') as f:
+            dati = f.read()
+    except OSError as e:
+        return None, None, 'non si apre: %s' % e
+    avviso = None
+    if dati.startswith((b'\xff\xfe', b'\xfe\xff')):
+        testo = dati.decode('utf-16', 'replace')
+    else:
+        try:
+            testo = dati.decode('utf-8')
+        except UnicodeDecodeError:
+            testo = dati.decode('cp1252', 'replace')
+            avviso = 'non e\' UTF-8: letto come Windows-1252 (un testo fatto con pdftotext senza -enc UTF-8?)'
+    if '\x00' in testo:
+        return None, None, 'ha caratteri nulli (forse UTF-16 senza il segno iniziale): non si legge'
+    return testo, avviso, None
 
 
 def norma(parola):
@@ -60,6 +119,18 @@ def numeri_in(testo):
 
 
 def celle(percorso):
+    """Le celle di un file vero (le righe, per un PDF). Un file che non si legge solleva ValueError con il perche'."""
+    if not percorso.lower().endswith(VERI_LETTI):
+        raise ValueError('non so leggere questo tipo di file (vanno bene %s): salvalo come .xlsx o .csv'
+                         % ' '.join(VERI_LETTI))
+    if percorso.lower().endswith('.pdf'):
+        testo, perche = testo_pdf(percorso)
+        if perche:
+            raise ValueError(perche)
+        for riga in testo.splitlines():
+            if riga.strip():
+                yield riga
+        return
     if percorso.lower().endswith(('.xlsx', '.xlsm')):
         import openpyxl
         libro = openpyxl.load_workbook(percorso, data_only=True, read_only=True)
@@ -69,14 +140,10 @@ def celle(percorso):
                     if v is not None:
                         yield str(v)
         return
-    testo = ''
-    for codifica in ('utf-8-sig', 'cp1252'):
-        try:
-            with open(percorso, encoding=codifica, newline='') as f:
-                testo = f.read()
-            break
-        except UnicodeDecodeError:
-            continue
+    testo, _, perche = testo_file(percorso)          # gli Excel salvati come CSV sono spesso in Windows-1252
+    if perche:
+        raise ValueError(perche)
+    testo = testo.lstrip('\ufeff')
     prima = testo.split('\n', 1)[0]
     for riga in csv.reader(io.StringIO(testo), delimiter=';' if prima.count(';') > prima.count(',') else ','):
         for v in riga:
@@ -84,27 +151,41 @@ def celle(percorso):
                 yield v
 
 
-def file_del_progetto(cartelle):
+def file_del_progetto(cartelle, non_letti):
+    """I file da guardare (testo e PDF). Una cartella che non c'e' finisce in non_letti; un file dato come cartella si
+    guarda lui."""
     for cartella in cartelle:
+        if os.path.isfile(cartella):
+            yield cartella
+            continue
+        if not os.path.isdir(cartella):
+            non_letti[cartella] = 'la cartella non c\'e\''
+            continue
         for radice, sotto, nomi in os.walk(cartella):
             sotto[:] = [s for s in sotto if s not in CARTELLE_SALTATE and not s.endswith('_tmp')]
             for n in nomi:
-                if n.endswith(ESTENSIONI) and n not in SALTATI:
+                if n.endswith(ESTENSIONI + ('.pdf',)) and n not in SALTATI:
                     yield os.path.join(radice, n)
 
 
-def main():
+def main(argomenti=None):
     p = argparse.ArgumentParser(description='Cerca nel progetto i dati dei file veri della clinica.')
-    p.add_argument('veri', nargs='+', help='file veri (.xlsx o .csv), letti e basta')
+    p.add_argument('veri', nargs='+', help='file veri (.xlsx, .csv, .txt o .pdf), letti e basta')
     p.add_argument('--cartella', action='append', help='cartella da guardare (anche piu\' volte)')
     p.add_argument('--ammessi', default='', help='parole, numeri o email da non segnalare, separati da virgole (i medici)')
-    a = p.parse_args()
+    a = p.parse_args(argomenti)
     ammessi = {norma(x.strip()) for x in a.ammessi.split(',') if x.strip()}
     cartelle = a.cartella or [QUI]
 
     numeri, email, codici, parole, coppie = set(), set(), set(), set(), set()
+    non_letti, avvisi, pdf_letti = {}, {}, 0
     for f in a.veri:
-        for testo in celle(f):
+        try:
+            tutte = list(celle(f))
+        except Exception as e:                       # mai un file vero saltato in silenzio
+            non_letti['%s (file vero)' % f] = str(e) if isinstance(e, ValueError) else '%s: %s' % (type(e).__name__, e)
+            continue
+        for testo in tutte:
             numeri |= {n for n in numeri_in(testo) | set(re.findall(r'\d{8,}', testo))
                        if not data(n) and n not in ammessi}
             email |= {m.lower() for m in EMAIL.findall(testo)} - ammessi
@@ -115,9 +196,18 @@ def main():
 
     trovati = {'numeri': {}, 'email': {}, 'codici fiscali': {}, 'coppie di nomi': {}}
     maiuscole, minuscole, dove = set(), set(), {}
-    for f in file_del_progetto(cartelle):
-        testo = open(f, encoding='utf-8', errors='ignore').read()
-        breve = os.path.relpath(f, cartelle[0]) if f.startswith(cartelle[0]) else f
+    for f in file_del_progetto(cartelle, non_letti):
+        breve = os.path.relpath(f, cartelle[0]) if f.startswith(cartelle[0]) and f != cartelle[0] else f
+        if f.lower().endswith('.pdf'):
+            testo, perche = testo_pdf(f)
+            pdf_letti += perche is None
+        else:
+            testo, avviso, perche = testo_file(f)
+            if avviso:
+                avvisi[breve] = avviso
+        if perche:
+            non_letti[breve] = perche
+            continue
         for n in numeri_in(testo):
             for v in numeri:
                 if n == v or (len(n) >= 8 and n in v) or (len(v) >= 8 and v in n):
@@ -169,10 +259,27 @@ def main():
         print('Parole dei file veri che nel progetto compaiono solo con la maiuscola (da guardare a occhio):')
         for w in da_guardare:
             print('  %-20s %s' % (w, ', '.join(sorted(dove[w])[:3])))
-    print('\n%d file veri letti: %d numeri, %d email, %d codici fiscali, %d parole. %s' % (
-        len(a.veri), len(numeri), len(email), len(codici), len(parole),
-        'Niente di grave trovato.' if not gravi else 'DA SISTEMARE: %d cose trovate.' % gravi))
-    return 1 if gravi else 0
+    if avvisi:
+        print('File letti con un avviso (da guardare):')
+        for f, perche in sorted(avvisi.items()):
+            print('  %s: %s' % (f, perche))
+    if non_letti:
+        print('FILE NON LETTI BENE: per questi il controllo NON c\'e\' stato:')
+        for f, perche in sorted(non_letti.items()):
+            print('  %s: %s' % (f, perche))
+    if gravi:
+        esito = 'DA SISTEMARE: %d cose trovate.' % gravi
+    elif non_letti:
+        esito = 'CONTROLLO INCOMPLETO: %d file non letti bene (sopra il perche\'): per loro non si puo\' dire niente.' % (
+            len(non_letti))
+    else:
+        esito = 'Niente di grave trovato.'
+    if gravi and non_letti:
+        esito += ' E %d file non letti bene (sopra il perche\').' % len(non_letti)
+    print('\n%d file veri letti: %d numeri, %d email, %d codici fiscali, %d parole; %d PDF del progetto letti. %s' % (
+        len(a.veri) - sum(1 for k in non_letti if k.endswith('(file vero)')), len(numeri), len(email), len(codici),
+        len(parole), pdf_letti, esito))
+    return 1 if gravi else (2 if non_letti else 0)
 
 
 if __name__ == '__main__':

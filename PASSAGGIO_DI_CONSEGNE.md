@@ -85,7 +85,10 @@ python gestionale/strumenti/cerca_dati_veri.py <file veri .xlsx/.csv…> --carte
 ```
 
 Deve finire con «Niente di grave trovato»; le parole «da guardare a occhio» devono essere
-intestazioni, prestazioni o parole normali. 3339876543 e 3331234567 sono i numeri
+intestazioni, prestazioni o parole normali. Dal 29/11/2026 legge da sé anche i PDF delle cartelle (e i file veri in PDF)
+con `pdftotext -enc UTF-8`: su Windows serve un pdftotext (quello di Git per Windows, xpdf, va bene). «CONTROLLO
+INCOMPLETO» vuol dire che qualche file non si è letto (elencato sopra, con il perché): non è pulito.
+3339876543 e 3331234567 sono i numeri
 d'esempio dei fogli istruzioni di due agende, usati anche nei dati di prova. Con questo
 controllo, alla 1.7, sono venuti fuori tre frammenti delle agende vere rimasti dalla 1.4.1
 negli esempi dell'importazione (un nome di battesimo raro, uno scritto male e un cognome,
