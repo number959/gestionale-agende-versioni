@@ -18,8 +18,12 @@ pubblico dei comuni:
   del file resta UTF-8: mai lettere buttate via o rovinate;
 - i PDF, con pdftotext -enc UTF-8: quello di Poppler o quello di xpdf, che
   arriva con Git per Windows e senza -enc scrive in Latin-1 (prove su Windows
-  del 29/11/2026). Un PDF con immagini si legge (il testo) e si segnala: le
-  immagini il controllo non le legge, si guardano a occhio;
+  del 29/11/2026). Ogni PDF si legge tre volte: senza opzioni, con -layout e
+  con -raw, perche' una tabella (Cognome | Nome) un pdftotext la puo' scrivere
+  colonna per colonna, e allora il cognome e il nome non sono vicini; in uno
+  degli altri modi la riga resta intera. Un PDF con immagini si legge (il
+  testo) e si segnala: le immagini il controllo non le legge, si guardano a
+  occhio;
 - gli Excel (.xlsx .xlsm) e i database (SQLite, come agende.db): una copia
   del file vero lasciata in una cartella del progetto si trova;
 - immagini, video e caratteri non si leggono: si contano nella riga finale
@@ -83,6 +87,13 @@ PDFTOTEXT = [shutil.which('pdftotext')] if shutil.which('pdftotext') else None
 # «Syntax Warning» sono solo avvisi
 ERRORE_PDF = re.compile(r'(?<!Config )\bError\b|Unimplemented')
 IMMAGINE_PDF = re.compile(rb'/Subtype\s*/Image\b')
+# i modi in cui si legge ogni PDF (revisione del 29/11, win-pdf2). Senza opzioni pdftotext mette il testo nell'ordine in
+# cui si legge, e una tabella Cognome | Nome con le righe fitte Poppler la scrive colonna per colonna (prima tutti i
+# cognomi, poi tutti i nomi): la coppia non si formava e il controllo diceva «Niente di grave trovato» con un paziente
+# vero nel PDF. Con -layout la riga resta intera, come e' nella pagina; con -raw le parole sono nell'ordine in cui il PDF
+# le scrive. Il pdftotext di xpdf mette in ordine il testo in un altro modo: per questo tutti e tre, e le coppie si
+# cercano in ognuno.
+MODI_PDF = ((), ('-layout',), ('-raw',))
 
 
 def _pezzi_1252(errore):
@@ -97,26 +108,34 @@ codecs.register_error('cerca_dati_veri_1252', _pezzi_1252)
 
 def testo_pdf(percorso):
     """(testo, avviso, perche'): il testo di un PDF con pdftotext, sempre -enc UTF-8 (il pdftotext di xpdf, che arriva
-    con Git per Windows, senza scrive in Latin-1, e le lettere accentate non si leggerebbero). perche' se non si e'
-    letto bene: anche quando pdftotext esce con 0 ma scrive un errore (una pagina rovinata: il testo e' solo delle
-    altre). avviso se il PDF ha immagini (quello che c'e' dentro non si legge) o se pdftotext scrive altro."""
+    con Git per Windows, senza scrive in Latin-1, e le lettere accentate non si leggerebbero), letto in ognuno dei
+    MODI_PDF e messo insieme, un modo dopo l'altro (una tabella scritta colonna per colonna in un modo ha le sue righe
+    intere in un altro). perche' se non si e' letto bene, in uno qualsiasi dei modi: anche quando pdftotext esce con 0
+    ma scrive un errore (una pagina rovinata: il testo e' solo delle altre). avviso se il PDF ha immagini (quello che
+    c'e' dentro non si legge) o se pdftotext scrive altro."""
     if not PDFTOTEXT:
         return None, None, 'manca pdftotext (Poppler, o xpdf di Git per Windows): il PDF non si legge'
-    try:
-        r = subprocess.run(PDFTOTEXT + ['-enc', 'UTF-8', percorso, '-'], capture_output=True, timeout=600)
-    except (OSError, subprocess.SubprocessError) as e:
-        return None, None, 'pdftotext non parte: %s' % e
-    scritto = [' '.join(x.split()) for x in r.stderr.decode('utf-8', 'replace').splitlines() if x.strip()]
-    if r.returncode != 0:
-        return None, None, 'pdftotext esce con %d: %s' % (r.returncode, '; '.join(scritto)[:200] or 'nessun messaggio')
-    errori = [x for x in scritto if ERRORE_PDF.search(x)]
-    if errori:
-        return None, None, 'pdftotext ha trovato %d errori nel PDF (una parte puo\' non essersi letta): %s' % (
-            len(errori), '; '.join(errori)[:200])
-    try:
-        testo = r.stdout.decode('utf-8')
-    except UnicodeDecodeError:
-        return None, None, 'il testo di pdftotext non e\' UTF-8 (ha ignorato -enc UTF-8?)'
+    testi, scritto = [], []
+    for modo in MODI_PDF:
+        chi = ' '.join(('pdftotext',) + tuple(modo))          # «pdftotext», «pdftotext -layout», «pdftotext -raw»
+        try:
+            r = subprocess.run(PDFTOTEXT + ['-enc', 'UTF-8'] + list(modo) + [percorso, '-'], capture_output=True,
+                               timeout=600)
+        except (OSError, subprocess.SubprocessError) as e:
+            return None, None, '%s non parte: %s' % (chi, e)
+        righe = [' '.join(x.split()) for x in r.stderr.decode('utf-8', 'replace').splitlines() if x.strip()]
+        scritto += [x for x in righe if x not in scritto]
+        if r.returncode != 0:
+            return None, None, '%s esce con %d: %s' % (chi, r.returncode, '; '.join(righe)[:200] or 'nessun messaggio')
+        errori = [x for x in righe if ERRORE_PDF.search(x)]
+        if errori:
+            return None, None, '%s ha trovato %d errori nel PDF (una parte puo\' non essersi letta): %s' % (
+                chi, len(errori), '; '.join(errori)[:200])
+        try:
+            testi.append(r.stdout.decode('utf-8'))
+        except UnicodeDecodeError:
+            return None, None, 'il testo di %s non e\' UTF-8 (ha ignorato -enc UTF-8?)' % chi
+    testo = '\n'.join(testi)
     if not PAROLA.search(testo):
         return None, None, 'nessuna parola nel testo (forse il PDF e\' fatto di immagini)'
     avvisi = []

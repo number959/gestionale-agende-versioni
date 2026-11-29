@@ -28,6 +28,14 @@ Dalla revisione del 29/11 (otto problemi dei revisori, ognuno con la sua prova c
   (anche le scritture ancora nel -wal); un file che non è testo e che il controllo non sa leggere (.xls), una cartella
   vuota o con sole immagini: «CONTROLLO INCOMPLETO»; le immagini si contano nella riga finale.
 
+Dalla revisione del 29/11 delle prove su Windows (win-pdf2): una tabella Cognome | Nome in un PDF del progetto, con le
+righe fitte, Poppler senza opzioni la scrive colonna per colonna (prima tutti i cognomi, poi tutti i nomi): la coppia non
+si formava e il controllo diceva «Niente di grave trovato», con il paziente vero nel PDF. Ora ogni PDF si legge senza
+opzioni, con -layout e con -raw (cerca_dati_veri.MODI_PDF): il paziente si trova con le righe fitte e rade, con il
+pdftotext vero e con uno come xpdf (gemello: la stessa tabella senza il paziente è pulita); con un pdftotext finto che
+scrive la tabella riga per riga in un modo solo, si trova in ognuno dei tre, anche in un file vero in PDF (gemello: con la
+tabella colonna per colonna in tutti i modi la coppia non si forma).
+
     python prove_cerca_dati_veri.py
 """
 import base64
@@ -65,6 +73,29 @@ if '-enc' in a:
     i = a.index('-enc')
     del a[i:i + 2]
 sys.exit(subprocess.run([vero, '-enc', 'Latin1'] + a).returncode)
+'''
+
+
+COLONNE = r'''# un pdftotext finto (solo per le prove): scrive sempre la stessa tabella Cognome | Nome, riga per riga nei modi
+# scritti in argv[1] («senza», «-layout», «-raw», separati da virgole), colonna per colonna negli altri, come Poppler
+# senza opzioni con le righe fitte (prima tutti i cognomi, poi tutti i nomi). Il PDF deve esserci, ma non si legge.
+# Con «esce» davanti a un modo («esce-layout») in quel modo esce con 3 e un errore.
+import os, sys
+riga_per_riga, a = sys.argv[1].split(','), sys.argv[2:]
+pdf = [x for x in a if x.lower().endswith('.pdf')]
+if not pdf or not os.path.isfile(pdf[0]):
+    sys.stderr.write("Error: Couldn't open file\n")
+    sys.exit(1)
+tabella = [('Cognome', 'Nome'), ('Esempietti', 'Gino'), ('Fintinò', 'Rosalba'), ('Provolo', 'Ugo')]
+modo = '-layout' if '-layout' in a else '-raw' if '-raw' in a else 'senza'
+if 'esce' + modo in riga_per_riga:
+    sys.stderr.write('Error: finto, il modo %s non va\n' % modo)
+    sys.exit(3)
+if modo in riga_per_riga:
+    testo = ''.join('%-14s%s\n' % r for r in tabella)
+else:
+    testo = '\n'.join(c for c, _ in tabella) + '\n\n' + '\n'.join(n for _, n in tabella) + '\n'
+sys.stdout.buffer.write(testo.encode('utf-8'))
 '''
 
 
@@ -170,6 +201,22 @@ def database(percorso, righe, wal=False):
     if wal:
         return con
     con.close()
+
+
+def pdf_tabella(righe, passo):
+    """Un PDF con una tabella Cognome | Nome (due colonne scritte una cella alla volta, riga per riga), con le righe ogni
+    'passo' punti: con 14 (fitte) Poppler senza opzioni la scrive colonna per colonna, con 22 (rade) riga per riga."""
+    import report_sale as RS
+    from reportlab.pdfgen import canvas
+    uscita = io.BytesIO()
+    c = canvas.Canvas(uscita)
+    c.setFont(RS.caratteri_pdf()['testo'], 10)
+    c.drawString(60, 800, 'Esempio della guida')
+    for k, (cognome, nome) in enumerate([('Cognome', 'Nome')] + righe):
+        c.drawString(60, 770 - passo * k, cognome)
+        c.drawString(160, 770 - passo * k, nome)
+    c.save()
+    return uscita.getvalue()
 
 
 def pdf_di_immagini():
@@ -458,6 +505,65 @@ def r_ogni_tipo_di_file():
         'immagini: incompleto; gemelli puliti'
 
 
+# ---------------------------------------------------------------- revisione del 29/11 delle prove su Windows (win-pdf2)
+TABELLA = [('Esempietti', 'Gino'), ('Fintinò', 'Rosalba'), ('Provolo', 'Ugo'), ('Testabianca', 'Carla')] * 6
+TABELLA_FINTA = [x if x[0] != 'Fintinò' else ('Fittizi', 'Lia') for x in TABELLA]
+
+
+def w_tabella_nel_pdf():
+    """Una tabella Cognome | Nome in un PDF del progetto, con il paziente del file vero in una riga: si trova (coppia di
+    nomi, «DA SISTEMARE») con le righe fitte (14 punti, che Poppler senza opzioni scrive colonna per colonna) e rade (22),
+    con il pdftotext vero e con uno come xpdf. Gemello: la stessa tabella senza il paziente è pulita. Prima (un modo solo,
+    senza opzioni) con le righe fitte: «Niente di grave trovato», e il cognome e il nome solo fra le parole da guardare.
+    La riga dice anche se con quel pdftotext il modo solo di prima l'avrebbe trovata (su Windows: cosa fa xpdf)."""
+    if not PP.PDFTOTEXT:
+        return 'saltata: manca pdftotext'
+    prima, note = CDV.MODI_PDF, []
+    for passo, quali in ((14, 'fitte'), (22, 'rade')):
+        con = cartella('tabella-%d' % passo, {'guida.pdf': pdf_tabella(TABELLA, passo)})
+        senza = cartella('tabella-finta-%d' % passo, {'guida.pdf': pdf_tabella(TABELLA_FINTA, passo)})
+        for lettore in lettori():
+            trovato(*controlla([con], lettore), dove_='guida.pdf')
+            pulito(*controlla([senza], lettore))
+            CDV.MODI_PDF = ((),)                     # il modo solo di prima: solo per dirlo nella riga
+            try:
+                uscita, _ = controlla([con], lettore)
+            finally:
+                CDV.MODI_PDF = prima
+            note.append('%s %s: %s' % (quali, lettore, 'si trovava' if uscita == 1 else 'NON si trovava'))
+    return 'righe fitte e rade, con %s: trovato; gemello: senza il paziente pulito (con il modo solo di prima, senza ' \
+        'opzioni: %s)' % (' e '.join(lettori()), ', '.join(note))
+
+
+def w_tabella_in_ogni_modo():
+    """Con un pdftotext finto (COLONNE) che scrive la tabella riga per riga in un modo solo e colonna per colonna negli
+    altri, il paziente si trova in ognuno dei tre modi (senza opzioni, -layout, -raw), in un PDF del progetto e in un file
+    vero in PDF. Gemello: con la tabella colonna per colonna in tutti i modi la coppia non si forma (pulito, con il
+    cognome e il nome fra le parole da guardare): la coppia viene solo da cognome e nome vicini. Un pdftotext che non va
+    in uno solo dei modi (-layout o -raw) fa il PDF non letto bene: «CONTROLLO INCOMPLETO», mai un modo saltato in
+    silenzio."""
+    script = os.path.join(PROVVISORIA, 'colonne.py')
+    with open(script, 'w', encoding='utf-8') as f:
+        f.write(COLONNE)
+    progetto = cartella('colonne', {'guida.pdf': b'%PDF-1.4 finto: lo legge solo il pdftotext finto\n'})
+    vero_pdf = os.path.join(cartella('colonne-vero', {'agenda.pdf': b'%PDF-1.4 finto\n'}), 'agenda.pdf')
+    note = cartella('colonne-note', {'note.md': ('Appunti: %s\n' % VERO).encode('utf-8')})
+    for modo in ('senza', '-layout', '-raw'):
+        finto = [sys.executable, script, modo]
+        trovato(*controlla([progetto], finto), dove_='guida.pdf')
+        trovato(*controlla([note], finto, veri=[vero_pdf]), dove_='note.md')
+    finto = [sys.executable, script, 'nessuno']
+    cognome, nome = (CDV.norma(x) for x in VERO.split())     # mai scritti in minuscolo qui: il controllo vero, sul
+    for uscita, testo in (controlla([progetto], finto), controlla([note], finto, veri=[vero_pdf])):   # progetto, li
+        pulito(uscita, testo)                                 # prenderebbe per parole normali
+        assert '  %s ' % cognome in testo and '  %s ' % nome in testo, testo
+    for modo in ('-layout', '-raw'):
+        incompleto(*controlla([progetto], [sys.executable, script, 'senza,esce' + modo]),
+                   perche='guida.pdf: pdftotext %s esce con 3: Error: finto, il modo %s non va' % (modo, modo))
+    return 'riga per riga solo senza opzioni, solo con -layout, solo con -raw: trovato nel progetto e dal file vero in ' \
+        'PDF; gemello: colonna per colonna in tutti i modi, pulito; un modo che non va: incompleto'
+
+
 prova('un PDF nella cartella si legge e il nome accentato si trova, anche con un pdftotext come xpdf (gemello: senza '
       'il paziente niente)', c_pdf_nella_cartella)
 prova('un PDF che non si legge bene: «CONTROLLO INCOMPLETO», mai «Niente di grave» (gemello: senza di lui sì)',
@@ -477,6 +583,10 @@ prova('revisione del 29/11: un PDF con immagini, da guardare a occhio (gemello: 
       r_pdf_con_immagini)
 prova('revisione del 29/11: ogni tipo di file del progetto, Excel e database compresi; cartelle vuote o di sole immagini',
       r_ogni_tipo_di_file)
+prova('prove su Windows del 29/11: una tabella Cognome | Nome in un PDF, righe fitte e rade (gemello: senza il paziente '
+      'pulito)', w_tabella_nel_pdf)
+prova('prove su Windows del 29/11: la tabella riga per riga in un modo solo si trova in ognuno dei tre (gemello: colonna '
+      'per colonna in tutti, pulito)', w_tabella_in_ogni_modo)
 
 shutil.rmtree(PROVVISORIA, ignore_errors=True)
 for esito, nome, dettaglio in esiti:
