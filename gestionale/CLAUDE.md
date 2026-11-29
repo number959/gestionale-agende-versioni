@@ -145,7 +145,8 @@ anche lo svuotamento dei file rovinati messi da parte), `prove_112.py` (dalla 1.
 ambulatori: matrice della settimana contro un oracolo minuto per minuto, programmazione del mese, i due Excel,
 Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.13: la
 pianificazione mensile delle sale operatorie contro un oracolo minuto per minuto, il modello vuoto calcolato da
-LibreOffice e le celle del PDF lette con pdftotext, se ci sono) e
+LibreOffice e le celle del PDF lette con pdftotext, se ci sono; dalla verifica finale della M1 anche il PDF come lo
+confronta il lanciatore) e
 `campagna.py` (casi generati con oracoli e
 invarianti), e dalla tappa 1 della base `prove_indirizzi.py`: l'elenco degli indirizzi in
 `indirizzi.txt` (uguale nelle due cartelle), con come risponde ogni pagina senza parametri; un indirizzo che
@@ -252,7 +253,10 @@ scritta in `prove_prova.py`. Si costruisce con `CREA_PROVA.bat` (o `strumenti/cr
 `strumenti/confronta_rami.py` (non è nel giro di `tutte_le_prove.py`: vuole git) confronta il programma del ramo
 principale con quello della cartella, sugli stessi dati di prova copiati due volte: segue i collegamenti da tutte
 le pagine senza parametri (ogni tipo di pagina al massimo 4 volte) e confronta risposte, moduli e campi (anche
-nascosti), collegamenti, `data-tasto`, `data-guida`, testo, JSON e Excel cella per cella. Dalla tappa 2 collegamenti,
+nascosti), collegamenti, `data-tasto`, `data-guida`, testo, JSON e Excel cella per cella, gli altri file byte per byte
+(dalla verifica finale della M1 i PDF senza le due date e l'identificativo che reportlab ci scrive a ogni richiesta,
+`DATA_DEL_PDF`: prima lo stesso programma chiesto due volte dava due PDF diversi; lo prova `prove_report_sale.py`,
+`p_confronta_rami`). Dalla tappa 2 collegamenti,
 segni e righe di testo di una pagina sono insiemi con le quantità, senza ordine (la veste sposta le cose), e i moduli si
 confrontano per indirizzo, metodo e campi, anche loro senza ordine ma con le quantità; `--con-ordine` guarda anche
 l'ordine, come nella tappa 1 (senza ordine due valori scambiati di posto non si vedono: nel dubbio, `--con-ordine`).

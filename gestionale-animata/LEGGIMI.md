@@ -3593,6 +3593,47 @@ I mutanti dell'unione, su una copia, sono presi tutti, 5 su 5: il report o il su
 che include il report tolta o con il passo della Sala (M7, troppo tardi), un collegamento nuovo al PDF del report scritto a
 mano nella Cassa. `allinea_animata.py`: 277 file comuni, tutti uguali.
 
+### La verifica finale della M1 (29/11/2026)
+
+Una verifica indipendente, sull'ultimo commit della M1 unita al report (be3571d), con ogni numero rifatto da capo e
+senza fidarsi dei resoconti. Il ramo pulito; `allinea_animata.py`: 277 file comuni, tutti uguali. Tutte le prove senza
+browser verdi nelle due cartelle (40 raccolte, in 972 e 976 s, le due cartelle insieme; `prove_agganci.py` 12 prove,
+con il popup su 142 pagine); nel browser, con un gestionale di prova per cartella (porte 5781 e 5782), 16 raccolte nella
+normale (1399 controlli) e 18 nell'animata (1464), tutte verdi. `prove_confini.py` due volte per cartella: 24 prove su
+24, con la stessa uscita riga per riga (fra le due cartelle cambia solo quanti indirizzi legge nei file `.js`: l'animata
+ha in più `animazioni.js`, con le stesse 118 righe e gli stessi legami).
+
+Un controllo in più, fatto solo per questa verifica (non è fra le prove): il programma di oggi (f41d257, il ramo
+`ccr-interfaccia` con il report) e la M1, ognuno sulla sua copia dello stesso database di prova, con l'orologio fermo
+(freezegun, anche dentro reportlab e openpyxl) in quattro momenti; 3076 richieste GET, cioè tutte le pagine di
+`indirizzi.txt` con i parametri riempiti (giorni, mesi, periodi, parti), per ogni struttura e senza. Tutte le pagine,
+i PDF (anche quelli della pianificazione), le immagini e i JSON sono uguali byte per byte, tranne `/salute` (il numero del
+processo); le 16 risposte di `/notifiche.json` (100 notifiche) uguali byte per byte; i 660 Excel uguali cella per cella
+(valore, formato, carattere, fondo, allineamento, bordi, celle unite, larghezze e stampa: 706396 celle), e quando i byte
+cambiano è solo per l'ora dei fogli dentro il file (openpyxl li scrive passando da file temporanei).
+
+Il confronto con il ramo di oggi cadeva per colpa del lanciatore, non della M1: `confronta_rami.py --principale f41d257`
+dava 2 pagine diverse, i due PDF della pianificazione, perché reportlab scrive nel PDF la data in cui è fatto (due volte)
+e un identificativo nuovo a ogni richiesta, e lo stesso programma, chiesto due volte di fila, dà due PDF diversi
+(riprodotto su una copia, con il lanciatore di be3571d e due PDF di f41d257 chiesti a un secondo di distanza). Così il
+confronto non poteva mai dare 0. Corretto nel lanciatore: i PDF si confrontano senza quelle tre cose, scritte come le
+scrive reportlab (`DATA_DEL_PDF`), e il resto del file byte per byte. La prova nuova è in `prove_report_sale.py`
+(`p_confronta_rami`): lo stesso PDF un secondo dopo è uguale per il confronto (gemello: i suoi byte sono diversi); un
+altro mese, e lo stesso PDF con l'autore cambiato, restano diversi. I mutanti, su copie, presi tutti: il lanciatore che
+non toglie niente, che toglie tutto, che toglie anche l'autore (la prova cade ognuno al suo punto); e il lanciatore
+corretto contro una copia della M1 con il piede del PDF cambiato («Pagina 1 / 9» invece di «Pagina 1 di 9»): le due
+pagine del PDF diverse, nient'altro.
+
+Dopo la correzione, `confronta_rami.py --principale f41d257 --senza-approvati --con-ordine` dalle due cartelle: 609
+pagine, nessuna diversa; la cornice senza differenze (barra 2, campanella 2, linguette 23, menu 27, su 452 pagine); 48
+fogli e pagine che si stampano in PDF, nessuno diverso. In più, dalla normale, con tutti i collegamenti seguiti
+(`--per-forma 0`, senza i PDF dei fogli): 3000 pagine (il massimo), nessuna diversa, e la cornice senza differenze su
+2732 pagine.
+
+I legami che restano sono quelli dell'unione: **118 righe** (M2 19, M3 9, M4 13, M5 18, M6 10, M7 14, M9 35; 73 pagine,
+25 import, 5 modelli, 1 funzione dei modelli, 13 pagine fuori posto, 1 giro di 5 file). Non fatti, perché non è una
+versione nuova: eseguibile, Setup e Wine; e `cerca_dati_veri.py`, perché qui non ci sono file veri della clinica.
+
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
 Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica, senza toccare il programma della

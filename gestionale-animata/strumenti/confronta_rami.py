@@ -15,7 +15,8 @@ seguono i collegamenti interni del principale (niente /static/), anche quelli de
 --massimo pagine. Per ogni pagina si confrontano: risposta e rimando; i moduli come li manda il browser
 (indirizzo, metodo, campi anche nascosti, scelte delle tendine, bottoni con il loro valore); collegamenti; i segni
 (data-tasto, data-guida, data-prova, role, aria-label, aria-current: vedi SEGNI); le righe di testo (non con
---senza-testo); i JSON per intero; gli Excel cella per cella; gli altri file byte per byte. Collegamenti, segni,
+--senza-testo); i JSON per intero; gli Excel cella per cella; gli altri file byte per byte (i PDF senza la data e
+l'identificativo che reportlab ci scrive a ogni richiesta: DATA_DEL_PDF). Collegamenti, segni,
 righe di testo, moduli e campi di un modulo si confrontano come insiemi con le quantità, senza ordine (la veste
 sposta le cose); --con-ordine guarda anche l'ordine, come fino alla tappa 1. Una pagina diversa si chiede di nuovo
 una volta (l'ora può scattare fra le due richieste). Nessuna richiesta che cambia i dati: solo GET.
@@ -294,6 +295,12 @@ def leggi(porta, percorso):
 
 
 PER_PROCESSO = ('pid', 'avviato')          # nei JSON: cambiano da un programma all'altro anche senza modifiche
+# Nei PDF fatti con reportlab (la pianificazione delle sale, dal 28/11/2026) la data in cui il file è nato, quella in cui
+# è cambiato e l'identificativo del file cambiano a ogni richiesta: lo stesso programma, chiesto due volte di fila, dà
+# due PDF diversi, e il confronto non poteva mai dare 0 (verifica finale della M1, 29/11/2026). Si tolgono solo quelle
+# tre, scritte come le scrive reportlab; il resto del file si confronta byte per byte (prove_report_sale.py)
+DATA_DEL_PDF = re.compile(rb"/(?:CreationDate|ModDate) \(D:\d{14}(?:[+-]\d\d'\d\d'|Z)?\)"
+                          rb'|/ID\s*\[\s*<[0-9a-fA-F]{32}>\s*<[0-9a-fA-F]{32}>\s*\]')
 
 
 def togli_per_processo(x):
@@ -351,6 +358,8 @@ def riassunto(stato, intestazioni, corpo, con_testo, dati='', con_ordine=False):
         r['excel'] = {f.title: [[c.value if not hasattr(c.value, 'isoformat') else c.value.isoformat() for c in riga]
                                 for riga in f.iter_rows()] for f in lib.worksheets}
         return r, [], None
+    if tipo == 'application/pdf':
+        corpo = DATA_DEL_PDF.sub(b'', corpo)
     r['corpo'] = hashlib.sha256(corpo).hexdigest()
     return r, [], None
 

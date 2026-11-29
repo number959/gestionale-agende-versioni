@@ -44,6 +44,10 @@ Dalla revisione del 28/11 (ogni prova con il suo gemello):
   fissi (gemello: → non è nei caratteri);
 - le licenze di ReportLab e charset-normalizer in static/icone/LICENZE.txt.
 
+Dalla verifica finale della M1 (29/11): il lanciatore (strumenti/confronta_rami.py) confronta il PDF senza le due date e
+l'identificativo che reportlab ci scrive a ogni richiesta (gemelli: i byte di due richieste sono diversi; un altro mese e
+l'autore cambiato restano diversi).
+
     python prove_report_sale.py
 """
 import ast
@@ -821,7 +825,35 @@ def p_lettere():
         assert not mancano, (nome, mancano)
 
 
+def p_confronta_rami():
+    """Il lanciatore (strumenti/confronta_rami.py) confronta il PDF senza la data e l'identificativo che reportlab ci scrive
+    a ogni richiesta (DATA_DEL_PDF; verifica finale della M1, 29/11/2026: prima lo stesso programma, chiesto due volte,
+    dava due PDF diversi, e il confronto con il ramo principale non poteva mai dare 0). Gemelli: i byte delle due
+    richieste sono davvero diversi; un altro mese, e lo stesso PDF con l'autore cambiato, restano diversi."""
+    import time as orologio
+    sys.path.insert(0, os.path.join(CARTELLA, 'strumenti'))
+    import confronta_rami as CR
+
+    def per_il_confronto(dati):
+        return CR.riassunto(200, {'Content-Type': 'application/pdf'}, dati, True)[0]
+    indirizzo = url(date(2026, 12, 1), 'compilata.pdf')
+    uno = scarica(indirizzo, 'application/pdf').data
+    orologio.sleep(1.1)                         # un secondo dopo: cambia anche la data scritta nel file
+    due = scarica(indirizzo, 'application/pdf').data
+    assert uno != due, 'i due PDF hanno gli stessi byte: reportlab non li scrive più diversi, il gemello va rifatto'
+    assert len(CR.DATA_DEL_PDF.findall(uno)) == 3, CR.DATA_DEL_PDF.findall(uno)     # le due date e l'identificativo
+    assert per_il_confronto(uno) == per_il_confronto(due), 'lo stesso PDF un secondo dopo è diverso per il confronto'
+    altro = scarica(url(date(2026, 11, 1), 'compilata.pdf'), 'application/pdf').data
+    assert per_il_confronto(altro) != per_il_confronto(uno), 'un altro mese è uguale per il confronto'
+    autore = uno.replace(b'/Author (', b'/Author (X', 1)
+    assert autore != uno and per_il_confronto(autore) != per_il_confronto(uno), 'l\'autore cambiato non si vede'
+    return 'lo stesso PDF un secondo dopo è uguale per il confronto (tolte le date e l\'identificativo); un altro mese ' \
+        'e l\'autore cambiato no'
+
+
 prova('il PDF: A3 orizzontale, intestazioni e «Pagina X di Y» su ogni pagina, i caratteri del programma dentro', p_pagine)
+prova('il lanciatore confronta il PDF senza la data e l\'identificativo di reportlab (gemelli: un altro mese, l\'autore)',
+      p_confronta_rami)
 prova('le celle del PDF sono quelle dell\'Excel, riga per riga, nei quattro mesi', p_celle)
 prova('gemello: un PDF con una cella cambiata non torna con l\'Excel', p_gemello_celle)
 prova('gemello dei caratteri: senza i file il PDF si fa con l\'Helvetica e il controllo lo vede', p_senza_caratteri)

@@ -233,3 +233,17 @@ stesso modo per la stessa data: resta la correzione della M1. Decisioni:
   nella normale (1399 controlli) e 18 nell'animata (1464); `confronta_rami.py --principale f41d257 --senza-approvati
   --con-ordine`: 609 pagine, 2 diverse (i due PDF della pianificazione, solo per la data e l'identificativo che reportlab
   scrive nel file: tolti quelli, uguali byte per byte), cornice 0, 48 PDF dei fogli 0, in tutte e due le cartelle.
+
+## M1, verifica finale (29/11, ramo `m1`)
+Indipendente, sull'ultimo commit (be3571d): ramo pulito, `allinea_animata.py` 277 file uguali, tutte le prove verdi nelle
+due cartelle (40 raccolte senza browser; nel browser 16 nella normale, 1399 controlli, e 18 nell'animata, 1464),
+`prove_confini.py` due volte per cartella (24 su 24, uscita uguale). Un controllo a parte con l'orologio fermo, f41d257
+contro la M1 sullo stesso database: 3076 richieste GET, pagine, PDF, JSON e `/notifiche.json` uguali byte per byte (tranne
+il numero del processo di `/salute`), 660 Excel uguali cella per cella. Decisione:
+- *Il lanciatore e i PDF*: `confronta_rami.py --principale f41d257` dava 2 pagine diverse (i PDF della pianificazione)
+  perché reportlab scrive in ogni PDF due date e un identificativo nuovi a ogni richiesta: lo stesso programma due volte
+  dava due PDF diversi. Ora i PDF si confrontano senza quelle tre cose (`DATA_DEL_PDF`), il resto byte per byte; la prova
+  è `p_confronta_rami` in `prove_report_sale.py`, con i suoi gemelli e tre mutanti del lanciatore, più un mutante del
+  programma (il piede del PDF cambiato) che il lanciatore vede.
+- Dopo la correzione, dalle due cartelle: 609 pagine, 0 diverse; cornice 0; 48 PDF dei fogli, 0 diversi; dalla normale
+  con `--per-forma 0`: 3000 pagine, 0 diverse. I legami restano 118 righe (M2 19, M3 9, M4 13, M5 18, M6 10, M7 14, M9 35).
