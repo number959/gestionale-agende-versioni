@@ -310,6 +310,11 @@
     };
     window.addEventListener('resize', riposiziona);
     document.addEventListener('scroll', riposiziona, true);
+    // e quando cambia altezza («Altro» aperto, un errore): a 1366x657, con «Altro» aperto, il suo fondo con «Metti
+    // l'orario» restava sotto il bordo della finestra, e la scelta si rimetteva a posto (anche di lato) solo quando
+    // scorreva dentro di sé, cioè proprio mentre si premeva un bottone in fondo (il bottone prende il fuoco e la scelta
+    // scorre per mostrarlo): il clic finiva sulla pagina (verifica finale della tappa 3, prove_18_browser.py)
+    if (window.ResizeObserver) { new ResizeObserver(riposiziona).observe(pop); }
 
     function chiudi(restituisci) {
       if (!corrente) { return; }

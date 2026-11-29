@@ -2578,12 +2578,15 @@ python prove_cornice_browser.py http://127.0.0.1:5001   # 653 controlli: la corn
                              # (la voce sempre in vista), i tasti G E C D e il tasto Tab, la stampa, il menu che scorre
                              # per conto suo, il menu a sole icone sotto 1200 px, la barra su una riga, il riquadro
                              # dei Turni dentro la finestra (non salva niente)
-python prove_18_browser.py http://127.0.0.1:5001   # 66 controlli sui turni: griglia, tastiera (anche due codici scritti
+python prove_18_browser.py http://127.0.0.1:5001   # 69 controlli sui turni: griglia, tastiera (anche due codici scritti
                              # di seguito senza aspettare), annulla e rifai, scelta del turno (dove si apre, mai
                              # coperta), schema (applicato con Ctrl+Invio), giorno a ore, schermo stretto, movimento
                              # ridotto, la domanda prima di eliminare una persona con l'apostrofo nel nome («Annulla»
                              # la lascia); dalla revisione della tappa 3 il codice sbagliato a 1366x657: un messaggio
-                             # solo, il riquadro sopra i messaggi, la cella con il fuoco mai coperta
+                             # solo, il riquadro sopra i messaggi, la cella con il fuoco mai coperta; dalla verifica
+                             # finale della tappa 3 la scelta con «Altro» aperto a 1366x657 (tutta nella finestra,
+                             # ferma quando scorre dentro di sé). Il mese è a caso e non si svuota: lanciata più volte
+                             # sullo stesso gestionale di prova, va dato un mese diverso a ogni giro (PROVE_MESE=2035-01)
 python prove_19_browser.py http://127.0.0.1:5001   # 42 controlli su Dove si fa: ricerca mentre si scrive, frecce, scheda della
                              # struttura, messaggio cambiato, Copia, WhatsApp e Stampa, registro con Annulla, paziente,
                              # ricerca rapida, schermo stretto, tema scuro (segna pazienti indirizzati di prova)
@@ -3592,6 +3595,47 @@ quelli che arrivano, prima che `avvisi.js` li legga: un avviso mai visto riaprir
 `prove_tendine_browser.py` e `prove_112_browser.py`; `apri_la_campanella` sa che il clic chiude anche il pannello
 aperto da solo. Nel gemello del pannello lungo di `prove_tendine_browser.py` c'è anche lo scroll-padding tolto (con lui la
 pagina scorre perché ogni avviso resti sopra i messaggi).
+
+### La verifica finale della tappa 3 (29/11/2026)
+
+Una verifica da capo, senza fidarsi dei resoconti di prima: tutte le prove nelle due cartelle; nel browser tutte le
+raccolte, su un gestionale di prova appena avviato per cartella (porte 5591 e 5592, con un TMPDIR corto); `confronta_rami.py`
+dalle due cartelle; `prove_domande_browser.py` due volte di fila sullo stesso gestionale di prova; il grep di `confirm(` e
+`alert(`; tre mutanti nuovi, ognuno su una copia (`/dev/shm/t3vm/`), mai sui file del ramo.
+
+**Una prova caduta, e la sua causa nel programma.** Al primo giro `prove_18_browser.py` nell'animata ha dato 65/66
+(«orario a metà: la scelta lo dice e resta aperta»), con le altre prove che giravano insieme. Rifatta su una copia, con
+sei processi che tengono occupati i processori e un registro di quello che succede nella pagina, è caduta di nuovo (1
+volta su 13): il clic su «Metti l'orario» comincia sul bottone, il bottone prende il fuoco, la scelta scorre dentro di sé
+di 50 px per mostrarlo e, siccome scorre, `turni.js` la rimette a posto: da [1006, 11] a [685, 16], cioè 321 px più a
+sinistra. Il clic finisce sulla pagina e la scelta non dice niente. Il difetto è di prima (dalla 1.8: c'è uguale in
+`d3fc35f`): la scelta si rimetteva a posto solo quando qualcosa scorreva o la finestra cambiava, non quando cambiava
+altezza. A 1366x657, come in clinica, con «Altro» aperto la scelta è alta 633 px (il massimo) e scorre dentro di sé;
+aperta sopra o accanto a una cella in basso, il suo fondo con «Metti l'orario» restava sotto il bordo della finestra
+(da 42 a 110 px, secondo la cella) finché non si scorreva dentro di lei, e allora saltava, anche di lato.
+
+- **La correzione** (`static/turni.js`, una riga con il suo commento): la scelta si rimette a posto anche quando cambia
+  altezza («Altro» aperto, un errore), con un `ResizeObserver`. Con «Altro» aperto sta subito tutta nella finestra (a
+  1366x657 in [685, 16], alta 633 px) e, scorrendo dentro di sé, non si sposta più: è già al suo posto.
+- **La prova** (`prove_18_browser.py`, 3 controlli in più: 69): a 1366x657, «Altro» aperto su una cella in fondo al
+  riquadro: la scelta scorre dentro di sé e sta tutta nella finestra; scorsa fino in fondo resta ferma, e «Metti
+  l'orario» con l'orario a metà si preme e lo dice; gemello: la griglia che scorre di lato sposta ancora la scelta con la
+  sua cella. Non salva niente. Mutante (il programma senza la riga nuova): 67/69 (con «Altro» aperto il fondo della
+  scelta a 699 px, sotto i 657 della finestra; scorrendo dentro di sé passa da [755, 66] a [793, 16]). Con la
+  correzione, con sei processi che tengono occupati i processori e un mese diverso per giro: 14 giri su 14 nella normale
+  e 12 su 12 nell'animata.
+- **Un inciampo delle ripetizioni, non del programma**: `prove_18_browser.py` sceglie un mese a caso, fra 3 e 30 mesi
+  avanti, e alla fine non lo svuota. Lanciata più volte sullo stesso gestionale di prova, due giri nello stesso mese
+  trovano i turni del giro di prima e cadono in 6 controlli (sulla versione di prima come su questa). Il lanciatore la fa
+  girare una volta sola, su un gestionale appena avviato: lì non succede. Per i giri ripetuti: `PROVE_MESE=2035-01`, un
+  mese diverso a ogni giro.
+
+**Tre mutanti nuovi, presi tutti**: «Annulla» del messaggio in coda (`invii.html`) senza `data-conferma`:
+`prove_domande.py` 38/41 (la domanda sparita dall'elenco, il suo caso senza domanda, il controllo di `invii.py` non
+provato); Ripristina che non guarda più `risposta=si` (`viste.py`, `if False and senza_risposta()`): `prove_domande.py`
+39/41 (senza il segno la copia si rimette davvero); il sì della domanda senza il suo verbo (`domande.js`, senza
+`data-conferma-si`: il sì dice il testo del bottone o «Sì»): `prove_domande_browser.py` 168/177 («Togli», «Annulla il
+pagamento», «Annulla il messaggio», «Disdici», «Sposta»…).
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 

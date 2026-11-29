@@ -226,6 +226,40 @@ with sync_playwright() as p:
     _, _, coperte = giu_con_le_frecce(RIQUADRO_DI_PRIMA + ' html { scroll-padding-bottom: 0 !important; }')
     ok('gemello: con il riquadro di prima e senza lo scroll-padding la cella con il fuoco finisce sotto i messaggi',
        coperte, coperte)
+
+    # ------------------------------------------------ la scelta con «Altro» aperto, a 1366×657 (verifica finale della
+    # tappa 3) Con «Altro» aperto la scelta è più alta della finestra e scorre dentro di sé. Prima restava dov'era, con il
+    # fondo («Metti l'orario») sotto il bordo della finestra; e quando scorreva dentro di sé si rimetteva a posto, anche
+    # di lato: il bottone premuto in fondo prende il fuoco, la scelta scorre per mostrarlo, salta, e il clic finiva sulla
+    # pagina (questa raccolta cadeva una volta ogni tanto su «orario a metà»). Ora si rimette dentro la finestra quando
+    # cambia altezza e resta ferma quando scorre lei. Gemello: la griglia che scorre di lato la sposta ancora con la sua
+    # cella. Non salva niente (l'orario è a metà)
+    POSTO = """() => { const r = document.getElementById('scelta-turno').getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)]; }"""
+    pg.goto(B + '/personale/turni/mese/' + AAAAMM)
+    pg.locator('#griglia-turni td.cella[data-k="%s"]' % pg.evaluate(IN_FONDO)).click()
+    pop.wait_for(state='visible', timeout=3000)
+    pg.locator('#scelta-altro summary').click()
+    pg.wait_for_timeout(300)
+    aperta = pg.evaluate(POSTO)
+    scorre = pg.evaluate("() => { const p = document.getElementById('scelta-turno'); return p.scrollHeight > p.clientHeight; }")
+    ok('«Altro» aperto a 1366×657: la scelta scorre dentro di sé e sta tutta nella finestra',
+       scorre and aperta[1] >= 0 and aperta[2] <= 657, (scorre, aperta))
+    pg.evaluate("() => { const p = document.getElementById('scelta-turno'); p.scrollTop = p.scrollHeight; }")
+    pg.wait_for_timeout(300)
+    giu = pg.evaluate(POSTO)
+    pg.fill('#scelta-inizio', '07:00')
+    pg.click('#scelta-metti-orario')
+    dopo = pg.evaluate(POSTO)
+    ok('… scorrendo dentro di sé resta ferma, e «Metti l\'orario» in fondo si preme (l\'orario a metà: lo dice)',
+       giu == aperta and dopo == aperta and pop.is_visible() and 'Scrivere sia' in pg.inner_text('#scelta-errore'),
+       (aperta, giu, dopo, pg.inner_text('#scelta-errore')))
+    pg.evaluate("""() => { const b = document.querySelector('.scorri-turni');
+      b.scrollLeft += (b.scrollLeft + b.clientWidth < b.scrollWidth - 60) ? 60 : -60; }""")
+    pg.wait_for_timeout(300)
+    di_lato = pg.evaluate(POSTO)
+    ok('gemello: la griglia che scorre di lato sposta la scelta con la sua cella', di_lato[0] != aperta[0], (aperta, di_lato))
+    pg.keyboard.press('Escape')
     pg.set_viewport_size({'width': 1366, 'height': 768})
     pg.goto(B + '/personale/turni/mese/' + AAAAMM)
 
