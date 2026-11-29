@@ -66,8 +66,9 @@ def _righe_v(comando):
 
 
 def e_poppler(comando):
-    """Solo per i gemelli, mai per decidere cosa provare: con Poppler -bbox-layout c'è sempre (scopri) e con -layout il
-    modo di prima e quello nuovo dei giorni divisi vedono le stesse pagine (prove_report_sale.r_giorno_pieno)."""
+    """Solo per i gemelli, mai per decidere cosa provare né su come pdftotext mette le righe: con Poppler -bbox-layout
+    c'è sempre (scopri, prove_report_sale) e un PDF con una pagina rovinata esce con 0 e «Syntax Error»
+    (prove_cerca_dati_veri.l_gemello_xpdf)."""
     return bool(comando) and 'poppler' in ' '.join(_righe_v(comando)).lower()
 
 
