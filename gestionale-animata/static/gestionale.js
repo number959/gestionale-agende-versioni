@@ -526,6 +526,12 @@
     return false;
   };
   document.addEventListener('keydown', function (e) {
+    // con una finestra aperta (la domanda, lo schema dei turni, il video della guida) i tasti sono suoi: le frecce
+    // fra «Sì» e «No» non cambiano giorno, Ctrl+Invio non salva il modulo sotto (tappa 3). Resta solo Ctrl+Invio in un
+    // modulo dentro la finestra aperta (lo schema dei turni lo applica, come prima)
+    var finestraAperta = document.querySelector('dialog[open]');
+    if (finestraAperta && !(e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form &&
+                            finestraAperta.contains(e.target.form))) { return; }
     // Ctrl+Invio salva il modulo in cui si sta scrivendo
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form) {
       e.preventDefault();
@@ -544,103 +550,8 @@
   });
   if (aiuto) { aiuto.addEventListener('click', function () { aiuto.hidden = true; }); }
 
-  /* ------------------------------------------ notifiche a scomparsa */
-  var scatola = $('notifiche');
-  var leggiChiuse = function () {
-    try { return JSON.parse(sessionStorage.getItem('notifiche-chiuse') || '[]'); } catch (e) { return []; }
-  };
-  var segnaChiusa = function (chiave) {
-    try {
-      var c = leggiChiuse();
-      if (c.indexOf(chiave) < 0) { c.push(chiave); }
-      sessionStorage.setItem('notifiche-chiuse', JSON.stringify(c.slice(-200)));
-    } catch (e) { /* senza memoria del browser la notifica ricompare: pazienza */ }
-  };
-  var mostrate = {};
-  // una notifica sparita da sola torna dopo due ore, non a ogni cambio di pagina
-  var RIPRESENTA = 2 * 60 * 60 * 1000;
-  var vistaDaPoco = function (chiave) {
-    try {
-      var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}');
-      return v[chiave] && (Date.now() - v[chiave]) < RIPRESENTA;
-    } catch (e) { return false; }
-  };
-  var segnaVista = function (chiave) {
-    try {
-      var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}');
-      v[chiave] = Date.now();
-      sessionStorage.setItem('notifiche-viste', JSON.stringify(v));
-    } catch (e) { /* niente memoria: si ripresenta, pazienza */ }
-  };
-  var togli = function (el) {
-    el.classList.add('uscita');
-    setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 350);
-  };
-  var notifica = function (n) {
-    if (mostrate[n.chiave] || leggiChiuse().indexOf(n.chiave) >= 0 || vistaDaPoco(n.chiave)) { return; }
-    mostrate[n.chiave] = true;
-    segnaVista(n.chiave);
-    var el = document.createElement('div');
-    el.className = 'notifica' + (n.livello === 'errore' ? ' errore' : '');
-    el.setAttribute('role', 'status');
-    var chiudi = document.createElement('button');
-    chiudi.type = 'button';
-    chiudi.className = 'chiudi-notifica';
-    chiudi.setAttribute('aria-label', 'Chiudi');
-    chiudi.textContent = '×';
-    chiudi.addEventListener('click', function () { segnaChiusa(n.chiave); togli(el); });
-    el.appendChild(chiudi);
-    var titolo = document.createElement('b');
-    titolo.textContent = n.titolo;
-    el.appendChild(titolo);
-    var testo = document.createElement('a');
-    testo.href = n.link;
-    testo.textContent = n.testo;
-    el.appendChild(testo);
-    if (n.azioni && n.azioni.length) {
-      var riga = document.createElement('div');
-      riga.className = 'azioni-notifica';
-      n.azioni.forEach(function (x) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'bottone piccolo';
-        b.textContent = x.etichetta;
-        b.addEventListener('click', function () {
-          fetch(x.url, { method: 'POST', headers: { 'X-Richiesta': 'notifica' } })
-            .then(function () { segnaChiusa(n.chiave); togli(el); });
-        });
-        riga.appendChild(b);
-      });
-      el.appendChild(riga);
-    }
-    scatola.appendChild(el);
-    // resta finche' non ci si passa sopra; poi sparisce da sola dopo 15 secondi
-    var timer = setTimeout(function () { togli(el); }, 15000);
-    el.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    el.addEventListener('mouseleave', function () { timer = setTimeout(function () { togli(el); }, 6000); });
-  };
-  var chiediNotifiche = function () {
-    // nel riepilogo live le notifiche non si chiedono nemmeno: non coprono le stanze e, non viste, non si
-    // segnano come viste (ricompaiono nelle altre pagine)
-    if (!scatola || document.body.classList.contains('pagina-live')) { return; }
-    fetch(scatola.getAttribute('data-indirizzo'))
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (lista) {
-        // al piu' quattro alla volta: prima gli errori, e non si perdono quelle
-        // dopo le prime quattro se queste sono gia' state chiuse
-        var nuove = lista.filter(function (n) {
-          return !(mostrate[n.chiave] || leggiChiuse().indexOf(n.chiave) >= 0 || vistaDaPoco(n.chiave));
-        });
-        nuove = nuove.filter(function (n) { return n.livello === 'errore'; })
-          .concat(nuove.filter(function (n) { return n.livello !== 'errore'; }));
-        nuove.slice(0, Math.max(0, 4 - scatola.querySelectorAll('.notifica:not(.uscita)').length)).forEach(notifica);
-      })
-      .catch(function () {});
-  };
-  if (scatola) {
-    setTimeout(chiediNotifiche, 800);
-    setInterval(chiediNotifiche, 5 * 60 * 1000);
-  }
+  /* ------------------------------------------ notifiche: dalla tappa 3 la campanella della barra in alto
+     (static/avvisi.js, _campanella.html), con gli stessi dati e le stesse azioni */
 })();
 
 /* ---------------------------------------------------------- tema scuro
@@ -707,8 +618,11 @@
           })
           .catch(function (e) {
             casella.checked = !casella.checked;
-            alert(e && e.motivo ? 'Checklist non salvata: ' + e.motivo
-                                : 'Checklist non salvata: il programma non risponde. Riprovare.');
+            // tappa 3: un messaggio rosso in basso (avvisa di static/avvisi.js), non più la finestrella del browser
+            if (window.avvisa) {
+              window.avvisa(e && e.motivo ? 'Checklist non salvata: ' + e.motivo
+                                          : 'Checklist non salvata: il programma non risponde. Riprovare.', 'errore');
+            }
           })
           .then(function () { casella.disabled = false; });
       });

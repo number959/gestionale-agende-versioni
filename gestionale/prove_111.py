@@ -439,7 +439,7 @@ def m4_eliminato():
     c.post('/appuntamento', data=d2)
     avvisi(c)
     colon = ultimo(S)
-    c.post('/appuntamento/%d' % egds, data={'azione': 'elimina'})
+    c.post('/appuntamento/%d' % egds, data={'risposta': 'si', 'azione': 'elimina'})
     avvisi(c)
     c.post('/appuntamento/%d' % colon, data=dict(d2, note='porta gli esami'))
     avvisi(c)

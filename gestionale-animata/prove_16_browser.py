@@ -13,7 +13,7 @@ prova e un aggiornamento finto pronto (vedi LEGGIMI, «Prove»):
 - «Rimetti l'indirizzo predefinito» riporta l'indirizzo delle versioni su
   GitHub (alla fine: il controllo che parte va su internet);
 - nessun errore JavaScript nelle pagine nuove.
-La cornice (le notifiche, i messaggi, le domande del browser) si cerca per
+La cornice (la campanella, i messaggi, le domande) si cerca per
 ruolo e nome con gli aiuti di aiuti_browser.py, come un lettore di schermo
 (tappa 1 della base); una domanda del browser che nessuno aspettava fa cadere
 la prova.
@@ -33,7 +33,8 @@ from playwright.sync_api import sync_playwright
 import guida
 import novita
 import aggiornamenti as AG
-from aiuti_browser import messaggi, prepara_domande
+from aiuti_browser import (apri_la_campanella, aspetta_la_campanella, avvisi_della_campanella, messaggi,  # noqa: E402
+                           pannello_avvisi, prepara_domande)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -111,9 +112,10 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape')
 
     # ------------------------------------------------- notifica e pagina
-    # le notifiche si mostrano quattro alla volta: le altre del giorno si segnano come chiuse
+    # dalla tappa 3 le notifiche sono gli avvisi della campanella: le altre del giorno si segnano come chiuse, e
+    # nel pannello resta solo quella dell'aggiornamento
     pg.goto(B + '/oggi')
-    notifiche = pg.get_by_role('region', name='Notifiche', exact=True)       # la zona delle notifiche nel menu
+    notifiche = pannello_avvisi(pg, anche_nascosto=True)                  # il pannello della campanella
     lista = pg.evaluate("(u) => fetch(u).then(r => r.json())", notifiche.get_attribute('data-indirizzo'))
     agg = [x for x in lista if x['titolo'] == 'Aggiornamento disponibile']
     ok('fra le notifiche c\'è «Aggiornamento disponibile», con il collegamento alla pagina',
@@ -122,8 +124,10 @@ with sync_playwright() as p:
     pg.evaluate("(c) => sessionStorage.setItem('notifiche-chiuse', JSON.stringify(c))", altre)
     pg.reload()
     try:
-        # ogni notifica e' un «status» dentro la zona; la si riconosce dal titolo e si segue il suo collegamento
-        agg = notifiche.get_by_role('status').filter(has_text='Aggiornamento disponibile')
+        # ogni avviso è una voce dell'elenco del pannello; lo si riconosce dal titolo e si segue il suo collegamento
+        aspetta_la_campanella(pg)
+        apri_la_campanella(pg)
+        agg = avvisi_della_campanella(pg).filter(has_text='Aggiornamento disponibile')
         agg.wait_for(timeout=5000)
         agg.get_by_role('link').click(timeout=5000)
         pg.wait_for_url(re.compile(r'.*/aggiornamenti$'), timeout=5000)

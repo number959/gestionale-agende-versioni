@@ -896,7 +896,7 @@ def b_unisci_e_elimina():
     assert s.scalars(select(Invio)).one().paziente_id == tenuto
     assert s.get(Paziente, tenuto).indirizzo == 'Via di Prova 3'
     s.close()
-    r = C.post('/pazienti/%d' % tenuto, data={'azione': 'elimina'})
+    r = C.post('/pazienti/%d' % tenuto, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     s = S()
     assert s.get(Paziente, tenuto) is None
@@ -1142,7 +1142,7 @@ def c_primo_dei_due_eliminato():
         secondo = ultimo(S)
         assert invii.elabora(fabbrica)[0][1] == 'DA_INVIARE'
         if come == 'elimina':
-            C.post('/appuntamento/%d' % primo, data={'azione': 'elimina'})
+            C.post('/appuntamento/%d' % primo, data={'risposta': 'si', 'azione': 'elimina'})
             m = avvisi(C)
             assert "parte per l'altro appuntamento" in m, m
             attese = [('ANNULLATO', None, 'appuntamento eliminato'), ('DA_INVIARE', secondo, '')]
@@ -1170,7 +1170,7 @@ def c_sostituto():
     aid = ultimo(S)
     assert [e[1] for e in invii.elabora(fabbrica)] == ['INVIATO']
     valore = '%s|%d|%d' % (ORA9.strftime('%Y-%m-%dT%H:%M'), I['Sala endoscopia'], I['Lippi'])
-    r = C.post('/sposta', data={'medico': str(I['Galasso']), 'dal': MAR.isoformat(), 'al': MAR.isoformat(),
+    r = C.post('/sposta', data={'risposta': 'si', 'medico': str(I['Galasso']), 'dal': MAR.isoformat(), 'al': MAR.isoformat(),
                                 'modo': 'sostituto', 'sostituto': str(I['Lippi']), 'scelti': str(aid),
                                 'p_%d' % aid: valore})
     assert r.status_code == 302, r.status_code
@@ -1206,7 +1206,7 @@ def c_duplica():
     avvisi(C)
     assert invii_tutti(S) == []
     # togliere un PDF dalla copia non lo toglie all'originale
-    C.post('/invii/regole/%d' % copia_id, data={'azione': 'togli_allegato', 'allegato': str(primo_allegato)})
+    C.post('/invii/regole/%d' % copia_id, data={'risposta': 'si', 'azione': 'togli_allegato', 'allegato': str(primo_allegato)})
     s = S()
     assert len(s.get(RegolaEmail, copia_id).allegati) == 1 and len(s.get(RegolaEmail, rid).allegati) == 2
     s.close()
@@ -1406,7 +1406,7 @@ def c_elimina_appuntamento():
     regola_galasso(S)
     prenota(C, I)
     aid = ultimo(S)
-    r = C.post('/appuntamento/%d' % aid, data={'azione': 'elimina'})
+    r = C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     x = invii_tutti(S)[0]
     assert (x['stato'], x['appuntamento_id'], x['errore']) == ('ANNULLATO', None, 'appuntamento eliminato'), x
@@ -1454,13 +1454,13 @@ def c_togli_elimina_scarica():
     r = C.get('/invii/allegati/%d' % gid)
     assert r.mimetype == 'application/pdf' and r.headers['X-Content-Type-Options'] == 'nosniff' and r.data == dati
     assert C.get('/invii/allegati/999').status_code == 404
-    C.post('/invii/regole/%d' % rid, data={'azione': 'togli_allegato', 'allegato': str(gid)})
+    C.post('/invii/regole/%d' % rid, data={'risposta': 'si', 'azione': 'togli_allegato', 'allegato': str(gid)})
     s = S()
     assert [x.nome for x in s.get(RegolaEmail, rid).allegati] == ['INFORMATIVA_COLONSCOPIA.pdf']
     assert s.get(AllegatoRegola, gid) is None
     s.close()
     prenota(C, I)
-    C.post('/invii/regole/%d' % rid, data={'azione': 'elimina'})
+    C.post('/invii/regole/%d' % rid, data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     assert s.get(RegolaEmail, rid) is None and s.scalars(select(AllegatoRegola)).all() == []
     s.close()
@@ -1472,17 +1472,17 @@ def c_anagrafiche_protette():
     S, C = mondo()
     I = ids(S)
     regola_galasso(S)
-    r = C.post('/anagrafiche/medici/%d' % I['Galasso'], data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/medici/%d' % I['Galasso'], data={'risposta': 'si', 'azione': 'elimina'})
     m = avvisi(C)
     assert 'non si può eliminare' in m and 'email automatiche' in m, m
-    r = C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'risposta': 'si', 'azione': 'elimina'})
     m = avvisi(C)
     assert 'non si può eliminare' in m and invii.PRONTA_NOME in m, m
     s = S()
     assert s.get(Operatore, I['Galasso']) is not None and s.get(Prestazione, I['EGDS']) is not None
     s.close()
     # una prestazione che nessuna regola usa si elimina come prima
-    C.post('/anagrafiche/prestazioni/%d' % I['Ecografia'], data={'azione': 'elimina'})
+    C.post('/anagrafiche/prestazioni/%d' % I['Ecografia'], data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     assert s.get(Prestazione, I['Ecografia']) is None
     s.close()
@@ -1856,7 +1856,7 @@ def d_registro_e_notifiche():
     # annullare un messaggio in coda
     prenota(C, I, quando=ORA9 + timedelta(days=7))
     z = invii_tutti(S)[-1]
-    C.post('/invii', data={'azione': 'annulla', 'invio': str(z['id'])})
+    C.post('/invii', data={'risposta': 'si', 'azione': 'annulla', 'invio': str(z['id'])})
     assert invii_tutti(S)[-1]['stato'] == 'ANNULLATO' and invii.elabora(fabbrica) == []
     # le prove non partite non fanno notifica
     imposta(S, email_porta=str(porta_chiusa()))

@@ -552,7 +552,7 @@ def sm_doppione():
 
 
 def sm_elimina_con_stanze():
-    r = C.post('/anagrafiche/strutture/1', data={'azione': 'elimina'}, follow_redirects=True)
+    r = C.post('/anagrafiche/strutture/1', data={'risposta': 'si', 'azione': 'elimina'}, follow_redirects=True)
     t = html(r)
     assert 'non si può eliminare' in t and 'è usata da 6 stanze' in t, 'rifiuto non spiegato'
 
@@ -561,7 +561,7 @@ def sm_elimina_vuota():
     s = S()
     sid = s.scalars(select(Struttura).where(Struttura.nome == 'Sede due')).first().id
     s.close()
-    r = C.post('/anagrafiche/strutture/%d' % sid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/strutture/%d' % sid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302, 'HTTP %d' % r.status_code
     s = S()
     rimasta = s.get(Struttura, sid)
@@ -576,7 +576,7 @@ def sm_ultima():
         s.delete(r)
     s.commit()
     s.close()
-    r = C2.post('/anagrafiche/strutture/1', data={'azione': 'elimina'}, follow_redirects=True)
+    r = C2.post('/anagrafiche/strutture/1', data={'risposta': 'si', 'azione': 'elimina'}, follow_redirects=True)
     assert 'unica struttura' in html(r), 'eliminata l ultima struttura'
     collega(S)
 
@@ -632,7 +632,7 @@ def sm_prenotazione_nella_sede_giusta():
     t = html(C.get('/appuntamento/%d' % aid))          # senza ?struttura=
     assert 'struttura=%d' % sid in re.search(r'href="([^"]*)">Torna alla giornata', t).group(1), \
         'modificando, "Torna alla giornata" porta a un altra sede'
-    r = C.post('/appuntamento/%d' % aid, data={'azione': 'elimina', 'struttura': '1'})
+    r = C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina', 'struttura': '1'})
     assert r.status_code == 302 and 'struttura=%d' % sid in r.headers['Location'], \
         'dopo l eliminazione non torna alla sede giusta: %s' % r.headers.get('Location')
 

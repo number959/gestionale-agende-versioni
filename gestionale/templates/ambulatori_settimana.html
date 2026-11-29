@@ -67,7 +67,7 @@
               <input type="hidden" name="turno" value="{{ p.turno.id }}"><input type="hidden" name="data" value="{{ c.data.isoformat() }}">
               <input type="hidden" name="struttura" value="{{ sid }}"><input type="hidden" name="torna" value="{{ request.full_path.rstrip('?') }}">
               <button type="submit" title="Togli {{ p.operatore.etichetta }} da questa stanza, da questa settimana in poi" aria-label="Togli {{ p.operatore.etichetta }}"
-                      onclick='return confirm({{ ("Togliere %s da %s il %s, da questa settimana in poi? Le settimane già fatte restano come erano." % (p.operatore.etichetta, riga.risorsa.nome, giorni_nomi[c.data.weekday()]))|tojson }})'>&times;</button>
+                      data-conferma="{{ 'Togliere %s da %s il %s, da questa settimana in poi? Le settimane già fatte restano come erano.' % (p.operatore.etichetta, riga.risorsa.nome, giorni_nomi[c.data.weekday()]) }}" data-conferma-si="Togli">&times;</button>
             </form>
           </span>
           {% endfor %}

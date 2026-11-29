@@ -41,7 +41,7 @@ from modelli import (crea_sessione, aggiorna_database, VERSIONE_SCHEMA, percorso
                      DEGENZE, ETICHETTA_DEGENZA, MASSIMO_NOTTI, MASSIMO_IMPORTO)
 import servizi
 from comune import (MASSIMO_ID, PRIMA, ULTIMA, VERSIONE, data_da, destinazione_sicura, intero, scarica_excel, struttura_scelta,
-                    testo_pulito)
+                    senza_risposta, testo_pulito)
 data_da_stringa = data_da              # il nome di sempre, nel resto del file
 import anagrafiche
 import pazienti
@@ -487,6 +487,8 @@ def appuntamento(aid=None):
 
     if request.method == 'POST':
         if request.form.get('azione') == 'elimina' and a:
+            if senza_risposta():               # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('appuntamento', aid=a.id))
             quando, iso = a.inizio, a.inizio.date().isoformat()
             sid_stanza = struttura_di(s, a, richiesta=request.form.get('struttura'))
             from sqlalchemy import update
@@ -886,6 +888,8 @@ def autoriparazione():
             return redirect(url_for('autoriparazione'))
         if request.form.get('azione') == 'svuota-danneggiati':
             # 1.12.1: i file rovinati messi da parte da piu' di tre mesi, solo su richiesta e con conferma
+            if senza_risposta():               # 1.13: la conferma è il «Sì» della domanda nella pagina
+                return redirect(url_for('autoriparazione'))
             n, byte, non_riusciti = autoripara.svuota_danneggiati(pdb)
             if n:
                 flash('Tolti %d file rovinati messi da parte da più di %d giorni (%s liberati). Quelli più recenti '

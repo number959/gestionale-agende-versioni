@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from modelli import Paziente, Appuntamento, Prestazione, Documento, ModuloStampa
 import servizi
 import pazienti
-from comune import intero
+from comune import intero, senza_risposta
 
 bp = Blueprint('documenti', __name__)
 _fornitore = None
@@ -125,6 +125,8 @@ def elimina_documento(did):
     if d is None:
         abort(404)
     pid = d.paziente_id
+    if senza_risposta():                       # 1.13: solo dopo il «Sì» della domanda nella pagina
+        return redirect(url_for('pazienti.scheda', pid=pid) + '#documenti')
     with _lucchetto:
         servizi.registra(s, 'Documento', d.id, 'ELIMINATO', d.nome)
         s.delete(d)
@@ -225,6 +227,8 @@ def modulo(mid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and m is not None:
+                if senza_risposta():           # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(url_for('documenti.modulo', mid=m.id))
                 s.delete(m)
                 s.commit()
                 flash('Modulo eliminato.', 'ok')

@@ -26,12 +26,16 @@
 # perché nel commit.
 #
 # Quello che il lettore non vede (da decidere nel passo del modulo; LEGGIMI, «La revisione della M1»): il JavaScript che
-# non scrive indirizzi. Oggi in static/gestionale.js, del nucleo:
+# non scrive indirizzi. Oggi in static/gestionale.js e (dalla tappa 3 della base, unita il 29/11/2026) in
+# static/avvisi.js, del nucleo:
 # - M7: il salvataggio della checklist della Sala (form.checklist[data-auto], nelle pagine sala.html e
-#   appuntamento.html: l'indirizzo lo prende dal modulo della pagina); con la Sala nella sua cartella va in un sala.js
-#   fra i suoi file statici;
-# - M6: la classe pagina-live della dashboard (lì le notifiche non si chiedono); con la dashboard nella sua cartella la
-#   dice la pagina o un suo file statico.
+#   appuntamento.html: l'indirizzo lo prende dal modulo della pagina; gestionale.js); con la Sala nella sua cartella va
+#   in un sala.js fra i suoi file statici;
+# - M6: la classe pagina-live della dashboard (lì gli avvisi della campanella non si chiedono: avvisi.js, e la
+#   campanella è nascosta: base.html e _campanella.html); con la dashboard nella sua cartella la dice la pagina o un suo
+#   file statico.
+# Le domande nella pagina (static/domande.js, _domanda.html) non nominano pagine: le chiede ogni pagina con
+# data-conferma sui suoi bottoni, e il «sì» lo controlla comune.senza_risposta (del nucleo, che ogni modulo può usare).
 
 # Il giro che resta (dopo la M1 e la sua revisione, 28/11/2026): cinque file che si chiamano a vicenda. Ci sono dentro
 # Dove si fa, Comunicazioni e Segreteria perché viste.py (nucleo) li importa ancora per pagine che stanno lì e sono

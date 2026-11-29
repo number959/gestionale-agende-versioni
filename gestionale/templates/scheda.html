@@ -75,7 +75,7 @@
       <button class="bottone primario" type="submit">{{ etichetta_salva }}</button>
       {% if eliminabile %}
       <button class="bottone elimina" type="submit" name="azione" value="elimina"
-              formnovalidate onclick='return confirm({{ conferma_elimina|tojson }})'>Elimina</button>
+              formnovalidate data-conferma="{{ conferma_elimina }}" data-conferma-si="Elimina">Elimina</button>
       {% endif %}
     </div>
   </form>

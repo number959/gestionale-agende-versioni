@@ -1847,6 +1847,7 @@ def pagina():
     """Configura → Aree e accessi (PERCORSO_PAGINA; anche dal bottone in Impostazioni), la parte «Accesso dagli altri
     PC». Solo dal PC principale (Sistema)."""
     from modelli import scrivi_impostazione
+    from comune import NON_CAMBIATO, risposto_si
     ses, LUCCHETTO = _programma['ses'], _programma['lucchetto']
     s = ses()
     if request.method != 'POST':
@@ -1957,6 +1958,10 @@ def pagina():
                 n = sessioni.togli_utente(u['id'])
                 annota('fatto uscire dal PC principale', u['nome'])
                 flash('%s è uscito da %d PC.' % (u['nome'], n) if n else '%s non era entrato.' % u['nome'], 'ok')
+            elif not risposto_si():
+                # 1.13 (tappa 3): «Togli» solo dopo il «Sì» della domanda nella pagina (comune.senza_risposta)
+                aperto = u['id']
+                flash(NON_CAMBIATO, 'errore')
             else:
                 utenti.remove(u)
                 salva_utenti(s, utenti)

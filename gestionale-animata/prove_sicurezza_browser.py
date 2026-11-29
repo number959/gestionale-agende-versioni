@@ -14,7 +14,8 @@ del salvataggio (dopo il rinvio) e un errore (nella pagina ridisegnata, la sched
 con il telefono sbagliato non si crea) si vedono una volta sola, dentro la zona,
 rossi solo se sono errori, e ricaricando la pagina non tornano. Le prove senza
 browser prendono i messaggi da Flask (prove_messaggi.py); dove si vedono lo dice
-questa."""
+questa. Dalla tappa 3 la zona sta in basso e c'è sempre nelle pagine con la
+cornice, anche vuota (static/avvisi.js): ricaricando, dentro non c'è niente."""
 import functools
 import http.server
 import os
@@ -28,7 +29,7 @@ from playwright.sync_api import sync_playwright
 
 # la zona dei messaggi (role="status" aria-label="Messaggi" in base.html) e il controllo del messaggio stanno negli
 # aiuti comuni delle prove nel browser: se la veste cambia la zona, si cambia lì
-from aiuti_browser import nella_zona, zona_messaggi  # noqa: E402
+from aiuti_browser import ferma_la_campanella, messaggi_scritti, nella_zona  # noqa: E402
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -91,6 +92,7 @@ prima = testo_promemoria()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     pg = b.new_page()
+    ferma_la_campanella(pg)          # il pannello che si apre da solo coprirebbe la pagina in alto a destra
     risposte = []
     pg.on('response', lambda r: risposte.append((r.request.method, r.url, r.status))
           if r.url.startswith(B) and r.request.method == 'POST' else None)
@@ -141,8 +143,8 @@ with sync_playwright() as p:
     pg.reload()
     # per ruolo si vedono solo i pezzi visibili: anche il testo, che si trova pure nascosto, non deve esserci
     controlla('ricaricata la pagina il messaggio non torna',
-              zona_messaggi(pg).count() == 0 and pg.get_by_text('Testo dei messaggi salvato').count() == 0,
-              (zona_messaggi(pg).count(), pg.get_by_text('Testo dei messaggi salvato').count()))
+              messaggi_scritti(pg).count() == 0 and pg.get_by_text('Testo dei messaggi salvato').count() == 0,
+              (messaggi_scritti(pg).count(), pg.get_by_text('Testo dei messaggi salvato').count()))
     # un errore: la pagina ridisegnata (200) con il messaggio rosso; la scheda con il telefono sbagliato non si crea
     pg.goto(B + '/pazienti/nuovo')
     pg.fill('#cognome', 'Fittizi')

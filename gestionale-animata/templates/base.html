@@ -46,38 +46,53 @@
   --primario-tinta: {{ tema.tinta }}; --primario-bordo: {{ tema.bordo }}; --primario-profondo: {{ tema.profondo }}; --primario-testo: {{ tema.testo }}; } }</style>
 <link rel="stylesheet" href="{{ url_for('static', filename='gettoni.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='veste.css') }}">
+{#- il controllo delle domande nella pagina (tappa 3, static/domande.js; la finestra è _domanda.html, più sotto): nella
+    testa, prima degli script della pagina, perché fermi l'invio dei moduli con data-conferma prima di tutti gli altri #}
+<script src="{{ url_for('static', filename='domande.js') }}"></script>
+{#- gli avvisi (tappa 3, static/avvisi.js): la funzione unica dei messaggi in basso (avvisa), che Turni e Dove si fa usano
+    già mentre la pagina si carica, e la campanella della barra in alto (_campanella.html) #}
+<script src="{{ url_for('static', filename='avvisi.js') }}"></script>
 {%- endif %}
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='icona.png') }}">
 </head>
 <body{% block classe_body %}{% endblock %} data-pagina="{{ request.endpoint or '' }}" data-aiuto="{{ url_for('guida.indice') }}" data-guide="{{ guide_della_pagina() if guide_della_pagina is defined else '[]' }}">
-{#- La cornice (dalla tappa 2 della base): il menu a sinistra (_menu.html), la barra in alto (_barra.html), le linguette
-    in cima al contenuto (_linguette.html) e, dopo la pagina, le notifiche e i tasti rapidi di prima (_notifiche.html:
-    dopo, perché il tasto Tab passi dal menu alla ricerca, alle linguette e alla pagina, e solo poi alle notifiche), in
-    una griglia (.v-cornice, veste.css).
+{#- La cornice (dalla tappa 2 della base): il menu a sinistra (_menu.html), la barra in alto (_barra.html, con la
+    campanella degli avvisi dalla tappa 3: _campanella.html), le linguette in cima al contenuto (_linguette.html) e, dopo
+    la pagina, il riquadro dei tasti rapidi di prima (_tasti.html), in una griglia (.v-cornice, veste.css).
     Le 13 pagine senza menu (i 9 fogli da stampare, le 2 della dashboard nel Modo schermo, l'accesso e la propria
     password dagli altri PC) svuotano solo il blocco «menu», come prima: qui il blocco si legge una volta (self.menu(),
     scritto prima dentro un «if false» perché non esca due volte) e la cornice intera c'è solo se il menu non è vuoto. Una pagina può svuotare anche «barra» e «linguette» (per
     rimettere le linguette nella sua testa). Ogni pezzo sta in un contenitore con data-cornice, anche la zona dei
     messaggi (strumenti/confronta_rami.py confronta la cornice a parte). In stampa la cornice sparisce e la pagina
     resta quella di prima (veste.css, @media print).
+    La domanda nella pagina (tappa 3, _domanda.html: «Eliminare…?» e le altre, al posto delle finestrelle del browser)
+    sta con la cornice, nel blocco «domanda»: le pagine senza menu non hanno domande.
     Chi entra da un altro PC (1.13, accessi.py) ha il suo nome, «La mia password» ed «Esci» nella barra in alto
     (_barra.html, _utente_rete.html): le pagine senza menu (l'accesso, la propria password, i fogli da stampare, il
     Modo schermo) non hanno la cornice e nemmeno quella riga. #}
 {%- if false %}{% block menu %}{% include "_menu.html" %}{% endblock %}{% endif %}
 {%- set _menu = self.menu()|trim %}
+{#- il riepilogo live (classe pagina-live, anche senza il Modo schermo): la campanella c'è ma nascosta, e gli avvisi non
+    si chiedono nemmeno (hanno dei nomi; non visti, risulterebbero visti nelle altre pagine) #}
+{%- set pagina_live = 'pagina-live' in self.classe_body() %}
 {%- if _menu %}
 <div class="v-cornice">
 {{ _menu }}
 {% block barra %}{% include "_barra.html" %}{% endblock %}
 {% block linguette %}{% include "_linguette.html" %}{% endblock %}
 {%- endif %}
-{#- il contenuto della pagina: messaggi e corpo (la cornice intorno, il popup e gli script fuori) #}
+{#- il contenuto della pagina: messaggi e corpo (la cornice intorno, il popup e gli script fuori). I messaggi dopo
+    un'azione stanno nella loro zona in cima a <main>, come prima; dalla tappa 3, nella cornice, veste.css li mette in
+    basso al centro e static/avvisi.js (avvisa, la funzione unica anche di Turni e Dove si fa) dà a ognuno la × e fa
+    sparire dopo 6 secondi quelli che non sono errori o avvisi gialli (restano nella zona per i lettori di schermo). Il
+    testo sta direttamente nel messaggio, con la classe errore se è rosso (aiuti_browser.nella_zona). Nelle pagine senza
+    menu restano in cima, come prima. #}
 <main id="principale">
 {% block messaggi %}{% with messaggi = get_flashed_messages(with_categories=true) %}
   {% if messaggi %}
-  <div class="avvisi" data-cornice="messaggi" role="status" aria-label="Messaggi">
+  <div class="avvisi v-messaggi" data-cornice="messaggi" role="status" aria-label="Messaggi">
     {% for categoria, testo in messaggi %}
-      <div class="avviso {% if categoria == 'errore' %}errore{% elif categoria == 'avviso' %}avviso-giallo{% endif %}">{{ testo }}</div>
+      <div class="avviso v-messaggio{% if categoria == 'errore' %} errore v-messaggio-errore{% elif categoria == 'avviso' %} avviso-giallo v-messaggio-giallo{% endif %}" data-livello="{{ 'errore' if categoria == 'errore' else 'avviso' if categoria == 'avviso' else 'ok' }}">{{ testo }}</div>
     {% endfor %}
   </div>
   {% endif %}
@@ -85,7 +100,8 @@
 {% block corpo %}{% endblock %}
 </main>
 {%- if _menu %}
-{% include "_notifiche.html" %}
+{% include "_tasti.html" %}
+{% block domanda %}{% include "_domanda.html" %}{% endblock %}
 </div>
 {%- endif %}
 {% include "_popup_aggiornamento.html" %}

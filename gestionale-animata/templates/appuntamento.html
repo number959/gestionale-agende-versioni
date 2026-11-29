@@ -250,7 +250,7 @@
       <button class="bottone primario" type="submit" data-guida="appuntamento-salva">Salva appuntamento</button>
       {% if a %}
       <button class="bottone elimina" type="submit" name="azione" value="elimina"
-              onclick="return confirm('Eliminare questo appuntamento? Se il paziente ha disdetto, meglio segnarlo come Disdetto: resta nello storico.')">Elimina</button>
+              data-conferma="Eliminare questo appuntamento? Se il paziente ha disdetto, meglio segnarlo come Disdetto: resta nello storico." data-conferma-si="Elimina">Elimina</button>
       {% endif %}
     </div>
   </form>
@@ -274,7 +274,7 @@
     <h2>Incasso</h2>
     {% if a.pagato %}
     <p><span class="pagato">Pagati {{ a.pagato_testo }} € ({{ a.etichetta_pagamento }})</span> il {{ a.pagato_il.strftime('%d/%m/%Y alle %H:%M') }}.
-      {% if puo_cambiare('cassa') %}<form method="post" action="{{ url_for('cassa.pagamento', aid=a.id) }}" class="in-linea"><input type="hidden" name="azione" value="annulla"><button class="bottone piccolo" type="submit" onclick="return confirm('Annullare il pagamento?')">Annulla il pagamento</button></form>{% endif %}</p>
+      {% if puo_cambiare('cassa') %}<form method="post" action="{{ url_for('cassa.pagamento', aid=a.id) }}" class="in-linea"><input type="hidden" name="azione" value="annulla"><button class="bottone piccolo" type="submit" data-conferma="Annullare il pagamento?" data-conferma-si="Annulla il pagamento">Annulla il pagamento</button></form>{% endif %}</p>
     {% elif puo_cambiare('cassa') %}
     <form method="post" action="{{ url_for('cassa.pagamento', aid=a.id) }}" class="righe" style="display:flex">
       <div class="campo"><label for="importo_pagato">Importo (€)</label><input type="text" id="importo_pagato" name="importo" inputmode="decimal" maxlength="12" size="9" value="{{ a.importo_testo }}" placeholder="0,00"></div>

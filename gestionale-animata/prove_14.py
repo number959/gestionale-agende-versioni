@@ -1054,7 +1054,7 @@ def sp_blocco():
     dati = {'medico': str(I['Lippiello']), 'dal': dal.isoformat(), 'al': al.isoformat(), 'modo': 'dopo',
             'scelti': [p[0] for p in proposte[:7]]}
     dati.update({'p_%s' % p[0]: '%s|%s|%s' % p[1:] for p in proposte})
-    r = C.post('/sposta', data=dati)
+    r = C.post('/sposta', data=dict(dati, risposta='si'))
     assert r.status_code == 302 and '/sposta/avvisi' in r.headers['Location'], 'dopo lo spostamento'
     assert '7 appuntamenti spostati' in avvisi(C)
     t = html(C.get(r.headers['Location']))
@@ -1099,7 +1099,7 @@ def se_serie():
     codice, terzo = serie[0].serie, serie[2].id
     s.close()
     assert 'Serie di 4' in html(C.get('/appuntamento/%d' % terzo))
-    C.post('/serie/%s' % codice, data={'azione': 'disdici', 'dal': str(terzo)})
+    C.post('/serie/%s' % codice, data={'risposta': 'si', 'azione': 'disdici', 'dal': str(terzo)})
     stati = [leggi(S, Appuntamento, a.id)['stato'] for a in serie]
     assert stati == ['PRENOTATO', 'PRENOTATO', 'DISDETTO', 'DISDETTO'], stati
     # le date di una serie mensile, calcolate a parte
@@ -1176,7 +1176,7 @@ def ca_pagamenti():
     # annullato uno: esce dal totale
     a = leggi(S, Appuntamento, aids[0])
     attesi[a['pagamento']] -= a['pagato_cent']
-    C.post('/appuntamento/%d/pagamento' % aids[0], data={'azione': 'annulla'})
+    C.post('/appuntamento/%d/pagamento' % aids[0], data={'risposta': 'si', 'azione': 'annulla'})
     s = S()
     per_metodo, totale = cassa.totali(cassa.incassi(s, OGGI, OGGI, 1))
     s.close()
@@ -1255,7 +1255,7 @@ def do_documenti():
     t = html(C.get('/pazienti/%d' % p))
     assert 'impegnativa.pdf' in t and 'foto referto.png' in t
     # con documenti la scheda non si elimina; unendo, i documenti passano all'altra scheda
-    C.post('/pazienti/%d' % p, data={'azione': 'elimina'})
+    C.post('/pazienti/%d' % p, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'document' in avvisi(C) and conta(S, Paziente) == 1, 'eliminata una scheda con documenti'
     altro = crea_paz(S, cognome='Rossi', nome='Mario')
     s = S()
@@ -1264,7 +1264,7 @@ def do_documenti():
     s.commit()
     s.close()
     assert conta(S, Documento, Documento.paziente_id == altro) == 3, 'documenti persi nell\'unione'
-    C.post('/documenti/%d/elimina' % ids_[0])
+    C.post('/documenti/%d/elimina' % ids_[0], data={'risposta': 'si'})
     assert conta(S, Documento) == 2
     assert documenti.nome_pulito('C:\\Users\\x\\"a<b>.pdf', 'application/pdf') == 'ab.pdf'
 
@@ -1661,7 +1661,7 @@ def ap_dal_file_alla_prenotazione():
     assert 'Da confermare per questo giorno' not in t and contatore_della_voce(t, 'menu-segreteria') is None
     assert 'data-guida="menu-segreteria"' in t          # il gemello: la voce c'è, senza numero
     # eliminato l'appuntamento, l'appunto resta chiuso ma senza legame
-    C.post('/appuntamento/%d' % aid, data={'azione': 'elimina', 'struttura': '1'})
+    C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina', 'struttura': '1'})
     s = S()
     assert s.get(Appunto, xid).appuntamento_id is None
     s.close()
@@ -1708,7 +1708,7 @@ def ap_a_mano_e_insieme():
     s = S(); assert s.get(Appunto, ids_[1]).aperto; s.close()
     assert C.post('/da-confermare/%d/vola' % ids_[1]).status_code == 404
     assert C.post('/da-confermare/99999/chiudi').status_code == 404
-    C.post('/da-confermare/%d/elimina' % ids_[2])
+    C.post('/da-confermare/%d/elimina' % ids_[2], data={'risposta': 'si'})
     s = S(); assert s.get(Appunto, ids_[2]) is None; s.close()
     # nessuno scelto
     C.post('/da-confermare/prenota', data={})
@@ -1736,14 +1736,14 @@ def ap_notifiche_e_anagrafiche():
     x = s.scalars(select(Appunto).where(Appunto.testo == 'Da richiamare')).one()
     assert x.paziente_id == pid
     s.close()
-    r = C.post('/pazienti/%d' % pid, data={'azione': 'elimina'})
+    r = C.post('/pazienti/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     x = s.scalars(select(Appunto).where(Appunto.testo == 'Da richiamare')).one()
     if s.get(Paziente, pid) is None:
         assert x.paziente_id is None and x.cognome == 'Ferrara' and x.telefono == '3470006001', (x.cognome, x.telefono)
     s.close()
     # un medico con appunti non si elimina
-    r = C.post('/anagrafiche/medici/%d' % I['Amato'], data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/medici/%d' % I['Amato'], data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     assert s.get(Operatore, I['Amato']) is not None, 'medico con appunti eliminato'
     s.close()

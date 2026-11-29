@@ -23,7 +23,7 @@ import servizi
 import accessi
 import codice_fiscale as CF
 import comune
-from comune import json_sicuro
+from comune import json_sicuro, senza_risposta
 
 bp = Blueprint('pazienti', __name__, url_prefix='/pazienti')
 _fornitore = None
@@ -796,6 +796,8 @@ def scheda(pid=None):
     if request.method == 'POST':
         with _lucchetto:
             if request.form.get('azione') == 'elimina' and p is not None:
+                if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                    return redirect(url_for('pazienti.scheda', pid=p.id))
                 n = s.scalar(select(func.count()).select_from(Appuntamento)
                              .where(Appuntamento.paziente_id == p.id))
                 documenti = s.scalar(select(func.count()).select_from(Documento)

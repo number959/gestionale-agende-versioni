@@ -569,7 +569,8 @@ def m_struttura_e_giorno():
     for url in PAGINE_SECONDA:
         r, testo, menu, principale = apri(url)
         assert r.status_code == 200 and menu is not None, '%s: %s, menu %s' % (url, r.status_code, menu is not None)
-        # la prova non passa da sola: la pagina è proprio della seconda struttura e del giorno scelto
+        # la prova non passa da sola: la pagina è proprio della seconda struttura e del giorno scelto (il Mese ha solo
+        # il mese nell'indirizzo, e il suo giorno è il primo del mese: vedi giorno_della_pagina)
         giorno = giorno_della_pagina(url)
         assert menu['sid'] in (2, '2') and menu['data'] == giorno, (url, menu['sid'], menu['data'], giorno)
         VISTE[url] = (testo, menu, principale)

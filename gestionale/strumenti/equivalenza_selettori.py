@@ -20,6 +20,11 @@ coppie delle parti di pagina (Stampa e scarica, Altre esportazioni, la «×», i
 tasti rapidi, la guida) e quelle della cornice che valgono ancora (il menu per nome, la tendina Aiuto, tutti i
 collegamenti del menu, il campo della ricerca, vai_dal_menu con le voci e le linguette).
 
+Dalla tappa 3 (la campanella al posto delle notifiche a scomparsa; i messaggi in basso di tutti, anche di Turni e Dove
+si fa) le coppie delle notifiche e degli avvisi dei Turni di prima non trovano più niente: con la campanella (CAMPANELLA,
+#campanella nella pagina) lo strumento prende le coppie nuove, con i loro id e attributi accanto agli aiuti per ruolo
+(campanella, pannello_avvisi, avvisi_della_campanella, messaggi_scritti, azione_del_messaggio).
+
 Un selettore nuovo si aggiunge qui con il suo vecchio, si fa girare, e solo dopo si cambia la raccolta. Cambia i
 dati della prova (un tariffario e una persona creati ed eliminati, un turno messo e annullato): solo su un
 gestionale di prova, mai su quello vero."""
@@ -31,9 +36,10 @@ from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, cerca_rapido, gruppo, gruppo_attivo,  # noqa: E402
-                           linguetta_accesa, menu, messaggi, nella_zona, nome_voce, prepara_domande, rispondi,
-                           tendina_aperta, vai_dal_menu, voce_attiva, zona_messaggi, zona_ricerca)
+from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, apri_la_campanella, aspetta_la_campanella,  # noqa: E402
+                           avvisi_della_campanella, azione_del_messaggio, campanella, cerca_rapido, gruppo, gruppo_attivo,
+                           linguetta_accesa, menu, messaggi, messaggi_scritti, nella_zona, nome_voce, pannello_avvisi,
+                           prepara_domande, rispondi, tendina_aperta, vai_dal_menu, voce_attiva, zona_messaggi, zona_ricerca)
 
 if len(sys.argv) < 2 or sys.argv[1].rstrip('/').endswith(':5000'):
     sys.exit('uso: python strumenti/equivalenza_selettori.py http://127.0.0.1:<porta di un gestionale DI PROVA>\n'
@@ -43,6 +49,11 @@ OGGI = date.today()
 LUN = OGGI - timedelta(days=OGGI.weekday()) + timedelta(days=7)
 esiti = []
 CORNICE_DI_PRIMA = [True]      # la cornice di prima della tappa 2 (senza data-cornice): lo decide giro() alla prima pagina
+
+
+def con_campanella(pg):
+    """La pagina ha la campanella della tappa 3 (al posto delle notifiche a scomparsa)?"""
+    return pg.locator('[data-cornice="campanella"] #campanella').count() > 0
 
 
 def saltate(cosa):
@@ -189,10 +200,47 @@ def coppie_112(pg, err):
     p2 = pg.context.new_page()
     p2.on('pageerror', lambda e: err.append(str(e)))
     domande2 = prepara_domande(p2)
+    p2.goto(B + '/ambulatori/riepilogo?struttura=1')
+    if con_campanella(p2):
+        coppie_112_campanella(p2)
+    else:
+        coppie_112_notifiche(p2)
+    for indirizzo, col_menu in (('/riepilogo-live?struttura=1&schermo=1', False), ('/riepilogo-live/statistiche?struttura=1', True),
+                                ('/riepilogo-live/statistiche?struttura=1&schermo=1', False)):
+        p2.goto(B + indirizzo)
+        p2.wait_for_selector('.frase-live')
+        stesso(p2, '112 %s: %s' % (indirizzo, 'il menu' if col_menu else 'nessun menu'), 'nav.menu', menu(p2), 'uno' if col_menu else 'nessuno')
+        stesso(p2, '112 %s: %s, anche nascosto' % (indirizzo, 'il menu' if col_menu else 'nessun menu'), 'nav.menu',
+               p2.get_by_role('navigation', name=NOME_MENU, exact=True, include_hidden=True), 'uno' if col_menu else 'nessuno')
+    ok('112: nessuna domanda inattesa nella seconda scheda', not domande2.inattese, domande2.inattese)
+    p2.close()
+
+
+def coppie_112_campanella(p2):
+    """Dalla tappa 3: la campanella e il suo pannello nel riepilogo del periodo, e nascosti nel riepilogo live."""
+    aspetta_la_campanella(p2)
+    stesso(p2, '112 riepilogo: la campanella', '#campanella', campanella(p2))
+    apri_la_campanella(p2)
+    stesso(p2, '112 riepilogo: il pannello degli avvisi', '#notifiche', pannello_avvisi(p2))
+    stesso(p2, '112 riepilogo: gli avvisi', '#notifiche li', avvisi_della_campanella(p2), 'lista')
+    stesso(p2, '112 riepilogo: i loro collegamenti', '#notifiche li a', avvisi_della_campanella(p2).get_by_role('link'), 'lista')
+    p2.keyboard.press('Escape')
+    stesso(p2, '112 riepilogo: il pannello chiuso, anche nascosto', '#notifiche', pannello_avvisi(p2, anche_nascosto=True))
+    p2.goto(B + '/riepilogo-live?struttura=1')
+    p2.wait_for_selector('#riepilogo-live .frase-live')
+    stesso(p2, '112 riepilogo live: il menu', 'nav.menu', menu(p2))
+    stesso(p2, '112 riepilogo live: la campanella nascosta (per ruolo nessuna)', p2.locator('#campanella').filter(visible=True),
+           campanella(p2), 'nessuno')
+    stesso(p2, '112 riepilogo live: il pannello c\'è, nascosto', '#notifiche', pannello_avvisi(p2, anche_nascosto=True))
+    stesso(p2, '112 riepilogo live: nessun avviso, nemmeno nascosto', '#notifiche li',
+           pannello_avvisi(p2, anche_nascosto=True).get_by_role('listitem', include_hidden=True), 'nessuno')
+
+
+def coppie_112_notifiche(p2):
+    """Fino alla tappa 2: le notifiche a scomparsa (la zona «Notifiche»)."""
     notifiche = p2.get_by_role('region', name='Notifiche', exact=True)
     anche_nascoste = p2.get_by_role('region', name='Notifiche', exact=True, include_hidden=True)
     stile = "() => getComputedStyle(document.getElementById('notifiche')).display"
-    p2.goto(B + '/ambulatori/riepilogo?struttura=1')
     try:
         p2.wait_for_selector('#notifiche .notifica', timeout=8000)
     except Exception:  # noqa: BLE001  senza notifiche la coppia qui sotto cade da sola
@@ -211,15 +259,23 @@ def coppie_112(pg, err):
     stesso(p2, '112 riepilogo live: la zona delle notifiche, nascosta', '#notifiche', anche_nascoste)
     stesso(p2, '112 riepilogo live: nessuna notifica, nemmeno nascosta', '#notifiche .notifica',
            anche_nascoste.get_by_role('status', include_hidden=True), 'nessuno')
-    for indirizzo, col_menu in (('/riepilogo-live?struttura=1&schermo=1', False), ('/riepilogo-live/statistiche?struttura=1', True),
-                                ('/riepilogo-live/statistiche?struttura=1&schermo=1', False)):
-        p2.goto(B + indirizzo)
-        p2.wait_for_selector('.frase-live')
-        stesso(p2, '112 %s: %s' % (indirizzo, 'il menu' if col_menu else 'nessun menu'), 'nav.menu', menu(p2), 'uno' if col_menu else 'nessuno')
-        stesso(p2, '112 %s: %s, anche nascosto' % (indirizzo, 'il menu' if col_menu else 'nessun menu'), 'nav.menu',
-               p2.get_by_role('navigation', name=NOME_MENU, exact=True, include_hidden=True), 'uno' if col_menu else 'nessuno')
-    ok('112: nessuna domanda inattesa nella seconda scheda', not domande2.inattese, domande2.inattese)
-    p2.close()
+
+
+def coppie_tendine_notifiche(pg):
+    """Fino alla tappa 2: le notifiche a scomparsa della griglia (arrivano 0,8 secondi dopo la pagina; prove_tendine
+    guarda il riquadro e il collegamento)."""
+    zona = pg.get_by_role('region', name='Notifiche', exact=True)
+    notifiche = zona.get_by_role('status')
+    try:
+        notifiche.first.wait_for(timeout=5000)
+    except Exception:  # noqa: BLE001  senza notifiche le coppie qui sotto cadono da sole
+        pass
+    stesso(pg, 'tendine: la zona delle notifiche (.notifiche)', '.notifiche', zona)
+    stesso(pg, 'tendine: le notifiche della griglia', '.notifiche .notifica', notifiche, 'lista')
+    stesso(pg, 'tendine: i loro collegamenti', '.notifiche .notifica a', notifiche.get_by_role('link'), 'lista')
+    figli = ("z => { const a = [...z.children], b = [...document.querySelectorAll('.notifiche .notifica')];"
+             " return a.length > 0 && a.length === b.length && a.every((x, i) => x === b[i]); }")
+    ok('tendine: le notifiche (.notifica) sono i riquadri nella zona (fine_animazioni)', zona.evaluate(figli))
 
 
 def coppie_guida_tendine(br, err):
@@ -237,19 +293,18 @@ def coppie_guida_tendine(br, err):
     domande = prepara_domande(pg)
     try:
         pg.goto(B + '/giorno/%s?struttura=1' % OGGI.isoformat())
-        # le notifiche arrivano 0,8 secondi dopo la pagina; prove_tendine guarda il riquadro e il collegamento
-        zona = pg.get_by_role('region', name='Notifiche', exact=True)
-        notifiche = zona.get_by_role('status')
-        try:
-            notifiche.first.wait_for(timeout=5000)
-        except Exception:  # noqa: BLE001  senza notifiche le coppie qui sotto cadono da sole
-            pass
-        stesso(pg, 'tendine: la zona delle notifiche (.notifiche)', '.notifiche', zona)
-        stesso(pg, 'tendine: le notifiche della griglia', '.notifiche .notifica', notifiche, 'lista')
-        stesso(pg, 'tendine: i loro collegamenti', '.notifiche .notifica a', notifiche.get_by_role('link'), 'lista')
-        figli = ("z => { const a = [...z.children], b = [...document.querySelectorAll('.notifiche .notifica')];"
-                 " return a.length > 0 && a.length === b.length && a.every((x, i) => x === b[i]); }")
-        ok('tendine: le notifiche (.notifica) sono i riquadri nella zona (fine_animazioni)', zona.evaluate(figli))
+        if con_campanella(pg):
+            # dalla tappa 3: il pannello della campanella, i suoi avvisi e i loro collegamenti (prove_tendine)
+            aspetta_la_campanella(pg)
+            pannello = apri_la_campanella(pg)
+            stesso(pg, 'tendine: il pannello della campanella', '#notifiche', pannello)
+            stesso(pg, 'tendine: gli avvisi del pannello', '#notifiche li', avvisi_della_campanella(pg), 'lista')
+            stesso(pg, 'tendine: i loro collegamenti', '#notifiche li a', avvisi_della_campanella(pg).get_by_role('link'), 'lista')
+            stesso(pg, 'tendine: i loro titoli (b, dentro gli avvisi per ruolo)', '#notifiche li > b',
+                   avvisi_della_campanella(pg).locator('b'), 'lista')
+            pg.keyboard.press('Escape')
+        else:
+            coppie_tendine_notifiche(pg)
         # prove_guida: clic, Esc, passandoci sopra, «Stampa e scarica», clic fuori
         pg.mouse.move(700, 700)
         if CORNICE_DI_PRIMA[0]:
@@ -512,8 +567,12 @@ def coppie_altre(br, err):
 
         # prove_16: l'indirizzo da cui si leggono le notifiche, dalla zona per ruolo (prima getElementById)
         pg.goto(B + '/oggi')
-        notifiche = pg.get_by_role('region', name='Notifiche', exact=True)
-        stesso(pg, '16 Oggi: la zona delle notifiche', '#notifiche', notifiche)
+        if con_campanella(pg):        # dalla tappa 3 il pannello della campanella, anche chiuso
+            notifiche = pannello_avvisi(pg, anche_nascosto=True)
+            stesso(pg, '16 Oggi: il pannello degli avvisi (anche chiuso)', '#notifiche', notifiche)
+        else:
+            notifiche = pg.get_by_role('region', name='Notifiche', exact=True)
+            stesso(pg, '16 Oggi: la zona delle notifiche', '#notifiche', notifiche)
         vecchio = pg.evaluate("() => document.getElementById('notifiche').getAttribute('data-indirizzo')")
         ok('16 Oggi: l\'indirizzo delle notifiche letto dalla zona per ruolo è quello di #notifiche',
            bool(vecchio) and notifiche.get_attribute('data-indirizzo') == vecchio, (vecchio, notifiche.get_attribute('data-indirizzo')))
@@ -657,15 +716,29 @@ def giro(br):
     pg.evaluate("(c) => sessionStorage.setItem('notifiche-chiuse', JSON.stringify(c))", altre)
     pg.evaluate("sessionStorage.removeItem('notifiche-viste')")
     pg.reload()
-    pg.wait_for_selector('.notifica', timeout=5000)
-    zona = pg.get_by_role('region', name='Notifiche', exact=True)
-    stesso(pg, 'la zona delle notifiche', '#notifiche', zona)
-    stesso(pg, 'notifiche', '#notifiche .notifica', zona.get_by_role('status'), 'lista')
-    agg = zona.get_by_role('status').filter(has_text='Aggiornamento disponibile')
-    stesso(pg, 'notifica «Aggiornamento disponibile»', '.notifica:has-text("Aggiornamento disponibile")', agg)
-    stesso(pg, 'il suo collegamento', '.notifica:has-text("Aggiornamento disponibile") a', agg.get_by_role('link'))
-    stesso(pg, 'il suo «Chiudi»', '.notifica:has-text("Aggiornamento disponibile") .chiudi-notifica',
-           agg.get_by_role('button', name='Chiudi'))
+    if con_campanella(pg):
+        # dalla tappa 3: il pannello della campanella aperto con un clic, l'avviso, il suo collegamento e la sua ×
+        aspetta_la_campanella(pg)
+        zona = apri_la_campanella(pg)
+        stesso(pg, 'la campanella', '#campanella', campanella(pg))
+        stesso(pg, 'il pannello degli avvisi', '#notifiche', zona)
+        stesso(pg, 'avvisi', '#notifiche li', avvisi_della_campanella(pg), 'lista')
+        agg = avvisi_della_campanella(pg).filter(has_text='Aggiornamento disponibile')
+        stesso(pg, 'avviso «Aggiornamento disponibile»', '#notifiche li:has-text("Aggiornamento disponibile")', agg)
+        stesso(pg, 'il suo collegamento', '#notifiche li:has-text("Aggiornamento disponibile") a', agg.get_by_role('link'))
+        stesso(pg, 'la sua ×', '#notifiche li:has-text("Aggiornamento disponibile") button[aria-label^="Chiudi"]',
+               agg.get_by_role('button', name="Chiudi l'avviso «Aggiornamento disponibile»"))
+        pg.keyboard.press('Escape')
+    else:
+        pg.wait_for_selector('.notifica', timeout=5000)
+        zona = pg.get_by_role('region', name='Notifiche', exact=True)
+        stesso(pg, 'la zona delle notifiche', '#notifiche', zona)
+        stesso(pg, 'notifiche', '#notifiche .notifica', zona.get_by_role('status'), 'lista')
+        agg = zona.get_by_role('status').filter(has_text='Aggiornamento disponibile')
+        stesso(pg, 'notifica «Aggiornamento disponibile»', '.notifica:has-text("Aggiornamento disponibile")', agg)
+        stesso(pg, 'il suo collegamento', '.notifica:has-text("Aggiornamento disponibile") a', agg.get_by_role('link'))
+        stesso(pg, 'il suo «Chiudi»', '.notifica:has-text("Aggiornamento disponibile") .chiudi-notifica',
+               agg.get_by_role('button', name='Chiudi'))
 
     # ======================================================== voce e gruppo della pagina aperta (aria-current)
     pagine = [('/oggi', 'Oggi', None), ('/giorno/%s?struttura=1' % OGGI.isoformat(), 'Giorno', None),
@@ -851,8 +924,15 @@ def giro(br):
     pg.locator('#scelta-turno .scelta-tipo[data-codice="M"]').click()
     pg.wait_for_function("() => !document.querySelector('.in-attesa')", timeout=8000)
     annulla = pg.get_by_role('button', name='Annulla', exact=True)
-    stesso(pg, 'turni: «Annulla» dell\'avviso', '.avviso-turni .azione-avviso', annulla)
-    stesso(pg, 'turni: l\'avviso fatto (livello ok, role=status)', '.avviso-turni.livello-ok', pg.get_by_role('status').filter(has=annulla))
+    if pg.locator('.avviso-turni').count():
+        stesso(pg, 'turni: «Annulla» dell\'avviso', '.avviso-turni .azione-avviso', annulla)
+        stesso(pg, 'turni: l\'avviso fatto (livello ok, role=status)', '.avviso-turni.livello-ok', pg.get_by_role('status').filter(has=annulla))
+    else:
+        # dalla tappa 3 i messaggi in basso di tutti (avvisa di static/avvisi.js): la zona «Messaggi», con data-livello
+        stesso(pg, 'turni: «Annulla» del messaggio', '[data-cornice="messaggi"] [data-livello="ok"] button:not([aria-label])',
+               azione_del_messaggio(pg, 'Annulla'), visibili=True)
+        stesso(pg, 'turni: il messaggio fatto (livello ok)', '[data-cornice="messaggi"] > [data-livello="ok"]:has(button)',
+               messaggi_scritti(pg, 'ok').filter(has=annulla))
     annulla.click()
     pg.wait_for_function("() => !document.querySelector('.in-attesa')", timeout=8000)
 

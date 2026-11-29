@@ -93,15 +93,35 @@ with sync_playwright() as p:
     pg.goto(B+'/cose-da-fare'); pg.fill('input[name="testo"]', 'Prova animazioni'); 
     with pg.expect_navigation(): pg.click('button:has-text("Aggiungi")')
     ok('spunta animata sul messaggio', pg.evaluate("!!document.querySelector('.avviso.fatto svg.spunta-animata')"))
+    # dalla tappa 3 i messaggi stanno in basso (nelle pagine con il menu): salgono, e la spunta ha il colore del testo
+    ok('il messaggio sale dal basso', pg.evaluate("getComputedStyle(document.querySelector('[data-cornice=\"messaggi\"] .avviso')).animationName")=='a-sale')
+    ok('la spunta del colore del testo del messaggio', pg.evaluate("(() => { const m = document.querySelector('.avviso.fatto'); "
+       "return getComputedStyle(m.querySelector('.spunta-animata circle')).stroke === getComputedStyle(m).color; })()"))
     pg.wait_for_timeout(900); pg.screenshot(path=F+'messaggio.png')
-    # notifiche con la barra del tempo
+    # dalla tappa 3 la campanella (al posto delle notifiche a scomparsa): il pannello che si apre da solo scende, gli
+    # avvisi entrano da destra uno dopo l'altro, e in fondo c'è la barra del tempo che resta prima che si richiuda
     cn=br.new_context(viewport={'width':1366,'height':820}); pn2=cn.new_page(); pn2.goto(B+'/giorno/%s?struttura=1' % mar)
-    pn2.wait_for_selector('.notifica', timeout=5000)
-    pn2.wait_for_timeout(800)
-    n=pn2.evaluate("document.querySelectorAll('.notifica').length"); t=pn2.evaluate("document.querySelectorAll('.notifica .tempo-notifica').length")
-    ok('notifiche con la barra del tempo', n > 0 and n == t, (n, t))
-    ok('notifiche che entrano da destra', pn2.evaluate("getComputedStyle(document.querySelector('.notifica')).animationName")=='a-notifica')
-    pn2.screenshot(path=F+'notifiche.png'); cn.close()
+    pn2.wait_for_selector('#notifiche li', timeout=5000)
+    pn2.wait_for_timeout(300)
+    n=pn2.evaluate("document.querySelectorAll('#notifiche li').length")
+    tempo=pn2.evaluate("[...document.querySelectorAll('#notifiche > .tempo-notifica')].map(t => getComputedStyle(t).animationName)")
+    ok('campanella: il pannello aperto da solo con la barra del tempo', n > 0 and tempo == ['a-sbiadisce'], (n, tempo))
+    entrate=pn2.evaluate("[...document.querySelectorAll('#notifiche li')].map(l => [getComputedStyle(l).animationName, getComputedStyle(l).animationDelay])")
+    ok('campanella: gli avvisi entrano da destra, uno dopo l\'altro', entrate and all(x[0]=='a-notifica' for x in entrate) and len({x[1] for x in entrate}) > 1, entrate)
+    ok('campanella: il pannello scende', pn2.evaluate("getComputedStyle(document.getElementById('notifiche')).animationName")=='a-scende')
+    pn2.wait_for_timeout(600)
+    pn2.screenshot(path=F+'notifiche.png')
+    # aperto con un clic: niente barra del tempo. Dalla revisione della tappa 3 il primo clic chiude il pannello aperto da
+    # solo, il secondo lo apre con il clic
+    pn2.get_by_role('button', name=re.compile('^Avvisi')).click()
+    pn2.wait_for_timeout(200)
+    chiuso = pn2.evaluate("document.getElementById('notifiche').hidden")
+    pn2.get_by_role('button', name=re.compile('^Avvisi')).click()
+    pn2.wait_for_timeout(200)
+    ok('campanella: il primo clic chiude il pannello aperto da solo; aperto con un clic, niente barra del tempo',
+       chiuso and not pn2.evaluate("document.getElementById('notifiche').hidden") and
+       pn2.evaluate("document.querySelectorAll('#notifiche .tempo-notifica').length")==0)
+    cn.close()
     # onda sul pulsante e barra di caricamento
     pg.goto(B+'/impostazioni')
     b=pg.query_selector('.pagina .bottone'); box=b.bounding_box()

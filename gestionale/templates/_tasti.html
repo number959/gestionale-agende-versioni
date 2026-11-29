@@ -1,10 +1,7 @@
-{#- Le notifiche e il riquadro dei tasti rapidi della cornice (tappa 2 della base): quelli di prima, che stavano in
-    _menu.html; base.html li mette dopo la pagina, dentro la cornice, perché con il tasto Tab si arrivi prima alla
-    ricerca, alle linguette e alla pagina (sullo schermo restano dove erano: in basso a destra e al centro). Nella tappa
-    3 la campanella prende il posto delle notifiche, nella barra in alto. Ognuno nel suo contenitore con data-cornice
-    (strumenti/confronta_rami.py li confronta a parte). -#}
-{%- set _m = menu_della_pagina() %}
-<div id="notifiche" class="notifiche" data-cornice="campanella" role="region" aria-label="Notifiche" aria-live="polite" data-indirizzo="{{ url_for('segreteria.notifiche', struttura=_m.sid) }}"></div>
+{#- Il riquadro dei tasti rapidi della cornice (tappa 2 della base): quello di prima, che stava in _menu.html; base.html
+    lo mette dopo la pagina, dentro la cornice (sullo schermo resta dove era, al centro). Fino alla tappa 3 qui c'erano
+    anche le notifiche a scomparsa: ora sono la campanella della barra in alto (_campanella.html). Nel suo contenitore
+    con data-cornice (strumenti/confronta_rami.py lo confronta a parte). -#}
 <div id="aiuto-tasti" class="aiuto-tasti" data-cornice="tasti" role="dialog" aria-label="Tasti rapidi" hidden>
   <h2>Tasti rapidi</h2>
   <table>

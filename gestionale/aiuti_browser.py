@@ -3,7 +3,7 @@
 riga finale e non sta nell'elenco di strumenti/tutte_le_prove.py; lo importano le raccolte prove_*_browser.py e
 strumenti/equivalenza_selettori.py.
 
-I pezzi della cornice (menu, tendine, ricerca rapida, messaggi, domande del browser) si cercano come li cerca un
+I pezzi della cornice (menu, tendine, ricerca rapida, campanella, messaggi, domande) si cercano come li cerca un
 lettore di schermo: per ruolo e nome («il pulsante Segreteria», «il collegamento Conferme»), non per classe. Così
 una veste nuova può cambiare classi, colori e posti senza rompere le prove; se invece sparisce un nome, o due
 pezzi prendono lo stesso nome, la prova lo dice. Il passaggio fra le pagine sta in un aiuto solo (vai_dal_menu), la
@@ -33,6 +33,7 @@ from contextlib import contextmanager
 NOME_MENU = 'Pagine'            # aria-label di <nav class="menu"> in _menu.html
 GRUPPI = ('Aiuto',)             # dalla tappa 2 l'unica voce del menu con una tendina (le altre sono collegamenti)
 ZONA = 'Messaggi'               # la zona dei messaggi del programma in base.html: role="status" aria-label="Messaggi"
+AVVISI = 'Avvisi'               # la campanella (il bottone, «Avvisi: 3…») e il suo pannello (una regione «Avvisi»)
 # dalla tappa 2 le pagine di un'area sono linguette della sua voce (prima: le tendine del menu, e Giorno, Settimana e
 # Mese in fila). Per la linguetta, la voce del menu da cui si arriva: vai_dal_menu(pg, 'Settimana') passa dall'Agenda
 VOCE_DELLA_LINGUETTA = {
@@ -183,7 +184,7 @@ def linguetta_accesa(pg):
 
 
 def barra_in_alto(pg):
-    """La barra in alto (il landmark «banner»: percorso, ricerca rapida, posto della campanella)."""
+    """La barra in alto (il landmark «banner»: percorso, ricerca rapida, campanella)."""
     return pg.get_by_role('banner')
 
 
@@ -225,14 +226,19 @@ def cerca_rapido(pg, testo, attesa=5000):
 
 
 # --------------------------------------------------------------- messaggi del programma («Impostazioni salvate»)
+# Dalla tappa 3 della base i messaggi stanno in basso (nella cornice), tutti nella stessa zona: quelli del programma
+# dopo un'azione e quelli degli script (Turni, Dove si fa, la checklist della Sala), fatti da avvisa() di static/avvisi.js.
+# Ognuno ha data-livello («ok», «avviso», «errore»), il bottone «Chiudi il messaggio» e, se c'è, quello della sua azione
+# («Annulla», «Rifai»); gli errori hanno anche role="alert". Gli «ok» spariscono dallo schermo dopo 6 secondi ma restano
+# nella zona per i lettori di schermo, senza bottoni.
 def zona_messaggi(pg):
-    """La zona dei messaggi del programma in cima alla pagina (in base.html, dentro <main>)."""
+    """La zona dei messaggi del programma (in base.html, dentro <main>; nella cornice in basso, e c'è sempre, anche
+    vuota: static/avvisi.js)."""
     return pg.get_by_role('status', name=ZONA, exact=True)
 
 
 def messaggi(pg):
-    """Il testo dei messaggi del programma in cima alla pagina («Impostazioni salvate», «Persona eliminata»), ''
-    se non ce ne sono."""
+    """Il testo dei messaggi del programma («Impostazioni salvate», «Persona eliminata»), '' se non ce ne sono."""
     zona = zona_messaggi(pg)
     return zona.inner_text() if zona.count() else ''
 
@@ -250,19 +256,126 @@ def nella_zona(pg, testo, errore):
     return dentro and m.is_visible() and rosso == errore, {'dentro': dentro, 'visibile': m.is_visible(), 'errore': rosso}
 
 
-# --------------------------------------------------------------- domande del browser («Eliminare…?»)
-class Risposta:
-    """La risposta preparata per una domanda: si (OK) o no (Annulla); testo è la domanda, se è arrivata."""
+def messaggi_scritti(pg, livello=None):
+    """I messaggi nella zona (tutti, anche quelli spariti dallo schermo; con livello solo quelli), nel loro ordine."""
+    zona = zona_messaggi(pg)
+    return zona.locator(':scope > [data-livello%s]' % ('="%s"' % livello if livello else ''))
 
-    def __init__(self, si):
+
+# il testo di un messaggio, senza i suoi bottoni (le righe separate da uno spazio)
+TESTO_DEL_MESSAGGIO = """(m) => [...m.childNodes].map(n => n.nodeType === 3 ? n.textContent : (n.nodeName === 'BR' ? ' ' : ''))
+  .join('').replace(/\\s+/g, ' ').trim()"""
+
+
+def ultimo_messaggio(pg, livello=None):
+    """Il testo dell'ultimo messaggio arrivato (con livello: di quel livello), '' se non ce n'è."""
+    loc = messaggi_scritti(pg, livello)
+    return loc.last.evaluate(TESTO_DEL_MESSAGGIO) if loc.count() else ''
+
+
+def azione_del_messaggio(pg, nome):
+    """Il bottone dell'azione di un messaggio sullo schermo («Annulla», «Rifai»), per nome."""
+    return zona_messaggi(pg).get_by_role('button', name=nome, exact=True)
+
+
+def togli_i_messaggi(pg):
+    """Toglie dalla pagina tutti i messaggi (fra un passo e l'altro di una prova, come prima si toglievano i riquadri)."""
+    if zona_messaggi(pg).count():
+        messaggi_scritti(pg).evaluate_all('(ms) => ms.forEach((m) => m.remove())')
+
+
+def messaggio_in_basso(pg, attesa=3000):
+    """(testo, errore) dell'ultimo messaggio arrivato da uno script (la checklist della Sala, Turni, Dove si fa),
+    errore=True se è rosso (role="alert"); (None, None) se entro attesa millisecondi non ne è arrivato nessuno."""
+    fine = time.monotonic() + attesa / 1000
+    while time.monotonic() < fine:
+        zona = zona_messaggi(pg)
+        if zona.count() == 1:
+            ultimi = zona.locator(':scope > [data-livello][data-dallo-script]')
+            if ultimi.count():
+                m = ultimi.last
+                return m.evaluate(TESTO_DEL_MESSAGGIO), m.get_attribute('role') == 'alert'
+        pg.wait_for_timeout(50)
+    return None, None
+
+
+# --------------------------------------------------------------- la campanella degli avvisi (dalla tappa 3)
+# Nella barra in alto: il bottone «Avvisi: N» (il numero degli avvisi non chiusi, «di cui M urgenti» per i rossi) e il
+# pannello «Avvisi», una regione con l'elenco degli avvisi (ognuno con il titolo, il collegamento, «Fatto» e «Domani» se
+# li ha, e «Chiudi l'avviso «titolo»»). Al posto delle notifiche a scomparsa di prima (la regione «Notifiche»).
+def campanella(pg):
+    """Il bottone della campanella nella barra in alto."""
+    return barra_in_alto(pg).get_by_role('button', name=re.compile(r'^%s\b' % AVVISI))
+
+
+def pannello_avvisi(pg, anche_nascosto=False):
+    """Il pannello degli avvisi (chiuso non si vede: anche_nascosto=True per trovarlo lo stesso)."""
+    return pg.get_by_role('region', name=AVVISI, exact=True, include_hidden=anche_nascosto)
+
+
+def avvisi_della_campanella(pg):
+    """Gli avvisi del pannello aperto (le voci del suo elenco)."""
+    return pannello_avvisi(pg).get_by_role('listitem')
+
+
+def aspetta_la_campanella(pg, attesa=8000):
+    """Aspetta che la campanella abbia chiesto gli avvisi (il suo nome dice quanti sono): True se è successo."""
+    fine = time.monotonic() + attesa / 1000
+    while time.monotonic() < fine:
+        c = campanella(pg)
+        if c.count() == 1 and (c.get_attribute('aria-label') or '') != AVVISI:
+            return True
+        pg.wait_for_timeout(100)
+    return False
+
+
+def apri_la_campanella(pg):
+    """Apre con un clic il pannello degli avvisi, con l'elenco intero, e lo rende. Se è già aperto con un clic lo
+    lascia; se si è aperto da solo (data-da-solo, o con i soli avvisi nuovi: data-solo-nuovi) il primo clic lo chiude
+    (dalla revisione della tappa 3) e il secondo lo riapre con tutto l'elenco."""
+    c = _uno(campanella(pg), 'la campanella')
+    p = pannello_avvisi(pg)
+    if p.count() and (p.get_attribute('data-da-solo') is not None or p.get_attribute('data-solo-nuovi') is not None):
+        c.click()
+    if not pannello_avvisi(pg).count():
+        c.click()
+    p = pannello_avvisi(pg)
+    p.wait_for(timeout=3000)
+    return p
+
+
+# --------------------------------------------------------------- domande («Eliminare…?»)
+# Dalla tappa 3 della base le domande sono nella pagina: una sola finestra (templates/_domanda.html, role="alertdialog",
+# con il nome dato dal testo della domanda), il bottone del sì con il verbo («Elimina», «Togli»…) e il no «No, torna
+# indietro». Prima erano le finestrelle del browser (confirm e alert). rispondi() risponde alla domanda nella pagina, e
+# anche a una finestrella del browser se ne arrivasse una, così le raccolte non cambiano; le finestrelle del browser
+# rimaste (devono essere zero) le prende prepara_domande, fra le inattese se nessuno le aspettava.
+NO = 'No, torna indietro'          # il bottone del no della domanda nella pagina
+
+
+def domanda_aperta(pg):
+    """La domanda nella pagina, se è aperta (per ruolo: chiusa non si vede e non c'è)."""
+    return pg.get_by_role('alertdialog')
+
+
+class Risposta:
+    """La risposta preparata per una domanda: si (il bottone del sì) o no («No, torna indietro», o Esc con esc=True).
+    Dopo: testo è la domanda, se è arrivata; verbo il bottone del sì; nella_pagina True se era la domanda nella pagina
+    (False: una finestrella del browser)."""
+
+    def __init__(self, si, esc=False):
         self.si = si
+        self.esc = esc
         self.testo = None
+        self.verbo = None
+        self.nella_pagina = None
 
 
 class Domande:
-    """Tutte le domande del browser (confirm, alert) di una pagina passano da qui. Ognuna prende la risposta
-    preparata da rispondi(); una domanda senza risposta preparata si segna fra le inattese e si risponde Annulla,
-    come farebbe Playwright da solo senza nessun gestore."""
+    """Tutte le finestrelle del browser (confirm, alert) di una pagina passano da qui. Ognuna prende la risposta
+    preparata da rispondi(); una senza risposta preparata si segna fra le inattese e si risponde Annulla, come farebbe
+    Playwright da solo senza nessun gestore. Dalla tappa 3 il programma non ne fa più nessuna: le inattese restano
+    il controllo che nessuna sia tornata."""
 
     def __init__(self, pg):
         self.pg = pg
@@ -276,6 +389,7 @@ class Domande:
         if self.pronte:
             r = self.pronte.pop(0)
             r.testo = d.message
+            r.nella_pagina = False
             if r.si:
                 d.accept()
             else:
@@ -289,34 +403,110 @@ _DOMANDE = []                      # una Domande per pagina
 
 
 def prepara_domande(pg):
-    """Da chiamare appena aperta la pagina, prima di qualsiasi clic: dopo, una domanda inattesa non passa
-    inosservata (finisce in .inattese invece di essere chiusa in silenzio). Una volta per pagina: chiamata di
+    """Da chiamare appena aperta la pagina, prima di qualsiasi clic: dopo, una finestrella del browser inattesa non
+    passa inosservata (finisce in .inattese invece di essere chiusa in silenzio). Una volta per pagina: chiamata di
     nuovo torna la stessa. Mai insieme a un pg.on('dialog') della raccolta: due gestori sulla stessa domanda
-    danno «dialog already handled»."""
+    danno «dialog already handled». Dalla tappa 3 ferma anche la campanella che si apre da sola (ferma_la_campanella)."""
     for d in _DOMANDE:
         if d.pg is pg:
             return d
+    ferma_la_campanella(pg)
     d = Domande(pg)
     _DOMANDE.append(d)
     return d
 
 
+# la prima pagina di una scheda del browser apre da sola il pannello della campanella (static/avvisi.js), che copre per
+# 15 secondi la pagina in alto a destra (come le notifiche di prima in basso a destra), e lo riapre quando arriva un
+# avviso mai visto: le raccolte che non provano la campanella fanno come se ogni avviso fosse già stato visto. Lo script
+# sta davanti alla richiesta degli avvisi (fetch di /notifiche.json): prima che avvisi.js legga la risposta, segna come
+# visti in sessionStorage tutti gli avvisi che arrivano, come se il pannello li avesse appena mostrati; e la prima volta
+# scrive anche «campanella-da-sola» (l'apertura da sola delle ultime 2 ore). Il programma non sa niente di questo: è solo
+# della prova. Chi lo vuole vedere aprirsi da solo, come in clinica, chiama campanella_libera(pg) (la scheda resta
+# libera fino a campanella_libera(pg, False))
+FERMA_CAMPANELLA = r"""(function () {
+  try {
+    var stato = sessionStorage.getItem('prova-campanella-ferma');
+    if (stato === 'libera') { return; }
+    if (!stato) { sessionStorage.setItem('prova-campanella-ferma', '1');
+      sessionStorage.setItem('campanella-da-sola', JSON.stringify(Date.now())); }
+  } catch (e) { return; }
+  var prima = window.fetch;
+  window.fetch = function (indirizzo) {
+    var r = prima.apply(this, arguments);
+    if (String(indirizzo).indexOf('/notifiche.json') < 0) { return r; }
+    return r.then(function (risposta) {
+      return risposta.clone().json().then(function (lista) {
+        try {
+          if (sessionStorage.getItem('prova-campanella-ferma') !== 'libera' && Array.isArray(lista)) {
+            var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}') || {};
+            lista.forEach(function (n) { if (n && n.chiave && !v[n.chiave]) { v[n.chiave] = Date.now(); } });
+            sessionStorage.setItem('notifiche-viste', JSON.stringify(v));
+          }
+        } catch (e) { /* senza memoria del browser la prova lo vede: il pannello si apre */ }
+        return risposta;
+      }, function () { return risposta; });
+    });
+  };
+})();"""
+
+
+def ferma_la_campanella(pg):
+    """Il pannello della campanella non si apre da solo nella scheda pg (vedi FERMA_CAMPANELLA)."""
+    pg.add_init_script(FERMA_CAMPANELLA)
+
+
+def campanella_libera(pg, libera=True):
+    """Nella scheda pg, ferma con prepara_domande, il pannello della campanella torna ad aprirsi da solo come in clinica
+    (libera=True: dalla pagina dopo, e con la memoria degli avvisi visti e dell'ultima apertura da sola dimenticata, come
+    in una scheda nuova); libera=False lo ferma di nuovo (gli avvisi visti restano)."""
+    if libera:
+        pg.evaluate("""() => { try { sessionStorage.setItem('prova-campanella-ferma', 'libera');
+            sessionStorage.removeItem('notifiche-viste'); sessionStorage.removeItem('campanella-da-sola'); } catch (e) {} }""")
+    else:
+        pg.evaluate("() => { try { sessionStorage.setItem('prova-campanella-ferma', '1'); } catch (e) {} }")
+
+
+def _rispondi_nella_pagina(pg, r):
+    """Risponde alla domanda nella pagina, se è aperta: True se ha risposto."""
+    fin = domanda_aperta(pg)
+    if fin.count() != 1 or not fin.is_visible():
+        return False
+    r.testo = fin.evaluate("f => (document.getElementById(f.getAttribute('aria-labelledby')) || f).textContent")
+    si = fin.get_by_role('button').filter(has_not_text=NO)
+    r.verbo = si.first.inner_text().strip() if si.count() == 1 else None
+    r.nella_pagina = True
+    if r.si:
+        # come accettare la finestrella del browser: non si aspetta la pagina dopo (chi la vuole ha «with
+        # pg.expect_navigation():» fuori da rispondi)
+        si.first.click(no_wait_after=True)
+    elif r.esc:
+        pg.keyboard.press('Escape')
+    else:
+        fin.get_by_role('button', name=NO, exact=True).click()
+    return True
+
+
 @contextmanager
-def rispondi(pg, si=True, attesa=3000):
-    """Risponde alla domanda che fa il clic dentro il blocco: OK con si=True, Annulla con si=False.
+def rispondi(pg, si=True, attesa=3000, esc=False):
+    """Risponde alla domanda che fa il clic dentro il blocco: il sì con si=True, il no con si=False («No, torna
+    indietro»; con esc=True il tasto Esc al posto del bottone).
         with rispondi(pg, si=False) as d:
             pg.get_by_role('button', name='Elimina', exact=True).click()
         ok('... fa la domanda', d.testo == "Eliminare D'Esempio Anna?", d.testo)
-    Se la pagina cambia con OK: «with pg.expect_navigation():» fuori, «with rispondi(pg) as d:» dentro.
+    Se la pagina cambia con il sì: «with pg.expect_navigation():» fuori, «with rispondi(pg) as d:» dentro.
     Non lancia eccezioni: se la domanda non arriva entro attesa millisecondi d.testo resta None e la prova che
     lo controlla cade (è il difetto dell'apostrofo della 1.12.7: niente domanda e il modulo partiva lo stesso)."""
     domande = prepara_domande(pg)
-    r = Risposta(si)
+    r = Risposta(si, esc)
     domande.pronte.append(r)
     try:
         yield r
         fine = time.monotonic() + attesa / 1000
         while r.testo is None and time.monotonic() < fine:
+            if r in domande.pronte and _rispondi_nella_pagina(pg, r):
+                domande.pronte.remove(r)
+                break
             pg.wait_for_timeout(50)
     finally:
         if r in domande.pronte:            # non usata: non deve rispondere alla domanda di un altro clic

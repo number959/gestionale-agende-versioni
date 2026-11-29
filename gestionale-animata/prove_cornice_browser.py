@@ -504,12 +504,12 @@ def struttura_portata(pg, sid):
 BARRA = r"""() => { const q = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) { return null; }
     const b = e.getBoundingClientRect(); return {t: Math.round(b.top), h: Math.round(b.height)}; };
   return {barra: q('[data-cornice="barra"]'), cerca: q('[data-cornice="barra"] [role="search"]'),
-          campanella: q('[data-cornice="barra"] .v-posto-campanella')}; }"""
+          campanella: q('[data-cornice="barra"] [data-cornice="campanella"] button')}; }"""
 BARRA_MASSIMA = 80                               # 62 px, e il percorso che va a capo su due o tre righe dentro la barra
 
 
 def problemi_barra(pg):
-    """Dai 600 px in su la barra in alto resta su una riga: la ricerca e il posto della campanella alla stessa altezza,
+    """Dai 600 px in su la barra in alto resta su una riga: la ricerca e la campanella (dalla tappa 3) alla stessa altezza,
     la barra al più BARRA_MASSIMA px (fra 683 e 760 px la campanella andava a capo da sola: 118 px)."""
     r = pg.evaluate(BARRA)
     if not r['barra'] or not r['cerca']:
@@ -517,8 +517,10 @@ def problemi_barra(pg):
     p = []
     if r['barra']['h'] > BARRA_MASSIMA:
         p.append('la barra è alta %d px' % r['barra']['h'])
-    if r['campanella'] and abs(r['campanella']['t'] - r['cerca']['t']) > 1:
-        p.append('il posto della campanella è andato a capo: %s' % r)
+    if not r['campanella']:
+        p.append('la campanella non c\'è: %s' % r)
+    elif abs(r['campanella']['t'] - r['cerca']['t']) > 1:
+        p.append('la campanella è andata a capo: %s' % r)
     return p
 
 
@@ -536,22 +538,33 @@ def problemi_riquadro(pg, sel):
     return [] if r['fondo'] <= r['finestra'] else ['%s finisce a %d px, la finestra è alta %d' % (sel, r['fondo'], r['finestra'])]
 
 
-# l'ordine del tasto Tab: dall'ultima voce del menu (Configura) si va alla ricerca della barra in alto, poi alle
-# linguette e alla pagina; le notifiche (in basso a destra) vengono dopo la pagina
+# l'ordine del tasto Tab: dall'ultima voce del menu (Configura) si va alla ricerca della barra in alto, poi alla
+# campanella (dalla tappa 3 nella barra, al posto delle notifiche di prima dopo la pagina), poi alle linguette e alla
+# pagina; il pannello della campanella, chiuso, non prende il tasto Tab
+DOVE_E_IL_FUOCO = """() => { const a = document.activeElement; return {id: a.id, tag: a.tagName.toLowerCase(),
+    nella_barra: !!a.closest('[data-cornice="barra"]'), nella_campanella: !!a.closest('[data-cornice="campanella"]'),
+    testo: (a.textContent || '').trim().slice(0, 30)}; }"""
+
+
 def problemi_tab(pg):
     pg.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
     ultima = menu(pg).get_by_role('link').last
     ultima.focus()
     pg.keyboard.press('Tab')
-    dopo = pg.evaluate("""() => { const a = document.activeElement; return {id: a.id, tag: a.tagName.toLowerCase(),
-        nella_barra: !!a.closest('[data-cornice="barra"]'), testo: (a.textContent || '').trim().slice(0, 30)}; }""")
-    ordine = pg.evaluate("""() => { const m = document.querySelector('main'), n = document.querySelector('[data-cornice="campanella"]');
-        return !n || !!(m.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
+    dopo = pg.evaluate(DOVE_E_IL_FUOCO)
     p = []
     if not dopo['nella_barra'] or dopo['id'] != 'ricerca-rapida':
         p.append('dopo l\'ultima voce del menu il tasto Tab va a %s' % dopo)
-    if not ordine:
-        p.append('le notifiche vengono prima della pagina')
+        return p
+    pg.keyboard.press('Tab')
+    campanella_ = pg.evaluate(DOVE_E_IL_FUOCO)
+    if campanella_['id'] != 'campanella':
+        p.append('dopo la ricerca il tasto Tab va a %s, non alla campanella' % campanella_)
+        return p
+    pg.keyboard.press('Tab')
+    oltre = pg.evaluate(DOVE_E_IL_FUOCO)
+    if oltre['nella_campanella'] or oltre['nella_barra']:
+        p.append('dopo la campanella il tasto Tab va a %s (il pannello chiuso o un altro pezzo della barra)' % oltre)
     return p
 
 
@@ -785,12 +798,12 @@ with sync_playwright() as p:
     ok('pagine con parametri: %d forme da provare, prese dai collegamenti (saltate %d che non sono pagine intere)'
        % (len(con_parametri), senza_pagina), len(con_parametri) >= 150, len(con_parametri))
     di_lato += guarda_con_parametri(pg, errori, con_parametri)
-    # il tasto Tab: dal menu alla ricerca, e le notifiche dopo la pagina
+    # il tasto Tab: dal menu alla ricerca, poi alla campanella, poi fuori dalla barra (il pannello chiuso non lo prende)
     for u in ('/giorno/%s?struttura=2' % ALTRO, '/conferme'):
         pg.goto(B + u)
-        pg.wait_for_timeout(200)
+        pg.wait_for_timeout(1200)                 # gli avvisi chiesti (0,8 secondi dopo la pagina) e disegnati
         p = problemi_tab(pg)
-        ok('%s: con il tasto Tab dall\'ultima voce del menu alla ricerca della barra, le notifiche dopo la pagina' % u, not p, p)
+        ok('%s: con il tasto Tab dall\'ultima voce del menu alla ricerca della barra, poi alla campanella, poi fuori' % u, not p, p)
     # i riquadri dei Turni dentro la finestra
     for u, sel in sorted(RIQUADRI.items()):
         pg.goto(B + u)
@@ -899,11 +912,16 @@ with sync_playwright() as p:
     pg.goto(B + '/conferme')
     pg.evaluate("""() => { const n = document.querySelector('[data-cornice="campanella"]'), b = document.createElement('button');
                    b.textContent = 'Fatto'; n.appendChild(b); document.querySelector('[data-cornice="menu"]').after(n); }""")
-    gemello('le notifiche messe subito dopo il menu, come prima, prendono il tasto Tab', problemi_tab(pg), 'tasto Tab va a')
+    gemello('la campanella messa subito dopo il menu prende il tasto Tab prima della ricerca', problemi_tab(pg), 'tasto Tab va a')
+    pg.goto(B + '/conferme')
+    pg.wait_for_timeout(1200)
+    pg.evaluate("""() => { const p = document.getElementById('notifiche'); p.style.cssText = 'display: flex !important';
+                   p.hidden = false; const b = document.createElement('button'); b.textContent = 'Fatto'; p.prepend(b); }""")
+    gemello('il pannello della campanella che resta nel tasto Tab da chiuso si vede', problemi_tab(pg), 'dopo la campanella')
     pg.set_viewport_size({'width': 683, 'height': ALTO})
     pg.goto(B + '/giorno/%s?struttura=2' % ALTRO)
     pg.add_style_tag(content='.v-barra { flex-wrap: wrap !important; }')
-    gemello('a 683 px la barra che va a capo (il posto della campanella sotto) si vede', problemi_barra(pg), 'alta')
+    gemello('a 683 px la barra che va a capo (la campanella sotto) si vede', problemi_barra(pg), 'alta')
     pg.set_viewport_size({'width': LARGO, 'height': ALTO})
     pg.goto(B + '/giorno/%s?struttura=2' % ALTRO)
     pg.evaluate("""() => { const d = document.createElement('div'); d.style.cssText = 'width: 2400px; height: 4px;';

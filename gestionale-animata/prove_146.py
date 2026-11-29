@@ -296,7 +296,7 @@ def c25_turno_eliminato_con_appuntamenti():
     nuovo_app(S, A1, B, datetime.combine(MAR, time(11, 0)), stato='DISDETTO')
     pagina = testo(C.get('/anagrafiche/turni/%d' % tid))
     assert 'senza cambiare le statistiche passate' in pagina, 'la pagina non parla di "Fino al"'
-    r = C.post('/anagrafiche/turni/%d' % tid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/turni/%d' % tid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     messaggio = avvisi(C)
     assert 'Restano in agenda 2 appuntamenti' in messaggio and 'fuori turno' in messaggio, messaggio
@@ -326,7 +326,7 @@ def c27_richieste_da_altri_siti():
                  {'Referer': 'http://evil.example/pagina'}, {'Sec-Fetch-Site': 'cross-site'},
                  {'Sec-Fetch-Site': 'same-site'}]
     for extra in rifiutate:
-        r = C.post('/appuntamento/%d' % aid, data={'azione': 'elimina'}, headers=dict(casa, **extra))
+        r = C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina'}, headers=dict(casa, **extra))
         assert r.status_code == 403, (extra, r.status_code)
     s = S()
     assert s.get(Appuntamento, aid) is not None, 'appuntamento eliminato da un altro sito'

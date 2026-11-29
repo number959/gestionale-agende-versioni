@@ -858,11 +858,11 @@ def p_registro():
     # togli: dall'avviso (JSON) e dal registro (modulo, si torna solo a pagine del programma)
     r = C.post(d['togli'], json={})
     assert json.loads(html(r)) == {'tolto': d['id']}
-    r = C.post('/dove-si-fa/indirizzati/%d/togli' % vid, data={'torna': '/dove-si-fa/registro?mese=' + mese_prima})
+    r = C.post('/dove-si-fa/indirizzati/%d/togli' % vid, data={'risposta': 'si', 'torna': '/dove-si-fa/registro?mese=' + mese_prima})
     assert r.headers['Location'].endswith('/dove-si-fa/registro?mese=' + mese_prima) and 'Tolto dal registro' in avvisi(C)
-    r = C.post('/dove-si-fa/indirizzati/%d/togli' % d2['id'], data={'torna': '//sito-cattivo.example.com'})
+    r = C.post('/dove-si-fa/indirizzati/%d/togli' % d2['id'], data={'risposta': 'si', 'torna': '//sito-cattivo.example.com'})
     assert r.headers['Location'].endswith('/dove-si-fa/registro'), r.headers['Location']
-    r = C.post('/dove-si-fa/indirizzati/%d/togli' % d2['id'], data={})
+    r = C.post('/dove-si-fa/indirizzati/%d/togli' % d2['id'], data={'risposta': 'si', })
     assert 'Era già stato tolto' in avvisi(C)
     s = S()
     assert s.query(Indirizzato).count() == 0
@@ -1007,7 +1007,7 @@ def p_pazienti():
     assert s.scalars(select(Indirizzato)).one().paziente_id == 1
     s.close()
     C.post('/dove-si-fa/indirizza', json={'gruppo': G['Centro Nord'], 'paziente': 2})
-    r = C.post('/pazienti/2', data={'azione': 'elimina'})
+    r = C.post('/pazienti/2', data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302, r.status_code
     s = S()
     x = s.scalars(select(Indirizzato).where(Indirizzato.gruppo_nome == 'Centro Nord')).one()
@@ -1032,7 +1032,7 @@ def p_struttura_eliminata():
     s.commit()
     s.close()
     assert 'segno-qui' in html(C.get('/dove-si-fa/?q=visita+urologica&struttura=%d' % sid))
-    r = C.post('/anagrafiche/strutture/%d' % sid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/strutture/%d' % sid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302 and 'Struttura eliminata: Seconda sede' in avvisi(C)
     s = S()
     assert s.get(Struttura, sid) is None

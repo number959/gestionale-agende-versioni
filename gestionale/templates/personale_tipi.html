@@ -53,7 +53,7 @@
     </div>
   </form>
   {% if m %}
-  <form method="post" class="elimina-tipo" onsubmit="return confirm('Eliminare il tipo {{ m.codice }}?')">
+  <form method="post" class="elimina-tipo" data-conferma="Eliminare il tipo {{ m.codice }}?" data-conferma-si="Elimina">
     <input type="hidden" name="azione" value="elimina_tipo"><input type="hidden" name="id" value="{{ m.id }}">
     <button class="bottone con-icona pericolo" type="submit">{{ icona('trash-2') }}Elimina</button>
     <span class="aiuto">Se è già usato nei turni non si elimina: smette di comparire fra quelli da mettere.</span>

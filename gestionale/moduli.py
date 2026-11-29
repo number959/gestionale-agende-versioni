@@ -63,14 +63,19 @@ NOTIFICHE_DEL_NUCLEO = ('aggiornamenti', 'copie di sicurezza', 'autoriparazione'
 
 MODULI = (
     # il nucleo: strutture, stanze, medici, prestazioni, pazienti, agenda, copie di sicurezza, autoriparazione,
-    # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida)
+    # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida). Dalla tappa 3
+    # della base (unita il 29/11/2026) anche la campanella degli avvisi (_campanella.html, static/avvisi.js, che fa
+    # anche i messaggi in basso), la domanda nella pagina (_domanda.html, static/domande.js) e il riquadro dei tasti
+    # rapidi (_tasti.html, che prima era _notifiche.html): sono della cornice, in ogni pagina. I file di static/ del
+    # nucleo non si scrivono (sono del nucleo tutti quelli che un modulo non nomina)
     modulo(NUCLEO, 'Nucleo', None,
            file=('accessi.py', 'agganci.py', 'aggiornamenti.py', 'anagrafiche.py', 'app.py', 'autoripara.py', 'backup.py',
                  'calendario.py', 'codice_fiscale.py', 'comune.py', 'cruscotto.py', 'documenti.py', 'guida.py',
                  'importa.py', 'marchio.py', 'menu.py', 'modelli.py', 'moduli.py', 'novita.py', 'pazienti.py',
                  'prova.py', 'seed.py', 'servizi.py', 'viste.py'),
-           modelli=('_barra.html', '_icone.html', '_linguette.html', '_marchio.html', '_menu.html', '_nota_giorno.html',
-                    '_notifiche.html', '_pezzi.html', '_popup_aggiornamento.html', '_stato.html', '_utente_rete.html',
+           modelli=('_barra.html', '_campanella.html', '_domanda.html', '_icone.html', '_linguette.html', '_marchio.html',
+                    '_menu.html', '_nota_giorno.html', '_pezzi.html', '_popup_aggiornamento.html', '_stato.html',
+                    '_tasti.html', '_utente_rete.html',
                     'accessi.html', 'accesso.html', 'accesso_password.html', 'agenda_medico.html', 'aggiornamenti.html',
                     'aggiornamento_in_corso.html', 'aiuto.html', 'aiuto_articolo.html', 'aiuto_stampa.html',
                     'anagrafiche.html', 'appuntamento.html', 'autoriparazione.html', 'base.html', 'codici_fiscali.html',

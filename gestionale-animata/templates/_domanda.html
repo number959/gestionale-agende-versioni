@@ -1,0 +1,16 @@
+{#- La domanda nella pagina (1.13, tappa 3 della base): una sola finestra per tutte le domande «Eliminare…?»,
+    «Annullare il pagamento?», «Togliere…?», al posto delle finestrelle del browser. La apre il controllo delle domande
+    (static/domande.js): un modulo o un bottone con data-conferma="<il testo della domanda>" non parte subito, prima
+    chiede. Il bottone del sì dice il verbo (data-conferma-si, o ricavato: «Elimina», «Annulla il pagamento», «Togli»,
+    «Ripristina»), il no «No, torna indietro» (così non si confonde con i bottoni che si chiamano «Annulla»). Il fuoco
+    va sul no; Esc vale no. Con il sì il modulo parte con risposta=si (il segno che il programma vuole per cancellare o
+    cambiare dati, comune.senza_risposta), messo dallo script in quel momento: nei moduli della pagina non c'è.
+    Solo nelle pagine con la cornice (base.html, blocco «domanda»): quelle senza menu non hanno domande. Contenitore con
+    data-cornice (strumenti/confronta_rami.py lo confronta con la cornice, a parte). -#}
+<dialog id="domanda" class="v-domanda" data-cornice="domanda" role="alertdialog" aria-labelledby="domanda-testo">
+  <p id="domanda-testo" class="v-domanda-testo"></p>
+  <div class="v-domanda-bottoni">
+    <button type="button" class="v-bottone v-principale v-domanda-si" data-risposta="si">Sì</button>
+    <button type="button" class="v-bottone" data-risposta="no" autofocus>No, torna indietro</button>
+  </div>
+</dialog>

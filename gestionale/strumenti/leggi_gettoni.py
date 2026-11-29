@@ -42,6 +42,10 @@ COPPIE = [
     ('testo-medio', 'primario-tinta', 'riga piccola della voce sotto il mouse'),
     # la cornice (tappa 2): voci del menu, voce accesa e sotto il mouse, percorso e ricerca della barra in alto
     ('testo-medio', 'superficie-tenue', 'voci del menu'), ('primario-testo', 'superficie-tenue', 'voce del menu accesa, iniziali'),
+    # la campanella e i messaggi in basso (tappa 3): il numero, gli avvisi rossi, i messaggi fatti, rossi e gialli
+    ('testo-su-pieno', 'primario', 'numero della campanella, messaggio fatto in basso'),
+    ('testo-su-pieno', 'rosso-pieno', 'numero rosso della campanella, messaggio di errore in basso'),
+    ('rosso-forte', 'rosso-fondo', 'avviso rosso della campanella'), ('avviso-testo', 'avviso-fondo', 'avviso giallo in basso'),
 ]
 
 # I contorni (non testo: almeno 3:1, WCAG 1.4.11): il contorno del fuoco della tastiera (--v-fuoco) sui fondi dove sta,

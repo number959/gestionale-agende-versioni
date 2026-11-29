@@ -53,7 +53,7 @@ import pazienti
 import documenti
 import viste
 import comune
-from comune import intero, destinazione_sicura
+from comune import intero, destinazione_sicura, senza_risposta
 import agganci
 
 bp = Blueprint('invii', __name__, url_prefix='/invii')
@@ -1629,6 +1629,9 @@ def pagina():
             x = s.get(Invio, intero(request.form.get('invio')))
             if x is None:
                 abort(404)
+            torna = destinazione_sicura(request.form.get('torna'), url_for('invii.pagina') + '#registro')
+            if azione == 'annulla' and senza_risposta():   # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(torna)
             with _lucchetto:
                 if azione == 'riprova' and x.stato == 'ERRORE':
                     x.stato, x.prossimo, x.errore, x.tentativi = 'DA_INVIARE', datetime.now(), '', 0
@@ -1638,7 +1641,7 @@ def pagina():
                     flash('Messaggio annullato.', 'ok')
                 s.commit()
             sveglia()
-            return redirect(destinazione_sicura(request.form.get('torna'), url_for('invii.pagina') + '#registro'))
+            return redirect(torna)
         if azione == 'regola_pronta':
             medico = regola_pronta_possibile(s)
             if medico is None:
@@ -1753,6 +1756,8 @@ def regola(rid=None):
                                            ('di ' + medico.etichetta) if medico else 'per tutti'), 'avviso')
             return redirect(url_for('invii.regola', rid=copia.id))
         if azione == 'elimina' and r is not None:
+            if senza_risposta():               # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('invii.regola', rid=r.id))
             with _lucchetto:
                 for x in s.scalars(select(Invio).where(Invio.regola_id == r.id)).all():
                     if x.stato == 'DA_INVIARE':
@@ -1764,6 +1769,8 @@ def regola(rid=None):
             flash('Regola eliminata.', 'ok')
             return redirect(url_for('invii.pagina') + '#regole')
         if azione == 'togli_allegato' and r is not None:
+            if senza_risposta():               # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('invii.regola', rid=r.id))
             g = s.get(AllegatoRegola, intero(f.get('allegato')))
             if g is not None and g.regola_id == r.id:
                 nome = g.nome

@@ -74,6 +74,5 @@
        tabindex="-1"{% if not scheda %} hidden{% endif %}>
   {%- if scheda %}{% include "_dove_scheda.html" %}{% endif -%}
 </aside>
-<div class="avvisi-turni" id="avvisi-dove" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='dove.js') }}"></script>
 {% endblock %}

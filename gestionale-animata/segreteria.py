@@ -19,7 +19,7 @@ from modelli import (Struttura, Risorsa, Operatore, Prestazione, Appuntamento, P
                      Attesa, Attivita, NotaGiorno, Appunto, STATI_ATTIVI, ETICHETTA_STATO, FASCE_ATTESA)
 import servizi
 from comune import (PRIMA, ULTIMA, data_da, destinazione_sicura, giorno_breve, indirizzo_mail, intero,
-                    json_sicuro, struttura_scelta)
+                    json_sicuro, NON_CAMBIATO, risposto_si, senza_risposta, struttura_scelta)
 import calendario
 import pazienti
 import accessi
@@ -250,6 +250,8 @@ def attesa_scheda(xid=None):
             azione = request.form.get('azione')
             if x is not None and azione in ('rinuncia', 'riapri', 'elimina'):
                 if azione == 'elimina':
+                    if senza_risposta():       # 1.13: solo dopo il «Sì» della domanda nella pagina
+                        return redirect(url_for('segreteria.attesa_scheda', xid=x.id))
                     s.delete(x)
                     s.commit()
                     flash('Richiesta tolta dalla lista d\'attesa.', 'ok')
@@ -451,6 +453,9 @@ def sposta_blocco():
     if sostituto is not None and medico is not None and sostituto.id == medico.id:
         sostituto = None
     if request.method == 'POST' and medico is not None:
+        if senza_risposta():                   # 1.13: solo dopo il «Sì» della domanda nella pagina
+            return redirect(url_for('segreteria.sposta_blocco', medico=medico.id, dal=dal.isoformat(), al=al.isoformat(),
+                                    modo=modo, sostituto=sostituto.id if sostituto else None))
         scelti = {intero(x) for x in request.form.getlist('scelti')}
         spostati, falliti, avvisi = 0, [], []
         notizie, avvisi_email = [], []
@@ -588,6 +593,8 @@ def serie(codice):
     if not apps:
         abort(404)
     if request.method == 'POST' and request.form.get('azione') == 'disdici':
+        if senza_risposta():                   # 1.13: solo dopo il «Sì» della domanda nella pagina
+            return redirect(url_for('segreteria.serie', codice=codice))
         dal = intero(request.form.get('dal'))
         partenza = next((a for a in apps if a.id == dal), None)
         n = 0
@@ -642,6 +649,12 @@ def cose_da_fare():
 def cosa_fatta(xid, azione):
     s = ses()
     x = carica(Attivita, xid)
+    torna = destinazione_sicura(request.form.get('torna'), url_for('segreteria.cose_da_fare'))
+    if azione == 'elimina' and not risposto_si():      # 1.13: solo dopo il «Sì» della domanda nella pagina
+        if request.headers.get('X-Richiesta') == 'notifica':      # (le notifiche hanno solo Fatto e Domani)
+            return json_sicuro({'ok': False, 'errore': NON_CAMBIATO})
+        senza_risposta()
+        return redirect(torna)
     with _lucchetto:
         if azione == 'fatto':
             x.fatto_il = datetime.now()
@@ -656,7 +669,7 @@ def cosa_fatta(xid, azione):
         s.commit()
     if request.headers.get('X-Richiesta') == 'notifica':
         return json_sicuro({'ok': True})
-    return redirect(destinazione_sicura(request.form.get('torna'), url_for('segreteria.cose_da_fare')))
+    return redirect(torna)
 
 
 # ====================================================== appunti da confermare
@@ -772,6 +785,9 @@ def da_confermare():
 def appunto_azione(xid, azione):
     s = ses()
     x = carica(Appunto, xid)
+    torna = destinazione_sicura(request.form.get('torna'), url_for('segreteria.da_confermare'))
+    if azione == 'elimina' and senza_risposta():       # 1.13: solo dopo il «Sì» della domanda nella pagina
+        return redirect(torna)
     with _lucchetto:
         if azione == 'chiudi':
             x.chiuso_il, x.esito = datetime.now(), 'SCARTATO'
@@ -782,7 +798,7 @@ def appunto_azione(xid, azione):
         else:
             abort(404)
         s.commit()
-    return redirect(destinazione_sicura(request.form.get('torna'), url_for('segreteria.da_confermare')))
+    return redirect(torna)
 
 
 @bp.route('/da-confermare/prenota', methods=['POST'])

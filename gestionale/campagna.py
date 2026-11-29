@@ -444,7 +444,7 @@ def caso_ciclo(semenza):
 
         # eliminazione
         CL.post('/appuntamento/%d' % aid,
-                data={'azione': 'elimina', 'struttura': MONDO['strutture'][0]})
+                data={'risposta': 'si', 'azione': 'elimina', 'struttura': MONDO['strutture'][0]})
         s = Sessione()
         resta = s.get(Appuntamento, aid)
         s.close()
@@ -583,7 +583,7 @@ def caso_struttura(semenza):
     if c.random() < 0.4:
         dati['logo'] = (io.BytesIO(logo_casuale(c)), c.choice(['l.png', 'l.jpg', 'x', '.png', 'a/b.gif']))
     if c.random() < 0.08:
-        dati['azione'] = 'elimina'
+        dati['azione'], dati['risposta'] = 'elimina', 'si'      # dalla tappa 3: il «Sì» della domanda
     url = '/anagrafiche/strutture/nuova' if sid is None else '/anagrafiche/strutture/%d' % sid
 
     def corpo():

@@ -41,7 +41,8 @@ import servizi
 from anagrafiche import Modulo, stanza_gia_assegnata
 from comune import (FORMATO_ORA, FORMATO_ORE, FORMATO_PERCENTO, apri_foglio_excel, data_da, destinazione_sicura,
                     imposta_stampa_excel, intero, json_sicuro, mese_da, nuovo_foglio, scarica_excel,
-                    stile_intestazione_excel, struttura_scelta, tabella_excel, testo_excel, una_pagina_se_manca_poco)
+                    senza_risposta, stile_intestazione_excel, struttura_scelta, tabella_excel, testo_excel,
+                    una_pagina_se_manca_poco)
 import agganci
 from modelli import STATI_ATTIVI, Appuntamento, Operatore, Risorsa, Turno
 
@@ -1257,6 +1258,8 @@ def togli():
         flash('Giorno non valido: il turno non è stato toccato.', 'errore')
         return redirect(url_for('ambulatori.settimana', iso=date.today().isoformat(), struttura=st.id))
     lunedi = calendario.lunedi_di(g)
+    if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+        return redirect(_torna(st, g))
     t = s.get(Turno, intero(request.form.get('turno')))
     if t is None or t.risorsa.struttura_id != st.id:
         flash('Turno non trovato: forse è già stato tolto.', 'errore')

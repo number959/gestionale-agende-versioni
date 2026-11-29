@@ -89,7 +89,8 @@ def fotografa(pg, a, valori):
         href = pg.locator('[data-guida="pazienti-apri"]').first.get_attribute('href')
         valori['paziente_esempio'] = href.rstrip('/').split('/')[-1]
     pg.goto(B + guida.con_guida(percorso.format(**valori), a['slug']))
-    pg.add_style_tag(content='#notifiche, .giro-invito { display: none !important; }')
+    # il pannello della campanella e il suo numero (cambia ogni giorno) non vanno nei video (tappa 3)
+    pg.add_style_tag(content='#notifiche, .giro-invito, [data-cornice="campanella"] button > span { display: none !important; }')
     pg.evaluate('document.fonts.ready.then(() => true)')
     try:
         pg.wait_for_selector('.giro-fumetto', timeout=8000)

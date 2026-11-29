@@ -36,7 +36,7 @@ from sqlalchemy.orm import joinedload
 import calendario
 import servizi
 from comune import (PRIMA, ULTIMA, data_da, destinazione_sicura, intero, json_sicuro, mese_da, scarica_excel, testo_excel,
-                    struttura_scelta)
+                    senza_risposta, struttura_scelta)
 from modelli import (CATEGORIE_TURNO, ETICHETTA_CATEGORIA, ETICHETTA_RUOLO, ORDINE_RUOLO, RUOLI, CoperturaMinima,
                      Operatore, Persona, TipoTurno, TurnoPersonale, testo_su)
 
@@ -1124,6 +1124,8 @@ def persona(pid=None):
     operatori = s.scalars(select(Operatore).order_by(Operatore.cognome, Operatore.nome)).all()
     if request.method == 'POST':
         if request.form.get('azione') == 'elimina' and p is not None:
+            if senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('personale.persona', pid=p.id))
             with _lucchetto:
                 n = s.scalars(select(TurnoPersonale.id).where(TurnoPersonale.persona_id == p.id)).all()
                 if n:
@@ -1231,6 +1233,8 @@ def tipi_turno():
     modifica = s.get(TipoTurno, intero(request.args.get('tipo'))) if request.args.get('tipo') else None
     if request.method == 'POST':
         azione = request.form.get('azione')
+        if azione == 'elimina_tipo' and senza_risposta():  # 1.13: solo dopo il «Sì» della domanda nella pagina
+            return redirect(url_for('personale.tipi_turno'))
         with _lucchetto:
             if azione in ('salva_tipo', 'nuovo_tipo'):
                 t = s.get(TipoTurno, intero(request.form.get('id'))) if azione == 'salva_tipo' else None

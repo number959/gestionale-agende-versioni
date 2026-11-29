@@ -11,7 +11,7 @@
   if (!pagina) { return; }
   function $(id) { return document.getElementById(id); }
   var campo = $('q-dove'), branca = $('branca-dove'), risultati = $('risultati-dove'), scheda = $('scheda-dove'),
-      avvisi = $('avvisi-dove'), modulo = $('modulo-dove'), sede = $('sede-dove');
+      modulo = $('modulo-dove'), sede = $('sede-dove');
   if (!risultati) { return; }            // manca ancora il database delle prestazioni
   var paziente = pagina.getAttribute('data-paziente') || '';
   var struttura = pagina.getAttribute('data-struttura') || '';
@@ -232,35 +232,12 @@
     }
   }
 
-  /* ------------------------------------------------ avvisi in basso, con Annulla */
+  /* ------------------------------------------------ avvisi in basso, con Annulla
+     Dalla tappa 3 della base la funzione è una sola per tutto il programma: avvisa(righe, livello, azione) di
+     static/avvisi.js; qui il livello vuoto è quello normale («ok») e l'azione ha il testo in «testo». */
   function avviso(parole, livello, azione) {
-    if (!avvisi) { return; }
-    var el = crea('div', 'avviso-turni' + (livello ? ' livello-' + livello : ''));
-    el.setAttribute('role', livello === 'errore' ? 'alert' : 'status');
-    var corpo = crea('div', 'parole-avviso');
-    corpo.appendChild(crea('p', '', parole));
-    el.appendChild(corpo);
-    if (azione) {
-      var b = crea('button', 'azione-avviso', azione.testo);
-      b.type = 'button';
-      b.addEventListener('click', function () { togli(); azione.fai(); });
-      el.appendChild(b);
-    }
-    var x = crea('button', 'chiudi-avviso', '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Chiudi');
-    el.appendChild(x);
-    var timer = null;
-    function togli() { clearTimeout(timer); if (el.parentNode) { el.parentNode.removeChild(el); } }
-    function piu_tardi() { clearTimeout(timer); timer = setTimeout(togli, azione ? 9000 : 5000); }
-    x.addEventListener('click', togli);
-    el.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    el.addEventListener('mouseleave', piu_tardi);
-    // al massimo tre avvisi: i piu' vecchi se ne vanno
-    while (avvisi.children.length >= 3) { avvisi.removeChild(avvisi.firstChild); }
-    avvisi.appendChild(el);
-    piu_tardi();
-    return el;
+    if (!window.avvisa) { return null; }
+    return window.avvisa(parole, livello || 'ok', azione ? { etichetta: azione.testo, fai: azione.fai } : null);
   }
 
   /* ------------------------------------------------ registro dei pazienti indirizzati */

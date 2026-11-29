@@ -105,17 +105,41 @@ Chromium): `prove_guida_browser.py`, `prove_sicurezza_browser.py`, `prove_matton
 da sé il catalogo dei pezzi su una porta libera e controlla i colori dei pezzi nuovi in chiaro e in scuro, i margini, lo
 scorrimento di lato e la tendina «Stampa e scarica»), `prove_tendine_browser.py` (dalla tappa 2 anche la cornice: menu,
 barra e linguette non coprono niente a 1366×657, 1024 e 683, ogni pagina del menu e delle linguette si raggiunge da lì,
-i tasti G, E, C e D, la cornice che sparisce in stampa), `prove_cornice_browser.py` (dalla tappa 2: tutte le pagine
+i tasti G, E, C e D, la cornice che sparisce in stampa; dalla tappa 3 i riquadri nuovi, a 1366×657, 1024 e 683, in
+chiaro e in scuro: la campanella e il suo pannello, aperto con un clic e da solo, che non copre barra e menu, i messaggi
+in basso scoperti, nella colonna e, con la pagina scorsa in fondo, senza niente della pagina sotto, il pannello che
+finisce sopra i messaggi, la domanda nella pagina, i messaggi con la scheda di Dove si fa aperta; dalla revisione della
+tappa 3 i tre errori di «Salva appuntamento» in un messaggio solo e nessun campo che prende il fuoco con il tasto Tab sotto
+i messaggi, gemello senza lo scroll-padding, e l'invito della guida sopra i messaggi, gemello con l'invito al suo posto di
+prima),
+`prove_cornice_browser.py` (dalla tappa 2: tutte le pagine
 senza parametri di `indirizzi.txt` a 1366×657 con la cornice nuova, senza errori JavaScript, una voce e una linguetta
 accese, la cornice che sparisce in stampa, il menu che scorre per conto suo e non spinge la pagina di lato; ogni pagina
 raggiunta con soli clic dalla home, dal menu e dalle linguette, e lì accesa la voce cliccata; G, E, C e D da più pagine e
 dalla seconda struttura; il menu a sole icone sotto 1200 px, con i nomi per i lettori di schermo; il logo della
-struttura nel menu con le proporzioni del suo file, anche quadrato o alto, sostituito solo nel browser; non salva niente),
+struttura nel menu con le proporzioni del suo file, anche quadrato o alto, sostituito solo nel browser; dalla tappa 3 il
+tasto Tab dal menu alla ricerca e poi alla campanella, con il pannello chiuso fuori dal giro; non salva niente),
+`prove_avvisi_browser.py` (dalla tappa 3: la campanella, con il numero e il nome dagli avvisi di `/notifiche.json`, rosso
+per gli avvisi rossi, il pannello che si apre da solo al più una volta ogni 2 ore e si richiude dopo 15 secondi, con
+l'orologio della pagina, clic, Esc, clic fuori e tasto Tab, la × che resta finché la scheda è aperta, «Fatto» e «Domani»
+fermati dalla prova, anche rifiutati, il riepilogo live e il Modo schermo; i messaggi in basso del programma e degli
+script: dove stanno, gli «ok» che spariscono dopo 6 secondi e restano per i lettori di schermo, gli errori che restano,
+al più 4, l'«Annulla»; dalla revisione della tappa 3, con l'orologio della pagina, l'avviso mai visto che apre il pannello
+anche entro le 2 ore, solo i 4 nuovi aperto da solo con «Tutti gli avvisi (N)», la richiesta ogni 5 minuti, gli «ok»
+lunghi e con «Annulla» che restano di più; il clic sulla campanella e la × «Chiudi gli avvisi» che chiudono, il title;
+«Fatto» e «Domani» con la tastiera che lasciano il fuoco nel pannello; Esc della domanda con il pannello aperto da solo;
+gli errori che non escono mai da soli, i doppioni e il `posto`; non salva niente),
 `prove_15_browser.py`, `prove_17_browser.py`, `prove_18_browser.py`, `prove_19_browser.py`,
 `prove_191_browser.py` (salva le impostazioni email della prova e poi rimette quelle di
 partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
 `prove_112_browser.py` (la pianificazione degli ambulatori: mette e toglie un turno, scarica i due Excel),
 `prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario),
+`prove_domande_browser.py` (dalla tappa 3: l'elenco delle domande preso dal codice, ogni `data-conferma` dei modelli e
+le due `chiedi()` di `turni.js`, e ognuna fatta con il sì vero su quello che la prova prepara da sé (una cosa da fare,
+un appuntamento lontano, un medico, una copia del database…): no ed Esc non mandano niente e il dato resta, il sì manda
+i campi del bottone premuto con `risposta=si`, la pagina dopo dice il messaggio di sempre e il dato è cambiato; il
+fuoco, lo schermo, i tasti fermi, «solo guardare», la checklist rossa in basso; alla fine i dati di prova sono come
+prima, tranne le copie del database fatte e un messaggio in coda annullato),
 `prove_accessi_browser.py` (dalla 1.13: il giro della segreteria in *Aree e accessi*, dal menu Configura → Aree e accessi
 e dal bottone di Impostazioni, accesso dalla rete acceso su una porta libera, mai la 5080, un utente con un nome lungo,
 Agenda da modificare e Cassa, Sala, Turni e Ambulatori da guardare, poi da un'altra scheda sull'indirizzo della rete:
@@ -131,10 +155,19 @@ gestionale di prova, mai su quello vero. Dalla tappa 1 della base prendono l'ind
 rifiuta `--browser` sulla 5000 e non lancia una raccolta nel browser che non passa da lì. Menu, linguette, tendine,
 ricerca rapida, messaggi e domande del browser si cercano per ruolo e nome con gli aiuti di `aiuti_browser.py` (mai per
 classe: `vai_dal_menu(pg, 'Segreteria', 'Da confermare')` passa dalla voce e dalla linguetta, `voce_accesa`,
-`linguetta_accesa`, `zona_ricerca`); se il menu cambia, si cambia lì, non in ogni raccolta. Senza browser la cornice
+`linguetta_accesa`, `zona_ricerca`; dalla tappa 3 `campanella`, `pannello_avvisi`, `avvisi_della_campanella`,
+`apri_la_campanella`, e per i messaggi in basso `zona_messaggi`, `messaggi_scritti`, `ultimo_messaggio`,
+`azione_del_messaggio`, `togli_i_messaggi`, `messaggio_in_basso`); se il menu cambia, si cambia lì, non in ogni raccolta. Senza browser la cornice
 nell'HTML si legge con `prove_cornice.py` (`voce_accesa`, `linguetta_accesa`, `contatore_della_voce`, `CON_MENU`); un selettore vecchio si toglie solo dopo che `strumenti/equivalenza_selettori.py` ha visto che il nuovo
 trova lo stesso elemento. Ogni pagina aperta chiama subito `prepara_domande(pg)`, e ogni domanda voluta passa da
-`with rispondi(pg, si=...)`: una domanda che nessuno aspettava fa cadere la prova.
+`with rispondi(pg, si=...)` (dalla tappa 3 la domanda nella pagina, `esc=True` per Esc; il sì non aspetta la pagina dopo:
+`with pg.expect_navigation():` fuori): una finestrella del browser che nessuno aspettava fa cadere la prova, e il
+programma non ne fa più nessuna. Dalla tappa 3 `prepara_domande` ferma anche il pannello della campanella che si apre da
+solo (`ferma_la_campanella`: coprirebbe la pagina in alto a destra per 15 secondi; dalla revisione della tappa 3 lo
+riapre ogni avviso mai visto, quindi lo script della prova segna come visti gli avvisi che arrivano da `/notifiche.json`
+prima che `avvisi.js` li legga: il programma non ne sa niente); chi lo vuole vedere aprirsi chiama
+`campanella_libera(pg)` (memoria degli avvisi visti dimenticata, come una scheda nuova) e poi, se la raccolta continua,
+`campanella_libera(pg, False)`.
 
 Le prove senza browser: `prove.py`, `prove2.py`, `prove100.py`, `prove200.py`,
 `prove_anagrafiche.py`, `prove_personalizzazione.py`, `prove_funzioni.py`, `prove_14.py`,
@@ -182,6 +215,15 @@ senza la condizione; gemello: senza la condizione le voci delle altre aree porta
 revisione dell'unione le `z_rv_…`: la guida sullo schermo senza «La guida con le immagini» a chi non ha la Guida, i Turni
 da guardare con la griglia segnata e senza «Aggiungi» e Strumenti che cambiano, il nome della parte da cui viene il
 livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico).
+`prove_domande.py` (dalla tappa 3) prova le domande senza browser: `grep -rn 'confirm(\|alert(' templates static/*.js`
+vuoto, come prova (gli stessi file, con i gemelli), l'elenco delle
+domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 23 che cancellano
+o cambiano dati (`CASI`, 29 casi sui dati di `demo.py`), il modulo letto dalla pagina e mandato senza `risposta=si` non
+cambia niente nel database e dice «Non è stato cambiato niente…», con il segno fa quello che faceva (il gemello); le
+chiamate a `senza_risposta()` e `risposto_si()` lette dal codice con `ast` devono avere fermato tutte almeno una di
+quelle richieste (una chiamata nuova vuole il suo caso), dalla pagina scritta nell'elenco; la checklist non salvata
+rossa in basso; la campanella con il pannello vuoto e l'indirizzo della sua struttura, e gli avvisi di
+`/notifiche.json` con i campi che `avvisi.js` scrive.
 `prove_canarino.py` è la guardia del Modo schermo: un paziente inventato apposta (il «canarino»), con appuntamenti
 di oggi in ogni stato, un intervento, la lista d'attesa e il nome scritto in note, cose da fare e appunti, non deve
 comparire in nessuna pagina sotto `/riepilogo-live*`, con e senza schermo, per ogni struttura e periodo; i suoi gemelli
@@ -302,7 +344,7 @@ I messaggi per l'utente (`flash()`) in `prove_14.py` e `prove_funzioni.py` si pr
 li fa (`prove_messaggi.py`, segnale `message_flashed`), non dall'HTML: ogni test_client va segnato con
 `prove_messaggi.segna()`, e con una pagina 200 `avvisi(C, r)` controlla anche che i messaggi di quella richiesta
 siano scritti nella pagina. Dove si vedono (dentro la zona `.avvisi`, una volta sola, rossi solo gli errori, non
-tornano ricaricando) lo controlla `prove_sicurezza_browser.py`. Le altre raccolte hanno ancora un loro `avvisi()`
+tornano ricaricando; dalla tappa 3 la zona sta in basso e c'è sempre, anche vuota) lo controlla `prove_sicurezza_browser.py`. Le altre raccolte hanno ancora un loro `avvisi()`
 che legge solo la sessione.
 Quando una prova cade, il messaggio dice anche file e riga (`prove_dove.py`). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`. Una raccolta nuova va in `SENZA_BROWSER` o
@@ -354,7 +396,11 @@ temporanea.
   aggiunge: si fa con un aggancio, oppure, se proprio serve, si scrive in `confini.txt` con il suo passo e il perché nel
   commit (`prove_confini.py` lo controlla). Un nome di pagina calcolato (`url_for` con una variabile) va scritto per
   intero o in `PUNTI_CALCOLATI` di `prove_confini.py`, con da dove vengono i nomi. Fino alla M2 nessuno importa
-  `moduli.py` (la prova lo controlla) e niente si spegne.
+  `moduli.py` (la prova lo controlla) e niente si spegne. Dall'unione con la tappa 3 della base (29/11/2026) la
+  campanella, la domanda nella pagina e il riquadro dei tasti rapidi sono della cornice, nel nucleo (`_campanella.html`,
+  `_domanda.html`, `_tasti.html`; `static/avvisi.js` e `static/domande.js` non si scrivono, come ogni file di `static/`
+  del nucleo): le parti delle notifiche registrate in `agganci.py` arrivano alla campanella da `/notifiche.json`, come
+  prima, e `comune.senza_risposta` (il «sì» della domanda) è del nucleo, che ogni modulo può usare.
 - Ogni salvataggio usa il lucchetto condiviso (`LUCCHETTO`); in `invii.py` il lucchetto
   si tiene solo per scrivere nella coda, mai durante l'invio, e la sessione non deve avere
   modifiche in sospeso fuori dal lucchetto.
@@ -465,7 +511,8 @@ temporanea.
   perché `turno`, `in-corso` e `adesso` esistono già in altre pagine con un altro aspetto; nel tema
   scuro le eccezioni (asse, mezze giornate tratteggiate) sono ripetute in `tema-scuro-correzioni.css`,
   perché le regole generate con `html.scuro` vincerebbero. Sulla pagina le notifiche non si chiedono
-  (`gestionale.js`, `body.pagina-live`): non viste, risulterebbero viste anche nelle altre pagine.
+  (`static/avvisi.js`, `body.pagina-live`; la campanella c'è ma nascosta, `pagina_live` in `base.html`): non viste,
+  risulterebbero viste anche nelle altre pagine.
   Dopo la mezzanotte il rinnovo vede un altro `data-giorno` e ricarica tutta la pagina; dalla tappa 1 della base
   `data-giorno` contiene anche la versione («2026-12-10 1.13»), così dopo un aggiornamento la pagina rimasta aperta
   su un altro PC passa da sola alla versione nuova entro un minuto (`prove_112_browser.py` lo prova con l'orologio
@@ -675,12 +722,13 @@ temporanea.
   menu a sinistra (248 px; sotto 1200 px solo icone e le iniziali della struttura al posto del logo; sotto 600 px una
   riga in alto), con un solo `<nav class="menu …" aria-label="Pagine">` (la guida e le prove lo cercano; dentro nessun
   altro `<nav>`) e il collegamento nascosto del tasto E; `_barra.html` la barra in alto (percorso, ricerca rapida con
-  gli stessi id, posto della campanella); `_linguette.html` le linguette della voce accesa, fatte con il pezzo di
+  gli stessi id, dalla tappa 3 la campanella di `_campanella.html`); `_tasti.html` il riquadro dei tasti rapidi (fino
+  alla tappa 3 `_notifiche.html`, con le notifiche a scomparsa); `_linguette.html` le linguette della voce accesa, fatte con il pezzo di
   `_pezzi.html` (la riga piccola di prima nel title). Tutti chiedono lo stesso `menu_della_pagina()`, fatto una volta
   per pagina. La voce e la linguetta accese hanno `aria-current` (niente classe `attivo`); `data-tasto` resta il primo
   attributo del collegamento (`prove_19.py`, `strumenti/prove_installato.py`). Regola `data-cornice`: ogni pezzo della
   cornice sta in un contenitore con `data-cornice="<tipo>"` (`menu`, `barra`, `linguette`, `campanella`, `messaggi`,
-  `tasti`), altrimenti `confronta_rami.py` lo conta nel confronto di ogni pagina; `base.html` legge il blocco `menu` una
+  `tasti`, dalla tappa 3 `domanda`), altrimenti `confronta_rami.py` lo conta nel confronto di ogni pagina; `base.html` legge il blocco `menu` una
   volta (`self.menu()`) e mette la cornice solo se non è vuoto: le 13 pagine senza menu (i 9 fogli da stampare, le 2
   della dashboard nel Modo schermo, l'accesso e la propria password dagli altri PC) svuotano solo quel blocco, e una
   pagina può svuotare `barra`, `linguette` o `messaggi` (`prove_senza_menu.py` vuole lo stesso numero qui e in
@@ -690,6 +738,38 @@ temporanea.
   proprietà che cambiano, e la tendina Aiuto si apre ancora con le loro regole (mai `display` sulla tendina in
   `veste.css`). `dove.js` mette la scheda sotto la barra in alto (`[data-cornice="barra"]`), non sotto il menu.
   `prove_menu.py` confronta le voci con il menu del ramo principale (`prove_menu_principale.html`).
+- Domande (dalla tappa 3 della base): mai `confirm(` né `alert(` (`prove_domande.py` li cerca in modelli e script).
+  Una domanda si scrive sul bottone o sul modulo: `data-conferma="<testo>"` e `data-conferma-si="<verbo del sì>"`
+  («Elimina», «Togli», «Annulla il pagamento»…), con l'escape di Jinja (mai dentro un testo di JavaScript: un apostrofo
+  lo rompeva); da uno script `chiedi(testo, {si: 'verbo'})`, che rende una promessa (come in `turni.js`). La fa la
+  finestra unica di `_domanda.html` con il controllo di `static/domande.js` (che parte per primo, nella testa di
+  `base.html`): con il sì `requestSubmit(bottone)`, mai `form.submit()` (si perderebbe il bottone premuto), e il campo
+  `risposta=si` solo per quell'invio, messo dallo script. Una pagina con una domanda deve avere la cornice (le pagine
+  senza menu non hanno la finestra). Se la domanda cancella o cambia dati, il programma prima di scrivere fa `if
+  senza_risposta(): return redirect(...)` (`comune.py`: niente cambia e lo dice, `NON_CAMBIATO`) e la domanda va in
+  `prove_domande.py` (`ELENCO` e un caso in `CASI`); le prove senza browser che fanno quella richiesta mandano
+  `'risposta': 'si'`. Il nome non è `conferma`: quello è la spunta di Ripristina e di Unisci. Fuori dal segno solo
+  l'importazione (fa prima la copia), le domande dei Turni (Ctrl+Z) e il JSON di `dove.js`.
+- Campanella e messaggi in basso (dalla tappa 3 della base): tutto in `static/avvisi.js`, nella testa di `base.html`
+  dopo `domande.js` (Turni e Dove si fa mandano messaggi già mentre la pagina si carica). La campanella
+  (`_campanella.html`, nella barra in alto, `data-cornice="campanella"`) prende il posto delle notifiche a scomparsa: il
+  pannello ha l'id e l'indirizzo di prima (`id="notifiche"`, `data-indirizzo` di `/notifiche.json`, la cui forma non
+  cambia: dagli altri PC la filtra `accessi.py` come prima), gli avvisi li scrive solo lo script (mai il programma: hanno
+  dei nomi), «Fatto» e «Domani» sono le richieste di prima (POST con `X-Richiesta: notifica`; rifiutate, l'avviso resta e
+  il motivo va in rosso in basso). Il numero conta gli avvisi non chiusi, rosso se fra loro ce n'è uno rosso; la × li
+  chiude finché la scheda è aperta (`notifiche-chiuse`); il pannello si apre da solo quando c'è un avviso non visto
+  nelle ultime 2 ore (`notifiche-viste`), ma al più una volta ogni 2 ore (`campanella-da-sola`), senza prendere il fuoco,
+  e si richiude dopo 15 secondi (non con il mouse sopra). Nel riepilogo live niente richieste e campanella nascosta. I
+  messaggi in basso: una funzione sola, `avvisa(righe, livello, azione)` ('ok', 'avviso' giallo, 'errore'; azione
+  `{etichetta, fai}`), per i messaggi del programma (la zona «Messaggi» di `base.html`, che lo script prepara) e per
+  Turni, Dove si fa e la checklist: mai un'altra copia. Gli errori e gli avvisi gialli restano finché si chiudono, gli
+  «ok» spariscono dopo 6 secondi ma restano nella zona senza bottoni (`v-messaggio-andato`, `data-andato`); il testo sta
+  direttamente nel messaggio, con la classe `errore` se è rosso (`aiuti_browser.nella_zona`). Solo nelle pagine con la
+  cornice stanno in basso (veste.css): le pagine senza menu li tengono in cima come prima. Piani: barra in alto 42 (con il
+  pannello, che finisce sopra i messaggi), messaggi 44, menu, scheda di Dove si fa e scelta del turno 45; con la scheda
+  di Dove si fa aperta i messaggi si spostano a sinistra (sotto 900 px le stanno sopra, e la scheda prende in fondo il
+  loro spazio). `animazioni.css` e `animazioni.js` dell'animata li cercano per id e attributi (`#notifiche`,
+  `data-livello`, `data-da-solo`, `data-andato`), mai per classi `v-`.
 - Icone: `templates/_icone.html` lo scrive `strumenti/genera_icone.py` (Lucide, licenza
   ISC; testi in `static/icone/LICENZE.txt` insieme a Radix Colors, MIT): niente icone da
   internet.

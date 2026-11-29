@@ -509,7 +509,7 @@ def c16_eliminazione_sotto_lucchetto():
     I = ids(S)
     aid = nuovo_app(S, I['Ambulatorio 1'], I['Borrelli'], datetime.combine(MAR, time(9, 0)))
     in_attesa, fatto = _aspetta_il_lucchetto(
-        lambda: C.post('/appuntamento/%d' % aid, data={'azione': 'elimina'}).status_code)
+        lambda: C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina'}).status_code)
     assert in_attesa, 'l\'eliminazione non ha aspettato il lucchetto'
     assert fatto == [302], fatto
     s = S()

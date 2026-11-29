@@ -309,29 +309,40 @@
     if (velo) { velo.classList.remove('visibile'); }
   });
 
-  /* ---------------------- notifiche: il tempo che resta, in fondo */
-  var scatola = document.getElementById('notifiche');
-  if (scatola && window.MutationObserver) {
-    new MutationObserver(function (cambi) {
-      cambi.forEach(function (c) {
-        Array.prototype.forEach.call(c.addedNodes, function (n) {
-          if (!n.classList || !n.classList.contains('notifica')) { return; }
-          var t = document.createElement('div');
-          t.className = 'tempo-notifica';
-          n.appendChild(t);
-          if (n.classList.contains('errore')) {
-            var titolo = n.querySelector('b');
-            if (titolo) { icona('alertCircle', titolo, 'avviso-notifica', true); }
-          }
-          // uscito il mouse, gestionale.js le da' ancora 6 secondi: la barra riparte da li'
-          n.addEventListener('mouseleave', function () {
-            var nuova = t.cloneNode();
-            nuova.style.animationDuration = '6s';
-            t.replaceWith(nuova);
-            t = nuova;
-          });
-        });
+  /* ---------------------- la campanella (tappa 3 della base, static/avvisi.js): al posto delle notifiche a scomparsa.
+     Gli avvisi entrano nel pannello uno dopo l'altro (animazioni.css), i rossi con l'icona di avviso nel titolo, e il
+     pannello aperto da solo ha in fondo la barra del tempo che resta prima che si richiuda (15 secondi; uscito il mouse,
+     6). Qui si cercano per id e attributi (#notifiche, data-livello, data-da-solo): le classi v- sono della veste nuova */
+  var pannello = document.getElementById('notifiche');
+  var elenco = pannello && pannello.querySelector('ul');
+  if (pannello && elenco && window.MutationObserver) {
+    var tempo = document.createElement('div');
+    tempo.className = 'tempo-notifica';
+    tempo.setAttribute('aria-hidden', 'true');
+    var riparti = function (secondi) {
+      var nuova = tempo.cloneNode();
+      nuova.style.animationDuration = secondi + 's';
+      if (tempo.parentNode) { tempo.replaceWith(nuova); } else { pannello.appendChild(nuova); }
+      tempo = nuova;
+    };
+    new MutationObserver(function () {
+      if (pannello.hasAttribute('data-da-solo') && !pannello.hidden) { riparti(15); }
+      else if (tempo.parentNode) { tempo.parentNode.removeChild(tempo); }
+    }).observe(pannello, { attributes: true, attributeFilter: ['data-da-solo', 'hidden'] });
+    pannello.addEventListener('mouseleave', function () {
+      if (pannello.hasAttribute('data-da-solo') && tempo.parentNode) { riparti(6); }
+    });
+    var segna = function () {
+      Array.prototype.forEach.call(elenco.children, function (li, k) {
+        li.style.setProperty('--i', Math.min(k, 8));
+        if (li.getAttribute('data-livello') === 'errore' && !li.hasAttribute('data-icona')) {
+          li.setAttribute('data-icona', '');
+          var titolo = li.querySelector('b');
+          if (titolo) { icona('alertCircle', titolo, 'avviso-notifica', true); }
+        }
       });
-    }).observe(scatola, { childList: true });
+    };
+    new MutationObserver(segna).observe(elenco, { childList: true });
+    segna();
   }
 })();
