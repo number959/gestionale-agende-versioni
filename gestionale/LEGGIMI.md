@@ -1748,7 +1748,11 @@ sceglie nella scheda della stanza). Il menu **Sala** compare quando ce n'è alme
   riga, e la tendina, allineata al suo bordo destro, finiva per metà sotto il menu a sinistra (revisione del 28/11):
   ora `gestionale.js` (`dentro`, anche quando la tendina si apre passandoci sopra o con il fuoco) sposta ogni tendina
   dei comandi della pagina a destra del menu, se il menu sta a sinistra (sotto i 600 px è una riga in alto e conta il
-  bordo dello schermo, come prima). `prove_tendine_browser.py` la apre a 1280×657 e a 1024×657.
+  bordo dello schermo, come prima). `prove_tendine_browser.py` la apre a 1280×657 e a 1024×657, nella Sala e nei
+  Posti letto. Con la sola tastiera: Tab fino al bottone, Invio (o la freccia giù) apre, la freccia giù va sulla prima
+  voce, Esc chiude e rimette il fuoco sul bottone, Invio su una voce scarica; dalla revisione del 29/11 la freccia giù
+  riapre la tendina anche subito dopo Esc (prima restava chiusa). Il pannello degli avvisi non le si apre sopra da solo
+  (vedi *Cose da fare, notifiche e tasti*).
 
 ## Riepilogo del mese per medico
 
@@ -1763,12 +1767,17 @@ struttura.
 
 - **Da fare** (menu, e "Ricordami di…" nella scheda paziente e nell'appuntamento):
   richiamare, sollecitare, ordinare, con il giorno.
-- **Notifiche a scomparsa**, in basso a destra: le cose da fare di oggi e quelle rimaste
-  indietro (con *Fatto* e *Domani*), le conferme del prossimo giorno di lavoro, le
-  giornate da chiudere, dopo le 18 la giornata di oggi, un backup che non va. Spariscono
-  da sole dopo 15 secondi (restano se ci si passa sopra); chiuse con la ×, non tornano
-  finché non cambia qualcosa; sparite da sole, tornano dopo due ore. Dalla 1.5 anche i
-  messaggi ai pazienti non partiti. Le notifiche sono per la segreteria: ai pazienti
+- **Avvisi** (fino alla tappa 3 della 1.13 le notifiche a scomparsa in basso a destra; ora la
+  campanella nella barra in alto, con il numero degli avvisi, rosso se fra loro ce n'è uno
+  rosso): le cose da fare di oggi e quelle rimaste indietro (con *Fatto* e *Domani*), le
+  conferme del prossimo giorno di lavoro, le giornate da chiudere, dopo le 18 la giornata di
+  oggi, un backup che non va, i messaggi ai pazienti non partiti. Il pannello «Avvisi» si
+  apre con un clic sulla campanella, o da solo quando c'è un avviso nuovo (per quelli già
+  visti al più una volta ogni due ore), e allora si richiude da solo dopo 15 secondi (resta
+  se ci si passa sopra). Non si apre da solo sopra una tendina dei comandi aperta (per
+  esempio «Stampa e scarica»): aspetta che si chiuda; e aperto da solo lascia il posto a una
+  tendina che si apre (revisione del 29/11). Chiuso con la ×, *Fatto* o *Domani*, un avviso
+  non torna finché la scheda del browser resta aperta. Le notifiche sono per la segreteria: ai pazienti
   scrivono solo le email e i promemoria di *Email e WhatsApp ai pazienti*, se accesi.
 - **Ricerca rapida** nel menu: un paziente per cognome o telefono, un medico (apre la sua
   settimana), un giorno ("oggi", "domani", "lunedì", "24/9", "24 settembre") o, dalla 1.9,
@@ -2674,7 +2683,7 @@ python prove_16.py           # 49 prove sulla 1.6: Aggiorna adesso da una cartel
                              # installazione, esito al riavvio, novità, videoguide, installer e file delle versioni,
                              # indirizzo predefinito su GitHub e Rimetti (senza rete)
 python prove_indirizzi.py    # 156 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
-python prove_accessi.py      # 61 prove sull'accesso dagli altri PC (1.13), con il programma vero in un processo a parte
+python prove_accessi.py      # 62 prove sull'accesso dagli altri PC (1.13), con il programma vero in un processo a parte
 python prove_canarino.py     # 5 prove: il Modo schermo non mostra mai i dati del paziente «canarino»
 python prove_pagine.py       # 14 prove: moduli dentro moduli, id ripetuti, niente da internet, le righe dell'animata
 python prove_mattoni.py      # 24 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
@@ -2703,13 +2712,15 @@ python prove_16_browser.py http://127.0.0.1:5001   # 21 controlli: finestra dei 
                              # l'indirizzo degli aggiornamenti: su un gestionale di prova a parte)
 python prove_17_browser.py http://127.0.0.1:5001   # 18 controlli: codice fiscale mentre si scrive, calcolo,
                              # suggerimenti del luogo, prenotazione, pagina di controllo (salva pazienti di prova)
-python prove_tendine_browser.py http://127.0.0.1:5001   # 683 controlli: le tendine sopra la pagina, a 1366x657;
+python prove_tendine_browser.py http://127.0.0.1:5001   # 719 controlli: le tendine sopra la pagina, a 1366x657;
                              # dalla tappa 2 anche menu, barra e linguette che non coprono niente; dalla tappa 3 i
                              # riquadri nuovi (campanella e pannello, messaggi in basso, domanda) a 1366x657, 1024 e
                              # 683, in chiaro e in scuro; dalla revisione gli errori di un modulo (un messaggio solo,
                              # nessun campo con il fuoco sotto i messaggi) e l'invito della guida sopra i messaggi;
                              # dalla pianificazione delle sale «Stampa e scarica» della Sala e dei Posti letto a
-                             # 1280 e 1024, fuori dal menu
+                             # 1280 e 1024, fuori dal menu; dalla revisione dell'unione con la tappa 3 i Posti letto
+                             # dal loro indirizzo, ogni pagina controllata dal titolo, e i tasti rapidi al centro e
+                             # per intero a 1366, 1024 e 683 su cinque pagine
 python prove_cornice_browser.py http://127.0.0.1:5001   # 653 controlli: la cornice nuova (tappa 2) sulle 53
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
@@ -2754,15 +2765,17 @@ python prove_domande_browser.py http://127.0.0.1:5001   # 177 controlli sulle do
                              # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
                              # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima)
 python prove_accessi_browser.py http://127.0.0.1:5001   # 50 controlli sull'accesso dagli altri PC, nel browser
-python prove_report_sale_browser.py http://127.0.0.1:5001   # 34 controlli sulla pianificazione delle sale: i tre
+python prove_report_sale_browser.py http://127.0.0.1:5001   # 61 controlli sulla pianificazione delle sale: i tre
                              # file dalle Esportazioni e da «Stampa e scarica» della Sala e dei Posti letto; dall'unione
                              # con la tappa 3, a 1366x657, la campanella, la domanda e i messaggi in basso su quelle
-                             # pagine, con i loro gemelli (non salva niente)
+                             # pagine; dalla revisione dell'unione il pannello degli avvisi che si apre da solo con la
+                             # tendina aperta (e al contrario), a 1366 e a 683, e la tendina con la sola tastiera; con
+                             # i loro gemelli (non salva niente)
 python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli mandati da un altro sito
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1565 prove (41 raccolte) più 2550 casi generati e 2063 controlli nel browser (18 raccolte), tutte verdi su Python 3.13 il 29/11/2026, dopo l'unione della tappa 3 con il report e la M1 (alla 1.9 anche su 3.11 e 3.14).
+In tutto 1566 prove (41 raccolte) più 2550 casi generati e 2126 controlli nel browser (18 raccolte), tutte verdi su Python 3.13 il 29/11/2026, dopo la revisione dell'unione della tappa 3 con il report e la M1 (alla 1.9 anche su 3.11 e 3.14).
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -4291,7 +4304,7 @@ Da sapere (non sono difetti dell'unione, il programma non cambia):
 
 - il pannello degli avvisi aperto copre la parte in alto a destra della pagina, e a volte anche «Stampa e scarica»
   (a 1366 nella Sala; a 1024 e 683 nei Posti letto). Si chiude con un clic fuori, con Esc o da solo dopo 15 secondi:
-  è il disegno della tappa 3;
+  è il disegno della tappa 3 (dalla revisione dell'unione, qui sotto, non si apre più da solo sopra la tendina aperta);
 - un messaggio che arriva da uno script (per esempio la checklist della Sala non salvata) quando la pagina è già scorsa
   fino in fondo copre l'ultima riga finché non si scorre ancora un poco: lo spazio in fondo cresce, ma la pagina non si
   sposta da sola. Le prove guardano prima il messaggio e poi la pagina scorsa, come quelle della tappa 3. È da decidere
@@ -4302,6 +4315,62 @@ Da sapere (non sono difetti dell'unione, il programma non cambia):
   pdftotext di Windows in `prove_report_sale.py`, `prove_pdf.py`, `prove_cerca_dati_veri.py` e
   `strumenti/cerca_dati_veri.py`, con i loro documenti). Non sono in questa unione, che parte da `dbc399f`: vanno uniti
   dopo (`git merge-tree` dice conflitti solo nei due LEGGIMI).
+
+### La revisione dell'unione con la tappa 3 (29/11/2026)
+
+Tre revisori hanno guardato l'unione qui sopra con la stessa lente (il report delle sale con la cornice della tappa 3) e
+hanno segnalato sei problemi. Li ho riprodotti uno per uno, prima di correggerli, su una copia in `/dev/shm` con un
+gestionale di prova per cartella (porte 5770-5773), con gli script dei revisori: tutti e sei veri. Tre sono del
+programma (l'1 viene dalla tappa 3, il 5 c'era già nella base comune `d3fc35f`, il 6 c'è nell'animata dalla 1.7), uno è
+un difetto di una prova (il 2), gli altri due sono cose che nessuna prova guardava (il 3 e il 4). Ogni correzione ha la sua prova, con il gemello, e il suo
+mutante, fatto su una copia (`/dev/shm/u3m-<nome>/`, porte 5774-5776), mai sui file del ramo. Le pagine che il programma
+scrive non cambiano: cambiano solo `static/avvisi.js`, `static/gestionale.js` e, nell'animata, `static/animazioni.css`.
+
+| # | Problema | Cosa è cambiato | La prova (e il mutante preso) |
+|---|---|---|---|
+| 1 | medio: il pannello degli avvisi si apriva da solo (0,8 secondi dopo la prima pagina di una scheda, o con un avviso nuovo, ogni 5 minuti) anche sopra «Stampa e scarica» già aperta, e il clic sulla voce finiva sull'avviso. Nella Sala a 1366×657 «Pianificazione delle sale in PDF» portava a `/invii#registro` senza scaricare niente; a 683, vicino al bordo sinistro di «Modello vuoto in Excel», premeva «Domani» su una cosa da fare (`POST /cose-da-fare/2/rimanda`: rimandata senza volerlo, la campanella da 10 a 9); nei Posti letto lo stesso a 1024 | `avvisi.js`: il pannello non si apre da solo mentre si vede una tendina dei comandi della pagina (aperta con il clic, passandoci sopra o con il fuoco) o i suggerimenti di un campo (`inUso`, `IN_USO`): aspetta, riguarda ogni mezzo secondo e si apre appena si chiudono, con gli stessi avvisi nuovi. Aperto da solo, se poi se ne apre una (per esempio con il tasto Tab: a queste larghezze il bottone sta sotto il pannello) si richiude, e gli avvisi restano visti. La tendina Aiuto del menu e i risultati della ricerca rapida stanno sopra il pannello e non contano | `prove_report_sale_browser.py`, nella Sala e nei Posti letto a 1366×657 e nella Sala a 683 (il punto vicino al bordo sinistro di «Modello vuoto in Excel»): con la tendina aperta subito il pannello non le si apre sopra, nemmeno per un attimo (la prova registra ogni volta che il pannello si mostra, e se in quel momento si vedeva una tendina), e nel punto della voce c'è la voce, il clic scarica il file, la pagina resta e nessuna richiesta POST, e chiusa la tendina il pannello si apre da solo; gemello: senza la tendina, nello stesso tempo, il pannello si apre, copre proprio quel punto e l'apertura è registrata. Al contrario: aperto da solo, con il fuoco su «Stampa e scarica» si richiude e le tre voci sono scoperte; gemello: il pannello rimesso le copre. Sul programma di prima 10 di questi controlli cadono (a 683 la prova vede la richiesta `POST /cose-da-fare/1/rimanda`). Mutanti: senza l'attesa 55/61 (il pannello si apre sopra la tendina per un attimo, la chiusura lo richiude, e chiusa la tendina non torna più), senza la chiusura 58/61 |
+| 2 | medio: in `prove_tendine_browser.py` la prova dei Posti letto apriva `/sala/posti-letto?dal=…`, che è la Sala di oggi: a 1280 e 1024 la tendina dei Posti letto non era mai provata. Con la tendina dei Posti letto spenta sotto i 1300 px (mutante del revisore in `posti_letto.html`) la raccolta faceva 683 su 683 | `/posti-letto`, e ogni pagina controllata dal titolo in cima («Sala operatoria · …», «Posti letto · …»); gemello: con l'indirizzo di prima la pagina è la Sala, e il controllo lo vede. Lo stesso indirizzo sbagliato era in `prove_accessi_browser.py` (`PAGINE_BARRA`, la barra in alto dagli altri PC): ora `/posti-letto` (la barra è la stessa, «Clinica Posillipo › Sala», ma la pagina provata è quella giusta) | mutante del revisore: `prove_tendine_browser.py` 715/719 (a 1280 e a 1024, nei Posti letto, la tendina non si apre né con il clic né passandoci sopra) |
+| 3 | piccolo: nessuna prova apriva «Stampa e scarica» del report con la tastiera, né guardava dove va il fuoco con Esc: con il bottone diventato `<span role="button">` (non si raggiunge con il tasto Tab), o senza la freccia giù e senza il fuoco rimesso da Esc, `prove_report_sale_browser.py` e `prove_tendine_browser.py` restavano verdi | niente nel programma (tranne il 5) | `prove_report_sale_browser.py`, nella Sala e nei Posti letto a 1366: con il tasto Tab dal primo comando della pagina (‹) si arriva al bottone (gemello: tolto dal giro del Tab, non ci si arriva); Invio apre (aria-expanded) e il fuoco resta lì; la freccia giù va sulla prima voce, Tab sulla seconda; Esc chiude e rimette il fuoco sul bottone; di nuovo la freccia giù riapre (il 5); Tab e Invio sulla voce del PDF lo scaricano e la tendina si chiude. Mutanti: il bottone diventato `<span role="button">` 45/61, senza la freccia giù 55/61, Esc senza il fuoco sul bottone 55/61 |
+| 4 | piccolo: dagli altri PC chi ha la Sala ma non «Statistiche e report» non vede le tre voci in «Stampa e scarica» (giusto), ma nessuna prova lo guardava nella pagina: con `{% if true %}` al posto di `{% if puo('statistiche') %}` restavano verdi `prove_accessi.py` (61), `prove_report_sale.py` (31) e `prove_accessi_browser.py` (50) | niente nel programma | `prove_accessi.py`, `z_ut_pianificazione_nella_sala`: Sala e Posti letto dalla rete per chi ha la Sala senza «Statistiche e report» (niente gruppo, niente voci, i tre file 403), con tutte e due (il gruppo con le tre voci, i file 200), con solo «Statistiche e report» (la Sala 403, i file 200); gemello: sul PC il gruppo e le voci ci sono, con gli stessi indirizzi. Mutante `{% if true %}`: la prova cade |
+| 5 | piccolo, c'era già in `d3fc35f`, in tutte le tendine dei comandi: con la tastiera, Invio, freccia giù, Esc (giusto), poi di nuovo la freccia giù: la tendina non si apriva (restava la classe «chiuso» di Esc, che vince su «aperto») e il fuoco restava sul bottone; l'Invio dopo la chiudeva e il fuoco finiva sul body | `gestionale.js`: la freccia giù sul bottone chiude le altre tendine, toglie «chiuso», mette «aperto», la tiene dentro lo schermo e fuori dal menu (`dentro`) e mette aria-expanded a true (prima restava false anche aperta) | `prove_report_sale_browser.py`, «dopo Esc, di nuovo la freccia giù riapre la tendina e va sulla prima voce»; mutante (la freccia giù che non toglie «chiuso», com'era prima) 57/61 |
+| 6 | piccolo, solo nell'animata, dalla 1.7: il riquadro dei tasti rapidi («?») non stava al centro: `a-pop` finisce con `transform: none` e, con «both», l'ultimo fotogramma resta e cancella il `translateX(-50%)` di `stile.css`. A 683 il riquadro andava da 342 a 862 px in una finestra di 683 (tutte e 10 le righe tagliate a destra), in ogni pagina; a 1366 stava a destra (683-1203) | `animazioni.css` dell'animata: `a-pop-al-centro`, lo stesso «pop» con il `translateX(-50%)` in tutti e due i fotogrammi | `prove_tendine_browser.py` (le due cartelle): il riquadro al centro della finestra e per intero, con le righe scoperte, a 1366, 1024 e 683 su cinque pagine (Sala, Posti letto, Esportazioni, Pazienti, Agenda del giorno); gemello: senza lo spostamento il controllo lo vede fuori posto. Mutante (`a-pop` rimesso, cioè il programma di prima) nell'animata: 20 controlli cadono (il riquadro fuori dal centro in tutte e 15 le pagine provate e, a 683, le righe fuori dallo schermo); nella normale il riquadro era già al centro |
+
+Le prove nuove sono state provate anche sul programma di prima (`86cacd3`, la copia del ramo prima di queste correzioni):
+`prove_report_sale_browser.py` dà 47 su 61 (le 14 cadute sono quelle del pannello, 10, e della freccia giù dopo Esc,
+4); per `prove_tendine_browser.py` il mutante del 6 è il programma di prima dell'animata (il 2 era un difetto della
+prova: il programma andava).
+
+Visto mentre provavo e non cambiato (da decidere):
+
+- con la tastiera, una tendina aperta con Invio o con la freccia giù resta aperta quando con il tasto Tab si esce
+  dall'ultima voce (la classe «aperto» resta fino a un clic fuori o a Esc), e può coprire quello che prende il fuoco dopo
+  (nei Posti letto a 683 il collegamento del primo giorno). Chiuderla quando il fuoco esce dal gruppo è facile, ma va
+  provato con le voci che aprono una domanda o una finestra (nei Turni «Schema a rotazione…» e «Copia la settimana
+  prima»), dove il fuoco esce dal gruppo di proposito. C'era già in `d3fc35f`, in tutte le tendine dei comandi;
+- il pannello degli avvisi che si apre da solo copre ancora, per 15 secondi, quello che c'è in alto a destra della pagina
+  (anche il bottone «Stampa e scarica», chiuso, a 1366 nella Sala): un clic proprio mentre si apre, senza nessuna tendina
+  aperta, va ancora sull'avviso. Una proposta: per il primo secondo dopo l'apertura da sola il pannello lascia passare i
+  clic alla pagina (e si chiude). Cambia il disegno della tappa 3 e le sue prove (alcune cliccano nel pannello appena
+  aperto, con l'orologio della pagina): da decidere con Giovanni.
+
+Le prove dopo la revisione, il 29/11/2026, dalle due cartelle (solo su Linux):
+
+- senza browser: 42 raccolte, tutte verdi in tutte e due le cartelle (1566 prove e 2550 casi generati; 858 e 849 s, le
+  due cartelle insieme). `prove_accessi.py` 62;
+- nel browser, su un gestionale di prova appena avviato per cartella (porte 5780 e 5781, le due cartelle insieme): 18
+  raccolte nella normale (2126 controlli, 840 s) e 20 nell'animata (2196, 1179 s), tutte verdi.
+  `prove_tendine_browser.py` 719, `prove_report_sale_browser.py` 61, `prove_avvisi_browser.py` 80,
+  `prove_cornice_browser.py` 653, `prove_domande_browser.py` 177, `prove_accessi_browser.py` 50, nell'animata
+  `prove_animazioni.py` 55. Il lanciatore nella normale con `TMPDIR=/dev/shm`, nell'animata con `/tmp`, come
+  nell'unione; nessuna raccolta è caduta;
+- `strumenti/confronta_rami.py --principale 86cacd3` (la copia del ramo prima di queste correzioni) dalle due cartelle:
+  609 pagine, nessuna diversa (nessuna nemmeno solo per i cambiamenti approvati), la cornice senza differenze, 48 fogli e
+  pagine che si stampano in PDF, nessuno diverso; uscita 0. Le pagine che il programma scrive sono le stesse: sono
+  cambiati solo due script e, nell'animata, un foglio delle animazioni (`confronta_rami.py` non segue `/static/`);
+- `strumenti/allinea_animata.py`: 286 file comuni, tutti uguali;
+- `grep -rn 'confirm(\|alert(' templates static/*.js`: niente, nelle due cartelle.
+
+Non fatti, perché non è una versione nuova: eseguibile, Setup e Wine; le prove sono girate solo su Linux.
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
@@ -4857,6 +4926,7 @@ falliscono, cioè il difetto c'era davvero.
 | Il pdftotext di xpdf nelle prove su Windows e in `cerca_dati_veri.py` (29/11/2026) | Nelle «Prove su Windows» `prove_report_sale.py` dava 7 da sistemare in tutte e due le cartelle: 4 ERRORE «UnicodeDecodeError … 0xb7» e 3 ROTTO con tutte le righe del PDF «(manca)». Il pdftotext di quel Windows è quello di xpdf (arriva con Git per Windows): senza `-enc` scrive in Latin-1 (il «·» diventa il byte 0xb7) e non ha `-bbox-layout` (esce con l'uso e niente su stdout). Un difetto delle prove, non del programma, che pdftotext non lo usa. Più grave in `strumenti/cerca_dati_veri.py`: un PDF nella cartella non si leggeva affatto, e il testo del PDF fatto come diceva il controllo («pdftotext Guida.pdf») con xpdf era in Latin-1, letto in UTF-8 buttando via le lettere che non capiva: «Fintinò» diventava «Fintin», e con un nome vero accentato dentro il controllo diceva «Niente di grave trovato». Riprodotti tutti e due su Linux con un pdftotext finto come quello di xpdf in testa al PATH: gli stessi 7 di Windows, e il falso «Niente di grave» | pdftotext e pdfinfo sempre con `-enc UTF-8` (Poppler e xpdf lo capiscono tutti e due) e da un file, solo da `prove_pdf.py`; `prove_pdf.scopri()`, una volta sola all'inizio, prova su un PDF piccolo se il testo si legge e se c'è `-bbox-layout`, e senza le prove delle celle del PDF dicono «saltata:» con nome e versione del pdftotext; i controlli su più parole non dipendono dagli spazi di `-layout`; le misure da pdfinfo si leggono dai numeri. Gemelli: con Poppler la scoperta deve dire sì; un pdftotext e un pdfinfo come quelli di xpdf (`finto_xpdf`, sopra i veri) leggono lo stesso testo, pagina per pagina, e senza `-enc` scrivono in Latin-1; il canarino che non c'è nel PDF ha il suo gemello in un PDF dove è scritto (prima il gemello erano le pagine HTML: una lettura che perdeva le cifre passava da sola). `cerca_dati_veri.py` legge i PDF delle cartelle (e i file veri in PDF) con `pdftotext -enc UTF-8`; un PDF che non si legge bene (manca pdftotext, errore, testo non UTF-8, nessuna parola), una cartella che non c'è o un file vero di un tipo che non sa leggere vanno fra i file NON controllati, con «CONTROLLO INCOMPLETO» e uscita 2; un testo non UTF-8 si legge come Windows-1252, con un avviso. `prove_cerca_dati_veri.py` (4 prove, cadono tutte con il codice di prima). Mutanti, ognuno su una copia sua, tutti presi: senza `-enc UTF-8` per pdftotext e per il solo pdfinfo; la scoperta che dice sempre sì (con Poppler e con il finto xpdf) e sempre no (con Poppler); `cerca_dati_veri` senza `-enc`, con la lettura di prima, senza i PDF, con il verdetto che non guarda i file non letti, con la cartella mancante taciuta, con i file veri di ogni tipo; la lettura del PDF che perde le cifre (presa dal gemello del canarino, che con il gemello di prima passava) |
 | `p_confronta_rami` di `prove_report_sale.py` che cadeva a caso (29/11/2026) | Nella verifica della correzione qui sopra, una volta, in una cartella sola: «lo stesso PDF un secondo dopo è diverso per il confronto». Il PDF scrive «compilato … alle HH:MM» con l'ora di quando si chiede, e la prova chiede lo stesso PDF due volte a 1,1 secondi di distanza: se il minuto scatta in mezzo (circa una volta su 50) i due PDF sono diversi davvero. Un difetto della prova, non del programma né del lanciatore, che una pagina diversa la chiede già di nuovo una volta | Se il minuto, letto dallo stesso orologio del report (`report_sale.datetime`), è cambiato fra le due richieste, le due si rifanno. Riprodotto con un orologio finto che parte alle 12:59:59: la prova di prima cade con lo stesso messaggio, la nuova passa; con il lanciatore che non toglie più le date cade ancora |
 | `cerca_dati_veri.py` e il conto delle prove saltate, revisione dei due revisori (29/11/2026) | Otto problemi (uno detto due volte), riprodotti uno per uno su una copia, tutti veri. In `strumenti/cerca_dati_veri.py`, ognuno con un «Niente di grave trovato» (uscita 0) e un nome vero inventato dentro: (1) un testo quasi tutto UTF-8 con una riga in Latin-1 (incollata da un testo fatto con xpdf) si leggeva tutto come Windows-1252, e «Fintinò» diventava «FintinÃ²»: un passo indietro rispetto a prima della correzione di xpdf, che la trovava; (2) le estensioni si guardavano con le maiuscole: «GUIDA.PDF», «Note.TXT» si saltavano in silenzio (normali su Windows); (3) un PDF con una pagina rovinata: pdftotext scrive «Syntax Error … flate stream» ed esce con 0 con il testo delle sole pagine buone, e il PDF contava fra i letti; (4) le lettere che non sono in Latin-1 (ă ș ł č ő) spezzavano la parola: «Fintinăscu» diventava «Fintin» e «scu», la coppia non si formava (c'era già); (5) un PDF con testo e immagini contava come letto, senza un avviso; (6) i file con un'estensione fuori da un elenco (.tsv, .sh, .yml, .diff, .xlsx, i database) si saltavano senza dirlo, e una cartella vuota o di sole immagini era «pulita» (c'era già). In `prove_report_sale.py` (7): senza LibreOffice la stampa dell'Excel e il suo gemello si saltavano senza dirlo, e tre prove senza pdftotext scrivevano «senza pdftotext» invece di «saltata»: il conto «N prove saltate» era più basso del vero (7 invece di 8 come su Git per Windows, 8 invece di 12 senza pdftotext) | `cerca_dati_veri.py`: i pezzi che non sono UTF-8 si leggono come Windows-1252 uno per uno e il resto resta UTF-8 (`_pezzi_1252`), con l'avviso; le estensioni in minuscolo; un PDF con una riga «Error» o «Unimplemented» su stderr è un file non letto bene («Config Error» e «Syntax Warning» solo avvisi); `PAROLA` prende le lettere di ogni lingua e i segni staccati; un PDF con immagini (`/Subtype /Image`) è fra i «File letti con un avviso»; si guardano tutti i file: testo riconosciuto dal contenuto, PDF, Excel (.xlsx .xlsm) e database SQLite (anche con il -wal); immagini, video e caratteri non si leggono e si contano («Non letti perché non sono testo», e nella riga finale «da guardare a occhio»); un file che non è testo e che non sa leggere (.xls, .docx, .zip) o una cartella dove non si è letto niente danno «CONTROLLO INCOMPLETO». La riga finale conta i file del progetto letti (PDF, Excel, database) e quelli da guardare a occhio. `prove_cerca_dati_veri.py`: sei prove nuove (10 in tutto), ognuna con il suo gemello, cadono tutte con il codice di 9353d34. `prove_report_sale.py`: ogni prova chiede gli strumenti solo a `c_e()`, che ricorda quelli che mancano: la riga dice «saltato: senza …» e conta fra le saltate anche se il testo non lo dice; `z_senza_strumenti` rifà senza pdftotext, pdfinfo e LibreOffice ogni prova che li guarda (dal suo sorgente) e una finta che salta in silenzio: nessuna cade e ognuna dice «saltat…» (gemello: dove gli strumenti ci sono nessuna li dà per mancanti). Mutanti, ognuno su una copia sua, tutti presi: tutto il file come Windows-1252; estensione del PDF e delle immagini senza minuscolo; errori di pdftotext ignorati; `PAROLA` di prima e senza i segni staccati; immagini non contate; Excel e database non letti; database senza il -wal; cartella vuota taciuta; solo le estensioni dell'elenco; un file binario letto come testo; la stampa, la struttura senza sale, la riga più alta e il canarino come prima; `c_e` che dice sempre «manca»; `_esegui` senza la rete del «saltato» |
+| Unione della tappa 3, revisione dei tre revisori (29/11/2026, prima di consegnarla) | Sei problemi, riprodotti uno per uno su una copia, tutti veri. Il pannello degli avvisi si apriva da solo anche sopra «Stampa e scarica» già aperta, e il clic sulla voce finiva sull'avviso: un'altra pagina, o a 683 px «Domani» su una cosa da fare (rimandata senza volerlo). `prove_tendine_browser.py` provava la Sala due volte invece dei Posti letto (`/sala/posti-letto` è la Sala di oggi; lo stesso indirizzo in `prove_accessi_browser.py`). Nessuna prova apriva la tendina del report con la tastiera, né guardava le sue voci dagli altri PC senza «Statistiche e report». Con la tastiera, dopo Esc, la freccia giù non riapriva la tendina (c'era già in `d3fc35f`). Nell'animata il riquadro dei tasti rapidi stava a destra di mezza larghezza, e a 683 px usciva dallo schermo (dalla 1.7) | `avvisi.js`: aperto da solo il pannello aspetta che si chiudano le tendine dei comandi e i suggerimenti (`inUso`), e lascia il posto a una tendina che si apre; `gestionale.js`: la freccia giù toglie «chiuso»; `animazioni.css`: `a-pop-al-centro`; le prove con l'indirizzo giusto e il titolo della pagina controllato. Prove nuove in `prove_report_sale_browser.py` (27), `prove_tendine_browser.py` (36) e `prove_accessi.py` (1), ognuna con il gemello; 9 mutanti, tutti presi (vedi *La revisione dell'unione con la tappa 3*) |
 
 Nota sullo schema: `create_all` crea le tabelle mancanti ma non modifica quelle già
 esistenti. Le colonne nuove le aggiunge `aggiorna_database` con `ALTER TABLE`, al primo

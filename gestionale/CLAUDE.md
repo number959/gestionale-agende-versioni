@@ -111,7 +111,8 @@ in basso scoperti, nella colonna e, con la pagina scorsa in fondo, senza niente 
 finisce sopra i messaggi, la domanda nella pagina, i messaggi con la scheda di Dove si fa aperta; dalla revisione della
 tappa 3 i tre errori di «Salva appuntamento» in un messaggio solo e nessun campo che prende il fuoco con il tasto Tab sotto
 i messaggi, gemello senza lo scroll-padding, e l'invito della guida sopra i messaggi, gemello con l'invito al suo posto di
-prima),
+prima; dalla revisione dell'unione con la tappa 3 i Posti letto dal loro indirizzo, `/posti-letto`, con ogni pagina
+controllata dal titolo in cima, e il riquadro dei tasti rapidi al centro e per intero a 1366, 1024 e 683),
 `prove_cornice_browser.py` (dalla tappa 2: tutte le pagine
 senza parametri di `indirizzi.txt` a 1366×657 con la cornice nuova, senza errori JavaScript, una voce e una linguetta
 accese, la cornice che sparisce in stampa, il menu che scorre per conto suo e non spinge la pagina di lato; ogni pagina
@@ -152,7 +153,10 @@ salvata, «Solo guardare», Pazienti negata senza cornice, Esci; alla fine tutto
 della Sala e dei Posti letto, i tre file scaricati; dall'unione con la tappa 3, a 1366×657, la campanella, la domanda
 chiusa e la zona dei messaggi su quelle pagine, i comandi del report senza domande, i pulsanti, la nota in fondo e le
 voci della tendina scoperti con un messaggio rosso in basso, il pannello degli avvisi che si chiude con un clic fuori;
-ognuno con il suo gemello; non salva niente), nell'animata
+dalla revisione dell'unione il pannello che si apre da solo con «Stampa e scarica» già aperta (non le si mette sopra, il
+clic sulla voce scarica senza nessuna richiesta POST, chiusa la tendina il pannello si apre) e al contrario (aperto da
+solo, lascia il posto alla tendina), a 1366 e a 683, e la tendina con la sola tastiera (Tab, Invio, freccia giù, Esc, di
+nuovo freccia giù, Invio sulla voce); ognuno con il suo gemello; non salva niente), nell'animata
 `prove_animazioni.py` e `prove_icone_animate.py`, e per ultima `prove_16_browser.py`, che
 cambia l'indirizzo degli aggiornamenti. Le prove nel browser salvano dati: sempre su un
 gestionale di prova, mai su quello vero. Dalla tappa 1 della base prendono l'indirizzo solo da
@@ -219,7 +223,9 @@ senza la condizione; gemello: senza la condizione le voci delle altre aree porta
 `z_cornice_dalla_rete` (la riga dell'utente nella barra, accesso, password, rifiuto e Modo schermo senza cornice); dalla
 revisione dell'unione le `z_rv_…`: la guida sullo schermo senza «La guida con le immagini» a chi non ha la Guida, i Turni
 da guardare con la griglia segnata e senza «Aggiungi» e Strumenti che cambiano, il nome della parte da cui viene il
-livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico).
+livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico); dalla revisione dell'unione con la
+tappa 3 `z_ut_pianificazione_nella_sala`: le tre voci di «Stampa e scarica» nella Sala e nei Posti letto solo con
+«Statistiche e report» (gemello: sul PC ci sono).
 `prove_domande.py` (dalla tappa 3) prova le domande senza browser: `grep -rn 'confirm(\|alert(' templates static/*.js`
 vuoto, come prova (gli stessi file, con i gemelli), l'elenco delle
 domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 23 che cancellano
@@ -489,7 +495,8 @@ temporanea.
   (`scala_e_interruzioni`: interruzioni alla fine dei giorni e scala fissa, perché con «Adatta a» Excel le ignora); il
   modello vuoto senza mese nella testata. La licenza di ReportLab (e di charset-normalizer) è in
   `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina non finiscono sotto il menu a sinistra
-  (`gestionale.js`, `dentro`, anche aperte passandoci sopra). Nei moduli (dall'unione con la M1, 28/11) `report_sale.py`
+  (`gestionale.js`, `dentro`, anche aperte passandoci sopra); con la tastiera la freccia giù le apre anche dopo Esc
+  (toglie «chiuso», revisione dell'unione con la tappa 3). Nei moduli (dall'unione con la M1, 28/11) `report_sale.py`
   e `_pianificazione_sale.html` sono di Statistiche e report: app.py che la registra e le due pagine della Sala che
   includono il pezzo sono righe M5 di `confini.txt` (lì si decide l'aggancio per i comandi di un modulo nelle pagine di un
   altro).
@@ -764,7 +771,10 @@ temporanea.
   il motivo va in rosso in basso). Il numero conta gli avvisi non chiusi, rosso se fra loro ce n'è uno rosso; la × li
   chiude finché la scheda è aperta (`notifiche-chiuse`); il pannello si apre da solo quando c'è un avviso non visto
   nelle ultime 2 ore (`notifiche-viste`), ma al più una volta ogni 2 ore (`campanella-da-sola`), senza prendere il fuoco,
-  e si richiude dopo 15 secondi (non con il mouse sopra). Nel riepilogo live niente richieste e campanella nascosta. I
+  e si richiude dopo 15 secondi (non con il mouse sopra). Non si apre da solo sopra quello che si sta usando (revisione
+dell'unione con la tappa 3): con una tendina dei comandi della pagina o i suggerimenti di un campo aperti aspetta che si
+chiudano (`inUso`, ogni mezzo secondo), e aperto da solo si richiude se se ne apre uno; un riquadro nuovo che il pannello
+può coprire (sotto la barra in alto) va in `IN_USO`. Nel riepilogo live niente richieste e campanella nascosta. I
   messaggi in basso: una funzione sola, `avvisa(righe, livello, azione)` ('ok', 'avviso' giallo, 'errore'; azione
   `{etichetta, fai}`), per i messaggi del programma (la zona «Messaggi» di `base.html`, che lo script prepara) e per
   Turni, Dove si fa e la checklist: mai un'altra copia. Gli errori e gli avvisi gialli restano finché si chiudono, gli
@@ -774,7 +784,9 @@ temporanea.
   pannello, che finisce sopra i messaggi), messaggi 44, menu, scheda di Dove si fa e scelta del turno 45; con la scheda
   di Dove si fa aperta i messaggi si spostano a sinistra (sotto 900 px le stanno sopra, e la scheda prende in fondo il
   loro spazio). `animazioni.css` e `animazioni.js` dell'animata li cercano per id e attributi (`#notifiche`,
-  `data-livello`, `data-da-solo`, `data-andato`), mai per classi `v-`.
+  `data-livello`, `data-da-solo`, `data-andato`), mai per classi `v-`. Nell'animata un'animazione con `transform` su un
+  pezzo che sta al centro con `translateX(-50%)` (il riquadro dei tasti rapidi) tiene lo spostamento nei suoi fotogrammi
+  (`a-pop-al-centro`): con «both» l'ultimo fotogramma resta, e `transform: none` lo spostava a destra di mezza larghezza.
 - Icone: `templates/_icone.html` lo scrive `strumenti/genera_icone.py` (Lucide, licenza
   ISC; testi in `static/icone/LICENZE.txt` insieme a Radix Colors, MIT): niente icone da
   internet.

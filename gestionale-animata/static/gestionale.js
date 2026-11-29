@@ -701,11 +701,21 @@
         if (a.blur) { a.blur(); }
       });
     });
+    // revisione dell'unione con la tappa 3 (29/11): la freccia giù dopo Esc toglie anche «chiuso» (prima restava, la
+    // tendina non si apriva e l'Invio dopo la chiudeva, con il fuoco perso), e dice aperta ai lettori di schermo
     g.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { chiudiTutti(); g.classList.add('chiuso'); b.focus(); }
       if (e.key === 'ArrowDown' && document.activeElement === b) {
         var primo = g.querySelector('.tendina a:not([hidden])');
-        if (primo) { e.preventDefault(); g.classList.add('aperto'); primo.focus(); }
+        if (primo) {
+          e.preventDefault();
+          chiudiTutti(g);
+          g.classList.remove('chiuso');
+          g.classList.add('aperto');
+          dentro(g);
+          b.setAttribute('aria-expanded', 'true');
+          primo.focus();
+        }
       }
     });
   });

@@ -17,6 +17,10 @@
 @keyframes a-scende { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @keyframes a-appare { from { opacity: 0; } to { opacity: 1; } }
 @keyframes a-pop { 0% { opacity: 0; transform: scale(.86); } 100% { opacity: 1; transform: none; } }
+/* il riquadro dei tasti rapidi sta al centro con translateX(-50%) (stile.css): a-pop, che finisce con «transform: none»
+   e resta («both»), lo spostava a destra di mezza larghezza (a 683 px usciva dallo schermo). Questo tiene lo spostamento
+   (revisione dell'unione con la tappa 3, 29/11) */
+@keyframes a-pop-al-centro { 0% { opacity: 0; transform: translateX(-50%) scale(.86); } 100% { opacity: 1; transform: translateX(-50%); } }
 @keyframes a-da-destra { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes a-da-sinistra { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes a-notifica { 0% { opacity: 0; transform: translateX(110%) scale(.96); } 70% { opacity: 1; transform: translateX(-6px); } 100% { transform: none; } }
@@ -189,7 +193,7 @@ html:not(.anim) .tempo-notifica { display: none; }
 
 /* suggerimenti, ricerca rapida, tasti */
 .anim .suggerimenti:not([hidden]), .anim .risultati-rapidi:not([hidden]) { animation: a-scende .18s var(--curva-uscita) both; }
-.anim .aiuto-tasti:not([hidden]) { animation: a-pop .25s var(--curva-molla) both; }
+.anim .aiuto-tasti:not([hidden]) { animation: a-pop-al-centro .25s var(--curva-molla) both; }
 .anim .campo input, .anim .campo select, .anim .campo textarea { transition: border-color .15s, box-shadow .2s; }
 .anim .campo input:focus, .anim .campo select:focus, .anim .campo textarea:focus { box-shadow: 0 0 0 3px rgba(21, 67, 129, .15); }
 

@@ -114,9 +114,11 @@ def problemi_riga_utente(pg):
 
 
 # le pagine con il percorso più lungo fra quelle dell'utente (revisione dell'unione: a 1280 e a 1200 px andavano su due
-# righe e la barra passava a 66 px), e le larghezze fra 1024 e 1366 px, con il menu intero (1200) e a sole icone (1199)
+# righe e la barra passava a 66 px), e le larghezze fra 1024 e 1366 px, con il menu intero (1200) e a sole icone (1199).
+# I Posti letto stanno in /posti-letto (fino alla revisione dell'unione con la tappa 3 qui c'era /sala/posti-letto, che è
+# la Sala di oggi)
 PAGINE_BARRA = ('/oggi', '/ambulatori/settimana/{oggi}', '/ambulatori/mese/{mese}', '/ambulatori/riepilogo',
-                '/cassa/listino', '/sala/posti-letto')
+                '/cassa/listino', '/posti-letto')
 LARGHEZZE_BARRA = (1366, 1280, 1200, 1199, 1024)
 # lo stile della barra di prima della revisione dell'unione (per il gemello): la ricerca larga 320 px, il percorso che
 # va a capo

@@ -45,6 +45,12 @@
      gli altri nuovi alla pagina dopo), più «Tutti gli avvisi (N)», che apre l'elenco intero; non prende il fuoco, lo dice
      ai lettori di schermo e si richiude da solo dopo 15 secondi (non mentre ci si passa sopra con il mouse: uscito il
      mouse, dopo 6 secondi), come le notifiche di prima.
+   - Non si apre da solo sopra quello che si sta usando (revisione dell'unione con la tappa 3, 29/11): con una tendina
+     dei comandi della pagina aperta («Stampa e scarica», con il clic, passandoci sopra o con il fuoco) o con i
+     suggerimenti di un campo aperti aspetta che si chiudano (guarda ogni mezzo secondo), poi si apre. Prima si metteva
+     sopra la tendina aperta e il clic sulla voce finiva sull'avviso: un'altra pagina, o «Domani» su una cosa da fare.
+     Aperto da solo, se poi se ne apre una si richiude (gli avvisi sono già visti e non tornano subito). Le tendine del
+     menu e i risultati della ricerca rapida stanno sopra il pannello e non contano.
    - Un avviso chiuso (×, «Fatto», «Domani») resta chiuso finché la scheda del browser è aperta (sessionStorage
      «notifiche-chiuse», come prima); gli avvisi che si sono visti nel pannello sono «visti» per 2 ore
      («notifiche-viste»). «Fatto» e «Domani», mentre la richiesta parte, non si spengono con disabled (il browser
@@ -295,6 +301,18 @@
   var DOPO_IL_MOUSE = 6000;               // ... e uscito il mouse dopo 6, come le notifiche di prima
   var AL_PIU = 4;                         // aperto da solo, al più 4 avvisi nuovi, come le notifiche di prima
   var OGNI = 5 * 60 * 1000;               // gli avvisi si richiedono ogni 5 minuti
+  var RIGUARDA = 500;                     // con una tendina aperta si riguarda ogni mezzo secondo
+
+  // quello che si apre per lavorarci e che il pannello coprirebbe (sta sotto la barra in alto): le tendine dei comandi
+  // della pagina (aperte con il clic, passandoci sopra o con il fuoco: conta se si vedono) e i suggerimenti dei campi.
+  // La tendina Aiuto del menu e i risultati della ricerca rapida stanno sopra il pannello: non contano
+  var IN_USO = '.gruppo-comandi .tendina, .suggerimenti';
+  function inUso() {
+    return Array.prototype.some.call(document.querySelectorAll(IN_USO), function (t) {
+      var r = t.getClientRects();
+      return r.length > 0 && r[0].width > 0 && r[0].height > 0;
+    });
+  }
 
   function leggi(chiave, vuoto) {
     try { var v = sessionStorage.getItem(chiave); return v ? JSON.parse(v) : vuoto; } catch (e) { return vuoto; }
@@ -317,6 +335,8 @@
     var righe = {};             // chiave → <li>
     var soloNuovi = null;       // aperto da solo: le chiavi degli avvisi nuovi che si vedono (gli altri nascosti)
     var daSolo = false, timer = null, chiesti = false;
+    var rimando = null;         // l'apertura da sola che aspetta che si chiuda una tendina (inUso)
+    var guardia = null;         // aperto da solo: guarda se si apre una tendina sotto di lui
 
     // in alto nel pannello, accanto al titolo, la × per chiuderlo (come nella tavola Avvisi); in fondo, aperto da solo,
     // «Tutti gli avvisi (N)». Li fa lo script, come tutto il contenuto del pannello
@@ -459,6 +479,8 @@
     // soloPerVedere: aperto da solo, con i nuovi (al più AL_PIU, prima i rossi); altrimenti con un clic, tutto l'elenco
     function apri(soloPerVedere, nuovi) {
       clearTimeout(timer);
+      clearTimeout(rimando);
+      clearInterval(guardia);
       daSolo = !!soloPerVedere;
       soloNuovi = daSolo ? (nuovi || avvisi).slice(0, AL_PIU).map(function (n) { return n.chiave; }) : null;
       disegna();
@@ -469,6 +491,9 @@
         pannello.setAttribute('data-da-solo', '');
         scrivi('campanella-da-sola', Date.now());
         timer = setTimeout(function () { chiudi(false); }, DA_SOLO);
+        // se intanto si apre una tendina della pagina (anche passandoci sopra) il pannello lascia il posto: coprirebbe
+        // le sue voci, e il clic su una voce finirebbe sull'avviso
+        guardia = setInterval(function () { if (daSolo && inUso()) { chiudi(false); } }, RIGUARDA / 2);
       } else {
         pannello.removeAttribute('data-da-solo');
         pannello.focus();
@@ -477,6 +502,7 @@
 
     function chiudi(rimettiFuoco) {
       clearTimeout(timer);
+      clearInterval(guardia);
       if (!aperto()) { return; }
       var dentro = pannello.contains(document.activeElement);
       pannello.hidden = true;
@@ -507,7 +533,7 @@
     pannello.addEventListener('mouseenter', tieni);
     pannello.addEventListener('mouseleave', lascia);
     pannello.addEventListener('focusin', function () {
-      if (daSolo) { daSolo = false; pannello.removeAttribute('data-da-solo'); clearTimeout(timer); }
+      if (daSolo) { daSolo = false; pannello.removeAttribute('data-da-solo'); clearTimeout(timer); clearInterval(guardia); }
     });
     // il tasto Tab che esce dalla campanella la chiude
     box.addEventListener('focusout', function (e) {
@@ -543,19 +569,25 @@
           chiesti = true;
           disegna();
           if (aperto()) { segnaViste(siVedono()); return; }
-          // i nuovi: non visti nelle ultime 2 ore. Un avviso mai visto in questa scheda apre il pannello subito; quelli
-          // visti più di 2 ore fa al più una volta ogni 2 ore
-          var nuovi = avvisi.filter(function (n) { return !vistaDaPoco(n.chiave); });
-          var ultima = leggi('campanella-da-sola', 0);
-          if (ultima && Date.now() - ultima < RIPRESENTA) {
-            nuovi = nuovi.filter(function (n) { return maiVista(n.chiave); });
-          }
-          if (nuovi.length) {
-            apri(true, nuovi);
-            annuncia(nuovi.length);
-          }
+          apriSeNuovi();
         })
         .catch(function () { /* il programma non risponde: si riprova fra 5 minuti */ });
+    }
+
+    // i nuovi: non visti nelle ultime 2 ore. Un avviso mai visto in questa scheda apre il pannello subito; quelli visti
+    // più di 2 ore fa al più una volta ogni 2 ore. Con una tendina della pagina aperta (inUso) si aspetta che si chiuda
+    function apriSeNuovi() {
+      clearTimeout(rimando);
+      if (aperto()) { return; }
+      var nuovi = avvisi.filter(function (n) { return !vistaDaPoco(n.chiave); });
+      var ultima = leggi('campanella-da-sola', 0);
+      if (ultima && Date.now() - ultima < RIPRESENTA) {
+        nuovi = nuovi.filter(function (n) { return maiVista(n.chiave); });
+      }
+      if (!nuovi.length) { return; }
+      if (inUso()) { rimando = setTimeout(apriSeNuovi, RIGUARDA); return; }
+      apri(true, nuovi);
+      annuncia(nuovi.length);
     }
     setTimeout(chiedi, 800);
     setInterval(chiedi, OGNI);

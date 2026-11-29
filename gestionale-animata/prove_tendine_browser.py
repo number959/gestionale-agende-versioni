@@ -31,6 +31,11 @@ Dalla revisione della pianificazione delle sale (28/11): la tendina «Stampa e s
 a 1280x657 e a 1024x657, aperta con il clic e passandoci sopra. Lì il bottone va a capo, all'inizio della riga, e la
 tendina usciva a sinistra sotto il menu (voci tagliate: «…ne delle sale in Excel»); ora gestionale.js la sposta a destra
 del menu. Gemello: con la posizione di prima (tolto lo spostamento) il controllo vede il menu sopra le voci.
+Dalla revisione dell'unione con la tappa 3 (29/11): i Posti letto con il loro indirizzo (/posti-letto: prima la prova
+apriva /sala/posti-letto, che è la Sala di oggi) e ogni pagina controllata dal titolo in cima (gemello: con l'indirizzo
+di prima il controllo vede la Sala); il riquadro dei tasti rapidi al centro della finestra e per intero a 1366, 1024 e
+683 px su cinque pagine (nell'animata stava a destra di mezza larghezza, e a 683 usciva dallo schermo; gemello: senza lo
+spostamento a sinistra il controllo lo vede).
 
 Dalla tappa 3 (campanella, messaggi in basso, domande nella pagina) i riquadri nuovi, a 1366x657, 1024x657 e 683x657,
 in chiaro e in scuro (e nell'animata, che ha la sua copia di questa raccolta), su quattro pagine (RIQUADRI_DI_PROVA):
@@ -457,6 +462,47 @@ def apri(pg, nome, dove):
     return tendina.get_by_role('link')
 
 
+# il riquadro dei tasti rapidi aperto: dove sta nella finestra (sta al centro con left: 50% e translateX(-50%), stile.css)
+DOVE_I_TASTI = """(d) => { const r = d.getBoundingClientRect();
+    return {sinistra: Math.round(r.left), destra: Math.round(r.right), finestra: innerWidth,
+            centro: Math.round((r.left + r.right) / 2), transform: getComputedStyle(d).transform}; }"""
+
+
+def tasti_al_centro(pg, dove, gemello=False):
+    """Il riquadro dei tasti rapidi (tasto «?») si apre al centro della finestra, per intero, con le righe scoperte
+    (revisione dell'unione con la tappa 3, 29/11: nell'animata a-pop finiva con «transform: none» e cancellava il
+    translateX(-50%); il riquadro stava a destra di mezza larghezza, e a 683 px usciva dallo schermo, in ogni pagina).
+    Gemello: con lo spostamento tolto il controllo vede il riquadro fuori posto."""
+    tasti = pg.get_by_role('dialog', name='Tasti rapidi', exact=True)
+    pg.evaluate('() => document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+    pg.keyboard.press('?')
+    try:
+        tasti.wait_for(state='visible', timeout=3000)
+        fine_animazioni(pg, tasti)
+    except ErrorePlaywright as e:
+        ok('%s: il tasto «?» apre i tasti rapidi' % dove, False, str(e)[:200])
+        return
+    if gemello:
+        pg.add_style_tag(content='#aiuto-tasti { transform: none !important; animation: none !important; }')
+        pg.wait_for_timeout(100)
+    r = tasti.evaluate(DOVE_I_TASTI)
+    al_centro = r['sinistra'] >= 0 and r['destra'] <= r['finestra'] and abs(r['centro'] - r['finestra'] / 2) <= 2
+    if gemello:
+        ok('gemello: %s, il riquadro dei tasti senza lo spostamento a sinistra non sta al centro, e il controllo lo vede'
+           % dove, not al_centro, r)
+    else:
+        ok('%s: i tasti rapidi al centro della finestra e per intero' % dove, al_centro, r)
+        controlla(pg, tasti.get_by_role('row'), '%s: le righe dei tasti rapidi' % dove)
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(150)
+
+
+def titolo_della_pagina(pg):
+    """Il titolo in cima alla pagina (il primo <h1> della parte principale), con gli spazi semplici."""
+    h = principale(pg).get_by_role('heading', level=1)
+    return ' '.join(h.first.inner_text().split()) if h.count() else ''
+
+
 def chiudi(pg):
     pg.keyboard.press('Escape')
     pg.mouse.move(3, 3)
@@ -617,11 +663,22 @@ with sync_playwright() as p:
         domande.append(prepara_domande(pg))
         pg.on('pageerror', lambda e: errori.append(str(e)))
         dim = '%dx657' % larghezza
-        for nome, h in (('Sala', '/sala/%s?struttura=1' % mar.isoformat()),
-                        ('Posti letto', '/sala/posti-letto?dal=%s&struttura=1' % mar.isoformat())):
+        # i Posti letto stanno in /posti-letto (fino alla revisione dell'unione con la tappa 3 qui c'era
+        # /sala/posti-letto, che è la Sala di oggi: la tendina dei Posti letto non era mai provata). Ogni pagina dice
+        # chi è dal titolo in cima; il gemello, una volta, con l'indirizzo di prima: il controllo vede la Sala
+        for nome, h, titolo in (('Sala', '/sala/%s?struttura=1' % mar.isoformat(), 'Sala operatoria · '),
+                                ('Posti letto', '/posti-letto?dal=%s&struttura=1' % mar.isoformat(), 'Posti letto · ')):
             pg.goto(B + h)
             pg.wait_for_timeout(400)
             dove = '%s, %s' % (dim, nome)
+            ok('%s: la pagina è proprio quella (%s)' % (dove, h.split('?')[0]), titolo_della_pagina(pg).startswith(titolo),
+               titolo_della_pagina(pg))
+            if larghezza == 1280 and nome == 'Posti letto':
+                pg.goto(B + '/sala/posti-letto?dal=%s&struttura=1' % mar.isoformat())
+                ok('gemello: con l\'indirizzo di prima (/sala/posti-letto) la pagina è la Sala, e il controllo lo vede',
+                   titolo_della_pagina(pg).startswith('Sala operatoria · '), titolo_della_pagina(pg))
+                pg.goto(B + h)
+                pg.wait_for_timeout(400)
             voci = apri(pg, STAMPA, dove)
             controlla(pg, voci, '%s: Stampa e scarica aperta con il clic, fuori dal menu' % dove)
             if voci is not None and nome == 'Sala':
@@ -710,6 +767,23 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         controlla(pg, apri(pg, 'Aiuto', '%s, giorno' % dim), '%s, giorno: Aiuto' % dim)
         chiudi(pg)
+        ctx.close()
+
+    # ---------------------------------------------- il riquadro dei tasti rapidi al centro (revisione dell'unione, 29/11)
+    for larghezza in (1366, 1024, 683):
+        ctx = br.new_context(viewport={'width': larghezza, 'height': 657})
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+                            "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+        pg = ctx.new_page()
+        domande.append(prepara_domande(pg))
+        pg.on('pageerror', lambda e: errori.append(str(e)))
+        for h in ('/sala/%s?struttura=1' % mar.isoformat(), '/posti-letto?struttura=1', '/esportazioni?struttura=1',
+                  '/pazienti', '/giorno/%s?struttura=1' % mar.isoformat()):
+            pg.goto(B + h)
+            pg.wait_for_timeout(500)
+            tasti_al_centro(pg, '%dx657, %s' % (larghezza, urlparse(h).path))
+        if larghezza == 683:
+            tasti_al_centro(pg, '%dx657, %s' % (larghezza, urlparse(h).path), gemello=True)
         ctx.close()
 
     ctx = br.new_context(viewport={'width': 1366, 'height': 657})

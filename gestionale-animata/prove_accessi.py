@@ -3380,6 +3380,47 @@ def z_rv_ricerca_solo_se_serve():
            'prima' % ', '.join(sorted(viste))
 
 
+def z_ut_pianificazione_nella_sala():
+    """Revisione dell'unione con la tappa 3 (29/11): «Stampa e scarica» delle pagine Sala e Posti letto con le tre voci
+    della pianificazione delle sale (_pianificazione_sale.html, dietro puo('statistiche')). Dagli altri PC chi ha la Sala
+    ma non «Statistiche e report» non ha il gruppo né le voci (i tre file gli rispondono 403: le voci porterebbero al
+    rifiuto); chi ha anche «Statistiche e report» ha il gruppo con le tre voci, e i tre file rispondono 200; chi ha solo
+    «Statistiche e report» non entra nella Sala (403) ma scarica i file. Prima nessuna prova guardava le voci nella
+    pagina: con {% if true %} al posto della condizione restavano tutte verdi. Gemello: sul PC il gruppo e le voci ci
+    sono, con gli stessi indirizzi."""
+    import html as _html
+    file_ = {per('report_sale.compilata_excel', aaaamm=MESE, struttura=1),
+             per('report_sale.compilata_pdf', aaaamm=MESE, struttura=1),
+             per('report_sale.modello_excel', aaaamm=MESE, struttura=1)}
+    pagine = (per('sala.giornata', iso=OGGI, struttura=1), per('sala.posti_letto', struttura=1))
+
+    def voci(t):
+        return {_html.unescape(h) for h in re.findall(r'href="([^"]+)"', t)} & file_
+
+    ospiti(('Sala Senza Report', {'sala': 'modifica', 'agenda': 'guarda'}),
+           ('Sala Con Report', {'sala': 'guarda', 'statistiche': 'guarda'}),
+           ('Solo Report', {'statistiche': 'guarda'}))
+    for i, (nome, sala, report) in enumerate((('Sala Senza Report', True, False), ('Sala Con Report', True, True),
+                                              ('Solo Report', False, True), (None, True, True))):
+        c = locale() if nome is None else dentro_come(nome, '192.168.11.%d' % (i + 1))
+        for u in pagine:
+            r = chiedi(c, 'GET', u)
+            if not sala:
+                assert rifiutata(r), (nome, u, r.status_code, 'la Sala si apre senza la sua area')
+                continue
+            t = testo(r)
+            assert r.status_code == 200, (nome or 'PC', u, r.status_code)
+            gruppo = 'data-guida="sala-pianificazione"' in t
+            assert gruppo == report and voci(t) == (file_ if report else set()), \
+                (nome or 'PC', u, 'il gruppo c\'è' if gruppo else 'il gruppo non c\'è', sorted(voci(t)),
+                 'gemello: sul PC ci sono' if nome is None else '')
+        for f in sorted(file_):
+            r = chiedi(c, 'GET', f)
+            assert (r.status_code == 200) == report and (report or rifiutata(r)), (nome or 'PC', f, r.status_code)
+    return 'Sala e Posti letto: le tre voci solo con «Statistiche e report» (2 utenti con la Sala), i file 403 senza; ' \
+           'solo «Statistiche e report»: niente Sala, i file sì; sul PC tutto'
+
+
 if __name__ == '__main__':
     for nome, f in sorted((k, v) for k, v in dict(globals()).items() if re.match(r'[a-z]_', k) and callable(v)):
         if os.environ.get('PROVE_SOLO') and nome not in os.environ['PROVE_SOLO'].split(','):
