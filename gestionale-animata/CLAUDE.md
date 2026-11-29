@@ -40,8 +40,9 @@ completo: architettura, scelte, prove, storico dei difetti).
   occhio devono essere parole normali, nomi di prestazioni o intestazioni. «CONTROLLO INCOMPLETO» (uscita 2) vuol dire
   che qualche file non si è letto (per esempio un PDF senza pdftotext, o con una pagina rovinata): non è pulito. Legge
   tutti i file delle cartelle, con l'estensione in maiuscolo o in minuscolo: i testi (riconosciuti dal contenuto, anche
-  .tsv .sh .yml), i PDF (`pdftotext -enc UTF-8`), gli Excel e i database; immagini, video e PDF con immagini li conta e
-  vanno guardati a occhio (dalla revisione del 29/11; `prove_cerca_dati_veri.py`). Se un nome
+  .tsv .sh .yml), i PDF (`pdftotext -enc UTF-8`, tre volte: senza opzioni, con `-layout` e con `-raw`, `MODI_PDF`,
+  perché una tabella Cognome | Nome un pdftotext la può scrivere colonna per colonna), gli Excel e i database; immagini,
+  video e PDF con immagini li conta e vanno guardati a occhio (dalla revisione del 29/11; `prove_cerca_dati_veri.py`). Se un nome
   inventato delle prove coincide con uno di un file vero arrivato dopo, si cambia il nome
   inventato (alla 1.8 l'esempio di cognome con «De» dell'importazione, ora «De Fittizi
   Teresa»), senza mai scrivere quello vero nei file.
@@ -98,7 +99,16 @@ solo da `prove_pdf.py`; `-bbox-layout` solo se c'è (`prove_pdf.scopri()`, prova
 altrimenti «saltata:» con nome e versione del pdftotext; un controllo «non c'è» su un testo letto da un PDF ha il gemello
 in un PDF dove c'è. In `prove_report_sale.py` pdftotext, pdfinfo e LibreOffice si chiedono solo a `c_e()` (mai con
 `PDFTOTEXT`, `PDFINFO` o `SOFFICE` direttamente): senza, la riga della prova dice «saltato» e conta fra le saltate
-(`z_senza_strumenti` lo controlla).
+(`z_senza_strumenti` lo controlla). Regola dal 29/11/2026 (esecuzione 79 delle Prove su Windows): le prove che leggono il
+testo di un PDF non dipendono da come pdftotext mette righe e spazi, perché Poppler e xpdf li mettono diversi (e anche
+`-layout`, `-raw` e senza opzioni). Si cercano parole intere o pezzi scritti in una riga sola (una data, «Pagina 3 di
+10», un titolo) e si contano; mai «queste parole di seguito» prese da celle diverse, né l'ordine delle righe. Le date
+che non sono di una riga della tabella (la riga «compilato … il <data>», a pagina 1) si tolgono, con l'orologio del
+report fermo (`orologio()` in `prove_report_sale.py`). Dove si cambia un controllo così, la riga della prova dice quando
+il modo di prima e quello nuovo non tornano, con il pezzo di testo scritto da quel pdftotext (`_diagnosi`: le righe sopra e
+sotto nelle stesse colonne). Nemmeno un gemello deve volere che il Poppler di questo PC metta le righe in un certo modo
+(revisione del 29/11, win-pdf2). `-layout`, `-raw` e senza opzioni si controllano insieme (`_divisi_in_ogni_modo`), così
+se la prova cade su Windows la riga dice cosa vede ogni modo, pagina per pagina (`_spiega`).
 
 Senza `--solo` e con `--browser` le lancia tutte, anche quelle nel browser (Playwright con
 Chromium): `prove_guida_browser.py`, `prove_sicurezza_browser.py`, `prove_mattoni_browser.py` (dalla tappa 1-bis: avvia
