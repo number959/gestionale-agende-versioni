@@ -7,7 +7,9 @@ data-conferma="<testo>" chiede nella finestra <dialog id="domanda"> di base.html
 «Sì» il modulo parte, con risposta=si. Le richieste che cancellano o cambiano dati senza quel segno non toccano niente
 e lo dicono (comune.NON_CAMBIATO). Qui, senza browser:
 
-- nessun confirm( né alert( nei modelli e negli script (gemello: un testo che li ha si vede);
+- nessun confirm( né alert( nei modelli e negli script: lo stesso controllo di «grep -rn 'confirm(\\|alert('
+  templates static/*.js», sugli stessi file (gemelli: un testo che li ha si vede, role="alert" no, e in una cartella
+  finta un modello in una sottocartella e uno script si vedono);
 - l'elenco delle domande (ELENCO): ogni data-conferma dei modelli è una di queste, con il suo verbo del sì, e ognuna
   c'è; le due di Turni stanno in static/turni.js con chiedi(); ogni modello con una domanda ha la cornice, cioè la
   finestra (gemello: una domanda tolta, una in più, un modello senza menu);
@@ -19,9 +21,22 @@ e lo dicono (comune.NON_CAMBIATO). Qui, senza browser:
   cieco. I mutanti (il controllo tolto da una delle richieste, il segno messo nel modulo) sono nel LEGGIMI.
 - le due fuori (l'importazione da Excel, che fa prima la copia di sicurezza, e le due di Turni, con Ctrl+Z) non
   vogliono il segno; il «Togli» di Dove si fa chiesto da dove.js in JSON (l'«Annulla» subito dopo «Segna») nemmeno.
+- l'elenco dei controlli dal codice, non scritto a mano: ogni chiamata a senza_risposta() o risposto_si() nei file del
+  programma (lette con ast) ha fermato almeno una delle richieste senza segno dei casi qui sopra (la prova le segna
+  mentre girano), e ogni domanda dell'elenco con il segno è stata fermata dalla pagina del programma scritta
+  nell'elenco (request.endpoint); gemelli: una chiamata nuova senza caso, una domanda senza fermata, si vedono;
+- la checklist non salvata (gestionale.js): il messaggio rosso in basso con avvisa(…, 'errore'), il motivo del
+  programma o «il programma non risponde», la casella com'era, nessuna finestrella (gemello: la forma della 1.12);
+- la campanella e /notifiche.json: ogni pagina con la cornice ha la campanella con il pannello vuoto (lo riempie lo
+  script) e l'indirizzo degli avvisi della sua struttura; ogni avviso del programma ha i campi che static/avvisi.js
+  scrive (chiave, titolo, testo, link, livello, azioni con etichetta e indirizzo), e «Fatto» e «Domani» rispondono
+  alla richiesta della campanella (gemello: un avviso senza titolo si vede). Che il pannello mostri proprio quegli
+  avvisi lo prova prove_avvisi_browser.py.
 
     python prove_domande.py
 """
+import ast
+import json
 import os
 import re
 import shutil
@@ -65,6 +80,34 @@ accessi.sessioni.carica(PROVVISORIA)
 C = PM.segna(A.app.test_client())
 CASA = {'Sec-Fetch-Site': 'same-origin'}
 esiti = []
+
+# ---------------------------------------------------------------- la spia dei controlli del segno
+# Ogni volta che senza_risposta() o risposto_si() ferma una richiesta (senza risposta=si) si segnano il file e la riga
+# di chi l'ha chiamata e la pagina del programma (request.endpoint). Le funzioni si cambiano in comune e in ogni modulo
+# del programma che le ha prese con «from comune import …» (accessi.py le prende dentro la funzione: da comune).
+FERMATE = []                     # (file, riga, endpoint)
+
+
+def spia(nome, vera):
+    def f():
+        esito = vera()
+        fermata = esito if nome == 'senza_risposta' else not esito
+        chi = sys._getframe(1)
+        file_ = os.path.basename(chi.f_code.co_filename)
+        if fermata and file_ != 'comune.py':              # senza_risposta chiama risposto_si: quella non conta
+            from flask import request
+            FERMATE.append((file_, chi.f_lineno, request.endpoint))
+        return esito
+    f.vera = vera
+    return f
+
+
+for _nome in ('senza_risposta', 'risposto_si'):
+    _vera = getattr(comune, _nome)
+    for _m in list(sys.modules.values()):
+        _file = getattr(_m, '__file__', None) or ''
+        if os.path.dirname(os.path.abspath(_file)) == CARTELLA and getattr(_m, _nome, None) is _vera:
+            setattr(_m, _nome, spia(_nome, _vera))
 
 
 def prova(nome, f):
@@ -140,35 +183,59 @@ def modelli():
             if n.endswith('.html')}
 
 
+FINESTRELLE = ('confirm(', 'alert(')         # come «grep -rn 'confirm(\|alert(' templates static/*.js»
+
+
+def file_del_grep(cartella=CARTELLA):
+    """{nome: testo} dei file che legge «grep -rn 'confirm(\\|alert(' templates static/*.js»: tutto templates, anche
+    nelle sottocartelle e non solo .html, e i .js di static (senza le sottocartelle)."""
+    testi = {}
+    for radice, _, nomi in os.walk(os.path.join(cartella, 'templates')):
+        for n in nomi:
+            percorso = os.path.join(radice, n)
+            testi[os.path.relpath(percorso, cartella).replace(os.sep, '/')] = open(
+                percorso, encoding='utf-8', errors='replace').read()
+    statica = os.path.join(cartella, 'static')
+    for n in sorted(os.listdir(statica)):
+        if n.endswith('.js') and os.path.isfile(os.path.join(statica, n)):
+            testi['static/' + n] = open(os.path.join(statica, n), encoding='utf-8', errors='replace').read()
+    return testi
+
+
 def finestrelle(testi):
-    """[(file, riga, testo)] dei confirm( e alert( di JavaScript (non role="alert")."""
+    """[(file, riga, testo)] delle righe con confirm( o alert(, come le scrive grep (role="alert" non ha la parentesi)."""
     uscita = []
-    for nome, t in testi.items():
+    for nome, t in sorted(testi.items()):
         for n, riga in enumerate(t.splitlines(), 1):
-            if FINESTRELLE.search(riga):
+            if any(x in riga for x in FINESTRELLE):
                 uscita.append((nome, n, riga.strip()[:120]))
     return uscita
 
 
 def p_nessuna_finestrella():
-    """Nessun confirm( né alert( nei modelli e negli script del programma (oggi 25 e 1: grep confirm( / alert(
-    in templates e static/*.js)."""
-    testi = dict(modelli())
-    for n in sorted(os.listdir(os.path.join(CARTELLA, 'static'))):
-        if n.endswith('.js'):
-            testi['static/' + n] = open(os.path.join(CARTELLA, 'static', n), encoding='utf-8').read()
+    """«grep -rn 'confirm(\\|alert(' templates static/*.js» senza risultati (fino alla 1.12: 25 confirm( e 1 alert()."""
+    testi = file_del_grep()
     trovate = finestrelle(testi)
     assert not trovate, trovate[:5]
-    assert len([n for n in testi if n.endswith('.js')]) >= 5 and len(testi) >= 95, len(testi)
-    return '%d file, nessuna finestrella del browser' % len(testi)
+    assert len([n for n in testi if n.endswith('.js')]) >= 6 and len(testi) >= 95, len(testi)
+    return '%d file (%d script), nessuna riga con confirm( o alert(' % (len(testi), len([n for n in testi if n.endswith('.js')]))
 
 
 def g_finestrelle():
-    """Il gemello: lo stesso controllo vede le forme di prima, e non role="alert"."""
+    """I gemelli: lo stesso controllo vede le forme di prima, e non role="alert"; in una cartella finta legge anche un
+    modello in una sottocartella e uno script, non un .js dentro una cartella di static (grep static/*.js non ci va)."""
     prima = {'a.html': '<button onclick="return confirm(\'Eliminare?\')">',
              'b.js': "if (f && window.confirm('Copiare?')) {", 'c.js': "  alert(e && e.motivo ? 'x' : 'y');",
              'd.html': '<p role="alert" hidden></p>', 'e.html': "onsubmit='return confirm({{ x|tojson }})'"}
     assert [x[0] for x in finestrelle(prima)] == ['a.html', 'b.js', 'c.js', 'e.html'], finestrelle(prima)
+    finta = tempfile.mkdtemp(prefix='finestrelle-', dir=PROVVISORIA)
+    for nome, testo in (('templates/x.html', '<p role="alert">ok</p>'), ('templates/sotto/y.txt', 'return confirm(1)'),
+                        ('static/z.js', 'window.alert("no")'), ('static/guida/w.js', 'confirm(2)')):
+        os.makedirs(os.path.dirname(os.path.join(finta, nome)), exist_ok=True)
+        with open(os.path.join(finta, nome), 'w', encoding='utf-8') as f:
+            f.write(testo)
+    visti = [x[0] for x in finestrelle(file_del_grep(finta))]
+    assert visti == ['static/z.js', 'templates/sotto/y.txt'], visti
 
 
 def domande_nei_modelli(testi):
@@ -711,6 +778,9 @@ CASI = [
 ]
 
 
+PROVATE = []                     # (testo della domanda, [fermate della richiesta senza segno]) di ogni caso
+
+
 def manda(attr, premuto, indirizzo, metodo, campi, pagina, caso, con_segno):
     assert metodo == 'post', metodo
     dati = dati_del_modulo(campi, premuto, caso.get('spunte', ()))
@@ -736,12 +806,16 @@ def controlla_caso(fai):
         assert not caso['fatto'](), 'già fatto prima della prova'
         # senza il segno: niente cambia, e lo dice in rosso
         prima = stato()
+        da = len(FERMATE)
         r = manda(attr, premuto, indirizzo, metodo, campi, caso['pagina'], caso, False)
+        fermate = FERMATE[da:]
+        PROVATE.append((attr['data-conferma'], fermate))
         dopo = stato()
         rossi = PM.avvisi(C, r, 'errore')
         assert r.status_code in (200, 302), r.status_code
         assert prima == dopo, 'senza risposta=si è cambiato: %s' % (differenze(prima, dopo),)
         assert comune.NON_CAMBIATO in rossi, rossi or PM.avvisi(C)
+        assert fermate, 'nessun controllo del segno ha fermato la richiesta'
         assert not caso['fatto']()
         # il gemello: lo stesso modulo con il segno fa quello che faceva prima del «Sì»
         r = manda(attr, premuto, indirizzo, metodo, campi, caso['pagina'], caso, True)
@@ -784,21 +858,190 @@ def p_notifica_senza_segno():
     assert r.get_json() == {'ok': True}, 'gemello: Fatto della campanella non vuole il segno'
 
 
+def chiamate_del_codice(testi):
+    """{(file, riga)} delle chiamate a senza_risposta() e risposto_si() nei sorgenti (con ast: anche comune.x())."""
+    uscita = set()
+    for nome, sorgente in testi.items():
+        for n in ast.walk(ast.parse(sorgente)):
+            if isinstance(n, ast.Call):
+                f = n.func
+                chiamata = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+                if chiamata in ('senza_risposta', 'risposto_si'):
+                    uscita.add((nome, n.lineno))
+    return uscita
+
+
+def sorgenti_del_programma():
+    """{file: testo} dei file .py del programma (non le prove, non comune.py che le definisce)."""
+    return {n: open(os.path.join(CARTELLA, n), encoding='utf-8').read() for n in sorted(os.listdir(CARTELLA))
+            if n.endswith('.py') and not n.startswith(('prove', 'campagna', 'aiuti_browser')) and n != 'comune.py'}
+
+
+def confronta_controlli(chiamate, provate, elenco=ELENCO):
+    """Cosa non torna fra le chiamate del codice, le fermate dei casi e l'elenco (vuoto: tutto torna)."""
+    problemi = []
+    fermate = {(f, r) for _, ff in provate for f, r, _ in ff}
+    for f, r in sorted(chiamate - fermate):
+        problemi.append('%s:%d controlla il segno, ma nessun caso lo prova' % (f, r))
+    for f, r in sorted(fermate - chiamate):
+        problemi.append('%s:%d ha fermato una richiesta, ma il codice non lo dice' % (f, r))
+    coperte = set()
+    for testo, ff in provate:
+        pagine = {e for _, _, e in ff}
+        voci = [i for i, e in enumerate(elenco) if e[4] and re.fullmatch(e[1], unescape(testo))]
+        giuste = [i for i in voci if any(p == elenco[i][4] or p.startswith(elenco[i][4] + '.') for p in pagine)]
+        if not giuste:
+            problemi.append('la domanda %r è stata fermata da %s, non dalla pagina dell\'elenco (%s)' % (
+                testo[:50], sorted(pagine), [elenco[i][4] for i in voci]))
+        coperte.update(giuste)
+    for i, e in enumerate(elenco):
+        if e[4] and i not in coperte:
+            problemi.append('la domanda %r (%s) non è stata fermata senza il segno' % (e[1][:50], e[4]))
+    return problemi
+
+
 def p_un_controllo_per_richiesta():
-    """Ogni richiesta dell'elenco con il segno ha il controllo nel programma (comune.senza_risposta o risposto_si),
-    e i casi qui sopra le provano tutte: nessuna richiesta del programma ha il controllo senza essere nell'elenco."""
-    funzioni = {e[4] for e in ELENCO if e[4]}
-    nel_programma = set()
-    for nome in os.listdir(CARTELLA):
-        if not nome.endswith('.py') or nome.startswith(('prove', 'campagna')) or nome in ('comune.py',):
-            continue
-        t = open(os.path.join(CARTELLA, nome), encoding='utf-8').read()
-        if 'senza_risposta()' in t or 'risposto_si()' in t:
-            nel_programma.add(nome[:-3])
-    moduli = {'app' if f in ('appuntamento', 'autoriparazione') else f.split('.')[0] for f in funzioni}
-    assert nel_programma == moduli, (sorted(nel_programma), sorted(moduli))
-    assert len(CASI) == 29, len(CASI)
-    return 'moduli con il controllo: %s' % ', '.join(sorted(nel_programma))
+    """L'elenco dei controlli del segno preso dal codice: ogni chiamata a senza_risposta() o risposto_si() nei file del
+    programma ha fermato una delle richieste senza segno dei casi; ognuna delle domande dell'elenco con il segno è stata
+    fermata dalla sua pagina (request.endpoint); e i casi sono 29 (le 23 domande, sette rami di scheda.html, la cassa da
+    due pagine)."""
+    chiamate = chiamate_del_codice(sorgenti_del_programma())
+    problemi = confronta_controlli(chiamate, PROVATE)
+    assert not problemi, problemi
+    assert len(CASI) == 29 and len(PROVATE) == 29, (len(CASI), len(PROVATE))
+    return '%d chiamate in %d file, tutte provate; %d domande con il segno' % (
+        len(chiamate), len({f for f, _ in chiamate}), len([e for e in ELENCO if e[4]]))
+
+
+def g_un_controllo_per_richiesta():
+    """I gemelli: ast trova le chiamate anche come comune.x(); una chiamata nuova senza caso, una domanda dell'elenco
+    senza fermata e una fermata da un'altra pagina si vedono."""
+    finto = {'x.py': 'if senza_risposta():\n    pass\nok = comune.risposto_si()\nsenza_risposta\n'}
+    assert chiamate_del_codice(finto) == {('x.py', 1), ('x.py', 3)}, chiamate_del_codice(finto)
+    chiamate = chiamate_del_codice(sorgenti_del_programma())
+    nuova = chiamate | {('segreteria.py', 99999)}
+    assert any('99999' in p for p in confronta_controlli(nuova, PROVATE))
+    senza = [x for x in PROVATE if not re.fullmatch(ELENCO[10][1], x[0])]          # la serie
+    assert any('non è stata fermata' in p and 'segreteria.serie' in p for p in confronta_controlli(chiamate, senza))
+    altra = [(t_, [(f, r, 'viste.impostazioni') for f, r, _ in ff]) if re.fullmatch(r'Eliminare\?', t_) else (t_, ff)
+             for t_, ff in PROVATE]
+    assert any('non dalla pagina dell' in p for p in confronta_controlli(chiamate, altra))
+
+
+# ---------------------------------------------------------------- la checklist e la campanella
+def blocco_checklist(sorgente):
+    """Il pezzo della checklist pre-operatoria di gestionale.js (fino al pezzo dopo)."""
+    i = sorgente.index('checklist pre-operatoria')
+    return sorgente[i:sorgente.index('/* ----', i)]
+
+
+def problemi_checklist(pezzo):
+    problemi = []
+    for atteso in ("window.avvisa(e && e.motivo ? 'Checklist non salvata: ' + e.motivo",
+                   "'Checklist non salvata: il programma non risponde. Riprovare.', 'errore')",
+                   'casella.checked = !casella.checked', "e.motivo = d && d.errore"):
+        if atteso not in pezzo:
+            problemi.append('manca: %s' % atteso)
+    if any(x in pezzo for x in FINESTRELLE):
+        problemi.append('una finestrella del browser')
+    return problemi
+
+
+def p_checklist():
+    """La checklist non salvata (gestionale.js) è un messaggio rosso in basso: avvisa(…, 'errore') con il motivo che dice
+    il programma (il JSON «errore», dagli altri PC «solo guardare») o «il programma non risponde», e la casella torna
+    com'era. Il programma: con una voce che c'è risponde il JSON del conto (niente messaggio); con una che non c'è 400,
+    senza JSON (il messaggio dice «il programma non risponde»)."""
+    pezzo = blocco_checklist(open(os.path.join(CARTELLA, 'static', 'gestionale.js'), encoding='utf-8').read())
+    assert not problemi_checklist(pezzo), problemi_checklist(pezzo)
+    s = S()
+    import sala
+    voci = sala.voci_checklist(s)
+    a = s.scalars(select(Appuntamento).join(Risorsa, Appuntamento.risorsa_id == Risorsa.id)
+                  .where(Risorsa.tipo == 'SALA_OPERATORIA').order_by(Appuntamento.id)).first()
+    aid = a.id
+    s.close()
+    fetch = dict(CASA, **{'X-Richiesta': 'fetch'})
+    r = C.post('/appuntamento/%d/checklist' % aid, data={'voce': voci[0], 'fatto': '1'}, headers=fetch)
+    assert r.status_code == 200 and set(r.get_json()) >= {'fatte', 'totale', 'completa'}, r.get_data()[:200]
+    r = C.post('/appuntamento/%d/checklist' % aid, data={'voce': 'una voce che non c\'è', 'fatto': '1'}, headers=fetch)
+    assert r.status_code == 400 and r.get_json(silent=True) is None, r.status_code
+    C.post('/appuntamento/%d/checklist' % aid, data={'voce': voci[0], 'fatto': '0'}, headers=fetch)
+    PM.avvisi(C)
+
+
+def g_checklist():
+    """Il gemello: la checklist della 1.12 (la finestrella del browser) e un messaggio senza il rosso si vedono."""
+    vecchio = "casella.checked = !casella.checked;\n alert(e && e.motivo ? 'Checklist non salvata: ' + e.motivo : 'x');"
+    assert problemi_checklist(vecchio)
+    pezzo = blocco_checklist(open(os.path.join(CARTELLA, 'static', 'gestionale.js'), encoding='utf-8').read())
+    assert problemi_checklist(pezzo.replace("Riprovare.', 'errore')", "Riprovare.', 'ok')"))
+
+
+CAMPI_AVVISO = {'chiave': str, 'titolo': str, 'testo': str, 'link': str, 'livello': str, 'azioni': list}
+
+
+def problemi_avvisi(lista):
+    """Cosa manca agli avvisi di /notifiche.json perché static/avvisi.js li scriva come sono."""
+    problemi = []
+    if not isinstance(lista, list):
+        return ['non è un elenco']
+    for n in lista:
+        for k, tipo in CAMPI_AVVISO.items():
+            if not isinstance(n.get(k), tipo) or (k in ('chiave', 'titolo') and not n.get(k)):
+                problemi.append('%r: %s' % (n.get('chiave'), k))
+        if n.get('livello') not in ('normale', 'errore'):
+            problemi.append('%r: livello %r' % (n.get('chiave'), n.get('livello')))
+        for x in n.get('azioni') or []:
+            if not (isinstance(x, dict) and x.get('etichetta') and str(x.get('url', '')).startswith('/')):
+                problemi.append('%r: azione %r' % (n.get('chiave'), x))
+    return problemi
+
+
+def p_campanella():
+    """La campanella mostra quello che dice /notifiche.json: in una pagina di ogni struttura c'è la campanella
+    (data-cornice) con il pannello id="notifiche" vuoto (lo riempie lo script, mai il programma) e l'indirizzo degli
+    avvisi di quella struttura; ogni avviso ha i campi che avvisi.js scrive (e solo quelli che legge: chiave, titolo,
+    testo, link, livello, azioni), e le sue azioni («Fatto», «Domani») rispondono alla richiesta della campanella
+    (X-Richiesta: notifica) con {"ok": true}."""
+    script = open(os.path.join(CARTELLA, 'static', 'avvisi.js'), encoding='utf-8').read()
+    for k in CAMPI_AVVISO:
+        assert 'n.%s' % k in script, 'avvisi.js non legge %s' % k
+    assert 'x.etichetta' in script and "'X-Richiesta': 'notifica'" in script
+    s = S()
+    strutture = [x.id for x in s.scalars(select(Struttura).where(Struttura.attiva == True).order_by(Struttura.id))]
+    s.close()
+    visti = 0
+    for sid in strutture:
+        t = C.get('/giorno/%s?struttura=%d' % (OGGI.isoformat(), sid)).get_data(as_text=True)
+        PM.avvisi(C)
+        campanella = re.search(r'<div[^>]*data-cornice="campanella".*?</div>', t, re.S)
+        assert campanella, 'struttura %d: la campanella non c\'è' % sid
+        pannello = re.search(r'<section[^>]*id="notifiche"[^>]*>(.*?)</section>', campanella.group(0), re.S)
+        indirizzo = unescape(re.search(r'<section[^>]*id="notifiche"[^>]*data-indirizzo="([^"]+)"',
+                                       campanella.group(0)).group(1))
+        assert pannello and '<li' not in pannello.group(1), 'struttura %d: il pannello ha già degli avvisi' % sid
+        assert indirizzo.startswith('/notifiche.json') and 'struttura=%d' % sid in indirizzo, indirizzo
+        lista = C.get(indirizzo).get_json()
+        assert not problemi_avvisi(lista), problemi_avvisi(lista)
+        visti += len(lista)
+        assert all(set(n) <= set(CAMPI_AVVISO) for n in lista), [sorted(n) for n in lista][:2]
+    lista = C.get('/notifiche.json?struttura=%d' % strutture[0]).get_json()
+    azioni = [x for n in lista for x in n['azioni']]
+    assert {x['etichetta'] for x in azioni} >= {'Fatto', 'Domani'}, azioni
+    for x in azioni[:2]:
+        r = C.post(x['url'], headers=dict(CASA, **{'X-Richiesta': 'notifica'}))
+        assert r.status_code == 200 and r.get_json() == {'ok': True}, (x, r.status_code)
+    return '%d strutture, %d avvisi, azioni %s' % (len(strutture), visti, sorted({x['etichetta'] for x in azioni}))
+
+
+def g_campanella():
+    """Il gemello: un avviso senza titolo, con un livello sconosciuto o un'azione senza indirizzo si vede."""
+    buono = {'chiave': 'a', 'titolo': 'Da fare', 'testo': 'x', 'link': '/', 'livello': 'normale',
+             'azioni': [{'etichetta': 'Fatto', 'url': '/cose-da-fare/1/fatto'}]}
+    assert not problemi_avvisi([buono])
+    assert problemi_avvisi([dict(buono, titolo='')]) and problemi_avvisi([dict(buono, livello='rosso')])
+    assert problemi_avvisi([dict(buono, azioni=[{'etichetta': 'Fatto'}])]) and problemi_avvisi({'a': 1})
 
 
 prova('nessun confirm( né alert( nei modelli e negli script', p_nessuna_finestrella)
@@ -809,7 +1052,12 @@ for nome, fai in CASI:
     prova('%s: senza risposta=si non cambia niente, con il segno sì' % nome, controlla_caso(fai))
 prova("fuori dal segno: l'importazione e il JSON di dove.js", p_fuori_dal_segno)
 prova('la notifica di una cosa da fare senza segno', p_notifica_senza_segno)
-prova('ogni modulo del programma con il controllo è nell\'elenco', p_un_controllo_per_richiesta)
+prova('ogni controllo del segno nel codice provato, e ogni domanda fermata dalla sua pagina', p_un_controllo_per_richiesta)
+prova('gemello: una chiamata senza caso, una domanda senza fermata, una fermata da un\'altra pagina', g_un_controllo_per_richiesta)
+prova('la checklist non salvata: messaggio rosso in basso, nessuna finestrella', p_checklist)
+prova('gemello: la checklist della 1.12 e un messaggio non rosso si vedono', g_checklist)
+prova('la campanella e /notifiche.json: pannello vuoto, indirizzo della struttura, i campi di avvisi.js', p_campanella)
+prova('gemello: un avviso senza titolo o con un\'azione senza indirizzo si vede', g_campanella)
 
 shutil.rmtree(PROVVISORIA, ignore_errors=True)
 for esito, nome, dettaglio in esiti:

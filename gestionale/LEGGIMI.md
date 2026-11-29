@@ -2498,11 +2498,11 @@ python prove200.py           # 281 prove, comprese quelle a matrice e i giri cas
 python prove_anagrafiche.py  # 78 prove su medici, turni, stanze, prestazioni
 python prove_personalizzazione.py  # 51 prove su logo, colori, strutture, aggiornamento
 python prove_funzioni.py     # 68 prove sulle funzioni della 1.3
-python prove_14.py           # 38 prove (con centinaia di controlli) sulle funzioni della 1.4, 1.4.1 e 1.4.2
+python prove_14.py           # 39 prove (con centinaia di controlli) sulle funzioni della 1.4, 1.4.1 e 1.4.2
 python prove_143.py          # 19 prove sulle funzioni della 1.4.3
 python prove_145.py          # 21 prove: le segnalazioni della revisione esterna, confermate e respinte
 python prove_146.py          # 11 prove: la seconda parte della revisione
-python prove_guida.py        # 3 prove (con centinaia di controlli) sulla guida e sul menu a gruppi
+python prove_guida.py        # 4 prove (con centinaia di controlli) sulla guida e sul menu a gruppi
 python prove_15.py           # 72 prove sulla 1.5: campi del paziente, email automatiche e per medico, invio con un
                              # finto Gmail (STARTTLS vero), WhatsApp con una finta Meta, promemoria, logo nuovo, versione
 python prove_17.py           # 33 prove sulla 1.7: codice fiscale (controllo, omocodia, calcolo e lettura confrontati
@@ -2538,20 +2538,40 @@ python prove_autoriparazione.py  # 61 prove sulla 1.11: l'autoriparazione. Ogni 
                              # da parte (quanto occupano, «Svuota» quelli da più di 90 giorni, i recenti restano)
 python prove_111.py          # le correzioni della 1.11, una prova per difetto (messaggi, agenda, schede,
                              # importazione), ognuna fallisce con il codice della 1.10
-python prove_16.py           # 47 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
+python prove_16.py           # 49 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
                              # (rimandi, errori del sito, certificati anche con certificati.pem e senza quelli di
                              # sistema, file delle versioni storpiati, Setup rovinati),
                              # installazione, esito al riavvio, novità, videoguide, installer e file delle versioni,
                              # indirizzo predefinito su GitHub e Rimetti (senza rete)
+python prove_indirizzi.py    # 153 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
+python prove_accessi.py      # 61 prove sull'accesso dagli altri PC (1.13), con il programma vero in un processo a parte
+python prove_canarino.py     # 5 prove: il Modo schermo non mostra mai i dati del paziente «canarino»
+python prove_pagine.py       # 14 prove: moduli dentro moduli, id ripetuti, niente da internet, le righe dell'animata
+python prove_mattoni.py      # 24 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
+python prove_senza_menu.py   # 16 prove sulle 13 pagine senza menu (tappa 2)
+python prove_menu.py         # 12 prove sul menu di menu.py e sulla cornice che lo disegna (tappa 2)
+python prove_domande.py      # 41 prove sulle domande nella pagina (tappa 3): grep di confirm( e alert(, l'elenco,
+                             # i 29 casi senza e con risposta=si, i controlli del segno letti dal codice, la
+                             # checklist, la campanella e /notifiche.json
+python prove_live_json.py    # 4 prove: i due JSON del riepilogo live, chiave per chiave
+python prove_dati_prova.py   # 7 prove: i dati di prova di demo.py, con l'orologio fermo
+python prove_prova.py        # 12 prove sul pacchetto di prova (prova.py)
+python prove_111_importa.py  # 10 prove sull'importazione da Excel (correzioni della 1.11)
+python prove_111_turni.py    # 10 prove sui turni (correzioni della 1.11)
+python prove_112.py          # 42 prove sugli ambulatori (1.12): matrice contro un oracolo, Excel, Metti e Togli
+python prove_112_excel.py    # 8 prove sulle esportazioni in Excel
+python prove_tariffari.py    # 10 prove sui tariffari dei medici (1.12.6)
 python prove_15_browser.py http://127.0.0.1:5001   # 15 controlli nel browser sulle pagine della 1.5 e sui caratteri
 python prove_16_browser.py http://127.0.0.1:5001   # 21 controlli: finestra dei video, pagina Aggiornamenti che si
                              # ricarica da sola, pagina d'attesa, notifica, Rimetti l'indirizzo predefinito (cambia
                              # l'indirizzo degli aggiornamenti: su un gestionale di prova a parte)
 python prove_17_browser.py http://127.0.0.1:5001   # 18 controlli: codice fiscale mentre si scrive, calcolo,
                              # suggerimenti del luogo, prenotazione, pagina di controllo (salva pazienti di prova)
-python prove_tendine_browser.py http://127.0.0.1:5001   # 283 controlli: le tendine sopra la pagina e le notifiche, a 1366x657;
-                             # dalla tappa 2 anche menu, barra e linguette che non coprono niente
-python prove_cornice_browser.py http://127.0.0.1:5001   # 625 controlli: la cornice nuova (tappa 2) sulle 53
+python prove_tendine_browser.py http://127.0.0.1:5001   # 653 controlli: le tendine sopra la pagina, a 1366x657;
+                             # dalla tappa 2 anche menu, barra e linguette che non coprono niente; dalla tappa 3 i
+                             # riquadri nuovi (campanella e pannello, messaggi in basso, domanda) a 1366x657, 1024 e
+                             # 683, in chiaro e in scuro
+python prove_cornice_browser.py http://127.0.0.1:5001   # 653 controlli: la cornice nuova (tappa 2) sulle 53
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
                              # (la voce sempre in vista), i tasti G E C D e il tasto Tab, la stampa, il menu che scorre
@@ -2578,12 +2598,20 @@ python prove_tariffari_browser.py http://127.0.0.1:5001   # 16 controlli: il pre
                              # prenotazione, carica ed elimina un tariffario di prova
 python prove_mattoni_browser.py http://127.0.0.1:5001   # 7 prove sui mattoni della veste, sul catalogo dei pezzi
                              # (lo avvia da sé su una porta libera: l'indirizzo non lo usa)
-python prove_guida_browser.py http://127.0.0.1:5001   # 62 controlli nel browser, sui dati di prova
+python prove_guida_browser.py http://127.0.0.1:5001   # 63 controlli nel browser, sui dati di prova
+python prove_avvisi_browser.py http://127.0.0.1:5001   # 54 controlli sulla campanella e sui messaggi in basso (tappa
+                             # 3): il numero, il nome e gli avvisi di /notifiche.json, il pannello che si apre da
+                             # solo, «Fatto» e «Domani» fermati dalla prova; gli «ok» che spariscono, gli errori che
+                             # restano (non salva niente)
+python prove_domande_browser.py http://127.0.0.1:5001   # 177 controlli sulle domande nella pagina (tappa 3): ogni
+                             # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
+                             # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima)
+python prove_accessi_browser.py http://127.0.0.1:5001   # 50 controlli sull'accesso dagli altri PC, nel browser
 python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli mandati da un altro sito
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1384 prove (36 raccolte) più 2550 casi generati e 1045 controlli nel browser (14 raccolte), tutte verdi su Python 3.13 il 22/11/2026 (alla 1.9 anche su 3.11 e 3.14).
+In tutto 1503 prove (37 raccolte) più 2550 casi generati e 1965 controlli nel browser (17 raccolte), tutte verdi su Python 3.13 il 29/11/2026 (alla 1.9 anche su 3.11 e 3.14).
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -3190,6 +3218,9 @@ domanda compresa. Resta del browser l'avviso «Lasciare la pagina?» di
 `turni.js` (`beforeunload`, mentre un salvataggio è in corso): non è una domanda del programma e la pagina non lo può
 disegnare.
 
+Fatto nel terzo passo (sezione «Le prove della tappa 3 e i loro mutanti»): `prove_domande_browser.py` fa ogni domanda
+con il sì vero, e prende l'elenco dal codice; `prove_domande.py` prende dal codice anche i controlli del segno.
+
 Le verifiche, il 28/11/2026, dalle due cartelle: tutte le prove senza browser verdi (38 raccolte, in 861 e 829 s;
 `prove_domande.py` 36 prove); nel browser tutte le raccolte, su un gestionale di prova per cartella (porte 5604 e 5605):
 16 nella normale (1467 controlli; `prove_domande_browser.py` 97) e 18 nell'animata (1532), tutte verdi (nell'animata
@@ -3335,6 +3366,116 @@ messaggi sotto la scheda di Dove si fa; senza browser un colore scritto a mano, 
 `veste.css`, un colore di testo senza la sua coppia; nell'animata la barra del tempo tolta, l'icona dell'avviso rosso
 tolta, i messaggi che scendono. Trovato e corretto provando: nell'animata «Stampa e scarica», aperta mentre il pannello si
 apriva da solo, lo chiudeva (un clic fuori): la prova ora guarda il pannello prima di toccare altro.
+
+### Le prove della tappa 3 e i loro mutanti (tappa 3 della base, terzo passo, 28/11/2026)
+
+Il terzo passo non cambia il programma: cambia le prove della tappa 3, ognuna con un mutante che la fa cadere, e
+controlla che le prove di prima prendano ancora i loro difetti. Ogni mutante è stato fatto su una copia
+(`/dev/shm/t3m/<nome>/`), con il suo gestionale di prova quando servivano le prove nel browser, mai sui file del ramo.
+
+- **`prove_domande_browser.py`, riscritta: il sì vero per ogni domanda.** Fino al passo prima il sì si fermava nella
+  pagina (i dati non cambiavano) e le domande erano solo quelle che i dati di prova mostrano (19). Ora l'elenco la prova
+  lo prende dal codice: ogni `data-conferma` dei modelli (`templates/*.html`; per `scheda.html` i sette testi di
+  `anagrafiche.py`), 34 in tutto, e le due `chiedi()` di `static/turni.js` con le loro tre frasi. Ognuna si fa con il sì
+  vero, su qualcosa che la prova prepara da sé con le richieste di sempre: una cosa da fare, un appunto, una richiesta
+  della lista d'attesa, una riga del registro di Dove si fa, un turno messo con il «+» in una settimana lontana, un tipo
+  di turno, una persona con l'apostrofo, una regola email spenta con il suo allegato, un modulo, un tariffario con
+  l'apostrofo, un appuntamento lontano di Galasso (la sua email va in coda; pagato e poi annullato dalla Cassa e
+  dall'appuntamento), una serie di tre, uno spostamento a blocchi, un medico con un turno e un'assenza, una stanza, una
+  prestazione, una struttura, una chiusura, un utente degli altri PC, una rubrica importata da Excel con un documento
+  nella scheda, una copia del database fatta con «Fai un backup adesso». Per ognuna: il no ed Esc non mandano niente e
+  il dato è ancora com'era (lo si chiede al programma); il sì manda una richiesta sola, all'indirizzo del modulo, con i
+  campi del bottone premuto (anche nei moduli con i file) più `risposta=si`; la pagina dopo dice quello di sempre
+  («Persona eliminata», «Pagamento annullato», «Importazione completata»…), senza messaggi rossi e senza «Non è stato
+  cambiato niente», e il dato è cambiato. Alla fine: ogni domanda del codice fatta con il sì che ha cambiato i dati,
+  nessuna fuori dall'elenco, e ogni frase delle `chiedi()` di Turni (sostituire e togliere più di 8 celle, e «Copia la
+  settimana prima», nuova qui, con no, Esc e sì, in un anno lontano che alla fine torna vuoto). Restano le prove di
+  prima: il fuoco sul no e di nuovo sul bottone, il segno che non resta (su un invio fermato dalla prova), «solo
+  guardare», la domanda dentro lo schermo a quattro larghezze, i tasti fermi, la checklist rossa, nessuna finestrella del
+  browser, nessun errore JavaScript. I file rovinati la prova li mette nella cartella del gestionale di prova solo se è
+  su questo PC (il percorso lo dice la pagina Controllo del programma); altrimenti lo scrive, e quella domanda la fa solo
+  `prove_domande.py`. I dati di prova restano come erano (la prova cancella quello che crea; la copia rimessa è quella
+  fatta un momento prima): restano le copie del database (la sua, quella «prima del ripristino» e quella
+  dell'importazione) e un messaggio annullato nel registro di Email e WhatsApp.
+- **`prove_domande.py`**: `grep -rn 'confirm(\|alert(' templates static/*.js` vuoto è una prova, sugli stessi file del
+  grep (tutto `templates`, anche nelle sottocartelle e non solo `.html`, e i `.js` di `static`; gemelli: le forme di
+  prima si vedono, `role="alert"` no, e in una cartella finta un file in una sottocartella di `templates` e uno script
+  sì, un `.js` dentro una cartella di `static` no). L'elenco dei controlli del segno preso dal codice, non scritto a mano
+  due volte: le chiamate a `senza_risposta()` e `risposto_si()` lette con `ast` (29 chiamate in 13 file: i 28 punti, uno
+  ne ha due) devono avere fermato tutte almeno una delle richieste senza segno dei casi (la prova cambia le due funzioni
+  con una spia che segna file, riga e pagina del programma), e ogni domanda dell'elenco con il segno deve essere stata
+  fermata dalla pagina scritta nell'elenco (`request.endpoint`); una chiamata nuova senza il suo caso fa cadere la prova.
+  Gemelli: le chiamate scritte `comune.x()`, una chiamata nuova senza caso, una domanda senza fermata, una fermata da
+  un'altra pagina. La checklist non salvata: il pezzo di `gestionale.js` manda `avvisa(…, 'errore')` con il motivo del
+  programma o «il programma non risponde» e rimette la casella com'era; il programma risponde il conto in JSON a una
+  voce che c'è, 400 senza JSON a una che non c'è (gemelli: la forma della 1.12 con la finestrella, il messaggio non
+  rosso). La campanella e `/notifiche.json`: in una pagina di ogni struttura c'è la campanella con il pannello vuoto (lo
+  riempie lo script) e l'indirizzo degli avvisi di quella struttura; ogni avviso ha i campi che `avvisi.js` scrive, e
+  solo quelli (chiave, titolo, testo, collegamento, livello, azioni con etichetta e indirizzo), e «Fatto» e «Domani»
+  rispondono `{"ok": true}` alla richiesta della campanella (gemelli: un avviso senza titolo, con un livello che non c'è,
+  con un'azione senza indirizzo).
+- **`prove_avvisi_browser.py`**: in più, aperto, il pannello mostra proprio gli avvisi di `/notifiche.json`, uno per
+  uno (titolo, testo, collegamento, bottoni), prima i rossi e poi gli altri, nell'ordine del programma.
+- **Più robuste**: `prove_domande_browser.py` prova ogni parte per conto suo (una parte che si ferma con un errore fa
+  cadere la prova e le altre vanno avanti; un pezzo che manca la fa cadere dopo 10 secondi, non 30) ed esce con il
+  codice 1 se una prova cade; la × del messaggio rosso in `prove_avvisi_browser.py` si cerca prima di premerla. Il primo
+  giro dei mutanti fermava a metà le due raccolte (la riga finale non arrivava: il lanciatore le contava cadute, ma senza
+  dire perché).
+
+**I mutanti, prima e dopo** (ognuno su una copia, `/dev/shm/t3m/<nome>/`, con il suo gestionale di prova appena
+avviato per le prove nel browser, porte 5641-5659; prima, sulla copia senza mutante: `prove_domande.py` 41/41,
+`prove_domande_browser.py` 177/177, `prove_avvisi_browser.py` 54/54, `prove_18.py` 35/35, `prove_18_browser.py` 61/61,
+`prove_112_browser.py` 81/81, `prove_tariffari_browser.py` 16/16, `prove_19_browser.py` 42/42,
+`prove_sicurezza_browser.py` 10/10, `prove_accessi_browser.py` 50/50, `prove_accessi.py` 61/61, `prove_16_browser.py`
+21/21). Presi tutti, 28 su 28:
+
+| Mutante | Dopo |
+|---|---|
+| un modulo che perde `data-conferma` («Elimina» delle Cose da fare: la domanda saltata) | `prove_domande.py` 37/41 (la domanda sparita dall'elenco, il caso senza domanda, i controlli di `segreteria.py` non provati); `prove_domande_browser.py` 165/169 (la domanda non c'è) |
+| il programma che non controlla `risposta=si` su un «Elimina» (il documento del paziente) | `prove_domande.py` 39/41 (senza il segno il documento sparisce; la domanda non è fermata dalla sua pagina) |
+| il sì con `form.submit()` invece di `requestSubmit(bottone)` | `prove_domande_browser.py` 135/164 (Importa, Togli della lista d'attesa, Elimina del modulo, dell'appuntamento e delle anagrafiche: il bottone premuto non parte, «Elimina» diventa «Salva», il dato resta; il sì fermato cambia pagina) |
+| un «ok» che non sparisce | `prove_avvisi_browser.py` 53/54 |
+| un errore che sparisce dopo 6 secondi | `prove_avvisi_browser.py` 51/54; `prove_domande_browser.py` 175/177 (la checklist) |
+| la campanella senza il numero rosso | `prove_avvisi_browser.py` 53/54 |
+| un `confirm(` tornato in `serie.html` | `prove_domande.py` 40/41 (il grep) |
+| una chiamata nuova a `senza_risposta()` senza il suo caso (per «riapri» delle Cose da fare) | `prove_domande.py` 40/41 («segreteria.py:659 controlla il segno, ma nessun caso lo prova») |
+| il messaggio della checklist non rosso | `prove_domande.py` 40/41; `prove_domande_browser.py` 175/177 |
+| gli avvisi del pannello senza il loro collegamento | `prove_avvisi_browser.py` 53/54 (il pannello non mostra `/notifiche.json`); `prove_16_browser.py` 20/21 |
+| «Elimina» del documento che con il sì non cancella | `prove_domande.py` 40/41; `prove_domande_browser.py` 174/177 |
+| «No, torna indietro» che vale sì | `prove_domande_browser.py` 19/46 (il giro si ferma presto) |
+| il controllo delle domande spento (nessuna domanda) | `prove_domande_browser.py` 46/156 |
+| il fuoco non sul no (senza `no.focus()` e senza `autofocus`) | `prove_domande_browser.py` 147/177 |
+| il segno `risposta=si` che resta nel modulo | `prove_domande_browser.py` 176/177 |
+| i tasti rapidi con la domanda aperta | `prove_domande_browser.py` 173/175 |
+| la domanda anche nei moduli «solo guardare» | `prove_domande_browser.py` 176/177 |
+| Turni senza `chiedi()` (sì senza chiedere) | `prove_domande_browser.py` 169/177 |
+| il fuoco che non torna al bottone (va altrove) | `prove_domande_browser.py` 121/177 |
+| Esc che vale sì | `prove_domande_browser.py` 33/93 |
+| **di prima**: l'apostrofo che rompe la domanda di una persona (il difetto della 1.12.7: testo fra apici semplici, senza escape) | `prove_18.py` 33/35; `prove_18_browser.py` 60/61; `prove_domande.py` 38/41; `prove_domande_browser.py` 174/177 |
+| **di prima**: la «×» della pianificazione senza domanda | `prove_112_browser.py` 77/81 |
+| **di prima**: «Elimina il tariffario» senza domanda | `prove_tariffari_browser.py` 13/16 |
+| **di prima**: il messaggio di Dove si fa senza «Annulla» | `prove_19_browser.py` si ferma (aspetta il bottone «Annulla»: niente riga finale, il lanciatore la conta caduta) |
+| **di prima**: il messaggio dei Turni senza «Annulla» | `prove_18_browser.py` 60/61 |
+| **di prima**: un «ok» del programma rosso | `prove_sicurezza_browser.py` 8/10 |
+| **di prima**: la checklist rifiutata senza il motivo («solo guardare») | `prove_accessi_browser.py` 49/50 |
+| **di prima**: `/notifiche.json` non filtrata per area dagli altri PC | `prove_accessi.py` 59/61 |
+
+Trovato con i mutanti e corretto nelle prove: al primo giro l'apostrofo nella domanda della persona non lo vedeva
+`prove_domande_browser.py` (177/177): il testo letto dal modello era tutto Jinja, `{{ (…)|safe }}`, e diventava «.+».
+Ora un testo tutto Jinja in una forma che la prova non sa leggere fa cadere l'elenco («illeggibile»), e per le domande
+con i nomi scelti dalla prova (persona, tariffario, tipo di turno, utente, la «×» di Galasso) la prova vuole il testo
+intero.
+
+Le verifiche, il 29/11/2026, dalle due cartelle: tutte le prove senza browser verdi (38 raccolte, in 718 e 752 s;
+`prove_domande.py` 41 prove); nel browser tutte le raccolte, su un gestionale di prova appena avviato per cartella (porte
+5641 e 5642): 17 nella normale (1965 controlli; `prove_domande_browser.py` 177, `prove_avvisi_browser.py` 54) e 19
+nell'animata (2035; lanciate una per una, nell'ordine del lanciatore, con un TMPDIR corto: con il lanciatore il socket di
+Chromium sotto la cartella del giro passa i 107 caratteri e tutte si fermano subito), tutte verdi; `confronta_rami.py`
+dalle due cartelle: 610 pagine, nessuna diversa (203 solo per i cambiamenti approvati, 50 regole di cui 32 solo per la
+cornice: nessuna regola nuova, il passo non cambia il programma), la cornice senza differenze (457 parti approvate), 49
+fogli e pagine che si stampano in PDF, nessuno diverso (1 approvato, la guida da stampare); `allinea_animata.py`: 269
+file comuni, tutti uguali; `grep -rn 'confirm(\|alert(' templates static/*.js`: niente, nelle due cartelle. I mutanti
+sono nella tabella qui sopra, 28 su 28 presi. Le prove sono girate solo su Linux.
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 

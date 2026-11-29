@@ -11,7 +11,9 @@ mandato rimette in Impostazioni il testo che c'era già.
 La campanella (_campanella.html, static/avvisi.js), al posto delle notifiche a scomparsa di prima:
 - il numero è quello degli avvisi di /notifiche.json non chiusi, rosso se fra loro c'è un avviso rosso; il nome del
   bottone lo dice ai lettori di schermo («Avvisi: 9, di cui 2 urgenti»); gemelli: con gli avvisi del programma cambiati
-  dalla prova (nessun rosso, nessuno) il numero e il nome seguono, e il pannello dice «Nessun avviso.»;
+  dalla prova (nessun rosso, nessuno) il numero e il nome seguono, e il pannello dice «Nessun avviso.»; aperto, il
+  pannello mostra proprio gli avvisi di /notifiche.json, uno per uno (titolo, testo, collegamento, bottoni), prima i
+  rossi;
 - il pannello si apre da solo nella prima pagina della scheda del browser, senza prendere il fuoco e con l'annuncio per
   i lettori di schermo; ricaricando non si riapre (al più una volta ogni 2 ore, e gli avvisi sono visti); dopo 2 ore sì;
   si richiude da solo dopo 15 secondi, non con il mouse sopra (uscito il mouse, dopo 6): con l'orologio della pagina
@@ -218,6 +220,15 @@ with sync_playwright() as p:
        avvisi_della_campanella(pg).count())
     ok('prima gli avvisi rossi', [x.get_attribute('data-livello') for x in avvisi_della_campanella(pg).all()][:len(rossi)] ==
        ['errore'] * len(rossi))
+    # quello che dice /notifiche.json, avviso per avviso: titolo, testo, collegamento, bottoni, nell'ordine (prima i
+    # rossi, poi gli altri, ognuno nell'ordine del programma)
+    attesi = [(n['titolo'], n['testo'], n['link'], [x['etichetta'] for x in n['azioni']])
+              for n in [x for x in lista if x['livello'] == 'errore'] + [x for x in lista if x['livello'] != 'errore']]
+    visti = pg.evaluate("""() => [...document.querySelectorAll('#notifiche li')].map(li => [
+        li.querySelector('b').textContent, li.querySelector('a').textContent, li.querySelector('a').getAttribute('href'),
+        [...li.querySelectorAll('button')].map(b => b.textContent.trim()).filter(t => t)])""")
+    ok('il pannello mostra quello che dice /notifiche.json: titolo, testo, collegamento e bottoni di ogni avviso, '
+       'nell\'ordine', [tuple(x[:3]) + (x[3],) for x in visti] == attesi, (visti[:3], attesi[:3]))
     pg.keyboard.press('Escape')
     ok('Esc chiude il pannello e rimette il fuoco sulla campanella',
        not aperto(pg) and fuoco(pg) == 'campanella' and campanella(pg).get_attribute('aria-expanded') == 'false', fuoco(pg))
@@ -351,8 +362,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(6500)
     ok('un errore del programma resta, dopo 6 secondi, rosso, in basso', e.count() == 1 and larghezza(e) > 50 and
        'errore' in (e.get_attribute('class') or ''), larghezza(e))
-    e.get_by_role('button', name='Chiudi il messaggio').click()
-    ok('… e si chiude con la ×', messaggi_scritti(pg).count() == 0)
+    x = e.get_by_role('button', name='Chiudi il messaggio')
+    if x.count():
+        x.click()
+    ok('… e si chiude con la ×', x.count() == 0 and messaggi_scritti(pg).count() == 0)
 
     # ------------------------------------------------ 8. i messaggi degli script (Turni, Dove si fa, checklist)
     pg.goto(B + PAGINA)

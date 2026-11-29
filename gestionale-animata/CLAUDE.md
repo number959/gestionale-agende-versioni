@@ -117,9 +117,12 @@ al più 4, l'«Annulla»; non salva niente),
 partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
 `prove_112_browser.py` (la pianificazione degli ambulatori: mette e toglie un turno, scarica i due Excel),
 `prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario),
-`prove_domande_browser.py` (dalla tappa 3: ogni domanda che i dati di prova mostrano, con no, Esc e sì, il fuoco, i
-campi mandati con `risposta=si`, lo schermo, i tasti fermi, una cosa da fare eliminata davvero, le due domande di Turni
-in un mese lontano, la checklist rossa in basso),
+`prove_domande_browser.py` (dalla tappa 3: l'elenco delle domande preso dal codice, ogni `data-conferma` dei modelli e
+le due `chiedi()` di `turni.js`, e ognuna fatta con il sì vero su quello che la prova prepara da sé (una cosa da fare,
+un appuntamento lontano, un medico, una copia del database…): no ed Esc non mandano niente e il dato resta, il sì manda
+i campi del bottone premuto con `risposta=si`, la pagina dopo dice il messaggio di sempre e il dato è cambiato; il
+fuoco, lo schermo, i tasti fermi, «solo guardare», la checklist rossa in basso; alla fine i dati di prova sono come
+prima, tranne le copie del database fatte e un messaggio in coda annullato),
 `prove_accessi_browser.py` (dalla 1.13: il giro della segreteria in *Aree e accessi*, dal menu Configura → Aree e accessi
 e dal bottone di Impostazioni, accesso dalla rete acceso su una porta libera, mai la 5080, un utente con un nome lungo,
 Agenda da modificare e Cassa, Sala, Turni e Ambulatori da guardare, poi da un'altra scheda sull'indirizzo della rete:
@@ -187,10 +190,15 @@ senza la condizione; gemello: senza la condizione le voci delle altre aree porta
 revisione dell'unione le `z_rv_…`: la guida sullo schermo senza «La guida con le immagini» a chi non ha la Guida, i Turni
 da guardare con la griglia segnata e senza «Aggiungi» e Strumenti che cambiano, il nome della parte da cui viene il
 livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico).
-`prove_domande.py` (dalla tappa 3) prova le domande senza browser: nessun `confirm(` né `alert(`, l'elenco delle
+`prove_domande.py` (dalla tappa 3) prova le domande senza browser: `grep -rn 'confirm(\|alert(' templates static/*.js`
+vuoto, come prova (gli stessi file, con i gemelli), l'elenco delle
 domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 23 che cancellano
 o cambiano dati (`CASI`, 29 casi sui dati di `demo.py`), il modulo letto dalla pagina e mandato senza `risposta=si` non
-cambia niente nel database e dice «Non è stato cambiato niente…», con il segno fa quello che faceva (il gemello).
+cambia niente nel database e dice «Non è stato cambiato niente…», con il segno fa quello che faceva (il gemello); le
+chiamate a `senza_risposta()` e `risposto_si()` lette dal codice con `ast` devono avere fermato tutte almeno una di
+quelle richieste (una chiamata nuova vuole il suo caso), dalla pagina scritta nell'elenco; la checklist non salvata
+rossa in basso; la campanella con il pannello vuoto e l'indirizzo della sua struttura, e gli avvisi di
+`/notifiche.json` con i campi che `avvisi.js` scrive.
 `prove_canarino.py` è la guardia del Modo schermo: un paziente inventato apposta (il «canarino»), con appuntamenti
 di oggi in ogni stato, un intervento, la lista d'attesa e il nome scritto in note, cose da fare e appunti, non deve
 comparire in nessuna pagina sotto `/riepilogo-live*`, con e senza schermo, per ogni struttura e periodo; i suoi gemelli
