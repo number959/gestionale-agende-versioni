@@ -2673,13 +2673,19 @@ python prove_16.py           # 49 prove sulla 1.6: Aggiorna adesso da una cartel
                              # sistema, file delle versioni storpiati, Setup rovinati),
                              # installazione, esito al riavvio, novità, videoguide, installer e file delle versioni,
                              # indirizzo predefinito su GitHub e Rimetti (senza rete)
-python prove_indirizzi.py    # 153 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
+python prove_indirizzi.py    # 156 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
 python prove_accessi.py      # 61 prove sull'accesso dagli altri PC (1.13), con il programma vero in un processo a parte
 python prove_canarino.py     # 5 prove: il Modo schermo non mostra mai i dati del paziente «canarino»
 python prove_pagine.py       # 14 prove: moduli dentro moduli, id ripetuti, niente da internet, le righe dell'animata
 python prove_mattoni.py      # 24 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
 python prove_senza_menu.py   # 16 prove sulle 13 pagine senza menu (tappa 2)
 python prove_menu.py         # 12 prove sul menu di menu.py e sulla cornice che lo disegna (tappa 2)
+python prove_confini.py      # 24 prove sui confini fra i moduli (M1): chi usa chi, letto dai sorgenti, contro
+                             # moduli.py e confini.txt (118 legami da sciogliere, ognuno con il suo passo), e gli
+                             # agganci (menu, campanella, esportazioni); dall'unione con la tappa 3 anche i suoi
+                             # pezzi della cornice nel nucleo (_campanella.html, _domanda.html, _tasti.html)
+python prove_agganci.py      # 12 prove: con gli agganci della M1 il programma fa lo stesso di prima (le notifiche
+                             # e /notifiche.json, le loro aree, le nove esportazioni) contro copie ferme di d3fc35f
 python prove_domande.py      # 41 prove sulle domande nella pagina (tappa 3): grep di confirm( e alert(, l'elenco,
                              # i 29 casi senza e con risposta=si, i controlli del segno letti dal codice, la
                              # checklist, la campanella e /notifiche.json
@@ -2697,11 +2703,13 @@ python prove_16_browser.py http://127.0.0.1:5001   # 21 controlli: finestra dei 
                              # l'indirizzo degli aggiornamenti: su un gestionale di prova a parte)
 python prove_17_browser.py http://127.0.0.1:5001   # 18 controlli: codice fiscale mentre si scrive, calcolo,
                              # suggerimenti del luogo, prenotazione, pagina di controllo (salva pazienti di prova)
-python prove_tendine_browser.py http://127.0.0.1:5001   # 673 controlli: le tendine sopra la pagina, a 1366x657;
+python prove_tendine_browser.py http://127.0.0.1:5001   # 683 controlli: le tendine sopra la pagina, a 1366x657;
                              # dalla tappa 2 anche menu, barra e linguette che non coprono niente; dalla tappa 3 i
                              # riquadri nuovi (campanella e pannello, messaggi in basso, domanda) a 1366x657, 1024 e
                              # 683, in chiaro e in scuro; dalla revisione gli errori di un modulo (un messaggio solo,
-                             # nessun campo con il fuoco sotto i messaggi) e l'invito della guida sopra i messaggi
+                             # nessun campo con il fuoco sotto i messaggi) e l'invito della guida sopra i messaggi;
+                             # dalla pianificazione delle sale «Stampa e scarica» della Sala e dei Posti letto a
+                             # 1280 e 1024, fuori dal menu
 python prove_cornice_browser.py http://127.0.0.1:5001   # 653 controlli: la cornice nuova (tappa 2) sulle 53
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
@@ -2746,11 +2754,15 @@ python prove_domande_browser.py http://127.0.0.1:5001   # 177 controlli sulle do
                              # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
                              # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima)
 python prove_accessi_browser.py http://127.0.0.1:5001   # 50 controlli sull'accesso dagli altri PC, nel browser
+python prove_report_sale_browser.py http://127.0.0.1:5001   # 34 controlli sulla pianificazione delle sale: i tre
+                             # file dalle Esportazioni e da «Stampa e scarica» della Sala e dei Posti letto; dall'unione
+                             # con la tappa 3, a 1366x657, la campanella, la domanda e i messaggi in basso su quelle
+                             # pagine, con i loro gemelli (non salva niente)
 python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli mandati da un altro sito
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1503 prove (37 raccolte) più 2550 casi generati e 2019 controlli nel browser (17 raccolte), tutte verdi su Python 3.13 il 29/11/2026 (alla 1.9 anche su 3.11 e 3.14).
+In tutto 1565 prove (41 raccolte) più 2550 casi generati e 2063 controlli nel browser (18 raccolte), tutte verdi su Python 3.13 il 29/11/2026, dopo l'unione della tappa 3 con il report e la M1 (alla 1.9 anche su 3.11 e 3.14).
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -4171,6 +4183,125 @@ in PDF, nessuno diverso (1 approvato, la guida da stampare), uscita 0; dalle due
 nessuna diversa (4 solo per i cambiamenti approvati), cornice senza differenze (453 parti approvate), 48 fogli in PDF,
 nessuno diverso, uscita 0; `allinea_animata.py`: 269 file comuni, tutti uguali; `grep -rn 'confirm(\|alert('
 templates static/*.js`: niente, nelle due cartelle. Le prove sono girate solo su Linux.
+
+### Unione della tappa 3 con il report e la M1 (29/11/2026)
+
+Il ramo `tappa3` (`b54f202`: campanella, messaggi in basso, domande nella pagina) unito al ramo di lavoro
+`ccr-interfaccia` (`dbc399f`), che dalla stessa base `d3fc35f` aveva il report «Pianificazione mensile sale operatorie»,
+la M1 (le fondamenta dei moduli) e le prove per il pdftotext di xpdf. L'unione è nella copia isolata `unione-t3`, con un
+commit di unione (`git merge --no-ff tappa3`) e un commit di correzione sopra; niente è stato mandato su GitHub. Niente
+di un ramo è sparito: ogni riga che uno dei due aveva aggiunto dalla base c'è ancora, file per file (lo ha controllato
+uno script, contando anche le righe ripetute), tranne 12 righe dei conflitti riscritte apposta (gli elenchi degli
+import e delle raccolte con i nomi di tutti e due, e la correzione della data fatta due volte) e quelle cambiate apposta
+per i punti di contatto e per i numeri delle prove, tutte scritte qui sotto (`moduli.py`, `confini.txt`, `CLAUDE.md`,
+l'elenco delle prove di questo LEGGIMI).
+
+I conflitti erano 9 file per cartella. Li ho sistemati nella normale e portati nell'animata con
+`allinea_animata.py --copia`; i due LEGGIMI a mano:
+
+- `ambulatori.py`, `invii.py`, `pazienti.py`, `viste.py`: solo righe di import. Restano tutte e due: `agganci`, `comune`
+  e `nuovo_foglio` della M1, `senza_risposta` della tappa 3.
+- `prove_menu.py`: i due rami avevano corretto lo stesso difetto della data del Mese, nello stesso modo. Resta la
+  funzione `giorno_della_pagina` della M1; il commento della tappa 3 rimanda a lei.
+- `prove_tendine_browser.py`: la tendina «Stampa e scarica» della Sala a 1280 e 1024 (dal report) e i riquadri nuovi
+  della tappa 3, uno dopo l'altro; in testa le due spiegazioni; gli import di tutte e due.
+- `strumenti/tutte_le_prove.py`: tutte le raccolte nuove. Senza browser `prove_confini.py`, `prove_agganci.py` e
+  `prove_domande.py`; nel browser `prove_domande_browser.py` e `prove_report_sale_browser.py`, prima di
+  `prove_16_browser.py`, che resta l'ultima. Sono 42 raccolte senza browser e 20 nel browser (nella normale 18: le due
+  delle animazioni sono solo dell'animata).
+- `strumenti/cambiamenti_approvati.txt`: le approvazioni dei due rami, una dopo l'altra, ognuna con il suo perché: 7
+  regole del report (più la riga della guida da stampare, che il report aveva cambiato) e 8 della tappa 3 (una prende il
+  posto della regola della tappa 1 sulla zona delle notifiche, che la tappa 3 aveva tolto).
+- `LEGGIMI.md`: le prove del report con il numero nuovo di `prove_16.py` (49, dalla tappa 3); le parti della M1 e del
+  report prima di quelle della tappa 3.
+
+Riletti, uniti da soli: `CLAUDE.md`, `accessi.py`, `app.py`, `comune.py`, `segreteria.py`, `static/gestionale.js`,
+`prove_accessi.py`, `strumenti/prove_installato.py`. I due rami toccano parti diverse: per esempio in `segreteria.py` la
+M1 toglie gli import di `backup` e `sala`, che la tappa 3 non usa; in `gestionale.js` la M1 tiene le tendine fuori dal
+menu e la tappa 3 toglie le notifiche a scomparsa e l'`alert` della checklist.
+
+I punti di contatto:
+
+- **I moduli.** `moduli.py` aveva `_notifiche.html`, che la tappa 3 ha chiamato `_tasti.html`, e non conosceva
+  `_campanella.html` e `_domanda.html`: `prove_confini.py` cadeva («modello … di nessun modulo»). Ora i tre sono nel
+  nucleo, con la cornice. `static/avvisi.js` e `static/domande.js` sono del nucleo come ogni file di `static/` che
+  nessun modulo nomina. Nessun legame nuovo fra moduli:
+  - i due script non scrivono indirizzi (`/notifiche.json` lo prendono da `data-indirizzo`, le azioni dagli avvisi);
+  - `senza_risposta` sta in `comune.py`, nel nucleo, che ogni modulo può usare;
+  - la campanella apre la pagina `segreteria.notifiche`, che è trasversale (del nucleo), come faceva `_notifiche.html`.
+
+  `confini.txt` resta di 118 righe. Cambia solo la nota sul JavaScript che la prova non vede: la dashboard ora sta anche
+  in `avvisi.js`. `prove_confini.py`: 24 prove su 24, senza togliere controlli.
+- **Il «sì» (`risposta=si`).** Le prove della M1 e del report (`prove_confini.py`, `prove_agganci.py`,
+  `prove_report_sale.py`, `prove_report_sale_browser.py`, `prove_cerca_dati_veri.py`) non cancellano e non cambiano
+  niente attraverso il programma: fanno solo richieste GET, o scrivono i dati direttamente nel database di prova. Per
+  questo non devono mandare `risposta=si`. Il report scarica soltanto, e nessuna sua pagina fa domande.
+- **Le pagine del report con la cornice della tappa 3.** `prove_report_sale_browser.py` ha 15 controlli nuovi, a
+  1366x657:
+  - Esportazioni, Sala e Posti letto hanno la campanella, la finestra delle domande chiusa e la zona dei messaggi;
+  - i comandi del report non fanno domande (gemello: nelle Cose da fare le domande ci sono, e il controllo le vede);
+  - con un messaggio rosso in basso restano scoperti i tre pulsanti e la nota in fondo alle Esportazioni (con la pagina
+    scorsa fino in fondo) e le voci di «Stampa e scarica» (gemello: il messaggio messo sopra il primo si vede);
+  - con il pannello degli avvisi aperto, un clic fuori lo chiude e la tendina si apre.
+
+  Quattro mutanti, ognuno su una copia in `/dev/shm` con il suo gestionale di prova, presi tutti:
+  - senza lo spazio dei messaggi in fondo alla pagina (`veste.css`), la nota resta sotto il messaggio;
+  - senza la finestra delle domande (`base.html`), le tre pagine cadono;
+  - con un `data-conferma` sulla prima voce di «Stampa e scarica», Sala e Posti letto cadono;
+  - senza il clic fuori (`avvisi.js`), il pannello resta aperto.
+- **Le notifiche nella campanella.** Le parti registrate in `agganci.py` arrivano a `/notifiche.json` come prima
+  (`prove_agganci.py`, 12 prove: uguali a quelle di `d3fc35f`). La campanella le legge da lì (`prove_avvisi_browser.py`,
+  80 controlli; `prove_domande.py` controlla i campi che `avvisi.js` scrive). Dagli altri PC `accessi.py` le filtra con le
+  aree di `agganci.chiavi_notifiche()` (`prove_accessi.py`, 61 prove: ogni notifica con la sua area, nessuna senza area).
+- **I cambiamenti approvati.** `cambiamenti_approvati.txt` è l'unione dei due rami. Il confronto con la 1.12.7 e con
+  `d3fc35f` qui sotto non trova pagine diverse oltre a quelle approvate.
+
+Le prove, il 29/11/2026, dalle due cartelle (solo su Linux):
+
+- senza browser: 42 raccolte, tutte verdi in tutte e due le cartelle (1565 prove e 2550 casi generati; 895 e 896 s, le
+  due cartelle insieme). `prove_confini.py` 24, `prove_agganci.py` 12, `prove_domande.py` 41, `prove_report_sale.py`
+  31, `prove_cerca_dati_veri.py` 10, `prove_16.py` 49;
+- nel browser, su un gestionale di prova appena avviato per cartella (porte 5701 e 5702): 18 raccolte nella normale
+  (2063 controlli) e 20 nell'animata (2133), tutte verdi. `prove_tendine_browser.py` 683 (673 della tappa 3 più i 10
+  della tendina della Sala), `prove_cornice_browser.py` 653, `prove_avvisi_browser.py` 80, `prove_domande_browser.py`
+  177, `prove_report_sale_browser.py` 34, `prove_accessi_browser.py` 50. Il lanciatore nella normale con
+  `TMPDIR=/dev/shm`, nell'animata con `/tmp`: con una cartella più lunga il socket di Chromium passa i 107 caratteri e
+  tutte le raccolte si fermano subito (successo al primo giro, rifatto da capo su gestionali di prova nuovi);
+- `strumenti/confronta_rami.py` dalle due cartelle contro la 1.12.7: 610 pagine, nessuna diversa (217 diverse solo per i
+  cambiamenti approvati, 57 regole di cui 33 solo per la cornice), la cornice senza differenze (457 parti approvate), 49
+  fogli e pagine che si stampano in PDF, nessuno diverso (1 approvato: la guida da stampare); uscita 0;
+- dalle due cartelle contro `d3fc35f` (`--principale d3fc35f`): 603 pagine, nessuna diversa (30 solo per i cambiamenti
+  approvati), la cornice senza differenze (453 parti approvate). Dei 48 fogli in PDF ne è diverso uno solo, la guida da
+  stampare: ha 63 pagine invece di 62 per il passo nuovo della guida delle esportazioni, che è del report. Fino alla
+  pagina 29 cambia solo il piede («Pagina N di 63»); dalla 30 il contenuto scorre di una pagina. La regola «foglio» di
+  quella guida è scritta contro la 1.12.7 (3 pagine in più) e lo strumento ne tiene una sola per foglio: per questo contro
+  `d3fc35f` esce con 1. Contro il ramo del report (qui sotto) la guida è uguale;
+- dalle due cartelle contro `ccr-interfaccia` (`--principale dbc399f`, il ramo di lavoro prima dell'unione): 609 pagine,
+  nessuna diversa (4 solo per i cambiamenti approvati della tappa 3), la cornice senza differenze (453 parti approvate),
+  48 fogli in PDF, nessuno diverso; uscita 0;
+- `strumenti/equivalenza_selettori.py` su un gestionale di prova appena avviato per cartella (porte 5703 e 5704): 218
+  confronti, 218 uguali;
+- `strumenti/allinea_animata.py`: 286 file comuni, tutti uguali;
+- `grep -rn 'confirm(\|alert(' templates static/*.js`: niente, nelle due cartelle.
+
+Non fatti, perché non è una versione nuova: eseguibile, Setup e Wine. `cerca_dati_veri.py` non serve: qui non ci sono
+file veri della clinica.
+
+Da sapere (non sono difetti dell'unione, il programma non cambia):
+
+- il pannello degli avvisi aperto copre la parte in alto a destra della pagina, e a volte anche «Stampa e scarica»
+  (a 1366 nella Sala; a 1024 e 683 nei Posti letto). Si chiude con un clic fuori, con Esc o da solo dopo 15 secondi:
+  è il disegno della tappa 3;
+- un messaggio che arriva da uno script (per esempio la checklist della Sala non salvata) quando la pagina è già scorsa
+  fino in fondo copre l'ultima riga finché non si scorre ancora un poco: lo spazio in fondo cresce, ma la pagina non si
+  sposta da sola. Le prove guardano prima il messaggio e poi la pagina scorsa, come quelle della tappa 3. È da decidere
+  in una delle tappe dopo;
+- un commento di `templates/_menu.html` nomina ancora `_notifiche.html`, che ora si chiama `_tasti.html` (rimasto dalla
+  tappa 3; è solo un commento);
+- dopo `dbc399f` il ramo `ccr-interfaccia` ha avuto tre commit nuovi (`c9f3088`, `cff5523`, `1fea22d`: le prove per il
+  pdftotext di Windows in `prove_report_sale.py`, `prove_pdf.py`, `prove_cerca_dati_veri.py` e
+  `strumenti/cerca_dati_veri.py`, con i loro documenti). Non sono in questa unione, che parte da `dbc399f`: vanno uniti
+  dopo (`git merge-tree` dice conflitti solo nei due LEGGIMI).
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 

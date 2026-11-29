@@ -9,6 +9,13 @@ dati di prova (strumenti/demo.py; la Clinica Posillipo ha la Sala A e la Sala B,
   A3, il modello con le formule); cambiando la data cambia il mese; sul telefono niente scorrimento di lato;
 - la pagina Sala e i Posti letto: «Stampa e scarica» si apre (cercata per ruolo e nome, come un lettore di schermo), ha
   le tre voci del mese, resta dentro lo schermo e scarica il PDF;
+- dall'unione con la tappa 3 della base (29/11/2026), a 1366x657 come lo schermo della clinica: le tre pagine hanno la
+  campanella nella barra, la finestra delle domande chiusa e la zona dei messaggi in basso, e i comandi del report non
+  fanno domande (scaricano soltanto; gemello: le Cose da fare ne hanno); con un messaggio rosso in basso (avvisa) i tre
+  pulsanti delle Esportazioni e la nota sotto, con la pagina scorsa fino in fondo, e le voci di «Stampa e scarica»
+  restano scoperti; con il pannello degli avvisi aperto
+  (che copre la parte in alto a destra della pagina, a volte anche «Stampa e scarica») un clic fuori lo chiude e la
+  tendina si apre. Gemello: il messaggio messo apposta sopra un pulsante o una voce si vede;
 - nessun errore JavaScript e nessuna domanda del browser. Non salva niente."""
 import calendar
 import os
@@ -20,7 +27,8 @@ from io import BytesIO
 from playwright.sync_api import sync_playwright
 from openpyxl import load_workbook
 
-from aiuti_browser import apri_comandi, prepara_domande
+from aiuti_browser import (apri_comandi, apri_la_campanella, campanella, messaggi_scritti, pannello_avvisi,
+                           prepara_domande, principale, togli_i_messaggi, zona_messaggi)
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -32,6 +40,50 @@ MESE = OGGI.strftime('%Y-%m')
 def ok(n, c, d=''):
     esiti.append(bool(c))
     print(('OK ' if c else 'KO ') + n, '' if c else d)
+
+
+# gli elementi coperti da qualcos'altro (in uno dei nove punti di una griglia sopra di loro, anche vicino ai bordi), o
+# fuori dallo schermo: i loro testi
+COPERTI = """(els) => els.filter((e) => { const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) { return true; }
+    const punti = [];
+    [0.08, 0.5, 0.92].forEach((a) => [0.1, 0.5, 0.9].forEach((b) => punti.push([r.left + a * r.width, r.top + b * r.height])));
+    return punti.some(([x, y]) => { const t = document.elementFromPoint(x, y); return !t || !e.contains(t); }); })
+    .map((e) => e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40))"""
+# il gemello: l'ultimo messaggio spostato apposta sopra il primo elemento
+SOPRA_IL_PRIMO = """(els) => { const m = [...document.querySelectorAll('[data-cornice="messaggi"] [data-livello]')].pop();
+    const r = els[0].getBoundingClientRect();
+    m.style.cssText += ';position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;z-index:99';
+    return true; }"""
+
+
+def cornice_della_tappa3(pg, dove):
+    """La campanella nella barra, la finestra delle domande chiusa, la zona dei messaggi: le pagine del report hanno la
+    cornice della tappa 3 come le altre."""
+    domanda = pg.locator('dialog#domanda')
+    ok('%s: la campanella, la finestra delle domande chiusa e la zona dei messaggi' % dove,
+       campanella(pg).count() == 1 and domanda.count() == 1 and not domanda.evaluate('(d) => d.open')
+       and zona_messaggi(pg).count() == 1, (campanella(pg).count(), domanda.count(), zona_messaggi(pg).count()))
+
+
+def scoperti_con_un_messaggio(pg, elementi, dove, quanti=3, in_fondo=False):
+    """Con un messaggio rosso in basso gli elementi (quanti) restano scoperti, con in_fondo anche con la pagina scorsa
+    poi fino in fondo (come in prove_tendine_browser.py: prima il messaggio, poi la pagina scorsa); gemello: il messaggio
+    sopra il primo si vede."""
+    togli_i_messaggi(pg)
+    pg.evaluate("window.avvisa('Messaggio di prova della pianificazione delle sale', 'errore')")
+    pg.wait_for_timeout(500)
+    if in_fondo:
+        pg.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+        pg.wait_for_timeout(300)
+    coperti = elementi.evaluate_all(COPERTI)
+    ok('%s: con un messaggio rosso in basso tutti scoperti (%d)' % (dove, elementi.count()),
+       messaggi_scritti(pg, 'errore').count() == 1 and elementi.count() == quanti and not coperti, coperti)
+    elementi.evaluate_all(SOPRA_IL_PRIMO)
+    pg.wait_for_timeout(200)
+    coperti = elementi.evaluate_all(COPERTI)
+    ok('%s: gemello, il messaggio messo sopra il primo si vede' % dove, len(coperti) == 1, coperti)
+    togli_i_messaggi(pg)
 
 
 def scarica(pg, clic):
@@ -110,6 +162,41 @@ with sync_playwright() as p:
         nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione delle sale in PDF').click())
         ok('%s: il PDF del mese si scarica dalla tendina' % nome_pagina,
            nome == 'pianificazione-sale-operatorie-%s.pdf' % MESE and dati[:5] == b'%PDF-', (nome, dati[:8]))
+
+    # ---------------------------------------------------------------- con la cornice della tappa 3 (unione del 29/11)
+    pg.set_viewport_size({'width': 1366, 'height': 657})
+    pg.goto(B + '/esportazioni?struttura=1&data=%s' % OGGI.isoformat())
+    parte.wait_for(state='visible')
+    cornice_della_tappa3(pg, 'esportazioni')
+    ok('esportazioni: i tre pulsanti scaricano soltanto, senza domande', parte.locator('[data-conferma]').count() == 0)
+    # i tre pulsanti e la nota sotto, l'ultima riga della pagina: scorsa fino in fondo, niente resta sotto il messaggio
+    scoperti_con_un_messaggio(pg, pg.locator('[data-guida="esportazioni-pianificazione-sale"] a, '
+                                             '[data-guida="esportazioni-pianificazione-sale"] + p.nota'),
+                              'esportazioni, in fondo alla pagina: i tre pulsanti e la nota', quanti=4, in_fondo=True)
+    for indirizzo, nome_pagina in (('/sala/%s?struttura=1' % OGGI.isoformat(), 'Sala'),
+                                   ('/posti-letto?struttura=1', 'Posti letto')):
+        pg.goto(B + indirizzo)
+        pg.wait_for_timeout(400)
+        cornice_della_tappa3(pg, nome_pagina)
+        tendina = apri_comandi(pg, 'Stampa e scarica')
+        ok('%s: le voci di «Stampa e scarica» scaricano soltanto, senza domande' % nome_pagina,
+           tendina.locator('[data-conferma]').count() == 0)
+        scoperti_con_un_messaggio(pg, tendina.get_by_role('link'), '%s: le voci di «Stampa e scarica»' % nome_pagina)
+        pg.goto(B + indirizzo)
+        pg.wait_for_timeout(400)
+        apri_la_campanella(pg)
+        aperto = pannello_avvisi(pg).count() == 1
+        pg.locator('main h1').first.click()
+        pg.wait_for_timeout(300)
+        chiuso = pannello_avvisi(pg).count() == 0
+        tendina = apri_comandi(pg, 'Stampa e scarica') if chiuso else None
+        ok('%s: con il pannello degli avvisi aperto, un clic fuori lo chiude e «Stampa e scarica» si apre' % nome_pagina,
+           aperto and chiuso and tendina is not None and tendina.get_by_role('link').count() == 3, (aperto, chiuso))
+    # il gemello dei «senza domande»: nelle Cose da fare gli «Elimina» la domanda ce l'hanno, e il controllo la vede
+    pg.goto(B + '/cose-da-fare')
+    ok('gemello: nelle Cose da fare le domande ci sono, e il controllo le vede',
+       principale(pg).locator('[data-conferma]').count() > 0)
+    pg.set_viewport_size({'width': 1366, 'height': 820})
 
     ok('nessun errore JavaScript', not err, err[:3])
     ok('nessuna domanda del browser inattesa', not domande.inattese, domande.inattese)

@@ -147,7 +147,12 @@ accesso e password nuova senza cornice, la riga con il nome ed «Esci» nella ba
 PC a 1366, 1280, 1200, 1199 e 1024 px sulle pagine con il percorso più lungo (gemello: lo stile di prima, a 1280 la barra
 va a capo), il menu e le linguette con le sole sue pagine seguite tutte, il Modo schermo senza cornice, i Turni da
 guardare (clic su una cella e tasto M: niente scelta e niente salvataggio; gemello dal PC che salva, poi Ctrl+Z), nota
-salvata, «Solo guardare», Pazienti negata senza cornice, Esci; alla fine tutto come prima), nell'animata
+salvata, «Solo guardare», Pazienti negata senza cornice, Esci; alla fine tutto come prima),
+`prove_report_sale_browser.py` (dalla 1.13: la pianificazione delle sale dalle Esportazioni e da «Stampa e scarica»
+della Sala e dei Posti letto, i tre file scaricati; dall'unione con la tappa 3, a 1366×657, la campanella, la domanda
+chiusa e la zona dei messaggi su quelle pagine, i comandi del report senza domande, i pulsanti, la nota in fondo e le
+voci della tendina scoperti con un messaggio rosso in basso, il pannello degli avvisi che si chiude con un clic fuori;
+ognuno con il suo gemello; non salva niente), nell'animata
 `prove_animazioni.py` e `prove_icone_animate.py`, e per ultima `prove_16_browser.py`, che
 cambia l'indirizzo degli aggiornamenti. Le prove nel browser salvano dati: sempre su un
 gestionale di prova, mai su quello vero. Dalla tappa 1 della base prendono l'indirizzo solo da
