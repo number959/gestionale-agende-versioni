@@ -2620,7 +2620,7 @@ python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1503 prove (37 raccolte) più 2550 casi generati e 1965 controlli nel browser (17 raccolte), tutte verdi su Python 3.13 il 29/11/2026 (alla 1.9 anche su 3.11 e 3.14).
+In tutto 1503 prove (37 raccolte) più 2550 casi generati e 2019 controlli nel browser (17 raccolte), tutte verdi su Python 3.13 il 29/11/2026 (alla 1.9 anche su 3.11 e 3.14).
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -3636,6 +3636,21 @@ provato); Ripristina che non guarda più `risposta=si` (`viste.py`, `if False an
 39/41 (senza il segno la copia si rimette davvero); il sì della domanda senza il suo verbo (`domande.js`, senza
 `data-conferma-si`: il sì dice il testo del bottone o «Sì»): `prove_domande_browser.py` 168/177 («Togli», «Annulla il
 pagamento», «Annulla il messaggio», «Disdici», «Sposta»…).
+
+Le verifiche, il 29/11/2026, dopo la correzione e dalle due cartelle: tutte le prove senza browser verdi (38 raccolte:
+1503 prove e 2550 casi generati, in 811 e 806 s); nel browser tutte le raccolte con il lanciatore (con la cartella dei
+file temporanei corta), su un gestionale di prova appena avviato per cartella (porte 5591 e 5592): 17 nella normale
+(2019 controlli: `prove_tendine_browser.py` 673, `prove_cornice_browser.py` 653, `prove_domande_browser.py` 177,
+`prove_avvisi_browser.py` 80, `prove_18_browser.py` 69) e 19 nell'animata (2089), tutte verdi; `prove_domande_browser.py`
+ancora due volte di fila sullo stesso gestionale di prova, in tutte e due le cartelle: 177/177 ogni volta (nessuna
+instabilità); `strumenti/equivalenza_selettori.py` su un gestionale di prova appena avviato: 218 confronti, 218 uguali (su
+uno già usato dalle raccolte 214: «Aggiornamento disponibile» non c'è più, lo toglie `prove_16_browser.py`);
+`confronta_rami.py` dalle due cartelle contro la 1.12.7: 610 pagine, nessuna diversa (203 solo per i cambiamenti
+approvati, 50 regole di cui 33 solo per la cornice), la cornice senza differenze (457 parti approvate), 49 fogli e pagine
+in PDF, nessuno diverso (1 approvato, la guida da stampare), uscita 0; dalle due cartelle contro `d3fc35f`: 603 pagine,
+nessuna diversa (4 solo per i cambiamenti approvati), cornice senza differenze (453 parti approvate), 48 fogli in PDF,
+nessuno diverso, uscita 0; `allinea_animata.py`: 269 file comuni, tutti uguali; `grep -rn 'confirm(\|alert('
+templates static/*.js`: niente, nelle due cartelle. Le prove sono girate solo su Linux.
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
