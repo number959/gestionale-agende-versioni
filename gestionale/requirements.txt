@@ -17,3 +17,7 @@ pillow>=11.3,<14
 # dei siti (aggiornamenti, email) anche quando l'elenco di Windows non ha
 # ancora una radice nuova (comune.contesto_tls). Le versioni sono date
 certifi>=2025.1.31
+# i PDF (dalla 1.13: la pianificazione mensile delle sale operatorie, report_sale.py; poi i PDF con i grafici di
+# «Statistiche e report», reportlab.graphics.charts). Python puro dalla 4.0, funziona senza rete e nell'eseguibile;
+# i caratteri sono quelli del programma, in dati/caratteri
+reportlab>=5.0.1,<6

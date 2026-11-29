@@ -7,6 +7,14 @@ valido per qualunque anno del calendario gregoriano.
 """
 from datetime import date, datetime, time, timedelta
 
+# i nomi dei giorni e dei mesi (M1: qui, nel file del nucleo che non importa niente, perché li usano comune.py e
+# servizi.py; prima stavano in servizi.py, che importa comune.py: i due file si chiamavano a vicenda). servizi.GIORNI e
+# servizi.MESI sono le stesse liste
+GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì',
+          'venerdì', 'sabato', 'domenica']
+MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
+        'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+
 # (mese, giorno, nome, primo anno di validita')
 FESTE_FISSE = [
     (1, 1, 'Capodanno', 1949),

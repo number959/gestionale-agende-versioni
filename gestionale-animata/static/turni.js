@@ -103,55 +103,12 @@
   }
 
   /* ------------------------------------------------------------ avvisi in basso
-     Uno solo alla volta per le modifiche riuscite (con «Annulla»): il nuovo
-     prende il posto del vecchio. Errori e avvisi si aggiungono, al piu' quattro. */
-  var scatola = null;
-  var avvisoFatto = null;
+     Dalla tappa 3 della base la funzione è una sola per tutto il programma: avvisa(righe, livello, azione) di
+     static/avvisi.js (gli stessi argomenti di prima). Un «ok» nuovo con «Annulla» prende il posto di quello di prima;
+     gli errori e gli avvisi gialli restano finché si chiudono, gli «ok» spariscono dopo 6 secondi (9 con «Annulla»).
+     Lo stesso messaggio due volte, o un codice sbagliato dopo un altro ({posto: 'codice'}), non si accumula. */
   function avvisa(righe, livello, azione) {
-    righe = [].concat(righe || []).filter(function (r) { return !!r; });
-    if (!righe.length) { return null; }
-    livello = livello || 'ok';
-    if (!scatola) {
-      scatola = nuovo('div', 'avvisi-turni');
-      scatola.setAttribute('aria-live', 'polite');
-      document.body.appendChild(scatola);
-    }
-    var a = nuovo('div', 'avviso-turni livello-' + livello);
-    if (livello === 'errore') { a.setAttribute('role', 'alert'); }
-    var testo = nuovo('div', 'parole-avviso');
-    righe.slice(0, 6).forEach(function (r) { testo.appendChild(nuovo('p', null, r)); });
-    a.appendChild(testo);
-    var timer = null;
-    var via = function () {
-      clearTimeout(timer);
-      if (a.parentNode) { a.parentNode.removeChild(a); }
-      if (avvisoFatto === a) { avvisoFatto = null; }
-    };
-    if (azione) {
-      var b = nuovo('button', 'azione-avviso', azione.etichetta);
-      b.type = 'button';
-      b.addEventListener('click', function () { via(); azione.fai(); });
-      a.appendChild(b);
-    }
-    var x = nuovo('button', 'chiudi-avviso', '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Chiudi');
-    x.addEventListener('click', via);
-    a.appendChild(x);
-    if (livello === 'ok') {
-      if (avvisoFatto && avvisoFatto.parentNode) { avvisoFatto.parentNode.removeChild(avvisoFatto); }
-      avvisoFatto = a;
-    }
-    scatola.appendChild(a);
-    while (scatola.children.length > 4) { scatola.removeChild(scatola.firstChild); }
-    var durata = livello === 'errore' ? 12000 : livello === 'avviso' ? 10000 : 7000;
-    var parti = function (ms) { clearTimeout(timer); timer = setTimeout(via, ms); };
-    parti(durata);
-    a.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    a.addEventListener('mouseleave', function () { parti(4000); });
-    a.addEventListener('focusin', function () { clearTimeout(timer); });
-    a.addEventListener('focusout', function () { parti(4000); });
-    return a;
+    return window.avvisa ? window.avvisa(righe, livello, azione) : null;
   }
 
   /* ------------------------------------------------------------ richieste, in coda */
@@ -190,7 +147,8 @@
     var testo = '';
     var timer = null;
     var sconosciuto = function (s) {
-      avvisa('Nessun turno ha il codice «' + s + '»: i codici sono nella legenda sopra la griglia.', 'errore');
+      // uno solo alla volta (posto): ogni tasto sbagliato ne aggiungeva uno, e la pila copriva la griglia
+      avvisa('Nessun turno ha il codice «' + s + '»: i codici sono nella legenda sopra la griglia.', 'errore', { posto: 'codice' });
     };
     var conferma = function () {
       clearTimeout(timer);
@@ -352,6 +310,11 @@
     };
     window.addEventListener('resize', riposiziona);
     document.addEventListener('scroll', riposiziona, true);
+    // e quando cambia altezza («Altro» aperto, un errore): a 1366x657, con «Altro» aperto, il suo fondo con «Metti
+    // l'orario» restava sotto il bordo della finestra, e la scelta si rimetteva a posto (anche di lato) solo quando
+    // scorreva dentro di sé, cioè proprio mentre si premeva un bottone in fondo (il bottone prende il fuoco e la scelta
+    // scorre per mostrarlo): il clic finiva sulla pagina (verifica finale della tappa 3, prove_18_browser.py)
+    if (window.ResizeObserver) { new ResizeObserver(riposiziona).observe(pop); }
 
     function chiudi(restituisci) {
       if (!corrente) { return; }
@@ -468,6 +431,9 @@
     });
     elenco(tab.querySelectorAll('td.cop')).forEach(function (td) { perCopertura[td.getAttribute('data-c')] = td; });
     if (!M.length || !M[0].length) { return; }
+    // solo guardare (dagli altri PC, accessi.solo_guardare): la griglia si legge, ma il clic e i tasti non aprono la
+    // scelta e non mandano niente; il motivo lo mettono nel title e nella riga in cima alla pagina gestionale.js
+    if (tab.hasAttribute('data-solo-guardare')) { return; }
     tab.setAttribute('aria-multiselectable', 'true');
 
     var fuoco = null;
@@ -675,9 +641,17 @@
       var piene = tds.filter(function (td) { return !!td.querySelector('.turno'); }).length;
       if (dati.azione === 'togli' && !piene) { return; }
       var sostituisce = dati.azione === 'togli' && !dati.turno || dati.azione === 'metti';
-      if (sostituisce && piene >= MOLTE && !window.confirm(
-          (dati.azione === 'togli' ? 'Togliere i turni di ' : 'Sostituire i turni già messi in ') + piene +
-          ' celle? (Ctrl+Z annulla)')) { return; }
+      if (sostituisce && piene >= MOLTE) {
+        // tappa 3: la domanda nella pagina (static/domande.js) risponde dopo, con una promessa
+        window.chiedi((dati.azione === 'togli' ? 'Togliere i turni di ' : 'Sostituire i turni già messi in ') + piene +
+                      ' celle? (Ctrl+Z annulla)', { si: dati.azione === 'togli' ? 'Togli' : 'Sostituisci' })
+          .then(function (si) { if (si) { esegui(dati, tds); } });
+        return;
+      }
+      esegui(dati, tds);
+    }
+
+    function esegui(dati, tds) {
       var copie = tds.map(function (td) {
         return { td: td, html: td.innerHTML, titolo: td.title, piena: td.classList.contains('piena'),
                  avviso: td.classList.contains('con-avviso') };
@@ -844,8 +818,7 @@
     // Ctrl+Z e Ctrl+Y valgono in tutta la pagina, tranne mentre si scrive in un campo
     document.addEventListener('keydown', function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || staScrivendo(e.target)) { return; }
-      var schema = $('finestra-schema');
-      if (schema && schema.open) { return; }
+      if (document.querySelector('dialog[open]')) { return; }      // lo schema o la domanda (tappa 3) aperti
       var k = (e.key || '').toLowerCase();
       if (k !== 'z' && k !== 'y') { return; }
       e.preventDefault();
@@ -876,6 +849,12 @@
   (function () {
     var vg = $('vista-giorno');
     if (!vg || !Scelta) { return; }
+    if (vg.hasAttribute('data-solo-guardare')) {
+      // solo guardare: come nella griglia, niente scelta e niente tasti; «Turno a…» spento, con il motivo
+      var spenta = $('aggiungi-persona');
+      if (spenta) { spenta.disabled = true; spenta.title = vg.getAttribute('data-solo-guardare'); }
+      return;
+    }
     var indirizzo = vg.getAttribute('data-indirizzo');
     var struttura = vg.getAttribute('data-struttura') || '';
     var giorno = vg.getAttribute('data-giorno');
@@ -1030,6 +1009,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || staScrivendo(e.target)) { return; }
+      if (document.querySelector('dialog[open]')) { return; }      // la domanda aperta (tappa 3)
       var k = (e.key || '').toLowerCase();
       if (k !== 'z' && k !== 'y') { return; }
       e.preventDefault();
@@ -1188,9 +1168,10 @@
     a.addEventListener('click', function (e) {
       e.preventDefault();
       var f = $('modulo-copia');
-      if (f && window.confirm('Copiare qui i turni della settimana prima? Le celle già piene restano come sono.')) {
-        f.submit();
-      }
+      if (!f) { return; }
+      // tappa 3: la domanda nella pagina (static/domande.js); f.submit() non passa dall'evento submit, resta così
+      window.chiedi('Copiare qui i turni della settimana prima? Le celle già piene restano come sono.', { si: 'Copia' })
+        .then(function (si) { if (si) { f.submit(); } });
     });
   });
 

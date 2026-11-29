@@ -18,7 +18,7 @@
     <div class="campo spunta"><label><input type="checkbox" name="firma" value="1"{% if (modulo and modulo.get('firma')) or (not modulo and (not m or m.firma)) %} checked{% endif %}> Righe per le firme in fondo (paziente e struttura)</label></div>
     <div class="azioni">
       <button class="bottone primario" type="submit">Salva modulo</button>
-      {% if m %}<button class="bottone elimina" type="submit" name="azione" value="elimina" onclick="return confirm('Eliminare il modulo?')">Elimina</button>{% endif %}
+      {% if m %}<button class="bottone elimina" type="submit" name="azione" value="elimina" data-conferma="Eliminare il modulo?" data-conferma-si="Elimina">Elimina</button>{% endif %}
     </div>
   </form>
 </div>

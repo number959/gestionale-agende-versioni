@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from modelli import (Risorsa, Prestazione, Appuntamento, Tariffa, STATI_ATTIVI,
                      METODI_PAGAMENTO, ETICHETTA_PAGAMENTO, importo_in_testo)
 import servizi
-from comune import data_da, destinazione_sicura, intero, mese_da, scarica_excel, struttura_scelta
+from comune import data_da, destinazione_sicura, intero, mese_da, scarica_excel, senza_risposta, struttura_scelta
 
 bp = Blueprint('cassa', __name__)
 _fornitore = None
@@ -149,6 +149,8 @@ def pagamento(aid):
         abort(404)
     torna = destinazione_sicura(request.form.get('torna'), url_for('appuntamento', aid=a.id))
     azione = request.form.get('azione')
+    if azione == 'annulla' and senza_risposta():   # 1.13: solo dopo il «Sì» della domanda nella pagina
+        return redirect(torna)
     with _lucchetto:
         if azione == 'annulla':
             if a.pagato:

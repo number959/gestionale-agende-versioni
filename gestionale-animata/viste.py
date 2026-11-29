@@ -3,25 +3,28 @@
 elenco del giorno, conferme, stampa, promemoria per il paziente, prima
 disponibilita', statistiche, impostazioni (backup e testo dei messaggi)."""
 import json
+import logging
 import os
 import re
 import threading
 from datetime import date, datetime, time, timedelta
 
 from flask import (Blueprint, render_template, request, redirect, url_for, flash,
-                   abort, send_file)
+                   abort, send_file, current_app)
 from sqlalchemy import select
 
 from modelli import (Risorsa, Operatore, Prestazione, Appuntamento, Paziente,
                      STATI, STATI_ATTIVI, ETICHETTA_STATO, leggi_impostazione,
-                     scrivi_impostazione, aggiorna_database, importo_in_testo)
+                     scrivi_impostazione, aggiorna_database, importo_in_testo, voci_checklist)
 import servizi
-from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, struttura_scelta
+import comune
+from comune import PRIMA, ULTIMA, data_da, intero, scarica_excel, senza_risposta, struttura_scelta
 import calendario
 import pazienti
 import backup
 import autoripara
-import sala
+import accessi
+import agganci
 
 bp = Blueprint('viste', __name__)
 _fornitore = None
@@ -237,6 +240,10 @@ def stampa(iso):
     tutti = request.args.get('tutti') == '1' if request.args.get('tutti') in ('0', '1') else preferenze['tutti']
     apps = servizi.elenco_giorno(s, g, st.id, None if tutti else STATI_ATTIVI)
     colonne = set(preferenze['colonne'])
+    import accessi
+    if not accessi.puo('cassa'):
+        # dagli altri PC importi e totali solo a chi ha la Cassa (la convenzione la toglie il modello); revisione
+        colonne.discard('importo')
     regole = servizi.Regole(s, g, g)
     info = regole.giorno(g, st)
     nomi = {o.id: o for o in s.scalars(select(Operatore))}
@@ -409,6 +416,10 @@ def statistiche_excel():
     dal, al = periodo_statistiche()
     d = servizi.statistiche(s, st.id, dal, al)
     from comune import apri_foglio_excel, imposta_stampa_excel, tabella_excel, FORMATO_DATA, FORMATO_EURO
+    import accessi
+    # dagli altri PC (accessi.py, «Statistiche e report», predefinito del 22/11) importi e incassi solo a chi ha la Cassa:
+    # le loro righe e colonne non ci sono (non vuote). Sul PC il file di sempre
+    con_cassa = accessi.puo('cassa')
     wb = Workbook()
     periodo = 'dal %s al %s' % (dal.strftime('%d/%m/%Y'), al.strftime('%d/%m/%Y'))
     CON_TOTALI = ('Stanze', 'Medici', 'Prestazioni', 'Giorni', 'Indirizzati')
@@ -441,20 +452,22 @@ def statistiche_excel():
         ['Struttura', st.nome], ['Dal', dal], ['Al', al],
         ['Appuntamenti', d['appuntamenti']], ['Disdetti', d['disdetti']],
         ['Non presentati', d['non_presentati']],
-        ['Ore di turno', ore(d['capacita'])], ['Ore prenotate', ore(d['prenotati'])],
-        ['Importi indicati (EUR)', d['importo_cent'] / 100.0], ['Incassati (EUR)', d['incassato_cent'] / 100.0],
+        ['Ore di turno', ore(d['capacita'])], ['Ore prenotate', ore(d['prenotati'])]] +
+        ([['Importi indicati (EUR)', d['importo_cent'] / 100.0], ['Incassati (EUR)', d['incassato_cent'] / 100.0]]
+         if con_cassa else []) + [
         ['Pazienti nuovi', d['pazienti_nuovi']],
     ], primo=True)
+    cassa = (lambda x: x) if con_cassa else (lambda x: x[:-1])       # l'ultima colonna, gli importi
     foglio('Stanze', ['Stanza', 'Ore di turno', 'Ore prenotate', 'Saturazione %', 'Appuntamenti'],
            [[x['risorsa'].nome, ore(x['capacita']), ore(x['prenotati']),
              round(x['saturazione'], 1) if x['saturazione'] is not None else None, x['appuntamenti']]
             for x in d['per_stanza']])
-    foglio('Medici', ['Medico', 'Appuntamenti', 'Ore prenotate', 'Ore di turno', 'Disdetti',
-                      'Non presentati', 'Importi (EUR)'],
-           [[m['operatore'].etichetta, m['appuntamenti'], ore(m['minuti']), ore(m['turno_minuti']),
-             m['disdetti'], m['assenti'], m['importo_cent'] / 100.0] for m in d['per_medico']])
-    foglio('Prestazioni', ['Prestazione', 'Appuntamenti', 'Ore', 'Importi (EUR)'],
-           [[p['nome'], p['appuntamenti'], ore(p['minuti']), p['importo_cent'] / 100.0]
+    foglio('Medici', cassa(['Medico', 'Appuntamenti', 'Ore prenotate', 'Ore di turno', 'Disdetti',
+                            'Non presentati', 'Importi (EUR)']),
+           [cassa([m['operatore'].etichetta, m['appuntamenti'], ore(m['minuti']), ore(m['turno_minuti']),
+                   m['disdetti'], m['assenti'], m['importo_cent'] / 100.0]) for m in d['per_medico']])
+    foglio('Prestazioni', cassa(['Prestazione', 'Appuntamenti', 'Ore', 'Importi (EUR)']),
+           [cassa([p['nome'], p['appuntamenti'], ore(p['minuti']), p['importo_cent'] / 100.0])
             for p in d['per_prestazione']])
     foglio('Giorni', ['Giorno', 'Appuntamenti'],
            [[servizi.GIORNI[i], n] for i, n in enumerate(d['per_giorno_settimana'])])
@@ -497,6 +510,11 @@ def cartella_effettiva(s, percorso_db):
     return scelta or (backup.cartella_predefinita(percorso_db) if percorso_db else '')
 
 
+# comune.py (cartella_dati) e pazienti.py (i codici fiscali) chiedono il database da qui, per nome (M1: senza importare
+# viste.py, che importa loro)
+comune.registra_database(lambda: percorso_database(), lambda s, percorso_db: cartella_effettiva(s, percorso_db))
+
+
 def copie_di(s, percorso_db):
     """Le copie da mostrare e da poter rimettere: quelle della cartella scelta e
     (1.11) anche quelle della cartella accanto al database, dove vanno le copie
@@ -516,6 +534,21 @@ def copie_di(s, percorso_db):
                 visti.add(x['nome'])
                 uscita.append(dict(x, altrove=i > 0))
     return sorted(uscita, key=lambda x: x['quando'], reverse=True)
+
+
+def notifiche_delle_copie(s, struttura_id, adesso):
+    """La parte delle copie di sicurezza nella campanella (nucleo): l'allarme dei backup, che porta alle Impostazioni."""
+    allarme = backup.allarme(adesso)
+    if not allarme:
+        return []
+    return [{'chiave': 'backup-%s' % adesso.date().isoformat(), 'titolo': 'Backup', 'testo': allarme,
+             'link': url_for('viste.impostazioni'), 'azioni': [], 'livello': 'errore'}]
+
+
+# dopo gli aggiornamenti; è del Sistema (dagli altri PC non si mostra)
+agganci.registra_notifiche('nucleo', 'copie di sicurezza',
+                           lambda s, struttura_id, adesso: notifiche_delle_copie(s, struttura_id, adesso), ordine=50,
+                           chiavi=(('backup-', accessi.SISTEMA, None),))
 
 
 @bp.route('/impostazioni', methods=['GET', 'POST'])
@@ -599,7 +632,7 @@ def impostazioni():
         copie=copie, stato=backup.stato, percorso_db=percorso_db, modello=modello,
         oggetto=oggetto, esempio=testo_messaggio(esempio, modello) if esempio else '',
         segnaposto=SEGNAPOSTO, colonne_stampa=COLONNE_STAMPA, stampa=impostazioni_stampa(s),
-        voci_checklist=sala.voci_checklist(s),
+        voci_checklist=voci_checklist(s),
         sid=None, sezione='impostazioni')
 
 
@@ -628,12 +661,22 @@ def ripristina():
     if request.form.get('conferma') != '1':
         flash('Per ripristinare va spuntata la conferma.', 'errore')
         return redirect(url_for('viste.impostazioni'))
+    if senza_risposta():                       # 1.13: e il «Sì» della domanda nella pagina (un segno diverso)
+        return redirect(url_for('viste.impostazioni'))
     cartella = cartella_effettiva(s, percorso_db)
     copia = next((c for c in copie_di(s, percorso_db) if c['nome'] == nome), None)
     if copia is None:
         flash('Copia non trovata.', 'errore')
         return redirect(url_for('viste.impostazioni'))
+    import accessi
+    # gli accessi dagli altri PC di adesso (1.13): la copia rimessa non li riporta indietro (accessi.rimetti)
+    try:
+        accessi_prima = accessi.istantanea(s)
+    except Exception:
+        logging.exception('accessi prima del ripristino')
+        accessi_prima = accessi.dal_file()        # il database di adesso non si legge: quelli dell'ultimo cambio
     s.close()
+    esito_accessi = None
     with _lucchetto:
         try:
             sicurezza = backup.ripristina(percorso_db, copia['percorso'], motore, cartella)
@@ -647,6 +690,18 @@ def ripristina():
         except Exception as e:
             flash('Ripristino non riuscito: %s' % e, 'errore')
             return redirect(url_for('viste.impostazioni'))
+        try:
+            esito_accessi = accessi.rimetti(fabbrica, accessi_prima)
+        except Exception:
+            logging.exception('accessi dopo il ripristino')
+    try:
+        if not current_app.config.get('TESTING'):
+            accessi.applica(current_app._get_current_object(), _sessionmaker())
+    except Exception:
+        logging.exception('accessi dopo il ripristino')
     flash('Ripristinata la copia del %s. Il database di prima è stato salvato come %s.' % (
         copia['quando'].strftime('%d/%m/%Y %H:%M'), os.path.basename(sicurezza)), 'ok')
+    if esito_accessi:
+        flash(accessi.TESTO_RIMESSI if esito_accessi == 'rimessi' else accessi.TESTO_SPENTA % accessi.PERCORSO_PAGINA,
+              'ok' if esito_accessi == 'rimessi' else 'avviso')
     return redirect(url_for('viste.impostazioni'))

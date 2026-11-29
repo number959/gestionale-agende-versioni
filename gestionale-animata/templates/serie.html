@@ -12,7 +12,7 @@
       <td class="ora-lista">{{ a.inizio.strftime('%H:%M') }}</td>
       <td>{{ a.risorsa.nome }}</td>
       <td>{{ a.etichetta_stato }}</td>
-      <td class="azione">{% if a.attivo and a.inizio > adesso %}<form method="post" class="in-linea" onsubmit="return confirm('Disdire questo e tutti i successivi della serie?')">
+      <td class="azione">{% if a.attivo and a.inizio > adesso %}<form method="post" class="in-linea" data-conferma="Disdire questo e tutti i successivi della serie?" data-conferma-si="Disdici">
         <input type="hidden" name="azione" value="disdici"><input type="hidden" name="dal" value="{{ a.id }}">
         <button class="bottone piccolo stato-disdetto" type="submit">Disdici da qui in poi</button></form>{% endif %}</td>
     </tr>

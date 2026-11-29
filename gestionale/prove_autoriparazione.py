@@ -18,6 +18,7 @@ controlla che il programma lo ripari da solo, senza perdere dati.
 I processi «altro gestionale» delle prove sono piccoli programmi Python
 lanciati qui: nessuna prova tocca il gestionale vero o la porta 5000."""
 import json
+from prove_dove import dove
 import logging
 import os
 import shutil
@@ -62,7 +63,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -1047,9 +1048,9 @@ def g_danneggiati():
         d = autoripara.dimensione_danneggiati(p)
         assert (d['file'], d['vecchi']) == (6, 3), d
         t = C.get('/autoriparazione').get_data(as_text=True)
-        assert '6 file' in t and '3 da più di 90 giorni' in t and 'id="svuota-danneggiati"' in t and 'confirm(' in t, t[:800]
+        assert '6 file' in t and '3 da più di 90 giorni' in t and 'id="svuota-danneggiati"' in t and 'data-conferma="Cancellare 3 file' in t, t[:800]
         prima = len(eventi_qui(c))
-        r = C.post('/autoriparazione', data={'azione': 'svuota-danneggiati'})
+        r = C.post('/autoriparazione', data={'risposta': 'si', 'azione': 'svuota-danneggiati'})
         assert r.status_code == 302, r.status_code
         assert not os.path.exists(vecchio) and not os.path.exists(vecchio + '-journal') and not os.path.exists(vecchio2), \
             'i vecchi dovevano sparire'
@@ -1062,7 +1063,7 @@ def g_danneggiati():
         t = C.get('/autoriparazione').get_data(as_text=True)
         assert 'Tolti 3 file rovinati' in t and 'svuota-danneggiati' not in t and '3 file' in t, t[:800]
         # una seconda volta non c'e' niente da togliere: lo dice, e nel diario non si aggiunge niente
-        C.post('/autoriparazione', data={'azione': 'svuota-danneggiati'})
+        C.post('/autoriparazione', data={'risposta': 'si', 'azione': 'svuota-danneggiati'})
         t = C.get('/autoriparazione').get_data(as_text=True)
         assert 'Niente da togliere' in t and len(eventi_qui(c)) == prima + 1, t[:600]
         assert os.path.exists(quasi) and os.path.exists(recente)
@@ -1078,7 +1079,7 @@ def g_danneggiati():
         autoripara.os.remove = lambda x: (_ for _ in ()).throw(PermissionError(32, 'in uso')) if x == vecchio3 else rimuovi(x)
         try:
             assert autoripara.svuota_danneggiati(p) == (0, 0, 1)
-            C.post('/autoriparazione', data={'azione': 'svuota-danneggiati'})
+            C.post('/autoriparazione', data={'risposta': 'si', 'azione': 'svuota-danneggiati'})
             t = C.get('/autoriparazione').get_data(as_text=True)
             assert '1 file non si sono potuti cancellare' in t and 'Niente da togliere' not in t, t[:900]
         finally:
@@ -1308,7 +1309,7 @@ def d_ripristino_su_rovinato():
     S, C = client_su(p)
     rovina_pagina(p, foglia_in_mezzo(p, 'pazienti'))
     S.motore.dispose()
-    r = C.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'})
+    r = C.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': os.path.basename(copia), 'conferma': '1'})
     t = C.get(r.headers['Location']).get_data(as_text=True)
     assert 'Ripristinata la copia' in t, t[t.find('avviso'):][:400]
     assert autoripara.controlla_database(p, completo=True)[0] == 'ok' and conta(p, 'pazienti') == 1500
@@ -1425,7 +1426,7 @@ def d_copie_due_cartelle():
     t = C.get('/impostazioni').get_data(as_text=True)
     assert os.path.basename(copia) in t and 'nella cartella accanto al database' in t, 'copia nascosta'
     assert C.get('/impostazioni/backup/%s' % os.path.basename(copia)).status_code == 200
-    r = C.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'})
+    r = C.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': os.path.basename(copia), 'conferma': '1'})
     assert 'Ripristinata la copia' in C.get(r.headers['Location']).get_data(as_text=True)
     assert autoripara.leggi_diario(c).get('cartella_backup') == altrove, 'cartella scelta non ricordata nel diario'
     S.motore.dispose()

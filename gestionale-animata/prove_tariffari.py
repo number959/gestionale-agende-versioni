@@ -14,6 +14,7 @@
 
 Nomi e prezzi inventati."""
 import json
+from prove_dove import dove
 import logging
 import os
 import re
@@ -58,7 +59,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -394,7 +395,7 @@ def e_scheda():
         '€ 220,00' in t and 'Prezzi IVA esente.' in t and 'Clinica Prova' in t
     assert C.get('/cassa/tariffari/99999').status_code == 404 and C.get('/cassa/tariffari/99999/stampa').status_code == 404
     # elimina
-    C.post('/cassa/tariffari/%d' % tid, data={'azione': 'elimina'}, headers=CASA)
+    C.post('/cassa/tariffari/%d' % tid, data={'risposta': 'si', 'azione': 'elimina'}, headers=CASA)
     s = S()
     assert s.scalars(select(Tariffario)).all() == [] and s.scalars(select(TariffarioMedico)).all() == [] and \
         s.scalars(select(VoceTariffario)).all() == []
@@ -405,27 +406,23 @@ def e_scheda():
 
 
 def domanda_del_modulo(corpo):
-    """Il testo della domanda dell'unico modulo della pagina con onsubmit, letto come fa il browser: l'attributo
-    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML; il codice che resta deve
-    essere proprio return confirm(<JSON>)."""
+    """Il testo della domanda dell'unico modulo della pagina con data-conferma, letto come fa il browser: l'attributo
+    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML. Dalla tappa 3 la domanda è
+    nella pagina (static/domande.js la legge dall'attributo con getAttribute); fino alla 1.12 era «return
+    confirm(<JSON>)» in onsubmit, e un apostrofo nel nome la rompeva."""
     valori = [m.group(1) if m.group(1) is not None else m.group(2)
               for tag in re.findall(r'''<form\b(?:[^>"']|"[^"]*"|'[^']*')*>''', corpo)
-              for m in re.finditer(r'''\sonsubmit\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
+              for m in re.finditer(r'''\sdata-conferma\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
     assert len(valori) == 1, valori
-    codice = unescape(valori[0])
-    m = re.fullmatch(r'return confirm\((.*)\)', codice, re.S)
-    assert m, 'non è return confirm(...): %s' % codice
-    try:
-        return json.loads(m.group(1))
-    except ValueError:
-        raise AssertionError('il testo della domanda non è JSON, nel browser si rompe: %s' % codice)
+    assert not re.search(r'''<form\b[^>]*\sonsubmit''', corpo), 'una domanda del browser è tornata (onsubmit)'
+    return unescape(valori[0])
 
 
 def e_domanda_elimina():
     """21/11/2026: con l'apostrofo nel nome («Tariffario dell'esempio») la domanda «Eliminare il tariffario…?» non
     compariva e il tariffario si cancellava subito (il browser rimetteva l'apostrofo al posto di &#39; e
-    l'apostrofo chiudeva il testo di JavaScript). Ora il testo arriva da tojson; per i nomi normali è quello di
-    prima."""
+    l'apostrofo chiudeva il testo di JavaScript). Poi il testo arrivava da tojson; dalla tappa 3 è l'attributo
+    data-conferma della domanda nella pagina, con l'escape di Jinja. Per i nomi normali è quello di prima."""
     S, I, C = mondo()
     for nome in ("Tariffario dell'esempio", "Dott.ssa D'Esempio & C. «gruppo \"prova\"»", 'Tariffario Esempio\\uZ',
                  'Dott. Esempietti'):
@@ -463,9 +460,9 @@ def e_controllo():
     t = testo(C.get('/anagrafiche/medici/%d' % I['Provolo']))
     assert '<h2>Tariffario</h2>' in t and 'Nessun tariffario: vale il listino.' in t and 'Email automatiche' in t
     # le protezioni: un medico o una prestazione di un tariffario non si eliminano
-    C.post('/anagrafiche/medici/%d' % I['Esempietti'], data={'azione': 'elimina'}, headers=CASA)
+    C.post('/anagrafiche/medici/%d' % I['Esempietti'], data={'risposta': 'si', 'azione': 'elimina'}, headers=CASA)
     assert 'non si può eliminare' in avvisi(C)
-    C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'azione': 'elimina'}, headers=CASA)
+    C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'risposta': 'si', 'azione': 'elimina'}, headers=CASA)
     assert 'usata da 2 voci dei tariffari' in avvisi(C)
     s = S()
     assert s.get(Operatore, I['Esempietti']) is not None and s.get(Prestazione, I['EGDS']) is not None

@@ -53,7 +53,8 @@ import pazienti
 import documenti
 import viste
 import comune
-from comune import intero, destinazione_sicura
+from comune import intero, destinazione_sicura, senza_risposta
+import agganci
 
 bp = Blueprint('invii', __name__, url_prefix='/invii')
 _fornitore = None
@@ -1297,6 +1298,11 @@ def notifiche(s, adesso=None):
              'link': url_for('invii.pagina') + '#registro', 'azioni': [], 'livello': 'errore'}]
 
 
+# la parte di Comunicazioni nella campanella, dopo la Sala; dagli altri PC solo a chi ha Email e WhatsApp
+agganci.registra_notifiche('comunicazioni', 'comunicazioni', lambda s, struttura_id, adesso: notifiche(s, adesso),
+                           ordine=30, chiavi=(('invii-errore-', 'comunicazioni', None),))
+
+
 def invii_di(s, a):
     return s.scalars(select(Invio).where(Invio.appuntamento_id == a.id).order_by(Invio.id.desc())).all()
 
@@ -1356,6 +1362,16 @@ def pannello(s, a):
             'canali': CANALI, 'motivi': MOTIVI, 'stati': STATI}
 
 
+def casella_cambiata(cfg, server, porta, sicurezza, utente, accesso):
+    """Server, porta, sicurezza o nome con cui si entra diversi da quelli salvati (le maiuscole del server e
+    dell'indirizzo non contano)?"""
+    def chi(u, a):
+        return (a or u or '').strip().lower()
+    return ((cfg.get('email_server') or '').lower().rstrip('.') != (server or '').lower() or
+            str(cfg.get('email_porta') or '') != str(porta or '') or (cfg.get('email_sicurezza') or '') != sicurezza or
+            chi(cfg.get('email_utente'), cfg.get('email_accesso')) != chi(utente, accesso))
+
+
 def _cfg_modulo(f, cfg):
     """Le impostazioni dal modulo: (nuove impostazioni, errori, avvisi).
     Password e token restano quelli salvati se il campo e' vuoto. Server,
@@ -1409,6 +1425,13 @@ def _cfg_modulo(f, cfg):
                               'parte, crearne una nuova in myaccount.google.com/apppasswords.')
         elif f.get('togli_password') in ('1', 'on'):
             nuovi['email_password'] = ''
+        elif cfg.get('email_password') and casella_cambiata(cfg, server, porta, sicurezza, utente, accesso):
+            # la password salvata vale solo per il server, la porta, la sicurezza e l'utente per cui e' stata scritta:
+            # cambiato uno di questi senza riscriverla, si toglie (correzione 3 della revisione degli accessi dalla
+            # rete, 1.13: con un altro server, o senza sicurezza, partirebbe verso chi non la deve avere)
+            nuovi['email_password'] = ''
+            avvisi.append('La password salvata è stata tolta perché sono cambiati server, porta, sicurezza o nome '
+                          'utente: riscriverla e salvare di nuovo.')
         if porta.isdigit() and sicurezza in dict(SICUREZZE):
             if int(porta) == 465 and sicurezza != 'ssl':
                 avvisi.append('Con la porta 465 la sicurezza di solito è SSL: se la prova non parte, scegliere SSL.')
@@ -1606,6 +1629,9 @@ def pagina():
             x = s.get(Invio, intero(request.form.get('invio')))
             if x is None:
                 abort(404)
+            torna = destinazione_sicura(request.form.get('torna'), url_for('invii.pagina') + '#registro')
+            if azione == 'annulla' and senza_risposta():   # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(torna)
             with _lucchetto:
                 if azione == 'riprova' and x.stato == 'ERRORE':
                     x.stato, x.prossimo, x.errore, x.tentativi = 'DA_INVIARE', datetime.now(), '', 0
@@ -1615,7 +1641,7 @@ def pagina():
                     flash('Messaggio annullato.', 'ok')
                 s.commit()
             sveglia()
-            return redirect(destinazione_sicura(request.form.get('torna'), url_for('invii.pagina') + '#registro'))
+            return redirect(torna)
         if azione == 'regola_pronta':
             medico = regola_pronta_possibile(s)
             if medico is None:
@@ -1730,6 +1756,8 @@ def regola(rid=None):
                                            ('di ' + medico.etichetta) if medico else 'per tutti'), 'avviso')
             return redirect(url_for('invii.regola', rid=copia.id))
         if azione == 'elimina' and r is not None:
+            if senza_risposta():               # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('invii.regola', rid=r.id))
             with _lucchetto:
                 for x in s.scalars(select(Invio).where(Invio.regola_id == r.id)).all():
                     if x.stato == 'DA_INVIARE':
@@ -1741,6 +1769,8 @@ def regola(rid=None):
             flash('Regola eliminata.', 'ok')
             return redirect(url_for('invii.pagina') + '#regole')
         if azione == 'togli_allegato' and r is not None:
+            if senza_risposta():               # 1.13: solo dopo il «Sì» della domanda nella pagina
+                return redirect(url_for('invii.regola', rid=r.id))
             g = s.get(AllegatoRegola, intero(f.get('allegato')))
             if g is not None and g.regola_id == r.id:
                 nome = g.nome

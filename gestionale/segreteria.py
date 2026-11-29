@@ -19,11 +19,11 @@ from modelli import (Struttura, Risorsa, Operatore, Prestazione, Appuntamento, P
                      Attesa, Attivita, NotaGiorno, Appunto, STATI_ATTIVI, ETICHETTA_STATO, FASCE_ATTESA)
 import servizi
 from comune import (PRIMA, ULTIMA, data_da, destinazione_sicura, giorno_breve, indirizzo_mail, intero,
-                    json_sicuro, struttura_scelta)
+                    json_sicuro, NON_CAMBIATO, risposto_si, senza_risposta, struttura_scelta)
 import calendario
 import pazienti
-import backup
-import sala
+import accessi
+import agganci
 
 bp = Blueprint('segreteria', __name__)
 _fornitore = None
@@ -122,7 +122,10 @@ def chiusura(iso):
     tutti = servizi.elenco_giorno(s, g, st.id)
     conteggi = {k: sum(1 for a in tutti if a.stato == k) for k in ETICHETTA_STATO}
     arretrati = {k: v for k, v in giorni_da_chiudere(s, st.id).items() if k != g}
-    da_incassare = [a for a in tutti if a.stato == 'ARRIVATO' and a.importo_cent and not a.pagato]
+    # importi e incassi solo a chi ha la Cassa (dagli altri PC, accessi.py; revisione: con la sola Segreteria si
+    # vedevano nomi ed euro degli arrivati non pagati)
+    da_incassare = [a for a in tutti if a.stato == 'ARRIVATO' and a.importo_cent and not a.pagato] \
+        if accessi.puo('cassa') else []
     ancora_da_venire = sum(1 for a in tutti if a.stato in STATI_ATTIVI and a.fine > datetime.now())
     return render_template('chiusura.html', g=g, st=st, sid=st.id, strutture=strutture,
                            aperti=aperti, conteggi=conteggi, arretrati=arretrati,
@@ -247,6 +250,8 @@ def attesa_scheda(xid=None):
             azione = request.form.get('azione')
             if x is not None and azione in ('rinuncia', 'riapri', 'elimina'):
                 if azione == 'elimina':
+                    if senza_risposta():       # 1.13: solo dopo il «Sì» della domanda nella pagina
+                        return redirect(url_for('segreteria.attesa_scheda', xid=x.id))
                     s.delete(x)
                     s.commit()
                     flash('Richiesta tolta dalla lista d\'attesa.', 'ok')
@@ -265,8 +270,11 @@ def attesa_scheda(xid=None):
                     flash(e, 'errore')
                 return _mostra_attesa(s, x, st, request.form)
             if x is None:
+                # dagli altri PC la scheda di un paziente che c'e' gia' cambia solo a chi puo' modificare i Pazienti
+                # (come la prenotazione, correzione 5; revisione: dalla lista d'attesa si cambiavano telefono ed email)
                 paz = pazienti.trova_o_crea(s, intero(request.form.get('paziente_id')), nuovi['cognome'],
-                                            nuovi['nome'], nuovi['telefono'], nuovi['email'])
+                                            nuovi['nome'], nuovi['telefono'], nuovi['email'],
+                                            aggiorna=accessi.puo_cambiare('pazienti'))
                 if paz is None:
                     flash('Paziente: serve almeno il cognome.', 'errore')
                     return _mostra_attesa(s, x, st, request.form)
@@ -445,6 +453,9 @@ def sposta_blocco():
     if sostituto is not None and medico is not None and sostituto.id == medico.id:
         sostituto = None
     if request.method == 'POST' and medico is not None:
+        if senza_risposta():                   # 1.13: solo dopo il «Sì» della domanda nella pagina
+            return redirect(url_for('segreteria.sposta_blocco', medico=medico.id, dal=dal.isoformat(), al=al.isoformat(),
+                                    modo=modo, sostituto=sostituto.id if sostituto else None))
         scelti = {intero(x) for x in request.form.getlist('scelti')}
         spostati, falliti, avvisi = 0, [], []
         notizie, avvisi_email = [], []
@@ -490,6 +501,7 @@ def sposta_blocco():
             flash(x, 'avviso')
         for x in falliti:
             flash('Non spostato — %s' % x, 'errore')
+        accessi.ricorda_spostati(avvisi)        # dagli altri PC la pagina dopo mostra solo questi
         return redirect(url_for('segreteria.avvisa_spostati', ids=','.join(map(str, avvisi))))
     apps, proposte = [], []
     if medico is not None:
@@ -512,6 +524,7 @@ def avvisa_spostati():
     """Dopo lo spostamento in blocco: chi avvisare, con il messaggio pronto."""
     s = ses()
     ids = [intero(x) for x in (request.args.get('ids') or '').split(',') if x.strip()][:500]
+    ids = accessi.spostati_permessi(ids)    # dagli altri PC solo quelli appena spostati da chi chiede
     apps = [a for a in (s.get(Appuntamento, i) for i in ids if i) if a is not None]
     apps.sort(key=lambda a: a.inizio)
     contatti = {a.id: pazienti.collegamenti_paziente(a.paziente, messaggio_spostamento(a, None))
@@ -580,6 +593,8 @@ def serie(codice):
     if not apps:
         abort(404)
     if request.method == 'POST' and request.form.get('azione') == 'disdici':
+        if senza_risposta():                   # 1.13: solo dopo il «Sì» della domanda nella pagina
+            return redirect(url_for('segreteria.serie', codice=codice))
         dal = intero(request.form.get('dal'))
         partenza = next((a for a in apps if a.id == dal), None)
         n = 0
@@ -634,6 +649,12 @@ def cose_da_fare():
 def cosa_fatta(xid, azione):
     s = ses()
     x = carica(Attivita, xid)
+    torna = destinazione_sicura(request.form.get('torna'), url_for('segreteria.cose_da_fare'))
+    if azione == 'elimina' and not risposto_si():      # 1.13: solo dopo il «Sì» della domanda nella pagina
+        if request.headers.get('X-Richiesta') == 'notifica':      # (le notifiche hanno solo Fatto e Domani)
+            return json_sicuro({'ok': False, 'errore': NON_CAMBIATO})
+        senza_risposta()
+        return redirect(torna)
     with _lucchetto:
         if azione == 'fatto':
             x.fatto_il = datetime.now()
@@ -648,7 +669,7 @@ def cosa_fatta(xid, azione):
         s.commit()
     if request.headers.get('X-Richiesta') == 'notifica':
         return json_sicuro({'ok': True})
-    return redirect(destinazione_sicura(request.form.get('torna'), url_for('segreteria.cose_da_fare')))
+    return redirect(torna)
 
 
 # ====================================================== appunti da confermare
@@ -660,6 +681,11 @@ def appunti_aperti(s, struttura_id=None):
 
 
 def appunti_del_giorno(s, g, struttura_id):
+    """Gli appunti da confermare del giorno, per la griglia e il giorno della settimana. Dagli altri PC (accessi.py) solo a
+    chi ha la Segreteria (revisione del 22/11: chi aveva solo l'Agenda leggeva nome, telefono e nota)."""
+    import accessi
+    if not accessi.puo('segreteria'):
+        return []
     return [x for x in appunti_aperti(s, struttura_id) if x.giorno == g]
 
 
@@ -759,6 +785,9 @@ def da_confermare():
 def appunto_azione(xid, azione):
     s = ses()
     x = carica(Appunto, xid)
+    torna = destinazione_sicura(request.form.get('torna'), url_for('segreteria.da_confermare'))
+    if azione == 'elimina' and senza_risposta():       # 1.13: solo dopo il «Sì» della domanda nella pagina
+        return redirect(torna)
     with _lucchetto:
         if azione == 'chiudi':
             x.chiuso_il, x.esito = datetime.now(), 'SCARTATO'
@@ -769,7 +798,7 @@ def appunto_azione(xid, azione):
         else:
             abort(404)
         s.commit()
-    return redirect(destinazione_sicura(request.form.get('torna'), url_for('segreteria.da_confermare')))
+    return redirect(torna)
 
 
 @bp.route('/da-confermare/prenota', methods=['POST'])
@@ -804,7 +833,8 @@ def prenota_appunti():
                 if motivi:
                     rimasti.append('%s alle %s: %s' % (x.chi or x.testo[:40], x.ora.strftime('%H:%M'), motivi[0]))
                     continue
-                paz = x.paziente or pazienti.trova_o_crea(s, None, x.cognome, x.nome, x.telefono)
+                paz = x.paziente or pazienti.trova_o_crea(s, None, x.cognome, x.nome, x.telefono,
+                                                          aggiorna=accessi.puo_cambiare('pazienti'))
                 a = Appuntamento(risorsa_id=r.id, operatore_id=medico.id, paziente_id=paz.id if paz else None,
                                  prestazione_id=prest.id if prest else None, inizio=inizio, fine=fine,
                                  stato='PRENOTATO', note=x.note or '')
@@ -845,10 +875,16 @@ def prenota_appunti():
 
 # ================================================================ notifiche
 def notifiche_di(s, struttura_id, adesso=None):
-    """Le notifiche a scomparsa: cose da fare scadute, conferme del prossimo
-    giorno, giornate da chiudere, backup. Ognuna ha una chiave che cambia
-    quando cambia il contenuto: chiusa una volta, ricompare solo se c'e'
-    qualcosa di nuovo."""
+    """Tutte le notifiche a scomparsa della campanella (la pagina /notifiche.json): dalla M1 le raccoglie
+    agganci.notifiche, dalle parti che ogni modulo registra (qui sotto quella della Segreteria), nello stesso ordine e
+    con gli stessi testi di prima. Il nome è quello di sempre."""
+    return agganci.notifiche(s, struttura_id, adesso)
+
+
+def notifiche_della_segreteria(s, struttura_id, adesso=None):
+    """La parte della Segreteria nella campanella: cose da fare scadute, appunti da confermare, conferme del prossimo
+    giorno, giornate da chiudere e, dalle 18, la giornata di oggi da chiudere. Ognuna ha una chiave che cambia
+    quando cambia il contenuto: chiusa una volta, ricompare solo se c'e' qualcosa di nuovo."""
     adesso = adesso or datetime.now()
     oggi = adesso.date()
     uscita = []
@@ -905,23 +941,18 @@ def notifiche_di(s, struttura_id, adesso=None):
                     'testo': '%d appuntament%s di oggi da chiudere.' % (len(aperti), 'o' if len(aperti) == 1 else 'i'),
                     'link': url_for('segreteria.chiusura', iso=oggi.isoformat(), struttura=struttura_id),
                     'azioni': [], 'livello': 'normale'})
-    if struttura_id:
-        uscita += sala.notifiche(s, struttura_id, adesso)
-    import invii
-    uscita += invii.notifiche(s, adesso)
-    import aggiornamenti
-    uscita += aggiornamenti.notifiche(s, adesso)
-    allarme = backup.allarme(adesso)
-    if allarme:
-        uscita.append({'chiave': 'backup-%s' % oggi.isoformat(), 'titolo': 'Backup', 'testo': allarme,
-                       'link': url_for('viste.impostazioni'), 'azioni': [], 'livello': 'errore'})
-    # 1.11: quello che il programma ha riparato da solo, e i problemi di adesso
-    try:
-        import autoripara
-        uscita += autoripara.notifiche(adesso, url_for('autoriparazione'))
-    except Exception:
-        logging.exception('notifiche dell\'autoriparazione')
     return uscita
+
+
+# la parte della Segreteria, la prima della campanella (le altre: sala.py, invii.py, aggiornamenti.py, viste.py per le
+# copie di sicurezza, app.py per l'autoriparazione); dagli altri PC le sue notifiche solo a chi ha la Segreteria, e
+# una cosa da fare con il paziente porta alle cose da fare a chi non può aprire la sua scheda. Chiamata per nome a ogni
+# giro, come le altre parti
+agganci.registra_notifiche('segreteria', 'segreteria',
+                           lambda s, struttura_id, adesso: notifiche_della_segreteria(s, struttura_id, adesso),
+                           ordine=10, chiavi=(
+    ('cosa-', 'segreteria', 'segreteria.cose_da_fare'), ('appunti-', 'segreteria', None),
+    ('conferme-', 'segreteria', None), ('chiudere-', 'segreteria', None), ('chiudi-oggi-', 'segreteria', None)))
 
 
 @bp.route('/notifiche.json')

@@ -15,11 +15,11 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from urllib.parse import quote
 
-from flask import Response, request, send_file
+from flask import Response, flash, request, send_file
 from sqlalchemy import select
 
 from modelli import Struttura, Operatore, percorso_db
-import servizi
+import calendario
 
 # SQLite conserva interi fino a 2^63-1: un numero piu' grande scritto nella
 # barra degli indirizzi arriverebbe alla query e la farebbe cadere con un
@@ -45,6 +45,31 @@ FILE_CERTIFICATI = 'certificati.pem'
 # Outlook non apre un collegamento mailto molto piu' lungo di 2000 caratteri,
 # contati sull'indirizzo codificato (uno spazio diventa %20, una "è" %C3%A8)
 MASSIMO_MAILTO = 1900
+
+# Un .xlsx è uno zip: prima di aprirlo si guarda quanto diventa scompattato (revisione dell'attaccante: un file di 189 KB
+# con 3 milioni di celle portava il programma, uno solo per il PC della segreteria e per la rete, a 1,4 GB di memoria).
+EXCEL_MASSIMO_APERTO = 60 * 1024 * 1024       # tutti i pezzi del file, scompattati
+EXCEL_MASSIMA_COMPRESSIONE = 100              # un pezzo grande (oltre 10 MB) compresso più di 100 volte non è un foglio vero
+
+
+def controlla_excel_compresso(dati, massimo=EXCEL_MASSIMO_APERTO):
+    """ValueError, con il motivo in parole semplici, se il file Excel scompattato è troppo grande o ha un pezzo
+    compresso troppo. Le dimensioni scritte nello zip valgono anche leggendo: Python non dà di un pezzo più byte di
+    quelli dichiarati (e se il file mente, il controllo del CRC lo ferma). Un file che non è uno zip passa: lo dice
+    chi lo apre, con il suo messaggio."""
+    import zipfile
+    try:
+        voci = zipfile.ZipFile(BytesIO(dati)).infolist()
+    except (zipfile.BadZipFile, ValueError, OSError, EOFError):
+        return
+    totale = sum(v.file_size for v in voci)
+    if len(voci) > 10000 or totale > massimo:
+        raise ValueError('Il file Excel è troppo grande da leggere (aperto diventa di %d MB, al massimo se ne leggono %d): '
+                         'dividerlo in più file più piccoli.' % (totale // (1024 * 1024), massimo // (1024 * 1024)))
+    for v in voci:
+        if v.file_size > 10 * 1024 * 1024 and v.file_size > EXCEL_MASSIMA_COMPRESSIONE * max(v.compress_size, 1):
+            raise ValueError('Il file Excel non sembra un foglio normale (è compresso troppo per essere vero): aprirlo '
+                             'in Excel e salvarlo di nuovo, poi riprovare.')
 
 
 # i caratteri di controllo che openpyxl rifiuta (resta solo quello che un testo puo' avere: a
@@ -107,7 +132,7 @@ def mese_da(aaaamm):
 
 def giorno_breve(g):
     """'martedì 13 ottobre'."""
-    return '%s %d %s' % (servizi.GIORNI[g.weekday()], g.day, servizi.MESI[g.month - 1])
+    return '%s %d %s' % (calendario.GIORNI[g.weekday()], g.day, calendario.MESI[g.month - 1])
 
 
 def destinazione_sicura(torna, ripiego):
@@ -117,6 +142,34 @@ def destinazione_sicura(torna, ripiego):
     if re.fullmatch(r'/(?![/\\])[^\s\\]*', torna) and len(torna) < 500:
         return torna
     return ripiego
+
+
+# Le domande nella pagina (1.13, tappa 3 della base): «Eliminare…?», «Annullare il pagamento?», «Togliere…?». Il bottone
+# chiede nella finestra della pagina (templates/_domanda.html; il controllo delle domande è static/domande.js) e solo dopo
+# il «Sì» il modulo parte con risposta=si. Le richieste che cancellano o cambiano dati (gli «Elimina», lo svuotamento dei
+# file rovinati, la serie, lo spostamento a blocchi, i «Togli» di Ambulatori, Dove si fa, email e utenti degli altri PC,
+# l'annullamento del pagamento e di un messaggio in coda, Ripristina: l'elenco in prove_domande.py) senza quel segno non
+# toccano niente e lo dicono con NON_CAMBIATO. Il nome non è «conferma», che è già la spunta obbligatoria di Ripristina
+# e di Unisci (resta com'è): così il programma distingue la spunta dalla risposta. Restano fuori le due domande di Turni
+# (c'è Ctrl+Z) e l'importazione da Excel (fa prima la copia di sicurezza).
+RISPOSTA_SI = ('risposta', 'si')
+NON_CAMBIATO = 'Non è stato cambiato niente: per farlo, usa il bottone e rispondi sì alla domanda.'
+
+
+def risposto_si():
+    """True se il modulo arriva dopo il «Sì» della domanda nella pagina (risposta=si)."""
+    return request.form.get(RISPOSTA_SI[0]) == RISPOSTA_SI[1]
+
+
+def senza_risposta():
+    """True, con il messaggio NON_CAMBIATO fra gli errori, se la richiesta non porta risposta=si: chi la riceve non
+    cambia niente e torna indietro.
+        if senza_risposta():
+            return redirect(torna)"""
+    if risposto_si():
+        return False
+    flash(NON_CAMBIATO, 'errore')
+    return True
 
 
 def struttura_scelta(s):
@@ -147,6 +200,15 @@ def colore_libero(s):
     return next((c for c in PALETTE if c.lower() not in usati), PALETTE[0])
 
 
+def nuovo_foglio(wb):
+    """Il primo foglio vuoto del libro appena creato, poi uno nuovo per volta (per le esportazioni: dalla M1 qui, perché
+    i fogli li scrivono le parti dei moduli)."""
+    ws = wb.active
+    if len(wb.worksheets) == 1 and ws.max_row == 1 and ws['A1'].value is None and ws.title == 'Sheet':
+        return ws
+    return wb.create_sheet()
+
+
 def scarica_excel(libro, nome):
     """Il file Excel da scaricare nasce in memoria: nella cartella temporanea
     di Windows non ne resta una copia, e i fogli hanno nomi e telefoni dei
@@ -160,12 +222,36 @@ def scarica_excel(libro, nome):
     return send_file(dati, mimetype=MIME_XLSX, as_attachment=True, download_name=nome)
 
 
+# ================================================== il database del programma
+# Dov'è il database lo sa viste.py, che ha la fabbrica delle sessioni (viste._sessionmaker: le prove la cambiano), e lo
+# registra qui quando si carica (registra_database), con due funzioni che chiamano per nome le sue: chi cambia
+# viste.percorso_database o viste.cartella_effettiva cambia anche queste. Dalla M1: prima cartella_dati e la pagina dei
+# codici fiscali (pazienti.py) importavano viste.py, che importa tutti e due, e i tre file si chiamavano a vicenda.
+# Senza viste.py caricato (nessuno ha ancora collegato la fabbrica) il database non si sa, come prima con
+# _sessionmaker vuoto: (None, None).
+_DATABASE = {'percorso': lambda: (None, None), 'cartella': lambda s, percorso: ''}
+
+
+def registra_database(percorso, cartella):
+    """percorso(): (file del database, motore), o (None, None); cartella(s, percorso): la cartella delle copie."""
+    _DATABASE.update(percorso=percorso, cartella=cartella)
+
+
+def percorso_database():
+    """(file del database, motore) del programma, o (None, None): viste.percorso_database."""
+    return _DATABASE['percorso']()
+
+
+def cartella_effettiva(s, percorso):
+    """La cartella delle copie di sicurezza: viste.cartella_effettiva."""
+    return _DATABASE['cartella'](s, percorso)
+
+
 # ================================================== connessioni protette
 def cartella_dati():
     """La cartella del database: li' stanno anche backup, aggiornamenti e
     il file dei certificati in piu'."""
-    import viste                                   # qui, non in testa: viste importa comune
-    percorso, _ = viste.percorso_database()
+    percorso, _ = percorso_database()
     return os.path.dirname(percorso or percorso_db())
 
 

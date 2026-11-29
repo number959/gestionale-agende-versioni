@@ -42,7 +42,7 @@
         </tr>
         {% endfor %}
       </table>
-      <div class="azioni"><button class="bottone primario" type="submit" onclick="return confirm('Spostare gli appuntamenti selezionati?')">Sposta i selezionati</button></div>
+      <div class="azioni"><button class="bottone primario" type="submit" data-conferma="Spostare gli appuntamenti selezionati?" data-conferma-si="Sposta">Sposta i selezionati</button></div>
     </form>
     <p class="nota">Dopo lo spostamento si apre l'elenco dei pazienti da avvisare, con WhatsApp già scritto.</p>
     {% else %}

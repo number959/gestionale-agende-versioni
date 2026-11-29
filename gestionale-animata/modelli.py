@@ -79,6 +79,7 @@ MASSIMO_NOTTI = 60
 # le voci della checklist pre-operatoria, se non cambiate in Impostazioni
 CHECKLIST_PREDEFINITA = ['Esami pre-operatori', 'Consenso firmato', 'Anestesista confermato',
                          'Preparazione consegnata', 'Acconto versato']
+MASSIMO_VOCI_CHECKLIST = 10
 
 
 def leggi_degenza(testo):
@@ -1540,6 +1541,23 @@ def crea_sessione(url=None, echo=False):
 def leggi_impostazione(ses, chiave, difetto=''):
     riga = ses.get(Impostazione, chiave)
     return riga.valore if riga is not None and riga.valore is not None else difetto
+
+
+def voci_checklist(s):
+    """Le voci della checklist, da Impostazioni. Una lista vuota salvata vuol
+    dire "nessuna checklist"; un valore rovinato torna a quelle predefinite.
+    Dalla M1 qui, accanto a quelle predefinite: le leggono Impostazioni (nel nucleo) e la Sala (sala.voci_checklist)."""
+    import json
+    grezzo = leggi_impostazione(s, 'checklist_voci', '')
+    if not grezzo:
+        return list(CHECKLIST_PREDEFINITA)
+    try:
+        voci = json.loads(grezzo)
+    except ValueError:
+        return list(CHECKLIST_PREDEFINITA)
+    if not isinstance(voci, list):
+        return list(CHECKLIST_PREDEFINITA)
+    return [str(v)[:60] for v in voci if str(v).strip()][:MASSIMO_VOCI_CHECKLIST]
 
 
 def scrivi_impostazione(ses, chiave, valore):

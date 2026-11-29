@@ -1,0 +1,19 @@
+{#- Il riquadro dei tasti rapidi della cornice (tappa 2 della base): quello di prima, che stava in _menu.html; base.html
+    lo mette dopo la pagina, dentro la cornice (sullo schermo resta dove era, al centro). Fino alla tappa 3 qui c'erano
+    anche le notifiche a scomparsa: ora sono la campanella della barra in alto (_campanella.html). Nel suo contenitore
+    con data-cornice (strumenti/confronta_rami.py lo confronta a parte). -#}
+<div id="aiuto-tasti" class="aiuto-tasti" data-cornice="tasti" role="dialog" aria-label="Tasti rapidi" hidden>
+  <h2>Tasti rapidi</h2>
+  <table>
+    <tr><th>/</th><td>cerca un paziente, un medico, un giorno ("domani", "lunedì", "24/9") o dove si fa una prestazione</td></tr>
+    <tr><th>← →</th><td>giorno precedente e successivo</td></tr>
+    <tr><th>T</th><td>oggi</td></tr>
+    <tr><th>N</th><td>nuovo appuntamento</td></tr>
+    <tr><th>G · E · C</th><td>griglia, elenco, conferme del giorno</td></tr>
+    <tr><th>D</th><td>Dove si fa: in quale struttura del gruppo si fa una prestazione</td></tr>
+    <tr><th>Ctrl + Invio</th><td>salva il modulo che si sta compilando</td></tr>
+    <tr><th>Esc</th><td>chiude questo riquadro e i suggerimenti</td></tr>
+    <tr><th>?</th><td>mostra questo riquadro</td></tr>
+    <tr><th>Aiuto</th><td>nel menu: la guida sullo schermo di questa pagina e tutte le guide con le immagini</td></tr>
+  </table>
+</div>

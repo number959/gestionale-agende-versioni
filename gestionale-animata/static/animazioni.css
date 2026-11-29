@@ -17,6 +17,10 @@
 @keyframes a-scende { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @keyframes a-appare { from { opacity: 0; } to { opacity: 1; } }
 @keyframes a-pop { 0% { opacity: 0; transform: scale(.86); } 100% { opacity: 1; transform: none; } }
+/* il riquadro dei tasti rapidi sta al centro con translateX(-50%) (stile.css): a-pop, che finisce con «transform: none»
+   e resta («both»), lo spostava a destra di mezza larghezza (a 683 px usciva dallo schermo). Questo tiene lo spostamento
+   (revisione dell'unione con la tappa 3, 29/11) */
+@keyframes a-pop-al-centro { 0% { opacity: 0; transform: translateX(-50%) scale(.86); } 100% { opacity: 1; transform: translateX(-50%); } }
 @keyframes a-da-destra { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes a-da-sinistra { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes a-notifica { 0% { opacity: 0; transform: translateX(110%) scale(.96); } 70% { opacity: 1; transform: translateX(-6px); } 100% { transform: none; } }
@@ -46,14 +50,11 @@
   box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
 .caricamento.in-corso { animation: a-caricamento 2.4s var(--curva-uscita) forwards; }
 
-/* ------------------------------------------------------------------ menu */
-.anim .menu a { position: relative; border-bottom-color: transparent !important; transition: background-color .15s, opacity .15s; }
-.anim .menu a::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: #FFFFFF;
-  transform: scaleX(0); transform-origin: center; transition: transform .25s var(--curva-uscita); }
-.anim .menu a:hover::after { transform: scaleX(.5); }
-.anim .menu a.attivo::after { transform: scaleX(1); }
-.anim .menu .tendina a::after { display: none; }
-.anim .menu .gruppo .apri-gruppo { transition: background-color .15s, opacity .15s; }
+/* ------------------------------------------------------------------ menu (dalla tappa 2 della base, a sinistra)
+   Nel menu in alto di prima la voce aveva una riga bianca che si allargava sotto: nel menu a sinistra, chiaro, non si
+   vedrebbe più, e la voce accesa ha già il suo fondo. Restano il fondo che cambia piano, la tendina che scende e il
+   numero che rimbalza (il contatore tiene la classe di prima, anche nella voce Segreteria nuova) */
+.anim .menu a, .anim .menu .gruppo .apri-gruppo { transition: background-color .15s, color .15s; }
 .anim .menu .tendina, .anim .gruppo-comandi .tendina { animation: a-scende .18s var(--curva-uscita) both; }
 .anim .scheda-guida { animation: a-sale .3s var(--curva-uscita) both; animation-delay: calc(var(--i, 0) * 35ms);
   transition: transform .15s var(--curva-uscita), box-shadow .15s, background-color .15s; }
@@ -155,9 +156,19 @@ html.scuro .riquadro-attesa { background: #1F2833; color: #E3E8EC; }
 html.scuro .riquadro-attesa span:last-child { color: #9FB0BC; }
 html.scuro .riquadro-attesa .giro { color: #9DB8E0; }
 
-/* ---------------------------------------------------------------- messaggi */
+/* ---------------------------------------------------------------- messaggi
+   Dalla tappa 3 della base, nelle pagine con il menu, i messaggi stanno in basso (veste.css, static/avvisi.js): salgono
+   invece di scendere, e la spunta verde dei messaggi fatti diventa del colore del testo, sul fondo blu del messaggio.
+   Le regole della veste nuova vincono su quelle di questo foglio (che sta nello strato «vecchio»): lo spazio per la
+   spunta prende !important, ma non nel messaggio sparito dallo schermo (data-andato, che resta per i lettori di
+   schermo largo un pixel). «[data-cornice="menu"] ~ main» sono le pagine con il menu (qui niente classi v-) */
 .anim .avvisi .avviso { animation: a-scende .35s var(--curva-molla) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.anim [data-cornice="menu"] ~ main .avvisi .avviso { animation-name: a-sale; }
 .anim .avviso.fatto { position: relative; padding-left: 38px; }
+.anim [data-cornice="menu"] ~ main .avviso.fatto:not([data-andato]) { padding-left: 42px !important; }
+[data-cornice="menu"] ~ main .avviso.fatto .spunta-animata { left: 14px; }
+[data-cornice="menu"] ~ main .avviso.fatto .spunta-animata circle,
+[data-cornice="menu"] ~ main .avviso.fatto .spunta-animata path { stroke: currentColor; }
 .spunta-animata { position: absolute; left: 10px; top: 50%; width: 20px; height: 20px; margin-top: -10px; }
 .spunta-animata circle { fill: none; stroke: #2E7D32; stroke-width: 2; stroke-dasharray: 60; stroke-dashoffset: 60; }
 .spunta-animata path { fill: none; stroke: #2E7D32; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
@@ -166,21 +177,23 @@ html.scuro .riquadro-attesa .giro { color: #9DB8E0; }
 html:not(.anim) .spunta-animata circle, html:not(.anim) .spunta-animata path { stroke-dashoffset: 0; }
 .anim .appena-salvato { animation: a-evidenzia 2.4s ease-out .3s both; }
 
-/* ---------------------------------------------------------------- notifiche */
-.anim .notifica { animation: a-notifica .55s var(--curva-uscita) both; overflow: hidden; }
-.anim .notifica:nth-child(2) { animation-delay: .12s; }
-.anim .notifica:nth-child(3) { animation-delay: .24s; }
-.anim .notifica:nth-child(4) { animation-delay: .36s; }
-.anim .notifica.uscita { opacity: 0; transform: translateX(110%); transition: opacity .35s, transform .35s var(--curva-uscita); }
+/* ---------------------------------------------------------------- la campanella (dalla tappa 3 della base)
+   Al posto delle notifiche a scomparsa che entravano da destra: il pannello degli avvisi scende dalla campanella, gli
+   avvisi entrano da destra uno dopo l'altro, il numero rimbalza quando arriva, e il pannello aperto da solo ha in fondo
+   la barra del tempo che resta (animazioni.js; ferma con il mouse sopra). Per id e attributi: le classi v- sono della
+   veste nuova */
+.anim #notifiche:not([hidden]) { animation: a-scende .2s var(--curva-uscita) both; }
+.anim #notifiche li { animation: a-notifica .55s var(--curva-uscita) both; animation-delay: calc(.08s + var(--i, 0) * 90ms); }
+.anim #campanella span[aria-hidden]:not([hidden]) { animation: a-rimbalzo .5s var(--curva-molla) both; }
 .tempo-notifica { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--primario); opacity: .35;
-  transform-origin: left; }
+  transform-origin: left; border-radius: 0 0 16px 16px; }
 .anim .tempo-notifica { animation: a-sbiadisce 15s linear forwards; }
-.anim .notifica:hover .tempo-notifica { animation-play-state: paused; }
+.anim #notifiche:hover .tempo-notifica { animation-play-state: paused; }
 html:not(.anim) .tempo-notifica { display: none; }
 
 /* suggerimenti, ricerca rapida, tasti */
 .anim .suggerimenti:not([hidden]), .anim .risultati-rapidi:not([hidden]) { animation: a-scende .18s var(--curva-uscita) both; }
-.anim .aiuto-tasti:not([hidden]) { animation: a-pop .25s var(--curva-molla) both; }
+.anim .aiuto-tasti:not([hidden]) { animation: a-pop-al-centro .25s var(--curva-molla) both; }
 .anim .campo input, .anim .campo select, .anim .campo textarea { transition: border-color .15s, box-shadow .2s; }
 .anim .campo input:focus, .anim .campo select:focus, .anim .campo textarea:focus { box-shadow: 0 0 0 3px rgba(21, 67, 129, .15); }
 
@@ -204,8 +217,7 @@ html:not(.anim) .tempo-notifica { display: none; }
   animation-delay: calc(.05s + var(--i, 0) * 14ms); }
 .anim .linea-adesso { animation: a-appare .4s ease-out .5s both; }
 .anim .pista { transition: background-color .15s, box-shadow .15s; }
-/* gli avvisi in basso salgono; lo schema a rotazione si apre come una scheda */
-.anim .avviso-turni { animation: a-sale .28s var(--curva-molla) both; }
+/* lo schema a rotazione si apre come una scheda (gli avvisi in basso dei Turni sono i messaggi in basso di tutti: sopra) */
 .anim dialog.finestra-schema[open] { animation: a-pop .22s var(--curva-uscita) both; }
 .anim dialog.finestra-schema[open]::backdrop { animation: a-appare .2s ease-out both; }
 .anim .chip-codice { transition: transform .12s var(--curva-molla), filter .12s; }

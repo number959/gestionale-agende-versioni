@@ -9,6 +9,8 @@ Niente rete vera: le email vanno a un finto server di posta su 127.0.0.1
 (con STARTTLS e accesso con password, come Gmail) e i WhatsApp a un finto
 server di Meta. I dati sono inventati."""
 import base64
+from prove_dove import dove
+from prove_gemelli import manca
 import email
 import json
 import os
@@ -86,7 +88,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -894,7 +896,7 @@ def b_unisci_e_elimina():
     assert s.scalars(select(Invio)).one().paziente_id == tenuto
     assert s.get(Paziente, tenuto).indirizzo == 'Via di Prova 3'
     s.close()
-    r = C.post('/pazienti/%d' % tenuto, data={'azione': 'elimina'})
+    r = C.post('/pazienti/%d' % tenuto, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     s = S()
     assert s.get(Paziente, tenuto) is None
@@ -1140,7 +1142,7 @@ def c_primo_dei_due_eliminato():
         secondo = ultimo(S)
         assert invii.elabora(fabbrica)[0][1] == 'DA_INVIARE'
         if come == 'elimina':
-            C.post('/appuntamento/%d' % primo, data={'azione': 'elimina'})
+            C.post('/appuntamento/%d' % primo, data={'risposta': 'si', 'azione': 'elimina'})
             m = avvisi(C)
             assert "parte per l'altro appuntamento" in m, m
             attese = [('ANNULLATO', None, 'appuntamento eliminato'), ('DA_INVIARE', secondo, '')]
@@ -1168,7 +1170,7 @@ def c_sostituto():
     aid = ultimo(S)
     assert [e[1] for e in invii.elabora(fabbrica)] == ['INVIATO']
     valore = '%s|%d|%d' % (ORA9.strftime('%Y-%m-%dT%H:%M'), I['Sala endoscopia'], I['Lippi'])
-    r = C.post('/sposta', data={'medico': str(I['Galasso']), 'dal': MAR.isoformat(), 'al': MAR.isoformat(),
+    r = C.post('/sposta', data={'risposta': 'si', 'medico': str(I['Galasso']), 'dal': MAR.isoformat(), 'al': MAR.isoformat(),
                                 'modo': 'sostituto', 'sostituto': str(I['Lippi']), 'scelti': str(aid),
                                 'p_%d' % aid: valore})
     assert r.status_code == 302, r.status_code
@@ -1204,7 +1206,7 @@ def c_duplica():
     avvisi(C)
     assert invii_tutti(S) == []
     # togliere un PDF dalla copia non lo toglie all'originale
-    C.post('/invii/regole/%d' % copia_id, data={'azione': 'togli_allegato', 'allegato': str(primo_allegato)})
+    C.post('/invii/regole/%d' % copia_id, data={'risposta': 'si', 'azione': 'togli_allegato', 'allegato': str(primo_allegato)})
     s = S()
     assert len(s.get(RegolaEmail, copia_id).allegati) == 1 and len(s.get(RegolaEmail, rid).allegati) == 2
     s.close()
@@ -1337,11 +1339,13 @@ def c_prenotazione_senza():
     I = ids(S)
     regola_galasso(S)
     prenota(C, I, email_paziente='')
-    assert 'non ha un indirizzo email' in avvisi(C)
+    senza_indirizzo = avvisi(C)       # «Email … non mandata: il paziente non ha un indirizzo email»
+    assert 'non ha un indirizzo email' in senza_indirizzo, senza_indirizzo
     assert invii_tutti(S) == []
-    # nessuna regola per la visita: nessun messaggio, nessun avviso
+    # nessuna regola per la visita: nessun messaggio, nessun avviso (il gemello: l'avviso di sopra comincia con Email)
     prenota(C, I, prestazione='Visita gastroenterologica', quando=ORA9 + timedelta(hours=3))
-    assert 'Email' not in avvisi(C) and invii_tutti(S) == []
+    manca(avvisi(C), 'Email', dove_ce=senza_indirizzo, perche='avviso per una prestazione senza regola')
+    assert invii_tutti(S) == []
 
 
 def c_stesso_giorno():
@@ -1402,7 +1406,7 @@ def c_elimina_appuntamento():
     regola_galasso(S)
     prenota(C, I)
     aid = ultimo(S)
-    r = C.post('/appuntamento/%d' % aid, data={'azione': 'elimina'})
+    r = C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     x = invii_tutti(S)[0]
     assert (x['stato'], x['appuntamento_id'], x['errore']) == ('ANNULLATO', None, 'appuntamento eliminato'), x
@@ -1450,13 +1454,13 @@ def c_togli_elimina_scarica():
     r = C.get('/invii/allegati/%d' % gid)
     assert r.mimetype == 'application/pdf' and r.headers['X-Content-Type-Options'] == 'nosniff' and r.data == dati
     assert C.get('/invii/allegati/999').status_code == 404
-    C.post('/invii/regole/%d' % rid, data={'azione': 'togli_allegato', 'allegato': str(gid)})
+    C.post('/invii/regole/%d' % rid, data={'risposta': 'si', 'azione': 'togli_allegato', 'allegato': str(gid)})
     s = S()
     assert [x.nome for x in s.get(RegolaEmail, rid).allegati] == ['INFORMATIVA_COLONSCOPIA.pdf']
     assert s.get(AllegatoRegola, gid) is None
     s.close()
     prenota(C, I)
-    C.post('/invii/regole/%d' % rid, data={'azione': 'elimina'})
+    C.post('/invii/regole/%d' % rid, data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     assert s.get(RegolaEmail, rid) is None and s.scalars(select(AllegatoRegola)).all() == []
     s.close()
@@ -1468,17 +1472,17 @@ def c_anagrafiche_protette():
     S, C = mondo()
     I = ids(S)
     regola_galasso(S)
-    r = C.post('/anagrafiche/medici/%d' % I['Galasso'], data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/medici/%d' % I['Galasso'], data={'risposta': 'si', 'azione': 'elimina'})
     m = avvisi(C)
     assert 'non si può eliminare' in m and 'email automatiche' in m, m
-    r = C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/prestazioni/%d' % I['EGDS'], data={'risposta': 'si', 'azione': 'elimina'})
     m = avvisi(C)
     assert 'non si può eliminare' in m and invii.PRONTA_NOME in m, m
     s = S()
     assert s.get(Operatore, I['Galasso']) is not None and s.get(Prestazione, I['EGDS']) is not None
     s.close()
     # una prestazione che nessuna regola usa si elimina come prima
-    C.post('/anagrafiche/prestazioni/%d' % I['Ecografia'], data={'azione': 'elimina'})
+    C.post('/anagrafiche/prestazioni/%d' % I['Ecografia'], data={'risposta': 'si', 'azione': 'elimina'})
     s = S()
     assert s.get(Prestazione, I['Ecografia']) is None
     s.close()
@@ -1688,6 +1692,7 @@ def d_controlli_prima_di_spedire():
     assert esito[1:] == ('ANNULLATO', 'appuntamento disdetto'), esito
     # passato: quella automatica non parte piu'; a comando si'
     prenota(C, I, quando=ORA9 + timedelta(days=7))
+    futuro = ultimo(S)            # un appuntamento che deve ancora venire: il gemello dei «non c'è» più sotto
     esito = invii.elabora(fabbrica, adesso=ORA9 + timedelta(days=8))[0]
     assert esito[1:] == ('ANNULLATO', 'appuntamento già passato'), esito
     s = S()
@@ -1696,10 +1701,13 @@ def d_controlli_prima_di_spedire():
     vecchio = nuovo_app(S, I['Sala endoscopia'], I['Galasso'], datetime.combine(OGGI - timedelta(days=2), time(9, 0)),
                         paziente_id=pid, prestazione_id=I['EGDS'])
     rid = ultimo(S, RegolaEmail)
-    pagina = testo(C.get('/appuntamento/%d' % vecchio))
-    assert "Manda l'email" in pagina and 'Manda il promemoria adesso' not in pagina, 'promemoria per un appuntamento passato'
+    pagina = pagina_vecchio = testo(C.get('/appuntamento/%d' % vecchio))
+    pagina_futuro = testo(C.get('/appuntamento/%d' % futuro))      # qui il promemoria si può mandare
+    assert "Manda l'email" in pagina, "a comando l'email si manda anche per un appuntamento passato"
+    manca(pagina, 'Manda il promemoria adesso', dove_ce=pagina_futuro, perche='promemoria per un appuntamento passato')
     pagina = testo(C.get('/appuntamento/%d' % aid))
-    assert "Manda l'email" not in pagina and 'Manda il promemoria' not in pagina, 'pulsanti per un appuntamento disdetto'
+    manca(pagina, "Manda l'email", dove_ce=pagina_vecchio, perche='pulsanti per un appuntamento disdetto')
+    manca(pagina, 'Manda il promemoria', dove_ce=pagina_futuro, perche='pulsanti per un appuntamento disdetto')
     r = C.post('/invii/appuntamento/%d' % vecchio, data={'azione': 'regola', 'regola': str(rid)})
     assert r.status_code == 302 and 'Mandato a mara.fintini@example.com' in avvisi(C)
     assert len(POSTA.messaggi) == 1 and invii.elabora(fabbrica) == []
@@ -1848,7 +1856,7 @@ def d_registro_e_notifiche():
     # annullare un messaggio in coda
     prenota(C, I, quando=ORA9 + timedelta(days=7))
     z = invii_tutti(S)[-1]
-    C.post('/invii', data={'azione': 'annulla', 'invio': str(z['id'])})
+    C.post('/invii', data={'risposta': 'si', 'azione': 'annulla', 'invio': str(z['id'])})
     assert invii_tutti(S)[-1]['stato'] == 'ANNULLATO' and invii.elabora(fabbrica) == []
     # le prove non partite non fanno notifica
     imposta(S, email_porta=str(porta_chiusa()))
@@ -2196,7 +2204,9 @@ def g_pagina_iniziale():
     for parola in ('Email: da configurare', 'Promemoria: spenti', 'WhatsApp automatico: da configurare',
                    'myaccount.google.com/apppasswords', 'promemoria_appuntamento', 'Nessun messaggio ancora'):
         assert parola in t_, parola
-    assert 'Email e WhatsApp' in testo(C.get('/mese/%s' % MAR.strftime('%Y-%m'))), 'manca la voce nel menu'
+    # dalla tappa 2 Email e WhatsApp è una linguetta di Configura: nel menu di ogni pagina c'è la voce Configura, e
+    # nelle pagine di Configura la linguetta
+    assert 'data-guida="menu-configura"' in html(C.get('/mese/%s' % MAR.strftime('%Y-%m'))), 'manca la voce nel menu'
     assert 'Email e WhatsApp' in testo(C.get('/impostazioni'))
 
 
@@ -2497,12 +2507,14 @@ def i_thread():
     filo = invii.avvia(fabbrica, intervallo=30)
     assert filo.is_alive() and invii.avvia(fabbrica) is filo, 'un thread solo'
     prenota(C, I)                       # la prenotazione sveglia il thread
-    for _ in range(50):
-        if POSTA.messaggi:
+    # si aspetta anche che il thread abbia scritto «INVIATO»: l'email arriva al finto server un attimo prima del
+    # salvataggio, e con il computer carico quell'attimo si allunga (22/11/2026: caduta una volta così, IN_CORSO)
+    for _ in range(100):
+        if POSTA.messaggi and invii_tutti(S)[0]['stato'] == 'INVIATO':
             break
         orologio.sleep(0.1)
     assert len(POSTA.messaggi) == 1 and invii_tutti(S)[0]['stato'] == 'INVIATO', invii_tutti(S)
-    return 'partita in meno di 5 secondi'
+    return 'partita e segnata in meno di 10 secondi'
 
 
 prova('la prenotazione sveglia il thread e l\'email parte da sola', i_thread)

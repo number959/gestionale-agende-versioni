@@ -10,6 +10,11 @@ funzioni delle pagine (servizi.esporta_giorno, ambulatori.foglio_matrice, fogli_
 sala), cosi' un'esportazione non puo' dire una cosa diversa dalla pagina. In «tutto insieme» ambulatori e sala
 stanno in fogli separati, con il loro nome.
 
+Dalla M1 («Fondamenta dei moduli») i fogli della settimana e del mese e il foglio «Per medico» arrivano con gli agganci
+(agganci.py): le parti «ambulatori», «sala» e «per medico» le registra ambulatori.py (modulo Ambulatori e dashboard),
+e qui non si importa nessun altro modulo. Il giorno è servizi.esporta_giorno (nucleo), con in fondo le parti «in
+fondo». Senza una parte registrata (dalla M2, con il suo modulo spento) i suoi fogli non ci sono.
+
 Cosa c'e' in ciascuno:
 - giorno: il planning delle stanze (o delle sale) con l'elenco degli appuntamenti; tutto: due fogli di planning,
   Ambulatori e Sala operatoria, piu' l'elenco di tutto;
@@ -28,9 +33,10 @@ from io import BytesIO
 from flask import Blueprint, abort, render_template, request
 from openpyxl import Workbook
 
-import ambulatori
+import agganci
 import calendario
 import servizi
+import accessi
 from comune import data_da, scarica_excel, struttura_scelta
 
 bp = Blueprint('esportazioni', __name__)
@@ -81,7 +87,7 @@ def titolo_periodo(periodo, g):
     if periodo == 'giorno':
         return servizi.etichetta_giorno(primo)
     if periodo == 'settimana':
-        return 'settimana ' + ambulatori.titolo_periodo(primo, ultimo)
+        return 'settimana ' + servizi.titolo_periodo(primo, ultimo)
     return '%s %d' % (servizi.MESI[primo.month - 1], primo.year)
 
 
@@ -91,51 +97,38 @@ def nome_file(periodo, parte, g):
     return '%s-%s-%s.xlsx' % (PREFISSI[parte], periodo, quando)
 
 
-def _nuovo_foglio(wb):
-    """Il primo foglio vuoto del libro appena creato, poi uno nuovo per volta."""
-    ws = wb.active
-    if len(wb.worksheets) == 1 and ws.max_row == 1 and ws['A1'].value is None and ws.title == 'Sheet':
-        return ws
-    return wb.create_sheet()
-
-
 def libro(s, st, periodo, parte, g, adesso=None):
-    """Il libro Excel di un'esportazione: un Workbook, oppure i byte del planning del giorno."""
+    """Il libro Excel di un'esportazione: un Workbook, oppure i byte del planning del giorno. Le parti (ambulatori,
+    sala) e il foglio in fondo (per medico) le scrivono i moduli che le registrano (agganci.parti_esportazione)."""
     adesso = adesso or datetime.now()
     primo, ultimo = intervallo(periodo, g)
     # in «tutto insieme» i fogli della sala ci sono se la struttura ha sale, o interventi nel periodo (in sale spente)
-    con_sala = parte == 'sala' or bool(ambulatori.sale_della(st)) or bool(ambulatori.interventi_periodo(s, st, primo, ultimo))
-    # in ogni file anche il foglio «Per medico»: appuntamenti e interventi di ogni medico, giorno per giorno (1.12.5)
-    parti_medico = {'ambulatori': ['amb'], 'sala': ['sala'], 'tutto': ['amb'] + (['sala'] if con_sala else [])}[parte]
+    con_sala = parte == 'sala' or bool(servizi.sale_della(st)) or bool(servizi.interventi_periodo(s, st, primo, ultimo))
+    # le parti di questo file, nell'ordine: sono anche quelle che conta il foglio «Per medico» (1.12.5)
+    incluse = {'ambulatori': ['ambulatori'], 'sala': ['sala'],
+               'tutto': ['ambulatori'] + (['sala'] if con_sala else [])}[parte]
+    c = dict(s=s, st=st, periodo=periodo, parte=parte, g=g, primo=primo, ultimo=ultimo, adesso=adesso,
+             titolo=titolo_periodo(periodo, g))
+    parti = agganci.parti_esportazione()
 
-    def per_medico(wb_):
-        ambulatori.foglio_per_medico(wb_.create_sheet(), st, ambulatori.attivita_per_medico(s, st, primo, ultimo),
-                                     parti_medico, titolo_periodo(periodo, g), adesso)
+    def in_fondo(wb_):
+        for p in parti.values():
+            if p['in_fondo']:
+                p['scrivi'](wb_, c, incluse)
     if periodo == 'giorno':
         dati = BytesIO()
-        servizi.esporta_giorno(s, g, st.id, dati, parte=parte, in_piu=per_medico)
+        # dagli altri PC (accessi.py, «Statistiche e report», predefinito del 22/11): importi solo con la Cassa, nomi,
+        # telefoni ed email dei pazienti solo con Pazienti o Agenda; le colonne tolte, non vuote. Settimana e mese non
+        # hanno né pazienti né importi
+        servizi.esporta_giorno(s, g, st.id, dati, parte=parte, in_piu=in_fondo, con_cassa=accessi.puo('cassa'),
+                               con_pazienti=accessi.puo('pazienti') or accessi.puo('agenda'))
         return dati
     wb = Workbook()
-    if periodo == 'settimana':
-        vista = ambulatori.matrice(s, primo, st)
-        if parte in ('ambulatori', 'tutto'):
-            ws = ambulatori.foglio_matrice(_nuovo_foglio(wb), st, vista, adesso)
-            if parte == 'tutto':
-                ws.title = 'Ambulatori'
-        if parte in ('sala', 'tutto') and con_sala:
-            ambulatori.foglio_sala_settimana(_nuovo_foglio(wb), st, vista, adesso)
-            ambulatori.foglio_interventi(_nuovo_foglio(wb), st, ambulatori.interventi_periodo(s, st, primo, ultimo),
-                                         titolo_periodo(periodo, g))
-    else:
-        vista = ambulatori.programmazione(s, primo.year, primo.month, st)
-        if parte in ('ambulatori', 'tutto'):
-            ambulatori.fogli_programmazione(wb, st, vista, adesso, con_sala=(parte == 'tutto'))
-        if parte in ('sala', 'tutto') and con_sala:
-            ambulatori.foglio_sala_mese(_nuovo_foglio(wb), st, ambulatori.sala_del_mese(s, st, primo, ultimo), adesso)
-            ambulatori.foglio_turni_sala(_nuovo_foglio(wb), st, vista, adesso)
-            ambulatori.foglio_interventi(_nuovo_foglio(wb), st, ambulatori.interventi_periodo(s, st, primo, ultimo),
-                                         titolo_periodo(periodo, g))
-    per_medico(wb)
+    for nome in incluse:
+        p = parti.get(nome)
+        if p is not None and not p['in_fondo']:
+            p['scrivi'](wb, c)
+    in_fondo(wb)
     wb.active = 0
     return wb
 
@@ -155,7 +148,7 @@ def pagina():
                      'parti': [{'parte': parte, 'nome': nome_parte, 'contenuto': CONTENUTO[(periodo, parte)],
                                 'file': nome_file(periodo, parte, g)} for parte, nome_parte in PARTI]})
     return render_template('esportazioni.html', st=st, sid=st.id, strutture=strutture, g=g, voci=voci,
-                           ha_sale=bool(ambulatori.sale_della(st)), oggi=date.today(), sezione='esportazioni',
+                           ha_sale=bool(servizi.sale_della(st)), oggi=date.today(), sezione='esportazioni',
                            data_menu=g.isoformat())
 
 

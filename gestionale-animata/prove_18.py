@@ -10,6 +10,8 @@ rifai (lo stato di prima torna identico), errori e protezioni, Excel,
 aggiornamento del database dalla versione 8, e un giro di modifiche a caso
 con gli invarianti controllati dopo ogni passo. Tutti i nomi sono inventati."""
 import json
+from prove_dove import dove
+from prove_gemelli import protetto
 import os
 import random
 import re
@@ -56,7 +58,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -732,15 +734,27 @@ def q_protezioni():
     s.commit()
     s.close()
     mettere(S, P['Esempio'], g, 'M', note='<b>grassetto</b>')
-    for url in ('/personale/turni/settimana/%s' % g.isoformat(), '/personale/turni/mese/%s' % g.strftime('%Y-%m'),
-                '/personale/turni/giorno/%s' % g.isoformat(), '/personale/persone', '/personale/persone/%d' % P['Esempio'],
-                '/oggi'):
+    # dove una pagina mostra quel dato, c'è nella forma protetta (il gemello) e mai vivo; dove non lo mostra
+    # (la nota nelle persone, tutto in Oggi: il turno è della settimana prossima) non c'è per niente
+    vivi = ('<script>alert(1)', '<img src=x>', '<b>grassetto</b>')
+    for url, mostra in (('/personale/turni/settimana/%s' % g.isoformat(), vivi),
+                        ('/personale/turni/mese/%s' % g.strftime('%Y-%m'), vivi),
+                        ('/personale/turni/giorno/%s' % g.isoformat(), vivi),
+                        ('/personale/persone', vivi[:2]), ('/personale/persone/%d' % P['Esempio'], vivi[:2]),
+                        ('/oggi', ())):
         corpo = html(C.get(url))
-        assert '<script>alert(1)' not in corpo and '<img src=x>' not in corpo and '<b>grassetto</b>' not in corpo, url
+        for pezzo in vivi:
+            if pezzo in mostra:
+                protetto(corpo, pezzo, url)
+            else:
+                assert pezzo not in corpo, (url, pezzo)
     r = C.post(CAMBIA, json={'azione': 'metti', 'celle': [k(P['Esempio'], g)], 'tipo': T['P'], 'note': '<i>x</i>'})
     corpo = r.get_data(as_text=True)
     assert '<' not in corpo and r.headers['Content-Type'].startswith('application/json'), corpo[:200]
     assert r.headers.get('Cache-Control') == 'no-store'
+    # gemello di Oggi (in fondo, perché aggiunge un turno): con un turno di oggi il cognome c'è, protetto
+    mettere(S, P['Esempio'], OGGI, 'M', note='<b>grassetto</b>')
+    protetto(html(C.get('/oggi')), '<script>alert(1)', '/oggi con un turno di oggi')
 
 
 def q_caso():
@@ -887,33 +901,30 @@ def p_persone():
     assert 'già collegato' in testo(r)
     # eliminare: solo senza turni
     mettere(S, medici[0].id, lunedi() + timedelta(days=7), 'G')
-    C.post('/personale/persone/%d' % medici[0].id, data={'azione': 'elimina'})
+    C.post('/personale/persone/%d' % medici[0].id, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'non si può eliminare' in avvisi(C)
-    C.post('/personale/persone/%d' % medici[1].id, data={'azione': 'elimina'})
+    C.post('/personale/persone/%d' % medici[1].id, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'Persona eliminata' in avvisi(C)
 
 
 def domanda_del_modulo(corpo):
-    """Il testo della domanda dell'unico modulo della pagina con onsubmit, letto come fa il browser: l'attributo
-    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML; il codice che resta deve
-    essere proprio return confirm(<JSON>)."""
+    """Il testo della domanda dell'unico modulo della pagina con data-conferma, letto come fa il browser: l'attributo
+    finisce all'apice uguale a quello con cui comincia, poi si toglie l'escape dell'HTML. Dalla tappa 3 la domanda è
+    nella pagina (static/domande.js la legge dall'attributo con getAttribute); fino alla 1.12 era «return
+    confirm(<JSON>)» in onsubmit, e un apostrofo nel nome la rompeva."""
     valori = [m.group(1) if m.group(1) is not None else m.group(2)
               for tag in re.findall(r'''<form\b(?:[^>"']|"[^"]*"|'[^']*')*>''', corpo)
-              for m in re.finditer(r'''\sonsubmit\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
+              for m in re.finditer(r'''\sdata-conferma\s*=\s*(?:"([^"]*)"|'([^']*)')''', tag)]
     assert len(valori) == 1, valori
-    codice = unescape(valori[0])
-    m = re.fullmatch(r'return confirm\((.*)\)', codice, re.S)
-    assert m, 'non è return confirm(...): %s' % codice
-    try:
-        return json.loads(m.group(1))
-    except ValueError:
-        raise AssertionError('il testo della domanda non è JSON, nel browser si rompe: %s' % codice)
+    assert not re.search(r'''<form\b[^>]*\sonsubmit''', corpo), 'una domanda del browser è tornata (onsubmit)'
+    return unescape(valori[0])
 
 
 def p_domanda_elimina():
     """21/11/2026: con un nome come «D'Esempio» la domanda «Eliminare…?» non compariva: il browser rimetteva
     l'apostrofo al posto di &#39;, l'apostrofo chiudeva il testo di JavaScript e il modulo partiva lo stesso (una
-    persona senza turni spariva subito). Ora il testo arriva da tojson; per i nomi normali è quello di prima."""
+    persona senza turni spariva subito). Poi il testo arrivava da tojson; dalla tappa 3 è l'attributo data-conferma
+    della domanda nella pagina, con l'escape di Jinja. Per i nomi normali è quello di prima."""
     S, C = mondo(con_persone=False)
     # anche la barra rovesciata: «\u» senza le quattro cifre romperebbe il testo di JavaScript
     for cognome, nome in (("D'Esempio", 'Anna'), ("Dell'Inventato", 'Marco'), ("L'Esempio", 'Lia "Lilla"'),
@@ -957,12 +968,12 @@ def p_tipi():
     # eliminare un tipo usato: resta, non in uso
     P = persone(S)
     mettere(S, P['Fittizi'], lunedi() + timedelta(days=7), 'G')
-    C.post('/personale/tipi', data={'azione': 'elimina_tipo', 'id': str(T['G'])})
+    C.post('/personale/tipi', data={'risposta': 'si', 'azione': 'elimina_tipo', 'id': str(T['G'])})
     assert 'non si elimina' in avvisi(C)
     s = S()
     assert s.get(TipoTurno, T['G']).attivo is False
     s.close()
-    C.post('/personale/tipi', data={'azione': 'elimina_tipo', 'id': str(T['PE'])})
+    C.post('/personale/tipi', data={'risposta': 'si', 'azione': 'elimina_tipo', 'id': str(T['PE'])})
     assert 'eliminato' in avvisi(C)
     # coperture
     C.post('/personale/tipi', data={'azione': 'nuova_copertura', 'ruolo': 'INFERMIERE', 'tipo_id': str(T['M']),
@@ -1052,12 +1063,16 @@ def p_oggi():
     mettere(S, P['Fintoni'], OGGI, 'R')
     t = testo(C.get('/oggi'))
     assert 'In servizio oggi' in t and 'Fittizi Ada 21:00–07:00 da ieri · Degenza' in t and 'Esempio Bruno 07:00–14:00' in t, t
-    assert 'Fintoni' not in t, 'chi riposa non e\' in servizio'
+    assert 'Fintoni' not in t, 'chi riposa non e\' in servizio'      # il gemello è in fondo: quando lavora c'è
     s = S()
     voci = PE.in_servizio(s, datetime.combine(OGGI, time(6)))
     s.close()
     stati = {v['turno'].persona.cognome: (v['adesso'], v['finito']) for gr in voci for v in gr['voci']}
     assert stati == {'Fittizi': (True, False), 'Esempio': (False, False)}, stati
+    # gemello di «'Fintoni' not in t»: se oggi lavora invece di riposare, nella stessa pagina c'è.
+    # In fondo, perché cambia il suo turno di oggi.
+    mettere(S, P['Fintoni'], OGGI, 'M')
+    assert 'Fintoni' in testo(C.get('/oggi')), "gemello: 'Fintoni' non c'è nemmeno dove deve esserci (oggi lavora)"
 
 
 def p_contrasti_icone():
@@ -1462,6 +1477,10 @@ def w_errori():
         C.post('/invii', data={'azione': 'registra_whatsapp', 'pin': '654321'})
         msg = avvisi(C)
         assert atteso in msg and 'Numero registrato' not in msg and '654321' not in msg, (risposta, msg)
+        # gemello di «'654321' not in msg»: il PIN non deve stare in nessun avviso, quindi il gemello non può essere un
+        # avviso; è lo stesso PIN che in questo giro è partito davvero, così com'è, verso la finta Meta
+        assert len(META.richieste) == 1 and '654321' in json.dumps(META.richieste[0]['corpo']), \
+            ("gemello: '654321' non c'è nemmeno dove deve esserci (la richiesta a Meta)", risposta)
     s = S()
     assert invii.impostazioni(s)['wa_registrato'] == ''
     s.close()

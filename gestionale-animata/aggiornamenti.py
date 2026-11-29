@@ -69,7 +69,9 @@ import comune
 from comune import VERSIONE, json_sicuro, destinazione_sicura
 import backup
 import novita
+import accessi
 import viste
+import agganci
 
 bp = Blueprint('aggiornamenti', __name__)
 
@@ -666,9 +668,12 @@ def popup_aggiornamento(s, endpoint, adesso=None):
     """Il popup «E' disponibile un aggiornamento» con «Clicca qui per installare» (1.12.6, richiesta di Giovanni).
     Solo nel programma installato con il Setup (altrove «Aggiorna adesso» non si puo'), con una versione piu' nuova
     gia' scaricata e integra, non mentre parte, non nella dashboard (anche quella vista dagli altri PC), nelle stampe e
-    nella pagina degli aggiornamenti; «Piu' tardi» lo rimanda di ORE_RIMANDO ore. None se non va mostrato."""
+    nella pagina degli aggiornamenti; «Piu' tardi» lo rimanda di ORE_RIMANDO ore. None se non va mostrato.
+    La dashboard sono le pagine del Modo schermo del censimento di accessi.py (M1: prima le si riconosceva dal nome,
+    «live.», cioè il nucleo conosceva le pagine di Ambulatori e dashboard; le pagine sono le stesse quattro)."""
     adesso = adesso or datetime.now()
-    if not endpoint or endpoint.startswith(('live.', 'aggiornamenti.', 'static', 'guida.')) or 'stampa' in endpoint:
+    if not endpoint or accessi.area_di(endpoint) == accessi.SCHERMO \
+            or endpoint.startswith(('aggiornamenti.', 'static', 'guida.')) or 'stampa' in endpoint:
         return None
     if not installato():
         return None
@@ -725,6 +730,13 @@ def notifiche(s, adesso=None):
                        'testo': '%d %s, con i video: un minuto per vederle.' % (n, 'cosa nuova' if n == 1 else 'cose nuove'),
                        'link': url_for('aggiornamenti.novita_pagina'), 'azioni': [], 'livello': 'normale'})
     return uscita
+
+
+# la parte degli aggiornamenti nella campanella (nucleo), dopo Comunicazioni: le novità sono della Guida, il resto del
+# Sistema (dagli altri PC non si mostra)
+agganci.registra_notifiche('nucleo', 'aggiornamenti', lambda s, struttura_id, adesso: notifiche(s, adesso), ordine=40,
+                           chiavi=(('novita-', 'guida', None), ('aggiornamenti-', accessi.SISTEMA, None),
+                                   ('aggiornamento-', accessi.SISTEMA, None)))
 
 
 # =================================================================== pagine
@@ -857,7 +869,8 @@ def novita_pagina():
     recenti = novita.dopo(precedente, VERSIONE) or novita.dopo('', VERSIONE)
     viste_qui = {v for v, _ in recenti}
     altre = [(v, voci) for v, voci in novita.NOVITA if v not in viste_qui and novita.confronta(v, VERSIONE) <= 0]
-    if leggi_impostazione(s, 'novita_vista', '') != VERSIONE:
+    # dagli altri PC della rete la pagina si guarda e basta: «vista» la segna solo il PC principale (accessi.py)
+    if leggi_impostazione(s, 'novita_vista', '') != VERSIONE and not accessi.dalla_rete():
         with _lucchetto:
             scrivi_impostazione(s, 'novita_vista', VERSIONE)
             s.commit()

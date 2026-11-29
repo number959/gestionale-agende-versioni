@@ -6,30 +6,109 @@
 <title>{% block titolo %}Agende{% endblock %}</title>
 <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+{#- variante: 'normale' o 'animata' (aggiornamenti.VARIANTE, da funzioni_modelli in app.py): l'HTML resta quello di ciascuna versione.
+    Dalla 1.13 (tappa 1-bis) i fogli di oggi stanno in uno strato, «vecchio» (@layer), nell'ordine di oggi (nell'animata
+    stile, animazioni, tema scuro): le regole fuori dallo strato (gettoni.css e veste.css, più sotto) vincono sempre su
+    quelle dentro, qualunque sia il loro peso, e le pagine di oggi restano uguali al pixel (strumenti/foto_pagine.py).
+    Mai dividere lo strato in sotto-strati: l'ordine degli strati vincerebbe sul peso dei selettori (prove_mattoni.py).
+    I fogli da stampare (foglio_carta) restano come prima, con i link di oggi, senza strato e senza i fogli nuovi. #}
+{%- set carta = foglio_carta is defined and foglio_carta %}
+{%- if carta %}
 <link rel="stylesheet" href="{{ url_for('static', filename='stile.css') }}">
+{%- if variante == 'animata' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='animazioni.css') }}">
+<script>try { if (localStorage.getItem('gestionale-animazioni') !== 'spente') { document.documentElement.classList.add('anim'); } } catch (e) { document.documentElement.classList.add('anim'); }</script>
+{%- endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='tema-scuro.css') }}">
+{%- else %}
+<style>@layer vecchio;
+@import url("{{ url_for('static', filename='stile.css') }}") layer(vecchio);
+{%- if variante == 'animata' %}
+@import url("{{ url_for('static', filename='animazioni.css') }}") layer(vecchio);
+{%- endif %}
+@import url("{{ url_for('static', filename='tema-scuro.css') }}") layer(vecchio);</style>
+{%- if variante == 'animata' %}
+<script>try { if (localStorage.getItem('gestionale-animazioni') !== 'spente') { document.documentElement.classList.add('anim'); } } catch (e) { document.documentElement.classList.add('anim'); }</script>
+{%- endif %}
+{%- endif %}
 {#- i fogli da stampare restano chiari anche a schermo: sono l'anteprima della carta #}
-<script>(function () { if ({{ 'true' if foglio_carta is defined and foglio_carta else 'false' }}) { return; } var t = null; try { t = localStorage.getItem('gestionale-tema'); } catch (e) {}
+<script>(function () { if ({{ 'true' if carta else 'false' }}) { return; } var t = null; try { t = localStorage.getItem('gestionale-tema'); } catch (e) {}
   if (t === 'scuro' || (t === 'sistema' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) {
     document.documentElement.classList.add('scuro'); } })();</script>
 {%- set tema = marchio_di(sid if sid is defined else none).tema %}
+{%- if carta %}
 <style>:root { --primario: {{ tema.primario }}; --primario-scuro: {{ tema.scuro }}; --primario-tenue: {{ tema.tenue }}; --primario-chiaro: {{ tema.chiaro }}; --primario-fuoco: {{ tema.fuoco }}; }</style>
+{%- else %}
+{#- il colore della struttura sta nello strato anche lui: fuori vincerebbe su «html.scuro { --primario-scuro: … }» di
+    tema-scuro.css, e in scuro i collegamenti di oggi diventerebbero blu scuro sul fondo scuro (12 pagine su 18 cambiano).
+    Le ultime quattro varianti (marchio.varianti_veste) le usano solo i gettoni della veste nuova. #}
+<style>@layer vecchio { :root { --primario: {{ tema.primario }}; --primario-scuro: {{ tema.scuro }}; --primario-tenue: {{ tema.tenue }}; --primario-chiaro: {{ tema.chiaro }}; --primario-fuoco: {{ tema.fuoco }};
+  --primario-tinta: {{ tema.tinta }}; --primario-bordo: {{ tema.bordo }}; --primario-profondo: {{ tema.profondo }}; --primario-testo: {{ tema.testo }}; } }</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='gettoni.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='veste.css') }}">
+{#- il controllo delle domande nella pagina (tappa 3, static/domande.js; la finestra è _domanda.html, più sotto): nella
+    testa, prima degli script della pagina, perché fermi l'invio dei moduli con data-conferma prima di tutti gli altri #}
+<script src="{{ url_for('static', filename='domande.js') }}"></script>
+{#- gli avvisi (tappa 3, static/avvisi.js): la funzione unica dei messaggi in basso (avvisa), che Turni e Dove si fa usano
+    già mentre la pagina si carica, e la campanella della barra in alto (_campanella.html) #}
+<script src="{{ url_for('static', filename='avvisi.js') }}"></script>
+{%- endif %}
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='icona.png') }}">
 </head>
 <body{% block classe_body %}{% endblock %} data-pagina="{{ request.endpoint or '' }}" data-aiuto="{{ url_for('guida.indice') }}" data-guide="{{ guide_della_pagina() if guide_della_pagina is defined else '[]' }}">
-{% block menu %}{% include "_menu.html" %}{% endblock %}
-{% with messaggi = get_flashed_messages(with_categories=true) %}
+{#- La cornice (dalla tappa 2 della base): il menu a sinistra (_menu.html), la barra in alto (_barra.html, con la
+    campanella degli avvisi dalla tappa 3: _campanella.html), le linguette in cima al contenuto (_linguette.html) e, dopo
+    la pagina, il riquadro dei tasti rapidi di prima (_tasti.html), in una griglia (.v-cornice, veste.css).
+    Le 13 pagine senza menu (i 9 fogli da stampare, le 2 della dashboard nel Modo schermo, l'accesso e la propria
+    password dagli altri PC) svuotano solo il blocco «menu», come prima: qui il blocco si legge una volta (self.menu(),
+    scritto prima dentro un «if false» perché non esca due volte) e la cornice intera c'è solo se il menu non è vuoto. Una pagina può svuotare anche «barra» e «linguette» (per
+    rimettere le linguette nella sua testa). Ogni pezzo sta in un contenitore con data-cornice, anche la zona dei
+    messaggi (strumenti/confronta_rami.py confronta la cornice a parte). In stampa la cornice sparisce e la pagina
+    resta quella di prima (veste.css, @media print).
+    La domanda nella pagina (tappa 3, _domanda.html: «Eliminare…?» e le altre, al posto delle finestrelle del browser)
+    sta con la cornice, nel blocco «domanda»: le pagine senza menu non hanno domande.
+    Chi entra da un altro PC (1.13, accessi.py) ha il suo nome, «La mia password» ed «Esci» nella barra in alto
+    (_barra.html, _utente_rete.html): le pagine senza menu (l'accesso, la propria password, i fogli da stampare, il
+    Modo schermo) non hanno la cornice e nemmeno quella riga. #}
+{%- if false %}{% block menu %}{% include "_menu.html" %}{% endblock %}{% endif %}
+{%- set _menu = self.menu()|trim %}
+{#- il riepilogo live (classe pagina-live, anche senza il Modo schermo): la campanella c'è ma nascosta, e gli avvisi non
+    si chiedono nemmeno (hanno dei nomi; non visti, risulterebbero visti nelle altre pagine) #}
+{%- set pagina_live = 'pagina-live' in self.classe_body() %}
+{%- if _menu %}
+<div class="v-cornice">
+{{ _menu }}
+{% block barra %}{% include "_barra.html" %}{% endblock %}
+{% block linguette %}{% include "_linguette.html" %}{% endblock %}
+{%- endif %}
+{#- il contenuto della pagina: messaggi e corpo (la cornice intorno, il popup e gli script fuori). I messaggi dopo
+    un'azione stanno nella loro zona in cima a <main>, come prima; dalla tappa 3, nella cornice, veste.css li mette in
+    basso al centro e static/avvisi.js (avvisa, la funzione unica anche di Turni e Dove si fa) dà a ognuno la × e fa
+    sparire dopo 6 secondi quelli che non sono errori o avvisi gialli (restano nella zona per i lettori di schermo). Il
+    testo sta direttamente nel messaggio, con la classe errore se è rosso (aiuti_browser.nella_zona). Nelle pagine senza
+    menu restano in cima, come prima. #}
+<main id="principale">
+{% block messaggi %}{% with messaggi = get_flashed_messages(with_categories=true) %}
   {% if messaggi %}
-  <div class="avvisi">
+  <div class="avvisi v-messaggi" data-cornice="messaggi" role="status" aria-label="Messaggi">
     {% for categoria, testo in messaggi %}
-      <div class="avviso {% if categoria == 'errore' %}errore{% elif categoria == 'avviso' %}avviso-giallo{% endif %}">{{ testo }}</div>
+      <div class="avviso v-messaggio{% if categoria == 'errore' %} errore v-messaggio-errore{% elif categoria == 'avviso' %} avviso-giallo v-messaggio-giallo{% endif %}" data-livello="{{ 'errore' if categoria == 'errore' else 'avviso' if categoria == 'avviso' else 'ok' }}">{{ testo }}</div>
     {% endfor %}
   </div>
   {% endif %}
-{% endwith %}
+{% endwith %}{% endblock %}
 {% block corpo %}{% endblock %}
+</main>
+{%- if _menu %}
+{% include "_tasti.html" %}
+{% block domanda %}{% include "_domanda.html" %}{% endblock %}
+</div>
+{%- endif %}
 {% include "_popup_aggiornamento.html" %}
 <script src="{{ url_for('static', filename='gestionale.js') }}"></script>
+{%- if variante == 'animata' %}
+<script src="{{ url_for('static', filename='animazioni.js') }}"></script>
+{%- endif %}
 <script src="{{ url_for('static', filename='guida.js') }}"></script>
 </body>
 </html>

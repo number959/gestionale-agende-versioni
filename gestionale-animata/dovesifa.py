@@ -31,7 +31,7 @@ from sqlalchemy.orm import selectinload
 
 import pazienti
 import servizi
-from comune import destinazione_sicura, intero, json_sicuro, mese_da, scarica_excel, struttura_scelta
+from comune import destinazione_sicura, intero, json_sicuro, mese_da, scarica_excel, senza_risposta, struttura_scelta
 from modelli import (CANALI_INDIRIZZO, Indirizzato, Paziente, Prestazione, SedeVoce, Struttura, StrutturaGruppo,
                      VoceCatalogo, leggi_impostazione, scrivi_impostazione)
 
@@ -148,6 +148,11 @@ def leggi_database(dati, nome_file=''):
      'voci': [{'branca', 'nome', 'sinonimi', 'note', 'sedi': {struttura: {'da_confermare', 'nota'}}}],
      'recapiti': {struttura: {campo: valore}}, 'avvisi': [...]}.
     ErroreDatabase se il file non e' quello giusto."""
+    from comune import controlla_excel_compresso
+    try:
+        controlla_excel_compresso(dati)
+    except ValueError as e:
+        raise ErroreDatabase(str(e))
     try:
         import openpyxl
         libro = openpyxl.load_workbook(io.BytesIO(dati), read_only=True, data_only=True)
@@ -803,8 +808,13 @@ def scheda_struttura(s, g, voce=None, paziente=None, st=None):
 
 # ================================================================ pagine
 def _paziente(s, valore):
+    """Il paziente scelto (?paziente=). Dagli altri PC solo a chi può cercare i pazienti (accessi.py): altrimenti,
+    cambiando il numero nell'indirizzo, nome e telefono di chiunque a chi ha solo Dove si fa da guardare."""
     pid = intero(valore)
-    return s.get(Paziente, pid) if pid else None
+    if not pid:
+        return None
+    import accessi
+    return s.get(Paziente, pid) if accessi.puo_cercare_pazienti() else None
 
 
 def _voce(s, valore):
@@ -979,6 +989,11 @@ def indirizza():
 @bp.route('/indirizzati/<int:iid>/togli', methods=['POST'])
 def togli(iid):
     s = ses()
+    torna = destinazione_sicura(request.form.get('torna'), url_for('dovesifa.registro'))
+    # 1.13: dal modulo del registro solo dopo il «Sì» della domanda nella pagina; il JSON di dove.js («Annulla» subito
+    # dopo «Segna», la riga appena scritta) non fa domande e passa com'è
+    if not request.is_json and senza_risposta():
+        return redirect(torna)
     with _lucchetto:
         x = s.get(Indirizzato, iid)
         if x is not None:
@@ -987,7 +1002,7 @@ def togli(iid):
     if request.is_json:
         return json_sicuro({'tolto': iid})
     flash('Tolto dal registro.' if x is not None else 'Era già stato tolto.', 'ok')
-    return redirect(destinazione_sicura(request.form.get('torna'), url_for('dovesifa.registro')))
+    return redirect(torna)
 
 
 def _del_mese(s, primo, ultimo, ordine):

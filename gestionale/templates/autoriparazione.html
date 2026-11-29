@@ -32,14 +32,14 @@
   </table>
 
   <form method="post" class="in-linea">
-    <button class="bottone primario" type="submit">Controlla adesso</button>
+    <button class="bottone primario" type="submit" data-guida="autoriparazione-controlla">Controlla adesso</button>
     <span class="nota-riga">Controllo completo del database (qualche secondo), dei lavori in sottofondo e dello spazio sul disco.</span>
   </form>
   {% if danneggiati and danneggiati.vecchi %}
   <form method="post" class="in-linea" id="svuota-danneggiati">
     <input type="hidden" name="azione" value="svuota-danneggiati">
     <button class="bottone" type="submit"
-            onclick="return confirm('Cancellare {{ danneggiati.vecchi }} file rovinati messi da parte da più di {{ giorni_danneggiati }} giorni ({{ danneggiati.testo_vecchi }})? Quelli più recenti restano. Non si può tornare indietro.')">Svuota i file rovinati più vecchi di {{ giorni_danneggiati }} giorni</button>
+            data-conferma="Cancellare {{ danneggiati.vecchi }} file rovinati messi da parte da più di {{ giorni_danneggiati }} giorni ({{ danneggiati.testo_vecchi }})? Quelli più recenti restano. Non si può tornare indietro." data-conferma-si="Cancella i file">Svuota i file rovinati più vecchi di {{ giorni_danneggiati }} giorni</button>
     <span class="nota-riga">I file rovinati restano da parte per l'assistenza: si tolgono solo da qui, mai da soli.</span>
   </form>
   {% endif %}

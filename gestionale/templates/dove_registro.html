@@ -29,7 +29,7 @@
       <td>{{ canali.get(x.canale, x.canale) }}{% if x.note %}<small class="nota-riga">{{ x.note }}</small>{% endif %}</td>
       <td class="azione"><form method="post" action="{{ url_for('dovesifa.togli', iid=x.id) }}" class="in-linea">
         <input type="hidden" name="torna" value="{{ request.full_path }}">
-        <button class="bottone piccolo" type="submit" onclick="return confirm('Togliere questa riga dal registro?')">Togli</button></form></td>
+        <button class="bottone piccolo" type="submit" data-conferma="Togliere questa riga dal registro?" data-conferma-si="Togli">Togli</button></form></td>
     </tr>
     {% endfor %}
   </table>

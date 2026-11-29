@@ -8,6 +8,9 @@ qui in modo diverso (query dirette, cicli minuto per minuto), non con il
 programma stesso.
 """
 import io
+from prove_dove import dove
+import prove_messaggi as PM
+from prove_gemelli import manca
 import json
 import os
 import random
@@ -30,6 +33,7 @@ import backup
 import viste
 import modelli
 import app as A
+PM.segui(A.app)
 from modelli import (Base, crea_sessione, Struttura, Risorsa, Operatore, Turno, Appuntamento,
                      Prestazione, Paziente, Assenza, Chiusura, Modifica, Impostazione,
                      STATI_ATTIVI, VERSIONE_SCHEMA)
@@ -54,7 +58,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -67,7 +71,7 @@ def percorso_nuovo(nome='db'):
 def collega(S):
     A.Sessione = S
     A._registro = None
-    return A.app.test_client()
+    return PM.segna(A.app.test_client())     # i messaggi di questo cliente non finiscono agli altri
 
 
 def mondo(medici=True):
@@ -119,17 +123,7 @@ def html(r):
     return r.get_data(as_text=True)
 
 
-def avvisi(C, r=None):
-    """I messaggi per l'utente: quelli ancora in coda nella sessione (dopo un
-    rinvio) piu', se si passa la risposta, quelli gia' scritti nella pagina."""
-    from html import unescape
-    with C.session_transaction() as sess:
-        m = sess.get('_flashes', [])
-        sess['_flashes'] = []
-    testo = ' '.join(x[1] for x in m)
-    if r is not None and r.status_code == 200:
-        testo += ' ' + ' '.join(unescape(x) for x in re.findall(r'class="avviso[^"]*">([^<]*)</div>', html(r)))
-    return testo
+avvisi = PM.avvisi       # i messaggi presi da Flask (prove_messaggi.py); con una pagina 200 anche scritti lì
 
 
 def prenota(C, d, stanza, medico, prest, g, ora, **altro):
@@ -632,13 +626,13 @@ def pr_doppioni():
 def pr_elimina():
     pid = crea_paz(cognome='Dasolo', telefono='3330001111')
     aid = nuovo_app(S, I['Ambulatorio 1'], I['Lippiello'], MAR, 13, 0, paziente=pid)
-    C.post('/pazienti/%d' % pid, data={'azione': 'elimina'})
+    C.post('/pazienti/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     assert 'non si può eliminare' in avvisi(C), 'eliminato con un appuntamento'
     s = S()
     s.delete(s.get(Appuntamento, aid))
     s.commit()
     s.close()
-    r = C.post('/pazienti/%d' % pid, data={'azione': 'elimina'})
+    r = C.post('/pazienti/%d' % pid, data={'risposta': 'si', 'azione': 'elimina'})
     avvisi(C)
     s = S()
     rimasto = s.get(Paziente, pid)
@@ -873,7 +867,11 @@ def fe_assenza():
     s.close()
     assert avviso == 'Lippiello risulta assente il %s (Congresso).' % g.strftime('%d/%m'), avviso
     t = html(C.get('/appuntamento?data=%s&ora=09:00&risorsa=%d' % (g, I['Ambulatorio 1'])))
-    assert not re.search(r'<option value="%d" selected>Lippiello' % I['Lippiello'], t), 'propone il medico assente'
+    # il gemello: due giorni dopo, senza assenza, lo stesso modulo propone Lippiello
+    manca(t, re.compile(r'<option value="%d" selected>Lippiello' % I['Lippiello']),
+          dove_ce=lambda: html(C.get('/appuntamento?data=%s&ora=09:00&risorsa=%d'
+                                     % (g + timedelta(days=2), I['Ambulatorio 1']))),
+          perche='propone il medico assente')
 
 
 def fe_chiusura():
@@ -1571,9 +1569,9 @@ def bk_ripristino():
     dopo = nuovo_app(S_, I_['Ambulatorio 1'], I_['Lippiello'], MAR, 10, 0)
     cartella = backup.cartella_predefinita(p)
     copia = [c for c in backup.elenco(cartella) if not c['motivo']][0]
-    r = C_.post('/impostazioni/ripristina', data={'nome': copia['nome']})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': copia['nome']})
     assert 'va spuntata la conferma' in avvisi(C_), 'ripristino senza conferma'
-    r = C_.post('/impostazioni/ripristina', data={'nome': copia['nome'], 'conferma': '1'})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': copia['nome'], 'conferma': '1'})
     assert 'Ripristinata la copia' in avvisi(C_), 'ripristino non riuscito'
     assert leggi_app(S_, prima) is not None and leggi_app(S_, dopo) is None, 'il ripristino non riporta indietro'
     sicurezza = [c for c in backup.elenco(cartella) if c['motivo'] == 'prima-del-ripristino']
@@ -1581,7 +1579,7 @@ def bk_ripristino():
         'la copia di sicurezza non contiene il database di prima'
     assert C_.get('/giorno/%s' % MAR.isoformat()).status_code == 200, 'griglia dopo il ripristino'
     for cattivo in ('../agende.db', 'agende-2027-01-01_000000.db', '/etc/passwd'):
-        C_.post('/impostazioni/ripristina', data={'nome': cattivo, 'conferma': '1'})
+        C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': cattivo, 'conferma': '1'})
         assert 'non' in avvisi(C_), 'nome %r accettato' % cattivo
         assert C_.get('/impostazioni/backup/' + cattivo.replace('/', '%2F')).status_code == 404, 'scaricato %r' % cattivo
 
@@ -1595,7 +1593,7 @@ def bk_ripristino_vecchio():
     vecchio = database_v12()
     nome = 'agende-2026-01-01_120000.db'
     shutil.copy(vecchio, os.path.join(cartella, nome))
-    r = C_.post('/impostazioni/ripristina', data={'nome': nome, 'conferma': '1'})
+    r = C_.post('/impostazioni/ripristina', data={'risposta': 'si', 'nome': nome, 'conferma': '1'})
     assert 'Ripristinata' in avvisi(C_), 'ripristino della copia vecchia non riuscito'
     colonne = {r_[1] for r_ in righe(p, 'PRAGMA table_info(pazienti)')}
     assert {'email', 'codice_fiscale'} <= colonne, 'schema non aggiornato dopo il ripristino'

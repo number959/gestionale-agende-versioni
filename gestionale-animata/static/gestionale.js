@@ -32,7 +32,8 @@
     function scegli(p) {
       campoId.value = p.id;
       cognome.value = p.cognome; nome.value = p.nome;
-      telefono.value = p.telefono; email.value = p.email;
+      // dagli altri PC, senza Pazienti né Agenda, la ricerca dà solo nome, nascita e telefono (accessi.py)
+      telefono.value = p.telefono || ''; email.value = p.email || '';
       if (nascita) { nascita.value = p.nascita_iso || ''; }
       if (codiceFiscale) { codiceFiscale.value = p.codice_fiscale || ''; }
       if (indirizzo) { indirizzo.value = p.indirizzo || ''; }
@@ -525,6 +526,12 @@
     return false;
   };
   document.addEventListener('keydown', function (e) {
+    // con una finestra aperta (la domanda, lo schema dei turni, il video della guida) i tasti sono suoi: le frecce
+    // fra «Sì» e «No» non cambiano giorno, Ctrl+Invio non salva il modulo sotto (tappa 3). Resta solo Ctrl+Invio in un
+    // modulo dentro la finestra aperta (lo schema dei turni lo applica, come prima)
+    var finestraAperta = document.querySelector('dialog[open]');
+    if (finestraAperta && !(e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form &&
+                            finestraAperta.contains(e.target.form))) { return; }
     // Ctrl+Invio salva il modulo in cui si sta scrivendo
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.form) {
       e.preventDefault();
@@ -543,103 +550,8 @@
   });
   if (aiuto) { aiuto.addEventListener('click', function () { aiuto.hidden = true; }); }
 
-  /* ------------------------------------------ notifiche a scomparsa */
-  var scatola = $('notifiche');
-  var leggiChiuse = function () {
-    try { return JSON.parse(sessionStorage.getItem('notifiche-chiuse') || '[]'); } catch (e) { return []; }
-  };
-  var segnaChiusa = function (chiave) {
-    try {
-      var c = leggiChiuse();
-      if (c.indexOf(chiave) < 0) { c.push(chiave); }
-      sessionStorage.setItem('notifiche-chiuse', JSON.stringify(c.slice(-200)));
-    } catch (e) { /* senza memoria del browser la notifica ricompare: pazienza */ }
-  };
-  var mostrate = {};
-  // una notifica sparita da sola torna dopo due ore, non a ogni cambio di pagina
-  var RIPRESENTA = 2 * 60 * 60 * 1000;
-  var vistaDaPoco = function (chiave) {
-    try {
-      var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}');
-      return v[chiave] && (Date.now() - v[chiave]) < RIPRESENTA;
-    } catch (e) { return false; }
-  };
-  var segnaVista = function (chiave) {
-    try {
-      var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}');
-      v[chiave] = Date.now();
-      sessionStorage.setItem('notifiche-viste', JSON.stringify(v));
-    } catch (e) { /* niente memoria: si ripresenta, pazienza */ }
-  };
-  var togli = function (el) {
-    el.classList.add('uscita');
-    setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 350);
-  };
-  var notifica = function (n) {
-    if (mostrate[n.chiave] || leggiChiuse().indexOf(n.chiave) >= 0 || vistaDaPoco(n.chiave)) { return; }
-    mostrate[n.chiave] = true;
-    segnaVista(n.chiave);
-    var el = document.createElement('div');
-    el.className = 'notifica' + (n.livello === 'errore' ? ' errore' : '');
-    el.setAttribute('role', 'status');
-    var chiudi = document.createElement('button');
-    chiudi.type = 'button';
-    chiudi.className = 'chiudi-notifica';
-    chiudi.setAttribute('aria-label', 'Chiudi');
-    chiudi.textContent = '×';
-    chiudi.addEventListener('click', function () { segnaChiusa(n.chiave); togli(el); });
-    el.appendChild(chiudi);
-    var titolo = document.createElement('b');
-    titolo.textContent = n.titolo;
-    el.appendChild(titolo);
-    var testo = document.createElement('a');
-    testo.href = n.link;
-    testo.textContent = n.testo;
-    el.appendChild(testo);
-    if (n.azioni && n.azioni.length) {
-      var riga = document.createElement('div');
-      riga.className = 'azioni-notifica';
-      n.azioni.forEach(function (x) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'bottone piccolo';
-        b.textContent = x.etichetta;
-        b.addEventListener('click', function () {
-          fetch(x.url, { method: 'POST', headers: { 'X-Richiesta': 'notifica' } })
-            .then(function () { segnaChiusa(n.chiave); togli(el); });
-        });
-        riga.appendChild(b);
-      });
-      el.appendChild(riga);
-    }
-    scatola.appendChild(el);
-    // resta finche' non ci si passa sopra; poi sparisce da sola dopo 15 secondi
-    var timer = setTimeout(function () { togli(el); }, 15000);
-    el.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    el.addEventListener('mouseleave', function () { timer = setTimeout(function () { togli(el); }, 6000); });
-  };
-  var chiediNotifiche = function () {
-    // nel riepilogo live le notifiche non si chiedono nemmeno: non coprono le stanze e, non viste, non si
-    // segnano come viste (ricompaiono nelle altre pagine)
-    if (!scatola || document.body.classList.contains('pagina-live')) { return; }
-    fetch(scatola.getAttribute('data-indirizzo'))
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (lista) {
-        // al piu' quattro alla volta: prima gli errori, e non si perdono quelle
-        // dopo le prime quattro se queste sono gia' state chiuse
-        var nuove = lista.filter(function (n) {
-          return !(mostrate[n.chiave] || leggiChiuse().indexOf(n.chiave) >= 0 || vistaDaPoco(n.chiave));
-        });
-        nuove = nuove.filter(function (n) { return n.livello === 'errore'; })
-          .concat(nuove.filter(function (n) { return n.livello !== 'errore'; }));
-        nuove.slice(0, Math.max(0, 4 - scatola.querySelectorAll('.notifica:not(.uscita)').length)).forEach(notifica);
-      })
-      .catch(function () {});
-  };
-  if (scatola) {
-    setTimeout(chiediNotifiche, 800);
-    setInterval(chiediNotifiche, 5 * 60 * 1000);
-  }
+  /* ------------------------------------------ notifiche: dalla tappa 3 la campanella della barra in alto
+     (static/avvisi.js, _campanella.html), con gli stessi dati e le stesse azioni */
 })();
 
 /* ---------------------------------------------------------- tema scuro
@@ -687,7 +599,15 @@
         dati.append('fatto', casella.checked ? '1' : '0');
         casella.disabled = true;
         fetch(modulo.action, { method: 'POST', body: dati, headers: { 'X-Richiesta': 'fetch' } })
-          .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+          .then(function (r) {
+            if (r.ok) { return r.json(); }
+            // il motivo lo dice il programma (dagli altri PC: «solo guardare», da rientrare...), come in dove.js e turni.js
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              var e = new Error(r.status);
+              e.motivo = d && d.errore;
+              throw e;
+            });
+          })
           .then(function (esito) {
             if (conto) {
               conto.textContent = esito.fatte + '/' + esito.totale;
@@ -696,9 +616,13 @@
             var etichetta = casella.closest('label');
             if (etichetta) { etichetta.title = casella.checked ? 'fatto il ' + esito.quando : 'da fare'; }
           })
-          .catch(function () {
+          .catch(function (e) {
             casella.checked = !casella.checked;
-            alert('Checklist non salvata: il programma non risponde. Riprovare.');
+            // tappa 3: un messaggio rosso in basso (avvisa di static/avvisi.js), non più la finestrella del browser
+            if (window.avvisa) {
+              window.avvisa(e && e.motivo ? 'Checklist non salvata: ' + e.motivo
+                                          : 'Checklist non salvata: il programma non risponde. Riprovare.', 'errore');
+            }
           })
           .then(function () { casella.disabled = false; });
       });
@@ -713,15 +637,27 @@
   'use strict';
   var gruppi = document.querySelectorAll('.menu .gruppo, .gruppo-comandi');
   // 1.12.3: una tendina aperta con il clic resta dentro lo schermo (sul telefono usciva a sinistra). Si sposta con
-  // left e right, non con transform: nell'animata l'animazione di apertura usa transform e lo cancellerebbe
+  // left e right, non con transform: nell'animata l'animazione di apertura usa transform e lo cancellerebbe.
+  // 28/11 (la tendina della pianificazione delle sale): una tendina dei comandi della pagina non finisce nemmeno sotto il
+  // menu a sinistra. A 1280 o 1024 px il bottone andava a capo, all'inizio della riga, e la tendina, allineata al suo
+  // bordo destro, usciva a sinistra sotto il menu; ora si sposta a destra. Il bordo è il menu quando sta a sinistra
+  // (sotto i 600 px è una riga in alto); per la tendina Aiuto, che è nel menu, resta il bordo dello schermo
+  var bordoSinistro = function (g) {
+    var m = g.classList.contains('gruppo-comandi') && (document.querySelector('[data-cornice="menu"]') || document.querySelector('nav.menu'));
+    var r = m && m.getBoundingClientRect();
+    var largo = document.documentElement.clientWidth;
+    return r && r.width && r.width < largo / 2 && r.left < largo / 2 ? Math.ceil(r.right) + 8 : 8;
+  };
   var dentro = function (g) {
     var t = g.querySelector('.tendina');
     if (!t) { return; }
     t.style.left = ''; t.style.right = '';
+    if (!t.getClientRects().length) { return; }   // chiusa: si misura quando si apre
     var largo = document.documentElement.clientWidth;
-    t.style.maxWidth = (largo - 16) + 'px';
+    var sinistra = bordoSinistro(g);
+    t.style.maxWidth = (largo - sinistra - 8) + 'px';
     var r = t.getBoundingClientRect();
-    var sposta = r.left < 8 ? 8 - r.left : (r.right > largo - 8 ? largo - 8 - r.right : 0);
+    var sposta = r.left < sinistra ? sinistra - r.left : (r.right > largo - 8 ? largo - 8 - r.right : 0);
     if (!sposta) { return; }
     // la nuova posizione si misura dal bordo sinistro del gruppo, che fa da riferimento alla tendina
     t.style.left = Math.round(r.left + sposta - g.getBoundingClientRect().left) + 'px';
@@ -748,6 +684,12 @@
       b.setAttribute('aria-expanded', apri ? 'true' : 'false');
       if (!apri) { g.classList.add('chiuso'); b.blur(); }
     });
+    // le tendine dei comandi della pagina si aprono anche passandoci sopra o con il fuoco (CSS): anche allora dentro
+    // lo schermo e fuori dal menu
+    if (g.classList.contains('gruppo-comandi')) {
+      g.addEventListener('mouseenter', function () { dentro(g); });
+      g.addEventListener('focusin', function () { dentro(g); });
+    }
     // chiusa con Esc o con un clic resta chiusa finche' il mouse e il fuoco non escono dal gruppo
     var libera = function () { if (!g.matches(':hover') && !g.contains(document.activeElement)) { g.classList.remove('chiuso'); } };
     g.addEventListener('mouseleave', function () { setTimeout(libera, 0); });
@@ -759,15 +701,71 @@
         if (a.blur) { a.blur(); }
       });
     });
+    // revisione dell'unione con la tappa 3 (29/11): la freccia giù dopo Esc toglie anche «chiuso» (prima restava, la
+    // tendina non si apriva e l'Invio dopo la chiudeva, con il fuoco perso), e dice aperta ai lettori di schermo
     g.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { chiudiTutti(); g.classList.add('chiuso'); b.focus(); }
       if (e.key === 'ArrowDown' && document.activeElement === b) {
         var primo = g.querySelector('.tendina a:not([hidden])');
-        if (primo) { e.preventDefault(); g.classList.add('aperto'); primo.focus(); }
+        if (primo) {
+          e.preventDefault();
+          chiudiTutti(g);
+          g.classList.remove('chiuso');
+          g.classList.add('aperto');
+          dentro(g);
+          b.setAttribute('aria-expanded', 'true');
+          primo.focus();
+        }
       }
     });
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.menu .gruppo, .gruppo-comandi')) { chiudiTutti(); }
   });
+})();
+
+// la voce accesa del menu sempre in vista (dalla tappa 2): a 1366x657 il menu a sinistra non ci sta e la parte delle
+// voci scorre per conto suo; ogni pagina la apre dall'inizio, e Cassa e Statistiche starebbero sotto il bordo, con la
+// voce della pagina aperta nascosta. Si muove solo la parte delle voci, mai la pagina
+(function () {
+  var parte = document.querySelector('.v-menu-scorre');
+  var voce = parte && parte.querySelector('[aria-current]');
+  if (!voce) { return; }
+  var v = voce.getBoundingClientRect(), p = parte.getBoundingClientRect();
+  if (v.bottom > p.bottom) { parte.scrollTop += v.bottom - p.bottom + 8; }
+  else if (v.top < p.top) { parte.scrollTop -= p.top - v.top + 8; }
+})();
+
+/* ------------------------------------------- solo guardare (dagli altri PC, accessi.py)
+   Il programma segna con data-solo-guardare i moduli che chi è entrato da un altro PC non può salvare: qui i loro
+   campi e bottoni si spengono, con la spiegazione sopra (title), e una riga in cima alla pagina lo dice, prima di
+   scrivere qualcosa che non si salverebbe (revisione del 22/11). Sul PC della segreteria non ce ne sono mai. Lo stesso
+   segno su una parte che salva senza modulo (la griglia dei turni, accessi.solo_guardare): il suo script non apre
+   niente, e qui prende il motivo nel title e nella riga in cima. */
+(function () {
+  'use strict';
+  var moduli = document.querySelectorAll('[data-solo-guardare]');
+  if (!moduli.length) { return; }
+  var spiegazioni = [];
+  moduli.forEach(function (modulo) {
+    var perche = modulo.getAttribute('data-solo-guardare');
+    if (spiegazioni.indexOf(perche) < 0) { spiegazioni.push(perche); }
+    if (modulo.tagName !== 'FORM') { modulo.title = perche; return; }
+    Array.prototype.forEach.call(modulo.elements, function (campo) {
+      if (campo.type === 'hidden' || campo.tagName === 'FIELDSET' ||
+          (campo.tagName === 'BUTTON' && campo.type === 'button')) { return; }
+      campo.disabled = true;
+      campo.title = perche;
+    });
+    modulo.addEventListener('submit', function (ev) { ev.preventDefault(); }, true);
+  });
+  var principale = document.getElementById('principale');
+  if (principale) {
+    var riga = document.createElement('div');
+    riga.className = 'avviso avviso-giallo solo-guardare';
+    riga.setAttribute('role', 'note');
+    riga.setAttribute('data-solo-guardare-riga', '');
+    riga.textContent = spiegazioni.join(' ') + ' I campi e i bottoni per salvare sono spenti.';
+    principale.insertBefore(riga, principale.firstChild);
+  }
 })();

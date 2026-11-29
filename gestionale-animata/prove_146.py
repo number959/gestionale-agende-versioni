@@ -7,6 +7,7 @@
 - "respinte": il comportamento segnalato e' voluto o gia' protetto; la prova
   fissa quello giusto, cosi' una "correzione" futura che lo rompe si vede."""
 import os
+from prove_dove import dove
 import re
 import shutil
 import sys
@@ -50,7 +51,7 @@ def prova(nome, f):
     try:
         esiti.append(('OK', _area[0], nome, f() or ''))
     except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, str(e) or 'asserzione fallita'))
+        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
     except Exception:
         esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
 
@@ -295,7 +296,7 @@ def c25_turno_eliminato_con_appuntamenti():
     nuovo_app(S, A1, B, datetime.combine(MAR, time(11, 0)), stato='DISDETTO')
     pagina = testo(C.get('/anagrafiche/turni/%d' % tid))
     assert 'senza cambiare le statistiche passate' in pagina, 'la pagina non parla di "Fino al"'
-    r = C.post('/anagrafiche/turni/%d' % tid, data={'azione': 'elimina'})
+    r = C.post('/anagrafiche/turni/%d' % tid, data={'risposta': 'si', 'azione': 'elimina'})
     assert r.status_code == 302
     messaggio = avvisi(C)
     assert 'Restano in agenda 2 appuntamenti' in messaggio and 'fuori turno' in messaggio, messaggio
@@ -325,7 +326,7 @@ def c27_richieste_da_altri_siti():
                  {'Referer': 'http://evil.example/pagina'}, {'Sec-Fetch-Site': 'cross-site'},
                  {'Sec-Fetch-Site': 'same-site'}]
     for extra in rifiutate:
-        r = C.post('/appuntamento/%d' % aid, data={'azione': 'elimina'}, headers=dict(casa, **extra))
+        r = C.post('/appuntamento/%d' % aid, data={'risposta': 'si', 'azione': 'elimina'}, headers=dict(casa, **extra))
         assert r.status_code == 403, (extra, r.status_code)
     s = S()
     assert s.get(Appuntamento, aid) is not None, 'appuntamento eliminato da un altro sito'
