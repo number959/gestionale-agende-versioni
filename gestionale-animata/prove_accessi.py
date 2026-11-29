@@ -771,8 +771,11 @@ def k_messaggi_e_registro():
         assert any(atteso_ in r for r in righe), 'manca nel registro: %s' % atteso_
     assert not any('/oggi' in r and 'Tutto Provolo' in r for r in righe), 'gemello: una pagina normale non si scrive'
     # ogni Excel e ogni documento scaricato dalla rete si scrive: le funzioni che danno un Excel sono in REGISTRA_LETTURE
-    excel = {r.endpoint for r in A.app.url_map.iter_rules() if 'excel' in r.endpoint or r.rule.endswith(('.xlsx', '/excel'))}
-    assert excel <= accessi.REGISTRA_LETTURE, 'Excel non scritti nel registro: %s' % sorted(excel - accessi.REGISTRA_LETTURE)
+    # (dalla 1.13 anche i PDF: la pianificazione delle sale operatorie; il gemello: il controllo vede il PDF che c'è)
+    excel = {r.endpoint for r in A.app.url_map.iter_rules()
+             if 'excel' in r.endpoint or r.rule.endswith(('.xlsx', '/excel', '.pdf'))}
+    assert 'report_sale.compilata_pdf' in excel, 'gemello: il controllo non vede il PDF della pianificazione delle sale'
+    assert excel <= accessi.REGISTRA_LETTURE, 'Excel e PDF non scritti nel registro: %s' % sorted(excel - accessi.REGISTRA_LETTURE)
     # i file più vecchi di un anno e mezzo si cancellano all'avvio, gli altri no
     vecchio = os.path.join(PROVVISORIA, 'accessi', 'accessi-2020-01-01.log')
     recente = os.path.join(PROVVISORIA, 'accessi', 'accessi-%s.log' % (date.today() - timedelta(days=30)).isoformat())

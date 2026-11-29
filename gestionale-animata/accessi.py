@@ -163,6 +163,9 @@ CENSIMENTO = {
     'viste.statistiche': 'statistiche', 'viste.statistiche_excel': 'statistiche', 'cruscotto.riepilogo': 'statistiche',
     'cruscotto.riepilogo_excel': 'statistiche', 'esportazioni.pagina': 'statistiche',
     'esportazioni.scarica': 'statistiche',
+    # la pianificazione mensile delle sale operatorie (1.13, report_sale.py): un'esportazione come le altre
+    'report_sale.compilata_excel': 'statistiche', 'report_sale.compilata_pdf': 'statistiche',
+    'report_sale.modello_excel': 'statistiche',
     # Dove si fa (anche le Strutture del gruppo, che ne sono la configurazione)
     'dovesifa.pagina': 'dove', 'dovesifa.cerca_json': 'dove', 'dovesifa.risultati': 'dove', 'dovesifa.scheda': 'dove',
     'dovesifa.stampa': 'dove', 'dovesifa.indirizza': 'dove', 'dovesifa.togli': 'dove', 'dovesifa.registro': 'dove',
@@ -212,7 +215,7 @@ REGISTRA_LETTURE = frozenset({
     'pazienti.scheda', 'documenti.mostra_documento', 'invii.allegato', 'importa.scarti', 'esporta',
     'esportazioni.scarica', 'viste.statistiche_excel', 'cruscotto.riepilogo_excel', 'cassa.cassa_mese_excel',
     'personale.mese_excel', 'ambulatori.settimana_excel', 'ambulatori.mese_excel', 'ambulatori.riepilogo_excel',
-    'dovesifa.registro_excel'})
+    'dovesifa.registro_excel', 'report_sale.compilata_excel', 'report_sale.compilata_pdf', 'report_sale.modello_excel'})
 
 PORTA_RETE = 5080
 FILI_RETE = 4                   # le richieste dalla rete servite insieme: fili loro, non quelli del PC principale

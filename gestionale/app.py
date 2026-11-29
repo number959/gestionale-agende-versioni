@@ -60,6 +60,7 @@ import aggiornamenti
 import personale
 import ambulatori
 import esportazioni
+import report_sale
 import live
 import dovesifa
 import tariffari
@@ -842,6 +843,8 @@ cruscotto.collega(app, ses, LUCCHETTO)
 personale.collega(app, ses, LUCCHETTO)
 ambulatori.collega(app, ses, LUCCHETTO)
 esportazioni.collega(app, ses, LUCCHETTO)
+# la pianificazione mensile delle sale operatorie (1.13): Excel compilato, PDF e modello vuoto, sotto /esportazioni/
+report_sale.collega(app, ses, LUCCHETTO)
 live.collega(app, ses, LUCCHETTO)
 dovesifa.collega(app, ses, LUCCHETTO)
 tariffari.collega(app, ses, LUCCHETTO)

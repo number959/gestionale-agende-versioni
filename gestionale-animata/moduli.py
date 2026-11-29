@@ -109,9 +109,11 @@ MODULI = (
            modelli=('invii.html', 'regola_email.html'),
            aree=('comunicazioni',),
            agganci=_agganci(menu=('invii.pagina',), notifiche=('comunicazioni',))),
+    # anche la pianificazione mensile delle sale operatorie (report_sale.py, dal 28/11/2026: le sue pagine sono dell'area
+    # statistiche, come le esportazioni), con il suo pezzo di pagina, i comandi che la Sala mostra in «Stampa e scarica»
     modulo('statistiche', 'Statistiche e report', 'M5',
-           file=('esportazioni.py',),
-           modelli=('esportazioni.html', 'riepilogo_medici.html', 'statistiche.html'),
+           file=('esportazioni.py', 'report_sale.py'),
+           modelli=('_pianificazione_sale.html', 'esportazioni.html', 'riepilogo_medici.html', 'statistiche.html'),
            aree=('statistiche',),
            # la voce Statistiche e, sotto la voce Ambulatori, la linguetta delle Esportazioni in Excel
            agganci=_agganci(menu=('esportazioni.pagina', 'viste.statistiche'))),

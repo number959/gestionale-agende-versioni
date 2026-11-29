@@ -88,6 +88,9 @@ POST	/esci	accessi.esci
 GET	/esporta/<iso>	esporta
 GET	/esportazioni	esportazioni.pagina	200
 GET	/esportazioni/<periodo>/<parte>/<iso>.xlsx	esportazioni.scarica
+GET	/esportazioni/pianificazione-sale/<aaaamm>/compilata.pdf	report_sale.compilata_pdf
+GET	/esportazioni/pianificazione-sale/<aaaamm>/compilata.xlsx	report_sale.compilata_excel
+GET	/esportazioni/pianificazione-sale/<aaaamm>/modello.xlsx	report_sale.modello_excel
 GET	/giorno/<iso>	giorno
 GET	/giorno/<iso>/elenco	viste.elenco_giorno
 GET,POST	/importa	importa.carica	200

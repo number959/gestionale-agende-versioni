@@ -25,6 +25,9 @@ analisi = Analysis(
         'sqlalchemy.dialects.sqlite', 'sqlalchemy.sql.default_comparator',
         'openpyxl', 'openpyxl.drawing.image',
         'PIL.Image', 'PIL._imaging',
+        # i PDF (report_sale.py, dalla 1.13): reportlab si importa dentro le funzioni, qui per sicurezza
+        'reportlab', 'reportlab.pdfgen.canvas', 'reportlab.platypus', 'reportlab.pdfbase.ttfonts',
+        'reportlab.lib.pagesizes', 'reportlab.lib.styles',
     ],
     hookspath=[],
     runtime_hooks=[],

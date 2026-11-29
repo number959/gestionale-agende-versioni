@@ -216,3 +216,20 @@ Ogni problema riprodotto su una copia, poi corretto con la sua prova e il suo mu
   `confronta_rami.py --principale d3fc35f --senza-approvati --con-ordine`, dalle due cartelle: 603 pagine, 0 diverse;
   cornice 0 differenze; 48 PDF, 0 diversi (prima la M1 si era confrontata solo con il ramo principale, con 43 regole
   approvate). Mutanti: i 23 dei revisori, 14 sul programma e 18 sulle prove, presi tutti.
+
+## M1 unita alla pianificazione delle sale (28/11, ramo `m1`)
+La richiesta di Giovanni «inserisci anche questo altro report da poter scaricare»: il ramo `report-sale` (f41d257, con le
+sue correzioni e la verifica finale) unito in `m1`. Nessun conflitto tranne `prove_menu.py`, corretto dai due lavori allo
+stesso modo per la stessa data: resta la correzione della M1. Decisioni:
+- *Il modulo del report*: Statistiche e report, accanto alle esportazioni (le sue pagine sono dell'area statistiche), con
+  il suo pezzo `_pianificazione_sale.html` (i comandi di «Stampa e scarica»), anche se lo mostrano le pagine della Sala.
+- *Tre legami nuovi, passo M5*: app.py che registra il report, sala.html e posti_letto.html che ne includono il pezzo. Un
+  legame nuovo si scrive solo se serve: serve, perché il report c'è anche nella pagina della Sala. Da dire a Giovanni: la
+  M5 deve decidere come la Sala mostra i comandi di Statistiche senza conoscerla (un aggancio nuovo per «i comandi di un
+  modulo nelle pagine di un altro», che servirà anche per i riquadri di Oggi).
+- Numeri dopo l'unione: 118 righe (M2 19, M3 9, M4 13, M5 18, M6 10, M7 14, M9 35); 73 pagine, 25 import, 5 modelli, 1
+  funzione dei modelli, 13 pagine fuori posto, 1 giro.
+- Verifiche dopo l'unione: tutte le prove senza browser verdi nelle due cartelle (40 raccolte); nel browser 16 raccolte
+  nella normale (1399 controlli) e 18 nell'animata (1464); `confronta_rami.py --principale f41d257 --senza-approvati
+  --con-ordine`: 609 pagine, 2 diverse (i due PDF della pianificazione, solo per la data e l'identificativo che reportlab
+  scrive nel file: tolti quelli, uguali byte per byte), cornice 0, 48 PDF dei fogli 0, in tutte e due le cartelle.

@@ -108,6 +108,16 @@ M5	viste.py	area	viste.statistiche	statistiche
 M5	viste.py	area	viste.statistiche_excel	statistiche
 M5	viste.py	modello	statistiche.html
 
+# La pianificazione mensile delle sale operatorie (report_sale.py, unita alla M1 il 28/11/2026, richiesta di Giovanni: «un
+# altro report da poter scaricare»): è di Statistiche e report, come le esportazioni (le sue pagine sono dell'area
+# statistiche), con il suo pezzo di pagina _pianificazione_sale.html, i comandi di «Stampa e scarica». app.py la registra,
+# e le pagine della Sala (la giornata e i posti letto) mostrano quel pezzo: con Statistiche spenta (M5) non si mostra più.
+# Fra gli agganci della M1 non ce n'è uno per «i comandi di un modulo nelle pagine di un altro» (servirà anche per i
+# riquadri di Oggi): lo decide la M5, con Giovanni.
+M5	app.py	importa	report_sale.py	collega
+M5	posti_letto.html	modello	_pianificazione_sale.html
+M5	sala.html	modello	_pianificazione_sale.html
+
 # M6, Ambulatori e dashboard spegnibile: il Modo schermo in accessi.py, la guida, app.py.
 M6	accessi.py	pagina	live.dati
 M6	ambulatori_mese.html	pagina	sala.giornata
