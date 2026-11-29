@@ -437,7 +437,12 @@ ogni raccolta si scaricano dall'esecuzione (artefatti `registri-gestionale` e
 tutte e due le cartelle, 2550 casi di `campagna.py` compresi; le prove rotte (tre, più una nel
 browser al giro dopo) erano differenze fra Linux e Windows nelle prove stesse, non difetti del
 programma, e sono state sistemate (vedi *La 1.12.1*). Il workflow non pubblica niente: serve a vedere su Windows quello che qui si vede solo
-su Linux.
+su Linux. Il 29/11/2026, sul ramo `ccr-interfaccia`, l'esecuzione 79 aveva ancora una
+prova da sistemare: il pdftotext di xpdf, che arriva con Git per Windows, mette le righe in un altro modo (scrive
+«ORARIA» dell'intestazione nella riga della prima data, e l'ora due righe più sotto; vedi lo storico dei difetti nei
+LEGGIMI). Dall'esecuzione 80 le prove sono verdi in tutte e due le cartelle, nel browser compreso. Su quel Windows
+mancano LibreOffice, `pdfinfo` e `-bbox-layout`: 8 prove di `prove_report_sale.py` si saltano in tutto o in parte, e
+lo dicono; si possono rifare su un PC con LibreOffice e il pdftotext di Poppler.
 
 ## Guide: immagini e video
 
