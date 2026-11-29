@@ -330,9 +330,14 @@ def aspetta_la_campanella(pg, attesa=8000):
 
 
 def apri_la_campanella(pg):
-    """Apre con un clic il pannello degli avvisi (se è già aperto lo lascia) e lo rende."""
+    """Apre con un clic il pannello degli avvisi, con l'elenco intero, e lo rende. Se è già aperto con un clic lo
+    lascia; se si è aperto da solo (data-da-solo, o con i soli avvisi nuovi: data-solo-nuovi) il primo clic lo chiude
+    (dalla revisione della tappa 3) e il secondo lo riapre con tutto l'elenco."""
     c = _uno(campanella(pg), 'la campanella')
-    if not pannello_avvisi(pg).count() or pannello_avvisi(pg).get_attribute('data-da-solo') is not None:
+    p = pannello_avvisi(pg)
+    if p.count() and (p.get_attribute('data-da-solo') is not None or p.get_attribute('data-solo-nuovi') is not None):
+        c.click()
+    if not pannello_avvisi(pg).count():
         c.click()
     p = pannello_avvisi(pg)
     p.wait_for(timeout=3000)
@@ -412,16 +417,54 @@ def prepara_domande(pg):
 
 
 # la prima pagina di una scheda del browser apre da sola il pannello della campanella (static/avvisi.js), che copre per
-# 15 secondi la pagina in alto a destra (come le notifiche di prima in basso a destra): le raccolte che non provano la
-# campanella fanno come se si fosse già aperto da solo, una volta sola per scheda. Chi lo vuole vedere aprirsi toglie
-# «campanella-da-sola» da sessionStorage: alla pagina dopo si apre da solo, come in clinica
-FERMA_CAMPANELLA = """try { if (!sessionStorage.getItem('prova-campanella-ferma')) { sessionStorage.setItem('prova-campanella-ferma', '1');
-  sessionStorage.setItem('campanella-da-sola', JSON.stringify(Date.now())); } } catch (e) {}"""
+# 15 secondi la pagina in alto a destra (come le notifiche di prima in basso a destra), e lo riapre quando arriva un
+# avviso mai visto: le raccolte che non provano la campanella fanno come se ogni avviso fosse già stato visto. Lo script
+# sta davanti alla richiesta degli avvisi (fetch di /notifiche.json): prima che avvisi.js legga la risposta, segna come
+# visti in sessionStorage tutti gli avvisi che arrivano, come se il pannello li avesse appena mostrati; e la prima volta
+# scrive anche «campanella-da-sola» (l'apertura da sola delle ultime 2 ore). Il programma non sa niente di questo: è solo
+# della prova. Chi lo vuole vedere aprirsi da solo, come in clinica, chiama campanella_libera(pg) (la scheda resta
+# libera fino a campanella_libera(pg, False))
+FERMA_CAMPANELLA = r"""(function () {
+  try {
+    var stato = sessionStorage.getItem('prova-campanella-ferma');
+    if (stato === 'libera') { return; }
+    if (!stato) { sessionStorage.setItem('prova-campanella-ferma', '1');
+      sessionStorage.setItem('campanella-da-sola', JSON.stringify(Date.now())); }
+  } catch (e) { return; }
+  var prima = window.fetch;
+  window.fetch = function (indirizzo) {
+    var r = prima.apply(this, arguments);
+    if (String(indirizzo).indexOf('/notifiche.json') < 0) { return r; }
+    return r.then(function (risposta) {
+      return risposta.clone().json().then(function (lista) {
+        try {
+          if (sessionStorage.getItem('prova-campanella-ferma') !== 'libera' && Array.isArray(lista)) {
+            var v = JSON.parse(sessionStorage.getItem('notifiche-viste') || '{}') || {};
+            lista.forEach(function (n) { if (n && n.chiave && !v[n.chiave]) { v[n.chiave] = Date.now(); } });
+            sessionStorage.setItem('notifiche-viste', JSON.stringify(v));
+          }
+        } catch (e) { /* senza memoria del browser la prova lo vede: il pannello si apre */ }
+        return risposta;
+      }, function () { return risposta; });
+    });
+  };
+})();"""
 
 
 def ferma_la_campanella(pg):
     """Il pannello della campanella non si apre da solo nella scheda pg (vedi FERMA_CAMPANELLA)."""
     pg.add_init_script(FERMA_CAMPANELLA)
+
+
+def campanella_libera(pg, libera=True):
+    """Nella scheda pg, ferma con prepara_domande, il pannello della campanella torna ad aprirsi da solo come in clinica
+    (libera=True: dalla pagina dopo, e con la memoria degli avvisi visti e dell'ultima apertura da sola dimenticata, come
+    in una scheda nuova); libera=False lo ferma di nuovo (gli avvisi visti restano)."""
+    if libera:
+        pg.evaluate("""() => { try { sessionStorage.setItem('prova-campanella-ferma', 'libera');
+            sessionStorage.removeItem('notifiche-viste'); sessionStorage.removeItem('campanella-da-sola'); } catch (e) {} }""")
+    else:
+        pg.evaluate("() => { try { sessionStorage.setItem('prova-campanella-ferma', '1'); } catch (e) {} }")
 
 
 def _rispondi_nella_pagina(pg, r):

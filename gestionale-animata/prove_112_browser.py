@@ -31,8 +31,8 @@ from datetime import date, timedelta
 
 from playwright.sync_api import expect, sync_playwright
 
-from aiuti_browser import (NOME_MENU, apri_comandi, campanella, linguetta_accesa, linguette, menu, messaggi, nome_voce,
-                           pannello_avvisi, prepara_domande, rispondi, tendina_aperta, voce_accesa)
+from aiuti_browser import (NOME_MENU, apri_comandi, campanella, campanella_libera, linguetta_accesa, linguette, menu,
+                           messaggi, nome_voce, pannello_avvisi, prepara_domande, rispondi, tendina_aperta, voce_accesa)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -291,9 +291,10 @@ with sync_playwright() as p:
     import json as _json
     import urllib.request as _url
     dati = _json.loads(_url.urlopen(B + '/riepilogo-live.json?struttura=1', timeout=30).read().decode('utf-8'))
-    # le notifiche gia' viste nelle pagine di prima non contano: si azzera la memoria (anche di quando il pannello della
-    # campanella si è aperto da solo, al più una volta ogni 2 ore) e si guardano le richieste
-    pg.evaluate("sessionStorage.removeItem('notifiche-viste'); sessionStorage.removeItem('campanella-da-sola')")
+    # le notifiche gia' viste nelle pagine di prima non contano: la scheda torna libera, con la memoria degli avvisi
+    # visti e di quando il pannello della campanella si è aperto da solo azzerata (aiuti_browser.campanella_libera), e
+    # si guardano le richieste
+    campanella_libera(pg)
     richieste_notifiche = []
     pg.on('request', lambda q: richieste_notifiche.append(q.url) if '/notifiche' in q.url else None)
     # gemello del «le notifiche non si chiedono» del riepilogo live (piu' sotto): in una pagina normale le stesse cose
@@ -339,6 +340,7 @@ with sync_playwright() as p:
        not richieste_notifiche and pg.evaluate("sessionStorage.getItem('notifiche-viste')") in (None, '{}') and
        notifiche(anche_nascoste=True).get_by_role('listitem', include_hidden=True).count() == 0,
        (richieste_notifiche, pg.evaluate("sessionStorage.getItem('notifiche-viste')")))
+    campanella_libera(pg, False)                     # da qui il pannello non si apre più da solo (aiuti_browser)
     misura = pg.evaluate("(() => { const r = document.querySelector('.legenda-live .gr-turno').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
     ok('riepilogo live: i quadratini della legenda sono tutti piccoli (nessuna classe di altre pagine)', misura[0] <= 16, misura)
     pg.set_viewport_size({'width': 390, 'height': 844})

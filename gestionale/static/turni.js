@@ -105,7 +105,8 @@
   /* ------------------------------------------------------------ avvisi in basso
      Dalla tappa 3 della base la funzione è una sola per tutto il programma: avvisa(righe, livello, azione) di
      static/avvisi.js (gli stessi argomenti di prima). Un «ok» nuovo con «Annulla» prende il posto di quello di prima;
-     gli errori e gli avvisi gialli restano finché si chiudono, gli «ok» spariscono dopo 6 secondi. */
+     gli errori e gli avvisi gialli restano finché si chiudono, gli «ok» spariscono dopo 6 secondi (9 con «Annulla»).
+     Lo stesso messaggio due volte, o un codice sbagliato dopo un altro ({posto: 'codice'}), non si accumula. */
   function avvisa(righe, livello, azione) {
     return window.avvisa ? window.avvisa(righe, livello, azione) : null;
   }
@@ -146,7 +147,8 @@
     var testo = '';
     var timer = null;
     var sconosciuto = function (s) {
-      avvisa('Nessun turno ha il codice «' + s + '»: i codici sono nella legenda sopra la griglia.', 'errore');
+      // uno solo alla volta (posto): ogni tasto sbagliato ne aggiungeva uno, e la pila copriva la griglia
+      avvisa('Nessun turno ha il codice «' + s + '»: i codici sono nella legenda sopra la griglia.', 'errore', { posto: 'codice' });
     };
     var conferma = function () {
       clearTimeout(timer);

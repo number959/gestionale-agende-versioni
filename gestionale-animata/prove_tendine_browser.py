@@ -60,9 +60,10 @@ from urllib.parse import urlparse
 from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aiuti_browser import (GRUPPI, apri_comandi, apri_gruppo, apri_la_campanella, aspetta_la_campanella,  # noqa: E402
-                           avvisi_della_campanella, campanella, cerca_rapido, linguette, menu, messaggi_scritti,
-                           pannello_avvisi, prepara_domande, togli_i_messaggi, zona_messaggi)
+from aiuti_browser import (GRUPPI, TESTO_DEL_MESSAGGIO, apri_comandi, apri_gruppo, apri_la_campanella,  # noqa: E402
+                           aspetta_la_campanella, avvisi_della_campanella, campanella, campanella_libera, cerca_rapido,
+                           linguette, menu, messaggi_scritti, pannello_avvisi, prepara_domande, togli_i_messaggi,
+                           zona_messaggi)
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -317,8 +318,10 @@ def riquadri_nuovi(pg, dove, gemelli=False):
         pg.add_style_tag(content='.v-cornice > main { padding-bottom: 0 !important; }')
         male = pg.evaluate(SOTTO_I_MESSAGGI)
         ok('gemello: senza lo spazio dei messaggi in fondo, la pagina sotto i messaggi si vede', male, male)
-        # gemello del pannello con i messaggi: lungo quanto la finestra, copre i messaggi
-        pg.add_style_tag(content='[data-cornice="campanella"] section { max-height: none !important; min-height: 90vh !important; }')
+        # gemello del pannello con i messaggi: lungo quanto la finestra, copre i messaggi (senza lo scroll-padding della
+        # pagina, che altrimenti farebbe scorrere la pagina perché ogni avviso resti sopra i messaggi)
+        pg.add_style_tag(content='[data-cornice="campanella"] section { max-height: none !important; min-height: 90vh !important; } '
+                                 'html { scroll-padding-bottom: 0 !important; }')
         pannello = apri_la_campanella(pg)
         fine_animazioni(pg, pannello)
         r = avvisi_della_campanella(pg).or_(pannello.get_by_role('button')).evaluate_all(VISIBILI)
@@ -338,6 +341,89 @@ def riquadri_nuovi(pg, dove, gemelli=False):
     pg.keyboard.press('Escape')
     pg.wait_for_timeout(150)
     ok('%s: Esc chiude la domanda' % dove, pg.get_by_role('alertdialog').count() == 0)
+
+
+# con il tasto Tab, da un campo in poi: i campi della pagina (dentro <main>) che prendono il fuoco sotto i messaggi
+SOTTO_IL_FUOCO = r"""() => { const e = document.activeElement; const zona = document.querySelector('[data-cornice="messaggi"]');
+  if (!e || !zona || zona.contains(e) || !e.closest('main')) { return null; }
+  const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) { return null; }
+  const t = document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2);
+  return t && zona.contains(t) ? (e.name || e.id || e.tagName) : null; }"""
+
+
+def coperti_con_il_tab(pg, dal, volte=60):
+    """I campi che, andando avanti con il tasto Tab da dal, prendono il fuoco sotto i messaggi in basso."""
+    pg.locator(dal).focus()
+    coperti = []
+    for _ in range(volte):
+        c = pg.evaluate(SOTTO_IL_FUOCO)
+        if c and c not in coperti:
+            coperti.append(c)
+        pg.keyboard.press('Tab')
+    return coperti
+
+
+def errori_del_modulo(pg, dove, gemelli=False):
+    """Revisione della tappa 3: dopo «Salva appuntamento» con tre cose da correggere, i messaggi rossi in basso coprivano
+    proprio i campi da correggere, e con il tasto Tab sette campi prendevano il fuoco sotto di loro. Ora i tre errori
+    sono un messaggio solo, una riga ciascuno, e un campo che prende il fuoco resta sopra i messaggi (scroll-padding).
+    Il salvataggio non riesce: i dati non cambiano. Gemello: senza lo scroll-padding qualche campo finisce sotto."""
+    pg.goto(B + '/giorno/%s?struttura=1' % mar.isoformat())
+    href = pg.locator('main a[href^="/appuntamento/"]').evaluate_all(
+        "as => as.map(a => a.getAttribute('href')).filter(h => /^\\/appuntamento\\/\\d+/.test(h))")
+    if not href:
+        ok('%s: un appuntamento dei dati di prova da aprire' % dove, False, href)
+        return
+    pg.goto(B + href[0])
+    pg.fill('#telefono', '12')
+    pg.evaluate("() => { document.querySelectorAll('form [required]').forEach(e => e.removeAttribute('required')); "
+                "document.getElementById('email_paziente').type = 'text'; }")
+    pg.fill('#email_paziente', 'fittizi@')
+    pg.fill('#importo', 'abc')
+    with pg.expect_navigation():
+        pg.get_by_role('button', name='Salva appuntamento', exact=True).click()
+    rossi = messaggi_scritti(pg, 'errore')
+    testo = rossi.first.evaluate(TESTO_DEL_MESSAGGIO) if rossi.count() else ''
+    ok('%s: tre errori dopo «Salva appuntamento» in un messaggio rosso solo, una riga ciascuno' % dove,
+       rossi.count() == 1 and all(x in testo for x in ('Telefono', 'Email del paziente', 'Importo')) and
+       rossi.first.locator('br').count() == 2, (rossi.count(), testo))
+    controlla(pg, rossi.or_(zona_messaggi(pg).get_by_role('button')), '%s: il messaggio degli errori' % dove)
+    coperti = coperti_con_il_tab(pg, '#telefono')
+    ok('%s: con il tasto Tab nessun campo prende il fuoco sotto i messaggi' % dove, not coperti, coperti)
+    if gemelli:
+        pg.add_style_tag(content='html { scroll-padding-bottom: 0 !important; }')
+        coperti = coperti_con_il_tab(pg, '#telefono')
+        ok('gemello: senza lo scroll-padding qualche campo prende il fuoco sotto i messaggi', coperti, coperti)
+
+
+def invito_e_messaggi(br, larghezza, altezza, gemelli=False):
+    """Revisione della tappa 3: l'invito della guida («Prima volta su questa pagina?», in basso a sinistra, finché non
+    si chiude) copriva l'inizio dei messaggi in basso, anche degli errori che restano. Ora sale sopra di loro: con
+    l'invito aperto (una pagina con la guida mai vista) niente copre i messaggi, e i messaggi non coprono l'invito.
+    Gemello: l'invito al suo posto di prima copre i messaggi."""
+    dove = '%dx%d, invito della guida' % (larghezza, altezza)
+    ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.removeItem('guida-viste'); } catch (e) {}")
+    pg = ctx.new_page()
+    domande.append(prepara_domande(pg))
+    pg.on('pageerror', lambda e: errori.append(str(e)))
+    pg.goto(B + '/cose-da-fare')
+    invito = pg.get_by_role('button', name='Mostrami come funziona', exact=True)
+    try:
+        invito.wait_for(timeout=5000)
+    except ErrorePlaywright:
+        pass
+    ok('%s: nella pagina mai vista c\'è l\'invito' % dove, invito.count() == 1)
+    pg.evaluate(TRE_MESSAGGI)
+    fine_animazioni(pg, zona_messaggi(pg))
+    scritti = messaggi_scritti(pg)
+    controlla(pg, scritti.or_(zona_messaggi(pg).get_by_role('button')), '%s: i messaggi con l\'invito aperto' % dove)
+    controlla(pg, invito.or_(pg.get_by_role('button', name='Non ora', exact=True)), '%s: l\'invito con i messaggi' % dove)
+    if gemelli:
+        pg.add_style_tag(content='.giro-invito { bottom: 16px !important; }')
+        r = scritti.evaluate_all(VISIBILI)
+        ok('gemello: l\'invito al suo posto di prima copre i messaggi, e si vede', any('giro-invito' in m for m in r['male']), r)
+    ctx.close()
 
 
 def ok(nome, condizione, dettaglio=''):
@@ -415,10 +501,9 @@ with sync_playwright() as p:
             chiudi(pg)
             if nome == 'oggi':
                 # appena aperta la pagina, mentre le animazioni d'entrata sono ancora in corso. Il pannello della
-                # campanella si apre da solo al più una volta ogni 2 ore, e gli avvisi già visti non lo riaprono
-                # (static/avvisi.js): si dimenticano tutti e due, come in una sessione nuova
-                pg.evaluate("() => { try { sessionStorage.removeItem('notifiche-viste'); "
-                            "sessionStorage.removeItem('campanella-da-sola'); } catch (e) {} }")
+                # campanella si apre da solo con gli avvisi mai visti (static/avvisi.js): la scheda torna libera, con
+                # la memoria degli avvisi visti dimenticata, come una sessione nuova (aiuti_browser.campanella_libera)
+                campanella_libera(pg)
                 pg.goto(B + '/giorno/%s?struttura=1' % g.isoformat())
                 # gli avvisi arrivano 0,8 secondi dopo la pagina e il pannello si apre da solo: si aspettano, prima di
                 # toccare altro (un clic fuori lo chiuderebbe: nell'animata «Stampa e scarica» si apriva dopo il
@@ -441,6 +526,9 @@ with sync_playwright() as p:
                 else:
                     ok('%s: il pannello della campanella si apre da solo (gli avvisi arrivano)' % dim, False,
                        'nessun avviso in 10 secondi')
+                # aperto da solo mostra al più 4 avvisi nuovi: gli altri arriverebbero alle pagine dopo, come le
+                # notifiche di prima. Qui la scheda si ferma di nuovo (gli avvisi rimasti risultano visti)
+                campanella_libera(pg, False)
                 # «Stampa e scarica» appena aperta la pagina, mentre le animazioni d'entrata sono ancora in corso (il
                 # pannello non si riapre: si è appena aperto da solo)
                 pg.goto(B + '/giorno/%s?struttura=1' % g.isoformat())
@@ -545,6 +633,18 @@ with sync_playwright() as p:
                 r = messaggi_scritti(pg).evaluate_all(VISIBILI)
                 ok('gemello: i messaggi non spostati, sotto la scheda di Dove si fa, si vedono', r['male'], r)
             ctx.close()
+
+    # ---------------------------------------------- gli errori di un modulo e l'invito della guida, con i messaggi in basso
+    for larghezza, altezza in ((1366, 657), (1024, 657), (683, 657)):
+        ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+                            "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+        pg = ctx.new_page()
+        domande.append(prepara_domande(pg))
+        pg.on('pageerror', lambda e: errori.append(str(e)))
+        errori_del_modulo(pg, '%dx%d, appuntamento' % (larghezza, altezza), gemelli=(larghezza == 1366))
+        ctx.close()
+        invito_e_messaggi(br, larghezza, altezza, gemelli=(larghezza == 1366))
 
     # ---------------------------------------------- la cornice a 1024 e 683 (menu a sole icone), tasti, stampa
     for larghezza, altezza in ((1024, 657), (683, 657)):

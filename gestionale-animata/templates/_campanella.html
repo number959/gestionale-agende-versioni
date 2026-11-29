@@ -5,8 +5,10 @@
     - il bottone con il numero degli avvisi non chiusi, rosso se fra loro ce n'è uno rosso (backup, letti che non
       bastano, problemi del programma); per i lettori di schermo il numero è nel nome («Avvisi: 3, di cui 1 urgente»);
     - il pannello «Avvisi» (id="notifiche", con l'indirizzo di prima in data-indirizzo) si apre con un clic, o da solo
-      come la notifica di prima quando arriva un avviso non visto nelle ultime 2 ore (al più una volta ogni 2 ore), e
-      si chiude con Esc, con un clic fuori, con la campanella; aperto da solo si richiude da solo dopo 15 secondi;
+      come la notifica di prima: subito con un avviso mai visto, al più una volta ogni 2 ore con quelli visti più di 2
+      ore fa, e allora mostra solo i nuovi (al più 4) e «Tutti gli avvisi (N)»; si chiude con Esc, con un clic fuori,
+      con la campanella (anche aperto da solo), con la × «Chiudi gli avvisi»; aperto da solo si richiude da solo dopo 15
+      secondi. La × e «Tutti gli avvisi (N)» le fa lo script, come gli avvisi;
     - un avviso chiuso (×, «Fatto», «Domani») resta chiuso finché la scheda del browser è aperta (sessionStorage,
       come prima).
     Il pannello lo riempie solo lo script, mai il programma: nel riepilogo live (pagina-live) gli avvisi non si

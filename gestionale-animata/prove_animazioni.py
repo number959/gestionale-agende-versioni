@@ -111,9 +111,16 @@ with sync_playwright() as p:
     ok('campanella: il pannello scende', pn2.evaluate("getComputedStyle(document.getElementById('notifiche')).animationName")=='a-scende')
     pn2.wait_for_timeout(600)
     pn2.screenshot(path=F+'notifiche.png')
-    pn2.get_by_role('button', name=re.compile('^Avvisi')).click()      # aperto con un clic: niente barra del tempo
+    # aperto con un clic: niente barra del tempo. Dalla revisione della tappa 3 il primo clic chiude il pannello aperto da
+    # solo, il secondo lo apre con il clic
+    pn2.get_by_role('button', name=re.compile('^Avvisi')).click()
     pn2.wait_for_timeout(200)
-    ok('campanella: aperto con un clic, niente barra del tempo', pn2.evaluate("document.querySelectorAll('#notifiche .tempo-notifica').length")==0)
+    chiuso = pn2.evaluate("document.getElementById('notifiche').hidden")
+    pn2.get_by_role('button', name=re.compile('^Avvisi')).click()
+    pn2.wait_for_timeout(200)
+    ok('campanella: il primo clic chiude il pannello aperto da solo; aperto con un clic, niente barra del tempo',
+       chiuso and not pn2.evaluate("document.getElementById('notifiche').hidden") and
+       pn2.evaluate("document.querySelectorAll('#notifiche .tempo-notifica').length")==0)
     cn.close()
     # onda sul pulsante e barra di caricamento
     pg.goto(B+'/impostazioni')

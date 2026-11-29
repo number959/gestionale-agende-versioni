@@ -466,6 +466,26 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-avvisi[hidden] { display: none; }
   .v-avvisi:focus { outline: none; }
   .v-avvisi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+  /* la testa del pannello: il titolo e la × «Chiudi gli avvisi» (tavola Avvisi; la fa static/avvisi.js) */
+  .v-avvisi-testa { display: flex; align-items: center; justify-content: space-between; gap: var(--v-spazio-4); min-width: 0; }
+  .v-avvisi-chiudi {
+    flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; margin: calc(-1 * var(--v-spazio-2)) calc(-1 * var(--v-spazio-2)) calc(-1 * var(--v-spazio-2)) 0; padding: 0;
+    border: 0; border-radius: var(--v-raggio-2); background: transparent; color: var(--v-testo-medio); font: inherit; cursor: pointer;
+  }
+  .v-avvisi-chiudi > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .v-avvisi-chiudi:hover { background: var(--v-incasso); color: var(--v-testo); }
+  .v-avvisi-chiudi:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: -2px; }
+  /* aperto da solo, il pannello mostra solo gli avvisi nuovi (al più 4): gli altri sono nascosti, e in fondo «Tutti gli
+     avvisi (N)» apre l'elenco intero */
+  .v-avviso[hidden] { display: none; }
+  .v-avvisi-tutti {
+    align-self: flex-start; margin: 0 var(--v-spazio-2); padding: 0; border: 0; background: transparent;
+    color: var(--v-primario-testo); font: inherit; font-weight: var(--v-peso-forte); text-decoration: underline;
+    text-underline-offset: 3px; cursor: pointer;
+  }
+  .v-avvisi-tutti[hidden] { display: none; }
+  .v-avvisi-tutti:focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; border-radius: var(--v-raggio-1); }
   .v-avvisi-titolo {
     margin: 0 var(--v-spazio-2); padding: 0; border: 0;
     font-family: var(--v-titoli); font-weight: var(--v-peso-titolo); font-size: var(--v-car-t3); line-height: var(--v-int-t3);
@@ -515,10 +535,11 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 /* i Turni (mese e settimana): il riquadro che scorre è alto «la finestra meno 230 px» (stile.css), pensato per il menu
    in alto di 35 px; nella cornice comincia 89 px più in basso (la barra in alto, e la testa della pagina più stretta
    che va a capo) e finiva 70 px sotto il bordo della finestra, con la sua barra di scorrimento di lato. Sotto 761 px
-   stile.css lo lascia alto quanto vuole: lì niente. Le colonne, che a 1366 accanto al menu non entrano tutte, le
-   sistema la tappa 7 (DECISIONI-VESTE.md, Turni) */
+   stile.css lo lascia alto quanto vuole: lì niente. Dalla revisione della tappa 3 finisce anche sopra i messaggi in
+   basso (--v-spazio-messaggi): il suo fondo stava sotto di loro, e la cella che si stava scrivendo ci finiva sotto. Le
+   colonne, che a 1366 accanto al menu non entrano tutte, le sistema la tappa 7 (DECISIONI-VESTE.md, Turni) */
 @media screen and (min-width: 761px) {
-  .v-cornice .scorri-turni { max-height: calc(100vh - 320px); }
+  .v-cornice .scorri-turni { max-height: calc(100vh - 320px - var(--v-spazio-messaggi, 0px)); }
 }
 
 /* sotto 1200 px: solo le icone, il nome per i lettori di schermo e nel title; le iniziali al posto del logo */
@@ -598,6 +619,13 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
    loro spazio come la pagina (scorsa fino in fondo, niente della scheda resta sotto). */
 @media screen {
   .v-cornice > main { padding-bottom: var(--v-spazio-messaggi, 0px); }
+  /* un campo che prende il fuoco (il tasto Tab, il clic su un'etichetta) non finisce sotto i messaggi: il browser fa
+     scorrere la pagina perché resti sopra di loro (revisione della tappa 3: dopo «Salva appuntamento» con tre errori,
+     sette campi prendevano il fuoco sotto i messaggi) */
+  html:has(.v-cornice) { scroll-padding-bottom: var(--v-spazio-messaggi, 0px); }
+  /* l'invito della guida («Prima volta su questa pagina?», in basso a sinistra, stile.css) sale sopra i messaggi:
+     altrimenti copriva l'inizio del loro testo, anche degli errori che restano */
+  .v-cornice ~ .giro-invito { bottom: max(16px, var(--v-spazio-messaggi, 0px)); }
   .v-cornice .v-messaggi {
     position: fixed; z-index: 44; left: var(--v-colonna); right: 0; bottom: var(--v-spazio-7);
     display: flex; flex-direction: column; align-items: center; gap: var(--v-spazio-4);

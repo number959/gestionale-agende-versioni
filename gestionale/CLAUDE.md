@@ -98,7 +98,10 @@ barra e linguette non coprono niente a 1366×657, 1024 e 683, ogni pagina del me
 i tasti G, E, C e D, la cornice che sparisce in stampa; dalla tappa 3 i riquadri nuovi, a 1366×657, 1024 e 683, in
 chiaro e in scuro: la campanella e il suo pannello, aperto con un clic e da solo, che non copre barra e menu, i messaggi
 in basso scoperti, nella colonna e, con la pagina scorsa in fondo, senza niente della pagina sotto, il pannello che
-finisce sopra i messaggi, la domanda nella pagina, i messaggi con la scheda di Dove si fa aperta),
+finisce sopra i messaggi, la domanda nella pagina, i messaggi con la scheda di Dove si fa aperta; dalla revisione della
+tappa 3 i tre errori di «Salva appuntamento» in un messaggio solo e nessun campo che prende il fuoco con il tasto Tab sotto
+i messaggi, gemello senza lo scroll-padding, e l'invito della guida sopra i messaggi, gemello con l'invito al suo posto di
+prima),
 `prove_cornice_browser.py` (dalla tappa 2: tutte le pagine
 senza parametri di `indirizzi.txt` a 1366×657 con la cornice nuova, senza errori JavaScript, una voce e una linguetta
 accese, la cornice che sparisce in stampa, il menu che scorre per conto suo e non spinge la pagina di lato; ogni pagina
@@ -111,7 +114,11 @@ per gli avvisi rossi, il pannello che si apre da solo al più una volta ogni 2 o
 l'orologio della pagina, clic, Esc, clic fuori e tasto Tab, la × che resta finché la scheda è aperta, «Fatto» e «Domani»
 fermati dalla prova, anche rifiutati, il riepilogo live e il Modo schermo; i messaggi in basso del programma e degli
 script: dove stanno, gli «ok» che spariscono dopo 6 secondi e restano per i lettori di schermo, gli errori che restano,
-al più 4, l'«Annulla»; non salva niente),
+al più 4, l'«Annulla»; dalla revisione della tappa 3, con l'orologio della pagina, l'avviso mai visto che apre il pannello
+anche entro le 2 ore, solo i 4 nuovi aperto da solo con «Tutti gli avvisi (N)», la richiesta ogni 5 minuti, gli «ok»
+lunghi e con «Annulla» che restano di più; il clic sulla campanella e la × «Chiudi gli avvisi» che chiudono, il title;
+«Fatto» e «Domani» con la tastiera che lasciano il fuoco nel pannello; Esc della domanda con il pannello aperto da solo;
+gli errori che non escono mai da soli, i doppioni e il `posto`; non salva niente),
 `prove_15_browser.py`, `prove_17_browser.py`, `prove_18_browser.py`, `prove_19_browser.py`,
 `prove_191_browser.py` (salva le impostazioni email della prova e poi rimette quelle di
 partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
@@ -146,8 +153,11 @@ trova lo stesso elemento. Ogni pagina aperta chiama subito `prepara_domande(pg)`
 `with rispondi(pg, si=...)` (dalla tappa 3 la domanda nella pagina, `esc=True` per Esc; il sì non aspetta la pagina dopo:
 `with pg.expect_navigation():` fuori): una finestrella del browser che nessuno aspettava fa cadere la prova, e il
 programma non ne fa più nessuna. Dalla tappa 3 `prepara_domande` ferma anche il pannello della campanella che si apre da
-solo nella prima pagina di ogni scheda (`ferma_la_campanella`: coprirebbe la pagina in alto a destra per 15 secondi);
-chi lo vuole vedere aprirsi toglie `campanella-da-sola` da sessionStorage.
+solo (`ferma_la_campanella`: coprirebbe la pagina in alto a destra per 15 secondi; dalla revisione della tappa 3 lo
+riapre ogni avviso mai visto, quindi lo script della prova segna come visti gli avvisi che arrivano da `/notifiche.json`
+prima che `avvisi.js` li legga: il programma non ne sa niente); chi lo vuole vedere aprirsi chiama
+`campanella_libera(pg)` (memoria degli avvisi visti dimenticata, come una scheda nuova) e poi, se la raccolta continua,
+`campanella_libera(pg, False)`.
 
 Le prove senza browser: `prove.py`, `prove2.py`, `prove100.py`, `prove200.py`,
 `prove_anagrafiche.py`, `prove_personalizzazione.py`, `prove_funzioni.py`, `prove_14.py`,

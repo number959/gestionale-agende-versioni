@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import calendario  # noqa: E402
 from aiuti_browser import (TESTO_DEL_MESSAGGIO, apri_comandi, azione_del_messaggio, messaggi, messaggi_scritti,  # noqa: E402
                            nome_voce, prepara_domande, rispondi, togli_i_messaggi, zona_messaggi)
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 
 from aiuti_browser import indirizzo_di_prova  # noqa: E402
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
@@ -177,6 +177,57 @@ with sync_playwright() as p:
     pg.keyboard.press('Control+z')
     pg.wait_for_timeout(200)
     quieta()
+
+    # ------------------------------------------------ il codice sbagliato non copre la cella che si sta scrivendo
+    # (revisione della tappa 3) a 1366×657, come in clinica: il messaggio rosso resta finché si chiude, uno solo anche
+    # dopo due tasti sbagliati; il riquadro che scorre finisce sopra i messaggi in basso (veste.css, --v-spazio-messaggi)
+    # e, andando giù con le frecce, la cella con il fuoco non ci finisce sotto (lo tengono il riquadro più corto e lo
+    # scroll-padding della pagina, ognuno da solo). Gemelli: con il riquadro alto come prima il suo fondo sta sotto i
+    # messaggi; e senza nessuna delle due la cella con il fuoco finisce sotto
+    COPERTA = """() => { const c = document.activeElement; if (!c || !c.matches('td.cella')) { return 'niente fuoco su una cella'; }
+      const r = c.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return t && c.contains(t) ? null : c.getAttribute('data-k') + ' sotto ' + (t ? (t.closest('[data-cornice]') || t).getAttribute('data-cornice') || t.tagName : 'niente'); }"""
+    IN_FONDO = """() => { const box = document.querySelector('.scorri-turni').getBoundingClientRect();
+      const celle = [...document.querySelectorAll('#griglia-turni tr.riga-persona td.cella:nth-of-type(11)')]
+        .filter(c => c.getBoundingClientRect().bottom <= box.bottom - 2);
+      return celle.length ? celle[celle.length - 1].getAttribute('data-k') : null; }"""
+    FONDO_SOPRA = """() => { const box = document.querySelector('.scorri-turni').getBoundingClientRect();
+      const m = [...document.querySelectorAll('[data-cornice="messaggi"] > [data-livello]')].filter(x => x.getBoundingClientRect().width > 4);
+      return m.length ? box.bottom <= Math.min(...m.map(x => x.getBoundingClientRect().top)) + 1 : null; }"""
+    RIQUADRO_DI_PRIMA = '.v-cornice .scorri-turni { max-height: calc(100vh - 320px) !important; }'
+
+    def giu_con_le_frecce(stile=None):
+        pg.goto(B + '/personale/turni/mese/' + AAAAMM)
+        if stile:
+            pg.add_style_tag(content=stile)
+        k = pg.evaluate(IN_FONDO)
+        pg.locator('#griglia-turni td.cella[data-k="%s"]' % k).click()
+        pg.keyboard.press('Escape')
+        pg.keyboard.press('x')
+        pg.wait_for_timeout(150)
+        pg.keyboard.press('q')
+        pg.wait_for_timeout(250)
+        uno = [t for t in [x.evaluate(TESTO_DEL_MESSAGGIO) for x in messaggi_scritti(pg, 'errore').all()] if t.startswith('Nessun turno')]
+        sopra = pg.evaluate(FONDO_SOPRA)
+        coperte = []
+        for _ in range(4):
+            pg.keyboard.press('ArrowDown')
+            pg.wait_for_timeout(120)
+            coperte.append(pg.evaluate(COPERTA))
+        return uno, sopra, [c for c in coperte if c]
+    pg.set_viewport_size({'width': 1366, 'height': 657})
+    uno, sopra, coperte = giu_con_le_frecce()
+    ok('due tasti sbagliati: un messaggio rosso solo, l\'ultimo («Q»)', uno == ['Nessun turno ha il codice «Q»: i codici sono '
+       'nella legenda sopra la griglia.'], uno)
+    ok('con il messaggio rosso sullo schermo il riquadro dei Turni finisce sopra di lui', sopra is True, sopra)
+    ok('… e andando giù con le frecce la cella con il fuoco non è mai sotto i messaggi', not coperte, coperte)
+    _, sopra, _ = giu_con_le_frecce(RIQUADRO_DI_PRIMA)
+    ok('gemello: con il riquadro alto come prima il suo fondo sta sotto i messaggi', sopra is False, sopra)
+    _, _, coperte = giu_con_le_frecce(RIQUADRO_DI_PRIMA + ' html { scroll-padding-bottom: 0 !important; }')
+    ok('gemello: con il riquadro di prima e senza lo scroll-padding la cella con il fuoco finisce sotto i messaggi',
+       coperte, coperte)
+    pg.set_viewport_size({'width': 1366, 'height': 768})
+    pg.goto(B + '/personale/turni/mese/' + AAAAMM)
 
     # ------------------------------------------------ piu' celle
     cella(A1, 12).click()
@@ -435,12 +486,22 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowLeft')
     pg.wait_for_timeout(200)
     ok('le frecce nella finestra non cambiano settimana', pg.url == url)
-    with pg.expect_navigation():
-        pg.click('#finestra-schema button[type=submit]')
+    # lo schema si applica con Ctrl+Invio dalla sequenza, come prima: con una finestra aperta i tasti rapidi di
+    # gestionale.js non valgono (tappa 3), tranne Ctrl+Invio in un modulo dentro la finestra (il clic su «Applica lo
+    # schema» è provato qui sopra, con il codice sconosciuto)
+    mandato = []
+    pg.on('request', lambda q: mandato.append(q.method) if q.url.endswith('/personale/turni/schema') else None)
+    pg.locator('#schema-sequenza').focus()
+    try:
+        with pg.expect_navigation(timeout=8000):
+            pg.keyboard.press('Control+Enter')
+    except ErrorePlaywright:
+        pass                               # niente pagina dopo: la prova qui sotto cade e lo dice
     t = messaggi(pg)
     m = re.search(r'Schema applicato: (\d+) turni messi(?:, (\d+) celle saltate)?', t)
-    ok('schema applicato: messe le celle vuote, saltate quelle gia\' piene', m and int(m.group(1)) +
-       int(m.group(2) or 0) == 14 and int(m.group(1)) > 0, t)
+    ok('schema applicato con Ctrl+Invio (una richiesta a /personale/turni/schema): messe le celle vuote, saltate quelle '
+       'gia\' piene', mandato == ['POST'] and m and int(m.group(1)) + int(m.group(2) or 0) == 14 and int(m.group(1)) > 0,
+       (mandato, t))
 
     # ------------------------------------------------ il giorno a ore
     g = MESE + timedelta(days=9)
