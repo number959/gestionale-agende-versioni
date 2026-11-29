@@ -56,9 +56,16 @@ e la versione del pdftotext (gemelli: con Poppler la scoperta deve dire sì; con
 xpdf, fatti sopra quelli veri, dice no, e il testo e le misure si leggono come con Poppler). Il canarino che non c'è nel
 PDF ha il suo gemello nel PDF: lo stesso canarino scritto in una cella si trova, letto nello stesso modo.
 
+Dalla revisione del 29/11: ogni prova chiede pdftotext, pdfinfo e LibreOffice solo a c_e(), che ricorda quelli che
+mancano: la riga della prova dice «saltato» e conta fra le saltate anche se il suo testo non lo dice (prima, senza
+LibreOffice, la stampa dell'Excel e il suo gemello si saltavano in silenzio, e il conto delle saltate era più basso del
+vero). z_senza_strumenti, per ultima, rifà senza nessuno dei tre ogni prova che li guarda (gemello: dove ci sono,
+nessuna prova li dà per mancanti).
+
     python prove_report_sale.py
 """
 import ast
+import inspect
 import logging
 import os
 import random
@@ -132,15 +139,43 @@ def area(nome):
     _area[0] = nome
 
 
+_mancati = []                       # gli strumenti che la prova in corso ha chiesto con c_e() e su questo PC mancano
+_fatte = []                         # (nome, funzione, strumenti mancati) di ogni prova fatta, per z_senza_strumenti
+
+
+def c_e(*nomi):
+    """True se su questo PC ci sono tutti gli strumenti nominati ('pdftotext', 'pdfinfo', 'LibreOffice'). Se no la prova
+    in corso se lo ricorda: la sua riga dice «saltato» e conta fra le saltate anche se il suo testo non lo dice (revisione
+    del 29/11: senza LibreOffice la stampa dell'Excel e il suo gemello si saltavano in silenzio, e il conto «N prove
+    saltate» era più basso del vero). Ogni prova chiede gli strumenti solo da qui, mai con PDFTOTEXT, PDFINFO o SOFFICE."""
+    ci_sono = {'pdftotext': PDFTOTEXT, 'pdfinfo': PDFINFO, 'LibreOffice': SOFFICE}
+    mancano = [n for n in nomi if not ci_sono[n]]
+    _mancati.extend(n for n in mancano if n not in _mancati)
+    return not mancano
+
+
+def _esegui(nome, f):
+    """(esito, dettaglio, mancati) di una prova. Se ha chiesto uno strumento che manca e il dettaglio non dice ancora
+    «saltat» (o non lo nomina), lo dice: «saltato: senza …»."""
+    del _mancati[:]
+    try:
+        dettaglio = f() or ''
+    except AssertionError as e:
+        return 'ROTTO', '%s · %s' % (dove(e), str(e) or 'asserzione fallita'), list(_mancati)
+    except Exception:
+        return 'ERRORE', traceback.format_exc().strip().splitlines()[-1], list(_mancati)
+    non_detti = [n for n in _mancati if n.lower() not in dettaglio.lower()]
+    if non_detti or (_mancati and 'saltat' not in dettaglio):
+        dettaglio += '%ssaltato: senza %s' % ('; ' if dettaglio else '', ' e '.join(non_detti or _mancati))
+    return 'OK', dettaglio, list(_mancati)
+
+
 def prova(nome, f):
     if SOLO and not any(x in nome for x in SOLO):
         return
-    try:
-        esiti.append(('OK', _area[0], nome, f() or ''))
-    except AssertionError as e:
-        esiti.append(('ROTTO', _area[0], nome, '%s · %s' % (dove(e), str(e) or 'asserzione fallita')))
-    except Exception:
-        esiti.append(('ERRORE', _area[0], nome, traceback.format_exc().strip().splitlines()[-1]))
+    esito, dettaglio, mancati = _esegui(nome, f)
+    esiti.append((esito, _area[0], nome, dettaglio))
+    _fatte.append((nome, f, mancati))
 
 
 # ===================================================================== il mondo inventato
@@ -297,7 +332,7 @@ def unito(testo):
 
 def senza_bbox():
     """None se il pdftotext di questo PC sa dire la posizione delle parole; altrimenti il «saltata: …» da scrivere."""
-    if not PDFTOTEXT:
+    if not c_e('pdftotext'):
         return 'saltata: manca pdftotext'
     if SCOPERTA.bbox:
         return 'saltata: il pdftotext di questo PC, %s, %s: le celle del PDF qui non si confrontano con l\'Excel' % (
@@ -486,7 +521,7 @@ def l_scoperta():
     in UTF-8 (con «-enc UTF-8»)? Sa dire la posizione delle parole (-bbox-layout)? Le prove delle celle del PDF ci sono
     solo se sì. Gemello: con Poppler -bbox-layout c'è sempre, e se la scoperta dice di no sbaglia lei (le prove delle
     celle si salterebbero da sole); che sia Poppler lo dice «-v», usato solo qui, per controllare la scoperta."""
-    if not PDFTOTEXT:
+    if not c_e('pdftotext'):
         return 'saltata: manca pdftotext (le prove che leggono il testo del PDF si saltano, e lo dicono)'
     assert SCOPERTA.testo is None, 'il pdftotext di questo PC, %s, non legge bene il testo: %s' % (SCOPERTA.nome,
                                                                                                   SCOPERTA.testo)
@@ -503,7 +538,7 @@ def l_gemello_xpdf():
     veri) la scoperta dice sì al testo e no a -bbox-layout; il testo del PDF (con «·» e «›»), le pagine una per una e le
     misure si leggono come con il programma vero. E il finto è davvero come xpdf: chiamato senza -enc scrive «·» in
     Latin-1 (il byte 0xb7 delle prove su Windows del 29/11), così una lettura senza «-enc UTF-8» qui cadrebbe."""
-    if not PDFTOTEXT:
+    if not c_e('pdftotext'):
         return 'saltata: manca pdftotext (il finto xpdf va sopra quello vero)'
     finto = PP.finto_xpdf(os.path.join(PROVVISORIA, 'finto-xpdf'))
     scoperta = PP.scopri(finto['pdftotext'])
@@ -522,7 +557,7 @@ def l_gemello_xpdf():
     _pagine_del_pdf(dicembre, pagine_pdf(dicembre), comando=finto['pdftotext'])
     fatto = 'il finto «%s» legge il testo e non ha -bbox-layout; testo uguale a quello di %s, anche pagina per pagina; ' \
         'senza -enc in Latin-1' % (PP.prima_riga_v(finto['pdftotext']), SCOPERTA.nome)
-    if not finto['pdfinfo']:
+    if not (c_e('pdfinfo') and finto['pdfinfo']):
         return fatto + '; saltato: il pdfinfo come xpdf (manca pdfinfo)'
     _info_del_pdf(dicembre, pagine_pdf(dicembre), comando=finto['pdfinfo'])
     return fatto + '; pdfinfo come xpdf: pagine, misure e titolo'
@@ -689,9 +724,10 @@ def x_senza_sale():
     assert teste_excel(m) == ['SALA OPERATORIA %d\nTIPO DI INTERVENTO' % k for k in (1, 2, 3, 4)], teste_excel(m)
     r = scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf')
     assert r.data[:5] == b'%PDF-' and pagine_pdf(r.data) == 1, pagine_pdf(r.data)
-    if PDFTOTEXT:
-        assert 'Nessuna sala operatoria in Poliambulatorio Senza Sale' in ' '.join(testo_pdf(r.data).split())
-    return 'Excel, PDF e modello' + ('' if PDFTOTEXT else ' (senza pdftotext: il testo del PDF non si legge)')
+    if not c_e('pdftotext'):
+        return 'Excel, PDF e modello; saltato: il testo del PDF (manca pdftotext)'
+    assert 'Nessuna sala operatoria in Poliambulatorio Senza Sale' in ' '.join(testo_pdf(r.data).split())
+    return 'Excel, PDF e modello'
 
 
 def x_altra_struttura():
@@ -755,21 +791,21 @@ def n_canarino():
     for c in CERCATI:
         assert any(c in f() for f in dove_ce), 'gemello: %s non c\'è nemmeno nella lista operatoria o nella scheda' % c
     letti = 0
-    nel_pdf = [_pdf_con_il_canarino()] if PDFTOTEXT else []
+    nel_pdf = [_pdf_con_il_canarino()] if c_e('pdftotext') else []
     for primo in MESI:
         for cosa in ('compilata.xlsx', 'modello.xlsx'):
             t = testo_libro(libro(url(primo, cosa)))
             for c in CERCATI:
                 manca(t, c, dove_ce=dove_ce, perche='mai dati dei pazienti nel report (%s %s)' % (primo, cosa))
             letti += 1
-        if PDFTOTEXT:
+        if nel_pdf:
             t = testo_pdf(scarica(url(primo, 'compilata.pdf'), 'application/pdf').data).lower()
             assert len(t) > 2000, len(t)
             for c in CERCATI:
                 manca(t, c, dove_ce=nel_pdf, perche='mai dati dei pazienti nel PDF (%s)' % primo)
             letti += 1
     return '%d file, %d testi del canarino%s' % (letti, len(CERCATI), ' (gemello del PDF: il canarino scritto in un PDF si '
-                                                 'trova)' if nel_pdf else ' (senza pdftotext: i PDF non si leggono)')
+                                                 'trova)' if nel_pdf else '; saltato: i PDF (manca pdftotext)')
 
 
 prova('nessun dato del canarino nell\'Excel, nel PDF e nel modello (gemelli: lista operatoria, scheda e un PDF con il '
@@ -825,8 +861,8 @@ def _converti(dati, nome, cartella):
 def m_libreoffice():
     """Aperto con LibreOffice i giorni si calcolano: febbraio 2027 ha 28 giorni da 12 fasce, dicembre 31; gemello:
     cambiando mese e anno nelle celle gialle (febbraio 2028) compare il 29."""
-    if not (SOFFICE and PDFTOTEXT):
-        return 'saltata: mancano LibreOffice o pdftotext'
+    if not c_e('LibreOffice', 'pdftotext'):
+        return 'saltata: manca %s' % ' e '.join(_mancati)
     cartella = os.path.join(PROVVISORIA, 'libreoffice')
     feb = _converti(scarica(url(date(2027, 2, 1), 'modello.xlsx')).data, 'febbraio.xlsx', cartella)
     for g in range(1, 29):
@@ -867,12 +903,12 @@ def p_pagine():
     assert misure_pdf(dati) == [(1191, 842)] * n, misure_pdf(dati)                     # A3 orizzontale, ogni pagina
     assert b'+Inter-Regular' in dati and b'+Inter-Bold' in dati and b'+Manrope-Bold' in dati and b'/FontFile2' in dati
     fatto, saltato = ['%d pagine A3 orizzontali (misure e caratteri nel file)' % n], []
-    if PDFINFO:
+    if c_e('pdfinfo'):
         _info_del_pdf(dati, n)
         fatto.append('pdfinfo: pagine, misure e titolo')
     else:
         saltato.append('manca pdfinfo (pagine, misure e titolo letti da pdfinfo)')
-    if PDFTOTEXT:
+    if c_e('pdftotext'):
         _pagine_del_pdf(dati, n)
         fatto.append('pdftotext: intestazioni, testata e «Pagina X di Y» su ogni pagina')
     else:
@@ -1037,7 +1073,7 @@ def r_giorno_pieno():
     n = pagine_pdf(r.data)
     assert misure_pdf(r.data) == [(1191, 842)] * n, misure_pdf(r.data)
     fatto = '%d pagine' % n
-    if PDFTOTEXT:
+    if c_e('pdftotext'):
         pagine = _pagina_per_pagina(r.data)
         assert len(pagine) == n, (len(pagine), n)
         divisi = _giorni_divisi(pagine)
@@ -1080,8 +1116,8 @@ def r_riga_piu_alta_di_una_pagina():
     assert max(alte) == RS.RIGA_MASSIMA == 409, max(alte)
     cella = [x for x in righe_excel(ws) if x[0] == date(2027, 3, 10) and x[2] == time(10)][0][4]
     assert cella.count('(Fintini Ugo)') == 30 and cella.count('(Galasso)') == 30, cella[:200]
-    if not PDFTOTEXT:
-        return 'senza pdftotext: solo il PDF fatto'
+    if not c_e('pdftotext'):
+        return 'solo il PDF fatto; saltato: il suo testo (manca pdftotext)'
     t = testo_pdf(r.data)
     parole = t.split()
     assert parole.count('(Galasso)') == 30 and parole.count('Ugo)') == 30, (parole.count('(Galasso)'), parole.count('Ugo)'))
@@ -1188,7 +1224,7 @@ def r_stampa_giorni_interi():
         divisi = {giorno_di[p[0]] for p in _altezze_pagine(ws) if p[0] in giorno_di and giorno_di.get(p[0] - 1) == giorno_di[p[0]]}
         assert sorted(g.strftime('%d/%m/%Y') for g in divisi) == sorted(alti), divisi
         fatto = '%s: scala %d%%, %d interruzioni' % (primo.strftime('%m/%Y'), ws.page_setup.scale, len(rotture))
-        if SOFFICE and PDFTOTEXT:
+        if c_e('LibreOffice', 'pdftotext'):
             pagine = _pagina_per_pagina(_pdf_libreoffice(dati, 'stampa-%s-%d.xlsx' % (primo.strftime('%Y%m'), struttura)))
             pagine = [t for t in pagine if 'ISTRUZIONI PER L' not in t]          # il foglio Istruzioni, in fondo
             assert _giorni_divisi(pagine, alti) == [], _giorni_divisi(pagine, alti)
@@ -1198,10 +1234,12 @@ def r_stampa_giorni_interi():
             fatto += ', LibreOffice: %d pagine, nessun giorno diviso' % len(pagine)
         fatti.append(fatto)
     # il gemello: il modello vuoto (con «Adatta a», senza interruzioni) stampato divide i giorni
-    if SOFFICE and PDFTOTEXT:
+    if c_e('LibreOffice', 'pdftotext'):
         pagine = _pagina_per_pagina(_pdf_libreoffice(scarica(url(date(2026, 12, 1), 'modello.xlsx')).data, 'modello-stampa.xlsx'))
         assert _giorni_divisi(pagine), 'gemello: anche il modello vuoto non divide nessun giorno: il controllo è cieco'
         fatti.append('gemello: il modello vuoto divide %d giorni' % len(_giorni_divisi(pagine)))
+    else:
+        fatti.append('saltato: la stampa con LibreOffice e il suo gemello, il modello vuoto (manca %s)' % ' e '.join(_mancati))
     return '; '.join(fatti)
 
 
@@ -1294,8 +1332,8 @@ def r_lettere_nel_pdf():
     assert '→' in RS.frase_senza_sale(piano) and not ha('→', car['grassetto']), 'gemello: la freccia è nei caratteri'
     assert RS.lettere_pdf(LETTERE_STRANE, car['testo']) == LETTERE_NEL_PDF, RS.lettere_pdf(LETTERE_STRANE, car['testo'])
     assert not all(ha(c, car['testo']) for c in LETTERE_STRANE), 'gemello: i caratteri hanno già tutte le lettere'
-    if not PDFTOTEXT:
-        return 'senza pdftotext: solo i testi (saltato: il testo del PDF)'
+    if not c_e('pdftotext'):
+        return 'solo i testi; saltato: il testo del PDF (manca pdftotext)'
     t = unito(testo_pdf(scarica(url(date(2026, 12, 1), 'compilata.pdf', SENZA_SALE), 'application/pdf').data))
     assert 'si sceglie in Configura › Anagrafiche.' in t, t[-300:]
     dati = scarica(url(date(2026, 12, 1), 'compilata.pdf', VILLA), 'application/pdf').data
@@ -1381,6 +1419,50 @@ def g_nomi_dei_file():
 prova('la pagina Esportazioni: la parte della pianificazione con i tre file del mese, anche senza sale', g_pagina_esportazioni)
 prova('le pagine della Sala (giorno, 7 giorni, posti letto): «Stampa e scarica» con i tre file del mese', g_pagine_sala)
 prova('i nomi dei file e un indirizzo che non c\'è', g_nomi_dei_file)
+
+
+# ===================================================================== senza strumenti
+area('Senza strumenti')
+STRUMENTO = re.compile(r'\b(PDFTOTEXT|PDFINFO|SOFFICE|c_e|senza_bbox)\b')
+
+
+def z_senza_strumenti():
+    """Ogni prova che guarda pdftotext, pdfinfo o LibreOffice (nel suo sorgente), rifatta senza nessuno dei tre (come
+    su un PC con meno di quelli delle Prove su Windows), non cade e conta fra le saltate: la sua riga dice «saltat…».
+    Revisione del 29/11: senza LibreOffice «l'Excel stampato non divide i giorni» saltava la stampa e il suo gemello senza
+    dirlo, e senza pdftotext tre prove scrivevano «senza pdftotext» invece di «saltata»: il conto «N prove saltate» era più
+    basso del vero. Con loro anche una prova finta che chiede LibreOffice a c_e() e lo salta senza dirlo: la rete di
+    _esegui() la segna lo stesso. Gemello: dove gli strumenti ci sono, nessuna prova li dà per mancanti (il conto non è
+    sempre pieno)."""
+    g = globals()
+    veri = {'pdftotext': PDFTOTEXT, 'pdfinfo': PDFINFO, 'LibreOffice': SOFFICE}
+    for nome, _, mancati in _fatte:
+        assert all(not veri[m] for m in mancati), 'gemello: %s dice che manca %s, che c\'è' % (nome, mancati)
+    scelte = [(n, f) for n, f, _ in _fatte if f is not z_senza_strumenti and STRUMENTO.search(inspect.getsource(f))]
+    assert len(scelte) >= 10 or SOLO, [n for n, _ in scelte]
+
+    def finta():                                # salta un pezzo in silenzio, ma chiede lo strumento a c_e()
+        if c_e('LibreOffice'):
+            pass
+        return 'fatto'
+    scelte.append(('una prova finta che salta un pezzo senza dirlo', finta))
+    prima = {k: g[k] for k in ('PDFTOTEXT', 'PDFINFO', 'SOFFICE')}
+    g.update(PDFTOTEXT=None, PDFINFO=None, SOFFICE=None)
+    try:
+        rifatte = [(n,) + _esegui(n, f) for n, f in scelte]
+    finally:
+        g.update(prima)
+        del _mancati[:]                         # quelli delle prove rifatte non sono di questa prova
+    cadute = [(n, e, d[:200]) for n, e, d, _ in rifatte if e != 'OK']
+    assert not cadute, 'senza gli strumenti cadono: %r' % cadute
+    zitte = [(n, d[:200]) for n, e, d, _ in rifatte if 'saltat' not in d]
+    assert not zitte, 'senza gli strumenti non dicono «saltat…»: %r' % zitte
+    return '%d prove (una finta) rifatte senza pdftotext, pdfinfo e LibreOffice: ognuna lo dice nella sua riga, nessuna caduta' % len(
+        rifatte)
+
+
+prova('senza pdftotext, pdfinfo e LibreOffice ogni prova che li guarda non cade e lo dice nella sua riga (gemello: con, '
+      'nessuna li dà per mancanti)', z_senza_strumenti)
 
 
 shutil.rmtree(PROVVISORIA, ignore_errors=True)

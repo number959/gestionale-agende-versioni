@@ -87,7 +87,10 @@ python gestionale/strumenti/cerca_dati_veri.py <file veri .xlsx/.csv…> --carte
 Deve finire con «Niente di grave trovato»; le parole «da guardare a occhio» devono essere
 intestazioni, prestazioni o parole normali. Dal 29/11/2026 legge da sé anche i PDF delle cartelle (e i file veri in PDF)
 con `pdftotext -enc UTF-8`: su Windows serve un pdftotext (quello di Git per Windows, xpdf, va bene). «CONTROLLO
-INCOMPLETO» vuol dire che qualche file non si è letto (elencato sopra, con il perché): non è pulito.
+INCOMPLETO» vuol dire che qualche file non si è letto (elencato sopra, con il perché): non è pulito. Dalla revisione
+del 29/11 legge tutti i file (anche GUIDA.PDF o Note.TXT, .tsv, .sh, Excel e database lasciati nelle cartelle); le
+immagini, i video e i PDF con immagini li conta nella riga finale («da guardare a occhio»): vanno guardati, perché il
+controllo legge solo il testo (i due PDF di `modelli_email` hanno il logo della clinica).
 3339876543 e 3331234567 sono i numeri
 d'esempio dei fogli istruzioni di due agende, usati anche nei dati di prova. Con questo
 controllo, alla 1.7, sono venuti fuori tre frammenti delle agende vere rimasti dalla 1.4.1

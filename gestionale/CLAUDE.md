@@ -38,8 +38,10 @@ completo: architettura, scelte, prove, storico dei difetti).
   (3339876543 e 3331234567 sono i numeri d'esempio dei fogli istruzioni di due agende, usati
   nei dati di prova): deve finire con «Niente di grave trovato», e le parole da guardare a
   occhio devono essere parole normali, nomi di prestazioni o intestazioni. «CONTROLLO INCOMPLETO» (uscita 2) vuol dire
-  che qualche file non si è letto (per esempio un PDF senza pdftotext): non è pulito. I PDF delle cartelle li legge da
-  sé (`pdftotext -enc UTF-8`; `prove_cerca_dati_veri.py`). Se un nome
+  che qualche file non si è letto (per esempio un PDF senza pdftotext, o con una pagina rovinata): non è pulito. Legge
+  tutti i file delle cartelle, con l'estensione in maiuscolo o in minuscolo: i testi (riconosciuti dal contenuto, anche
+  .tsv .sh .yml), i PDF (`pdftotext -enc UTF-8`), gli Excel e i database; immagini, video e PDF con immagini li conta e
+  vanno guardati a occhio (dalla revisione del 29/11; `prove_cerca_dati_veri.py`). Se un nome
   inventato delle prove coincide con uno di un file vero arrivato dopo, si cambia il nome
   inventato (alla 1.8 l'esempio di cognome con «De» dell'importazione, ora «De Fittizi
   Teresa»), senza mai scrivere quello vero nei file.
@@ -94,7 +96,9 @@ Windows recenti, mai usarlo; l'elenco delle radici di Windows c'è sempre; una p
 Git per Windows): pdftotext e pdfinfo sempre con `-enc UTF-8` (senza, xpdf scrive in Latin-1) e da un file, nelle prove
 solo da `prove_pdf.py`; `-bbox-layout` solo se c'è (`prove_pdf.scopri()`, provato su un PDF piccolo, mai dal nome),
 altrimenti «saltata:» con nome e versione del pdftotext; un controllo «non c'è» su un testo letto da un PDF ha il gemello
-in un PDF dove c'è.
+in un PDF dove c'è. In `prove_report_sale.py` pdftotext, pdfinfo e LibreOffice si chiedono solo a `c_e()` (mai con
+`PDFTOTEXT`, `PDFINFO` o `SOFFICE` direttamente): senza, la riga della prova dice «saltato» e conta fra le saltate
+(`z_senza_strumenti` lo controlla).
 
 Senza `--solo` e con `--browser` le lancia tutte, anche quelle nel browser (Playwright con
 Chromium): `prove_guida_browser.py`, `prove_sicurezza_browser.py`, `prove_mattoni_browser.py` (dalla tappa 1-bis: avvia
