@@ -129,8 +129,15 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   Provata prima: tutte le prove senza browser nelle due cartelle (28 su 28, con `prove_112.py` corretta: cadeva in
   dicembre anche sulla 1.12.7, vedi lo storico dei difetti nel LEGGIMI), nel browser (13 su 13 nella normale, 15 su 15
   nell'animata), su Windows (esecuzione su c386b51 verde); in Wine la 1.12.6 ufficiale e sopra la 1.12.8, 70 controlli
-  su 70 in tutte e due le versioni, sia con i Setup costruiti qui sia con quelli pubblicati. Resta il passo 6 di
-  *Pubblicare una versione*: Giovanni la segna ultima dalla pagina della release quando vuole che la clinica la riceva.
+  su 70 in tutte e due le versioni, sia con i Setup costruiti qui sia con quelli pubblicati.
+  **Segnata ultima lo stesso giorno, verso le 19 (ora italiana)**, su richiesta di Giovanni («Pubblicala tu»). Da una
+  sessione nel cloud la release non si cambia: `gh api -X PATCH …/releases/<id> -f make_latest=true` risponde HTTP 403
+  («Creating, editing, or deleting releases is not permitted for this session type»). Giovanni ha scelto di rilanciare
+  `pubblica.yml` con la casella «ultima» accesa (esecuzione 47167304160, dal commit 8f7bbee, che nel programma è uguale
+  a c386b51): i quattro file sono stati ricostruiti e rimessi nella release, e la release è stata segnata ultima. Dopo:
+  `latest` dice 1.12.8 nei due file delle versioni e le impronte dei Setup scaricati da `latest` sono giuste; in Wine
+  la 1.12.6 ufficiale e sopra i Setup ripubblicati, 70 controlli su 70 nella normale e nell'animata. Il programma della
+  clinica la trova da solo entro sei ore (o subito con «Controlla adesso») e propone l'installazione.
   Nelle prove nel browser dell'animata TMPDIR deve essere corto davvero (`/tmp`): con `/dev/shm/x` il percorso del
   socket di Chromium supera i 107 caratteri per il nome della cartella delle prove dell'animata.
 - **Versione 1.12.7, pronta e non pubblicata (21 novembre 2026)**: Giovanni ha detto sì al piano per passi, prima la
