@@ -109,6 +109,12 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **Il lavoro a metà si salva su GitHub** (3 dicembre 2026, Giovanni: «Sì»). Fra il 29 novembre e il 3 dicembre
+  l'ambiente nel cloud è stato azzerato, e la tappa 4 della 1.13, ferma a metà in una copia isolata e mai mandata su
+  GitHub, è andata persa (le sue decisioni e domande sono in `piano/ESECUZIONE.md` del ramo `ccr-interfaccia`). Da
+  allora ogni lavoro a metà ha il suo ramo `lavoro-<nome>` (senza `ccr-`, così le prove su Windows non partono), con
+  commit e push a ogni passo e prima di ogni pausa; niente di importante resta solo nel contenitore o nella cartella
+  temporanea.
 - **Versione 1.12.8 (3 dicembre 2026): la 1.12.7 più la pianificazione mensile delle sale operatorie.** Giovanni:
   «L'ultimo planning inviato, riesci a pubblicarlo sulla versione online su GitHub, quella che stanno usando ora?». Il
   report era stato fatto il 28/11 sul ramo della 1.13 (`ccr-interfaccia`: 6d15905, 65f74ba, 523e9a2, f41d257) e non era
