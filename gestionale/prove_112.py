@@ -23,6 +23,7 @@ import json
 import logging
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -720,8 +721,10 @@ def b_esportazioni():
     assert valori(libri[('settimana', 'tutto')]['Sala operatoria']) == valori(libri[('settimana', 'sala')]['Sala operatoria'])
     # la sala del mese giorno per giorno: le stesse celle delle matrici delle settimane
     ws = libri[('mese', 'sala')]['Sala operatoria']
+    # solo le righe dei giorni («Lunedì 7/12»), come per novembre più sotto: con '/12' contava anche la nota in fondo
+    # («Calcolata … il 03/12/2026»), quando le prove girano in dicembre (3/12/2026, 1.12.8)
     righe = {str(ws.cell(i, 1).value).split('\n')[0]: i for i in range(7, ws.max_row + 1)
-             if ws.cell(i, 1).value and '/12' in str(ws.cell(i, 1).value).split('\n')[0]}
+             if re.match(r'^\w+ \d+/12$', str(ws.cell(i, 1).value or '').split('\n')[0])}
     visti = 0
     lunedi = calendario.lunedi_di(date(2026, 12, 1))
     while lunedi <= date(2026, 12, 31):
@@ -965,7 +968,7 @@ def b_sala_casi_limite():
     # la sala del mese: tutte le sale, giorno per giorno, uguali alle settimane (anche la domenica di sola sala)
     ws = wb['Sala operatoria']
     righe_x = {str(ws.cell(i, 1).value).split('\n')[0]: i for i in range(7, ws.max_row + 1)
-               if ws.cell(i, 1).value and '/12' in str(ws.cell(i, 1).value).split('\n')[0]}
+               if re.match(r'^\w+ \d+/12$', str(ws.cell(i, 1).value or '').split('\n')[0])}   # solo i giorni (vedi sopra)
     s = S()
     visti = 0
     lunedi = calendario.lunedi_di(date(2026, 12, 1))

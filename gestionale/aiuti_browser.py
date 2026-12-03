@@ -194,8 +194,10 @@ def zona_ricerca(pg):
 
 # --------------------------------------------------------------- comandi e ricerca della pagina
 def principale(pg):
-    """Il contenuto della pagina, fuori dal menu (il <main> di base.html)."""
-    return pg.get_by_role('main')
+    """Il contenuto della pagina, fuori dal menu (il <main> di base.html). Nella 1.12.8 le pagine non hanno ancora il
+    <main> (arriva con la 1.13): lì si cerca in tutta la pagina, e il menu in alto non ha bottoni con gli stessi nomi."""
+    m = pg.get_by_role('main')
+    return m if m.count() else pg.locator('body')
 
 
 def apri_comandi(pg, nome):
