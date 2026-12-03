@@ -5,11 +5,19 @@ scegliere quale modulo rendere disponibile sugli altri PC della rete in locale a
 
 Piano di riferimento: scratchpad/piano2/ (s0-s7) = piano_v3; tappe in piano_v3/tappe.json; dettagli in piano2/s4.md.
 Tavole (anteprime): scratchpad/tela/project/*.dc.html (+ canvas.json), scratchpad/anteprime/SPEC-*.md.
+3/12/2026: la cartella temporanea (scratchpad) è stata azzerata con l'ambiente nel cloud. Il piano c'è nel repository
+(`piano/piano/`: s0-s7 e tappe.json); le tavole e le SPEC no: si riprendono dalla tela su claude.ai e si salvano in
+`piano/tavole/`, prima di rifare la tappa 4.
 
 ## Decisioni prese (scritte nel resoconto finale per Giovanni)
 - Si va avanti tappa dopo tappa senza aspettare il suo sguardo a ogni tappa (lui: «completa tutto»); per ogni
   tappa resoconto + foto salvati, da guardare alla fine.
 - MAI: pubblicare, unire al principale, segnare «ultima», Setup fuori da Wine, toccare la clinica.
+- Il lavoro a metà si salva su GitHub (3/12/2026, Giovanni: «Sì», dopo che la tappa 4 è andata persa): ogni copia
+  isolata ha il suo ramo `lavoro-<nome>` (senza `ccr-`, così le prove su Windows non partono su un lavoro a metà),
+  con commit e push a ogni passo e prima di ogni pausa; finito e provato, si unisce a `ccr-interfaccia` come sempre.
+  Niente di importante resta solo nel contenitore o nella cartella temporanea: tavole, SPEC e resoconti vanno in
+  `piano/`.
 - Ramo: tutto su ccr-interfaccia (base e moduli). ccr-moduli resta fermo (push non autorizzato).
 - I quattro cambiamenti di funzionamento (M3 mappa e logo del gruppo, M6 dashboard, M7 due agende, M8 finestra)
   si fanno: nel piano erano «sì» e lui ora dice «completa tutto».
@@ -247,3 +255,40 @@ il numero del processo di `/salute`), 660 Excel uguali cella per cella. Decision
   programma (il piede del PDF cambiato) che il lanciatore vede.
 - Dopo la correzione, dalle due cartelle: 609 pagine, 0 diverse; cornice 0; 48 PDF dei fogli, 0 diversi; dalla normale
   con `--per-forma 0`: 3000 pagine, 0 diverse. I legami restano 118 righe (M2 19, M3 9, M4 13, M5 18, M6 10, M7 14, M9 35).
+
+## Tappa 4: il lavoro perso (29/11 → 3/12/2026)
+Fatta a metà il 29/11 nella copia isolata `tappa4` (ramo solo locale: allora su GitHub andava solo `ccr-interfaccia`):
+753d835, il primo passo (le prove di Pazienti e Statistiche per ruolo e nome), e 15d68b8, il secondo (le cinque pagine
+con la veste nuova; tutte le prove verdi, `confronta_rami` 609 pagine per cartella senza differenze inattese). Fermata
+prima della revisione per i limiti d'uso della settimana; poi l'ambiente nel cloud è stato azzerato e i due commit sono
+andati persi. Si rifà da capo, salvando in `lavoro-tappa4`. Le decisioni del secondo passo, da riprendere:
+- La larghezza (REVISIONE, punto 6) la toglie `veste.css`, una volta per tutte le pagine della veste nuova: `.v-pagina`
+  toglie max-width e margini di `.pagina`/`.pagina.larga` e la griglia che `stile.css` dà ai `form` di `.pagina`
+  (`:where(.v-pagina) form`); la classe `pagina` resta (animata). Con una pagina `.v-pagina` la cornice prende il fondo
+  delle tavole e la barra in alto comincia a 36 px dal menu (da 900 px).
+- Righe compatte: righe delle tabelle 39 px (testo 8+22+8; i bottoni piccoli nelle righe 30 px), intestazione 32 px,
+  16 px fra i pezzi della pagina: a 1366×657 la pagina Pazienti mostra 9 righe intere (prima 10; con le misure delle
+  tavole 7).
+- Il percorso (approvato): una pagina dell'area che non è la voce scrive `{% set percorso_pagina = [titolo] %}` e
+  `_barra.html` lo aggiunge («Pazienti › Cognome Nome»); `prove_menu.py` lo vuole (`TITOLO_NEL_PERCORSO`). Pazienti senza
+  la riga piccola sopra il titolo; Statistiche con il titolo diviso.
+- Le celle restano scritte come prima (`<td>3,0</td>`, `<option value="M" selected>`): a destra le mette la tabella
+  (`v-cifre`, `v-con-barra`).
+- Agganci tenuti: le classi di oggi che servono a JavaScript, animata, stampa e strumenti (`pagina`, `elenco`, `vuoto`,
+  `primario`, `modulo-paziente`, `azione`, `numeri`, `allarme`, `barra-dato`, `esito-cf`, `suggerimenti`, `contatti`);
+  le altre classi di prima delle cinque pagine tolte, con le loro regole di `stile.css`.
+- Pezzi nuovi solo nei mattoni (REVISIONE, punto 7); una sola striscia (`striscia(..., semplice=true)` per «In breve»);
+  `.v-campo .esito-cf` generale; «Prenota» e i KB (REVISIONE, punto 5) nei mattoni (`td.v-azione`,
+  `v-testo-piccolo v-in-riga`); nell'animata l'onda anche su `.v-bottone` (`animazioni.js`).
+
+Le domande per Giovanni nate lì, ancora senza risposta:
+1. Statistiche: la scritta al passaggio del mouse sulle barrette, come nella tavola («Saturazione 45%», «131
+   appuntamenti»)? Non è fra i testi approvati.
+2. Pazienti a 1366×657: 9 righe intere invece di 10. Va bene, o righe più strette per tornare a 10?
+3. Il percorso in alto con il nome del paziente («Pazienti › Cognome Nome»): va bene anche se lo schermo
+   dell'accettazione lo vedono altre persone?
+4. L'intestazione «Prenota» dell'ultima colonna solo per i lettori di schermo, come nella tavola: va bene, o anche scritta?
+5. Il campo del file nella scheda: quello del browser («Scegli file») o disegnato in italiano, con «Nessun file
+   selezionato», come nella tavola?
+6. L'etichetta nascosta «Cerca un paziente» della tavola Paz1: metterla? I lettori di schermo leggerebbero un nome
+   diverso da oggi.
