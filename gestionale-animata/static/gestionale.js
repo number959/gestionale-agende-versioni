@@ -713,15 +713,27 @@
   'use strict';
   var gruppi = document.querySelectorAll('.menu .gruppo, .gruppo-comandi');
   // 1.12.3: una tendina aperta con il clic resta dentro lo schermo (sul telefono usciva a sinistra). Si sposta con
-  // left e right, non con transform: nell'animata l'animazione di apertura usa transform e lo cancellerebbe
+  // left e right, non con transform: nell'animata l'animazione di apertura usa transform e lo cancellerebbe.
+  // 28/11 (la tendina della pianificazione delle sale): una tendina dei comandi della pagina non finisce nemmeno sotto il
+  // menu a sinistra. A 1280 o 1024 px il bottone andava a capo, all'inizio della riga, e la tendina, allineata al suo
+  // bordo destro, usciva a sinistra sotto il menu; ora si sposta a destra. Il bordo è il menu quando sta a sinistra
+  // (sotto i 600 px è una riga in alto); per la tendina Aiuto, che è nel menu, resta il bordo dello schermo
+  var bordoSinistro = function (g) {
+    var m = g.classList.contains('gruppo-comandi') && (document.querySelector('[data-cornice="menu"]') || document.querySelector('nav.menu'));
+    var r = m && m.getBoundingClientRect();
+    var largo = document.documentElement.clientWidth;
+    return r && r.width && r.width < largo / 2 && r.left < largo / 2 ? Math.ceil(r.right) + 8 : 8;
+  };
   var dentro = function (g) {
     var t = g.querySelector('.tendina');
     if (!t) { return; }
     t.style.left = ''; t.style.right = '';
+    if (!t.getClientRects().length) { return; }   // chiusa: si misura quando si apre
     var largo = document.documentElement.clientWidth;
-    t.style.maxWidth = (largo - 16) + 'px';
+    var sinistra = bordoSinistro(g);
+    t.style.maxWidth = (largo - sinistra - 8) + 'px';
     var r = t.getBoundingClientRect();
-    var sposta = r.left < 8 ? 8 - r.left : (r.right > largo - 8 ? largo - 8 - r.right : 0);
+    var sposta = r.left < sinistra ? sinistra - r.left : (r.right > largo - 8 ? largo - 8 - r.right : 0);
     if (!sposta) { return; }
     // la nuova posizione si misura dal bordo sinistro del gruppo, che fa da riferimento alla tendina
     t.style.left = Math.round(r.left + sposta - g.getBoundingClientRect().left) + 'px';
@@ -748,6 +760,12 @@
       b.setAttribute('aria-expanded', apri ? 'true' : 'false');
       if (!apri) { g.classList.add('chiuso'); b.blur(); }
     });
+    // le tendine dei comandi della pagina si aprono anche passandoci sopra o con il fuoco (CSS): anche allora dentro
+    // lo schermo e fuori dal menu
+    if (g.classList.contains('gruppo-comandi')) {
+      g.addEventListener('mouseenter', function () { dentro(g); });
+      g.addEventListener('focusin', function () { dentro(g); });
+    }
     // chiusa con Esc o con un clic resta chiusa finche' il mouse e il fuoco non escono dal gruppo
     var libera = function () { if (!g.matches(':hover') && !g.contains(document.activeElement)) { g.classList.remove('chiuso'); } };
     g.addEventListener('mouseleave', function () { setTimeout(libera, 0); });

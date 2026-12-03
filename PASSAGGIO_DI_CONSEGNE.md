@@ -109,6 +109,20 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **Versione 1.12.8 (3 dicembre 2026): la 1.12.7 più la pianificazione mensile delle sale operatorie.** Giovanni:
+  «L'ultimo planning inviato, riesci a pubblicarlo sulla versione online su GitHub, quella che stanno usando ora?». Il
+  report era stato fatto il 28/11 sul ramo della 1.13 (`ccr-interfaccia`: 6d15905, 65f74ba, 523e9a2, f41d257) e non era
+  mai arrivato alla clinica. Portato sopra la 1.12.7 (mai pubblicata, quindi dentro c'è anche la sua correzione), senza
+  niente della 1.13: `report_sale.py` e i caratteri di `dati/caratteri` uguali; `_pianificazione_sale.html` senza
+  `puo('statistiche')` (nella 1.12.8 non ci sono gli altri PC); la parte in Esportazioni, «Stampa e scarica» in Sala e
+  Posti letto, `gestionale.js` (`dentro`, le tendine anche aperte passandoci sopra), le licenze di ReportLab e
+  charset-normalizer, reportlab in `requirements.txt` e `gestionale.spec`, le prove sul programma installato. Le prove:
+  `prove_report_sale.py` del ramo della 1.13 (con le correzioni per Windows del 29/11), senza la prova del lanciatore
+  (`confronta_rami.py` qui non c'è) e con i testi del canarino copiati dentro (`prove_canarino.py` qui non c'è), più i
+  suoi aiuti `prove_dove.py`, `prove_gemelli.py`, `prove_pdf.py`; `prove_report_sale_browser.py` e `aiuti_browser.py`
+  del ramo del report. Si pubblica con la casella «ultima» spenta: la clinica la riceve quando Giovanni la segna ultima
+  dalla pagina della release. Il numero è 1.12.8 e non 1.12.7 perché il Setup della 1.12.7 Giovanni l'ha già avuto per
+  provarlo: con lo stesso numero il suo PC non si aggiornerebbe.
 - **Versione 1.12.7, pronta e non pubblicata (21 novembre 2026)**: Giovanni ha detto sì al piano per passi, prima la
   base e poi i moduli («Ok su tutto, iniziamo per step senza fare tutto insieme»), e poi «Ok preparala». Dentro: la
   domanda «Eliminare…?» di persone del personale e tariffari, che con un apostrofo nel nome non compariva (la persona o

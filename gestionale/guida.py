@@ -743,6 +743,11 @@ ARTICOLI += [
                'quanti interventi in sala operatoria ha ogni medico, giorno per giorno, separati, con i totali. Un '
                'intervento conta per il chirurgo scritto nell\'intervento; i disdetti e i non presentati no.',
                '[data-guida="esportazioni-per-medico"]'),
+             P('La pianificazione delle sale', 'Sotto, «Sala operatoria · pianificazione del mese»: il foglio della '
+               'pianificazione mensile delle sale operatorie, compilato dal programma con gli interventi del mese (ogni '
+               'giorno dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala, senza pazienti), in '
+               'Excel o in PDF da stampare in A3, più il modello vuoto da compilare a mano. C\'è anche in «Stampa e '
+               'scarica» della pagina Sala.', '[data-guida="esportazioni-pianificazione-sale"]'),
          ]),
     # ------------------------------------------------------- email e WhatsApp
     dict(slug='email-casella', gruppo='Email e WhatsApp', titolo='Collegare l\'email della clinica',

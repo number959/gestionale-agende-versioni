@@ -700,6 +700,88 @@ fuori dai conti degli ambulatori, ma dalla 1.12.3 la settimana e il mese le most
   ambulatori; le esportazioni di solo ambulatori sono identiche a quelle, cella per cella. Ci si arriva
   anche da «Altre esportazioni» nel giorno, dal menu *Stampa e scarica* della settimana e da *Altre
   esportazioni* nel mese.
+- **Pianificazione mensile sale operatorie** (dalla 1.12.8, `report_sale.py`; richiesta di Giovanni del 28/11/2026,
+  «inserisci anche questo altro report da poter scaricare»: il suo modello Excel, un foglio per il mese con le fasce di
+  ogni giorno, il medico e una colonna per sala). Si scarica per struttura e mese da *Esportazioni in Excel* (la parte
+  *Sala operatoria · pianificazione del mese*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
+  (il giorno e i posti letto: `_pianificazione_sale.html`), in tre file sotto
+  `/esportazioni/pianificazione-sale/<aaaa-mm>/` (`compilata.xlsx`, `compilata.pdf`, `modello.xlsx`, con `?struttura=`).
+  Fatta sul ramo della 1.13 e portata nella 1.12.8 (richiesta di Giovanni del 3/12/2026: pubblicarla nella versione
+  della clinica), uguale tranne il permesso degli altri PC, che nella 1.12.8 non ci sono.
+  Decisioni prese (Giovanni può cambiarle):
+  - **L'Excel compilato** ha l'aspetto del modello: foglio *Programmazione mensile* con il titolo sulla fascia blu, MESE
+    e ANNO, la riga che dice com'è fatto, le intestazioni DATA · GIORNO · FASCIA ORARIA · MEDICO e per ogni sala il suo
+    nome con «TIPO DI INTERVENTO»; tutti i giorni del mese, domeniche comprese, a blocchi di fasce di un'ora dalle 08:00
+    alle 19:00, con il bordo spesso sotto l'ultima fascia del giorno e i giorni a fondo alterno; filtro, riquadri bloccati
+    sotto l'intestazione, A3 orizzontale con la riga delle intestazioni ripetuta e «Pagina X di Y» (gli aiuti di
+    `comune.py`, poi la carta A3); il foglio *Istruzioni* dice che il file lo fa il programma. Mese e anno nel compilato
+    non sono gialli: lì non si cambiano (per un altro mese si scarica di nuovo). Dalla revisione del 28/11, stampato,
+    **un giorno non si divide fra due pagine**, come nel PDF (prima il 5, l'8 e il 10 dicembre dell'anteprima finivano a
+    metà su due fogli A3): interruzioni di pagina alla fine dei giorni (`scala_e_interruzioni`, con le altezze delle
+    righe e l'altezza utile dell'A3, tolta la riga 5 che si ripete) e la scala fissa al posto di «Adatta a 1 pagina di
+    larghezza», che Excel usa per gli altri fogli ma con cui ignora le interruzioni: 100% fino a cinque sale, oltre la
+    scala che fa stare le colonne (misurate un poco più larghe del vero, perché LibreOffice le fa più larghe di Excel);
+    solo un giorno più alto di una pagina continua nella pagina dopo. La riga 3 (com'è fatto il file) è alta quanto il
+    suo testo (`altezza_nota`): con una sala sola o nessuna sono tre righe, e con i 26 punti fissi di prima uscivano
+    tagliate sopra e sotto. Le righe non vanno oltre i 409 punti, il massimo di Excel.
+  - **Cosa c'è in una cella**: le sale sono quelle attive della struttura più quelle spente che nel mese hanno
+    interventi (con «(spenta)»). In ogni fascia e sala il tipo di intervento (la prestazione; «tipo non indicato» se
+    manca) di ogni intervento attivo che occupa quell'ora anche solo in parte (prenotati, confermati, arrivati: mai
+    disdetti e non presentati, come `ambulatori.interventi_attivi`); più interventi nella stessa sala e fascia, i tipi
+    separati da « / », nell'ordine in cui cominciano. MEDICO: i chirurghi della fascia, separati da « / », **in ordine
+    alfabetico** (senza accenti e maiuscole: «Èsempini» va con le E). Dalla revisione del 28/11: prima erano
+    nell'ordine in cui cominciano, e la stessa coppia cambiava ordine da un'ora all'altra («Lippiello / Galasso» alle
+    08:00, «Galasso / Lippiello» alle 09:00), così nel filtro della colonna lo stesso gruppo compariva scritto in più
+    modi (59 voci per 26 gruppi nel dicembre dell'anteprima); ora ogni gruppo ha una voce sola. *Da far vedere a
+    Giovanni*: se preferisce un altro ordine fisso (quello delle sale, o l'ora del primo intervento del giorno) si cambia
+    in `report_sale.ordine_dei_nomi` e nell'oracolo di `prove_report_sale.py`. Con più di un chirurgo nella fascia,
+    nella cella della sala anche il chirurgo fra parentesi («Colecistectomia (Galasso) / Cataratta (Fintini Ugo)»),
+    così si capisce chi opera dove. Mai nomi o dati dei pazienti: c'è la lista operatoria del giorno.
+  - **Fasce in più** (la stessa frase del foglio *Istruzioni*, `report_sale.FASCE_IN_PIU`; prima diceva «prima delle
+    08:00 o dopo le 20:00», che fa pensare all'inizio): «Un intervento che comincia prima delle 08:00 o finisce dopo le
+    20:00 aggiunge a quel giorno le fasce che servono.» Le fasce vanno fino alla sua prima o ultima ora e restano di
+    seguito (dalle 06 alle 19, dalle 08 alle 21), così nessun intervento si perde: uno dalle 18:45 alle 20:10 aggiunge
+    la fascia delle 20:00, uno che finisce alle 20:00 esatte no. Un
+    intervento oltre la mezzanotte occupa le prime fasce del giorno dopo (anche il 1° del mese, se è cominciato il mese
+    prima); uno senza durata occupa la fascia in cui comincia. Le fasce sono ore dell'orologio: la notte del cambio
+    dell'ora di ottobre la fascia 02:00 vale per tutte e due le ore 02:00-03:00 (una riga sola), a marzo la 02:00 c'è
+    anche se quell'ora non esiste.
+  - **Il modello vuoto** è quello di Giovanni, da compilare a mano: mese e anno nelle celle gialle (proposti dal mese
+    scelto), 31 blocchi di 12 fasce con le sue formule per data e fascia (`EOMONTH`; i giorni che il mese non ha restano
+    vuoti), il file che si ricalcola all'apertura; le colonne sono le sale attive della struttura, o le sue quattro
+    «SALA OPERATORIA 1-4» se non ce ne sono. Una sola differenza voluta: il giorno della settimana non è
+    `TEXT(A6;"dddd")` (il codice «dddd» lo capisce solo un Excel in inglese, in italiano sarebbe «gggg») ma la data con il
+    formato `[$-410]dddd`, che scrive «martedì» in ogni Excel e in LibreOffice. La testata di stampa non dice il mese
+    («Clinica … · pianificazione sale operatorie», `TESTATA_MODELLO`), nemmeno nelle *Istruzioni*: il modello si usa per
+    ogni mese e la testata di Excel non legge le celle gialle (revisione del 28/11: un febbraio 2028 diceva «dicembre
+    2026» in cima a ogni pagina). Il modello resta «Adatta a 1 pagina di larghezza», come quello di Giovanni.
+  - **Il PDF** è lo stesso report (A3 orizzontale, la riga delle intestazioni ripetuta, un giorno non diviso fra due
+    pagine quando ci sta in una, in testa struttura e mese, in fondo la società e «Pagina X di Y»), con **reportlab** (in
+    `requirements.txt` e nelle due ricette di PyInstaller; licenza BSD, che chiede l'avviso di copyright accanto al
+    programma compilato: è in `static/icone/LICENZE.txt`, con charset-normalizer, MIT, che arriva con reportlab).
+    Perché reportlab e non fpdf2: è Python puro dalla 4.0, va senza rete e dentro l'eseguibile, e ha i grafici
+    (`reportlab.graphics.charts`: barre, linee, torte, legende) disegnati direttamente nel
+    PDF senza matplotlib, quello che servirà a *Statistiche e report* (M5, i PDF con i grafici); fpdf2 i grafici non li
+    ha. I caratteri sono quelli delle pagine, Inter e Manrope: reportlab vuole un TrueType per peso, quindi
+    `strumenti/genera_caratteri_pdf.py` (con fontTools e brotli, che al programma non servono) li scrive da
+    `static/fonts` in `dati/caratteri/` (Inter normale e grassetto, Manrope grassetto, con le licenze OFL), dentro
+    l'eseguibile con la cartella `dati`. Se un file mancasse il PDF si fa lo stesso con l'Helvetica del PDF, e il
+    registro lo dice.
+  - **Revisione del 28/11, il PDF**: un giorno più alto di una pagina A3 (una normale lista di cataratte da 20 minuti in
+    quattro sale con il nome lungo della prestazione, otto sale con otto chirurghi, interventi da 10 minuti) fermava
+    reportlab (LayoutError: il giorno «mai diviso» non ci stava) e chi scaricava vedeva «Qualcosa non è andato», mentre
+    l'Excel si scaricava. Ora ogni giorno si misura (le sue righe con gli stessi caratteri e margini della tabella) e
+    resta intero solo se ci sta, tolta la riga delle intestazioni (`giorno_in_una_pagina`); uno più alto si divide fra
+    due pagine, con le intestazioni ripetute e la data in ogni riga (niente «segue»: le celle del PDF restano quelle
+    dell'Excel). Una riga sola più alta di una pagina (sessanta interventi nella stessa ora e sala) si divide anche lei
+    (`splitInRow`). Le lettere che Inter e Manrope non hanno (hanno solo le lettere latine: niente →, ≥, ≤, μ, ₂, ✓, Ω,
+    greco, cirillico, emoji) reportlab le lasciava come un buco, senza dirlo («Laser CO -chirurgia 2 cm» per «Laser CO₂
+    → μ-chirurgia ≥ 2 cm»): ora passano da `lettere_pdf`, che mette un segno simile che c'è (→ ›, ≥ >=, ≤ <=, μ µ, i
+    pedici e gli apici come numeri, le lettere con accenti strani senza accento) o «?», e scrive una volta nel registro
+    le lettere perse. Così «Configura → Anagrafiche» della struttura senza sale nel PDF è «Configura › Anagrafiche».
+    L'Excel ha sempre il testo intero.
+  - Struttura senza sale: l'Excel e il PDF dicono «Nessuna sala operatoria in …» (niente file rotti); un mese scritto
+    male nell'indirizzo è il mese di oggi.
 
 
 **Riepilogo live** (`live.py`, menu *Ambulatori → Riepilogo live*, `/riepilogo-live` e
@@ -1661,6 +1743,11 @@ sceglie nella scheda della stanza). Il menu **Sala** compare quando ce n'è alme
   nelle ultime dodici settimane e nelle prossime otto. *Proponi dagli interventi* spunta
   i giorni con almeno due interventi; si controlla e si salva. Salvando un intervento in
   un altro giorno, il programma lo fa notare.
+- **Stampa e scarica** (dalla 1.12.8, nella pagina Sala e nei posti letto): la pianificazione mensile delle sale
+  operatorie del mese di quella data, in Excel compilato, in PDF e il modello vuoto (vedi *Ambulatori*,
+  *Pianificazione mensile sale operatorie*). `gestionale.js` (`dentro`) tiene dentro lo schermo anche le tendine dei
+  comandi aperte passandoci sopra o con il fuoco, non solo quelle aperte con il clic (nella 1.13, con il menu a
+  sinistra, le tiene anche fuori dal menu; nella 1.12.8 il menu è in alto e il bordo è quello dello schermo, come prima).
 
 ## Riepilogo del mese per medico
 
@@ -1904,13 +1991,15 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `aggiornamenti.py` | Aggiorna adesso: controllo delle versioni, scaricamento e controllo del Setup, installazione, esito al riavvio, pagina Aggiornamenti e Novità |
 | `novita.py` | Le novità di ogni versione (pagina Novità, notifica, file delle versioni) |
 | `sala.py` | Checklist pre-operatoria, pagina Sala, lista operatoria, posti letto, giorni di sala dei chirurghi |
+| `report_sale.py` | La pianificazione mensile delle sale operatorie (dalla 1.12.8): Excel compilato, PDF e modello vuoto |
+| `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
 | `static/turni.js` | La griglia dei turni come un foglio di calcolo, la scelta del turno, annulla e rifai, la vista del giorno, lo schema a rotazione |
 | `dovesifa.py` | Dove si fa: lettura del database delle prestazioni (Excel), importazione con l'anteprima, ricerca, scheda della struttura con il messaggio per il paziente, registro dei pazienti indirizzati, recapiti |
 | `static/dove.js` | La ricerca mentre si scrive, la scheda della struttura, copia, WhatsApp, email e stampa, il registro con Annulla, il paziente scelto |
 | `strumenti/catalogo_prova.py` | Un database delle prestazioni inventato, fatto come quello vero, per la prova e per le prove |
-| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni) |
+| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni; dalla 1.12.8 ReportLab, BSD, e charset-normalizer, MIT, le librerie dei PDF dentro l'eseguibile) |
 | `importa.py` | Importazione da Excel e CSV: riconoscimento, anteprima, esecuzione |
 | `marchio.py` | Controllo e pulizia del logo, colore proposto, contrasto |
 | `servizi.py` | Griglia (con le fasce dei turni), turni effettivi (assenze, chiusure, festivi), conflitti (fasce intere), disponibilità, statistiche, export in Excel |
@@ -2377,6 +2466,23 @@ python prove_autoriparazione.py  # 61 prove sulla 1.11: l'autoriparazione. Ogni 
                              # da parte (quanto occupano, «Svuota» quelli da più di 90 giorni, i recenti restano)
 python prove_111.py          # le correzioni della 1.11, una prova per difetto (messaggi, agenda, schede,
                              # importazione), ognuna fallisce con il codice della 1.10
+python prove_report_sale.py  # 31 prove sulla pianificazione mensile delle sale operatorie (1.12.8): l'Excel compilato
+                             # contro un oracolo minuto per minuto in ogni riga di ottobre (cambio dell'ora), novembre,
+                             # dicembre 2026 e febbraio 2027, con i casi scritti a mano (stessa sala e ora, due
+                             # chirurghi, fasce in più prima delle 08 e dopo le 19, mezzanotte, sale spente, disdetti
+                             # e non presentati) e i gemelli dell'oracolo; l'aspetto del modello; struttura senza sale;
+                             # nessun dato del canarino (gemello: lista operatoria e scheda); il modello vuoto con le
+                             # sue formule, calcolato da LibreOffice se c'è (gemello: febbraio 2028); il PDF in A3
+                             # orizzontale con le celle dell'Excel lette con pdftotext dalla posizione delle parole
+                             # (gemello: una cella cambiata), i caratteri dentro (gemello: senza i file, Helvetica);
+                             # la pagina Esportazioni e la tendina della Sala. Dalla revisione del 28/11: giorni più
+                             # alti di una pagina (Clinica Piena, otto sale: il PDF si fa con le celle dell'Excel;
+                             # gemello: con il giorno sempre intero reportlab si ferma) e una riga più alta di una
+                             # pagina; MEDICO in ordine alfabetico (gemello: l'ordine d'inizio); la frase delle fasce
+                             # in più; l'Excel stampato con i giorni interi, anche in LibreOffice (gemello: il modello
+                             # vuoto li divide); la riga 3 misurata con Calibri o Carlito; la testata del modello senza
+                             # mese; le lettere che i caratteri del PDF non hanno; le licenze di ReportLab. Senza
+                             # LibreOffice o pdftotext (Windows) quelle parti si saltano e lo dicono
 python prove_16.py           # 47 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
                              # (rimandi, errori del sito, certificati anche con certificati.pem e senza quelli di
                              # sistema, file delle versioni storpiati, Setup rovinati),
@@ -2875,6 +2981,7 @@ falliscono, cioè il difetto c'era davvero.
 | La «cornice» di `prove_sicurezza_browser.py` che falliva a caso (21/11/2026) | Con le due cartelle provate insieme la prova a volte non vedeva la risposta 403 alla richiesta della cornice da un altro sito: il testo restava giusto, ma Playwright non vedeva né la richiesta né la risposta (6 giri su 14 sotto carico, con una copia della prova che registrava anche le richieste fallite). Chrome fa girare la cornice chiusa in una sandbox in un processo suo, e il modulo partiva appena la cornice era pronta, prima che Playwright la seguisse. Aspettare di più non bastava; e il primo modo di riprovare non serviva, perché riapriva lo stesso indirizzo con la stessa ancora e il browser restava nella stessa pagina, senza rifare l'attacco (lo ha trovato la revisione della 1.12.7). Un difetto della prova, non del programma | Il modulo della cornice parte dopo un secondo (14 giri su 14 sotto lo stesso carico), e senza il 403 visto la prova riprova fino a tre volte, ogni volta da un indirizzo nuovo, con lo stesso criterio di prima (testo uguale e risposta 403; se il testo cambia fallisce subito): con il primo tentativo perso apposta, il secondo rifà l'attacco e vede il 403. Con il controllo della provenienza tolto dal gestionale la prova è rossa, cornice compresa |
 | Il clic su «Stampa e scarica» coperto dalla tendina del menu (21/11/2026) | In `prove_112_browser.py`, nell'animata, una volta sola in tutti i giri del 21 novembre, la tendina «Ambulatori» del menu era aperta sopra il pulsante e il clic non arrivava (30 secondi e poi rosso). La causa l'ha trovata la revisione della 1.12.7, ed è della prova: nell'animata la tendina «Stampa e scarica» entra con un'animazione di 0,18 secondi, Playwright vede la voce «non ferma», fa scorrere la pagina per mostrarla e lascia il mouse in cima alla finestra; al clic dopo riporta la pagina in cima, il gruppo «Ambulatori» del menu finisce sotto il mouse fermo e apre la sua tendina sopra il pulsante. Nella normale, senza animazione, non succede | Prima di aprire «Stampa e scarica» la prova porta il mouse in un punto neutro della pagina, dove il menu non può finire, e controlla che nessuna tendina del menu sia aperta; se lo è, lo dice, con la tendina e il perché (mouse sopra, focus dentro o classe «aperto») |
 | Wine non partiva più nelle sessioni nel cloud (21/11/2026) | Wine 9.0 di Ubuntu si chiudeva appena partito, con «free(): invalid pointer», se la variabile `TMPDIR` era impostata, anche a `/tmp`: nella sessione del 21 novembre lo era, il 1° novembre no. `strumenti/wine/costruisci.sh` finiva con un `crea_exe.log` vuoto | `strumenti/wine/ambiente.sh` toglie `TMPDIR` prima di usare Wine, che allora usa `/tmp` da solo |
+| Pianificazione delle sale, revisione dei tre revisori (28/11/2026, prima di consegnarla) | Riprodotti uno per uno su una copia. Un giorno più alto di una pagina A3 (cataratte da 20 minuti in quattro sale, otto sale con otto chirurghi, interventi da 10 minuti) fermava il PDF del mese (LayoutError, «Qualcosa non è andato», anche nell'eseguibile e nel programma installato); la tendina «Stampa e scarica» della Sala e dei Posti letto finiva per metà sotto il menu a 1280 e 1024 px; nel modello vuoto la testata diceva il mese scaricato anche cambiando mese e anno; nel PDF le lettere che i caratteri non hanno (→ ≥ μ ₂) erano buchi; con una sala sola la riga 3 dell'Excel era tagliata; l'Excel stampato divideva i giorni fra due pagine; MEDICO cambiava ordine da un'ora all'altra (59 voci nel filtro per 26 gruppi); le Istruzioni dicevano «dopo le 20:00» per un intervento che finisce dopo; la licenza di ReportLab non c'era | Il giorno intero solo se ci sta (misurato), altrimenti diviso, e la riga più alta di una pagina divisa anche lei; la tendina spostata a destra del menu da `gestionale.js`; la testata del modello senza mese; `lettere_pdf` (un segno simile o «?», e il registro); la riga 3 alta quanto il testo; interruzioni di pagina alla fine dei giorni con la scala fissa; MEDICO in ordine alfabetico (da far vedere a Giovanni); la frase giusta, la stessa nel LEGGIMI; ReportLab e charset-normalizer in `static/icone/LICENZE.txt` e in `prove_installato.py`. Ogni correzione con la sua prova in `prove_report_sale.py` o `prove_tendine_browser.py` e il suo gemello, e ogni difetto rimesso apposta su una copia fa cadere la sua prova (18 mutanti, tutti presi). L'eseguibile costruito in Wine scarica il PDF di un mese con due giorni pieni (10 pagine A3, prima 500) e `prove_installato.py` controlla anche le licenze (76 su 76) |
 
 Nota sullo schema: `create_all` crea le tabelle mancanti ma non modifica quelle già
 esistenti. Le colonne nuove le aggiunge `aggiorna_database` con `ALTER TABLE`, al primo

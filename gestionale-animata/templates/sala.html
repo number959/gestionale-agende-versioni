@@ -19,6 +19,7 @@
     <a class="bottone" href="{{ url_for('sala.lista_operatoria', iso=g.isoformat(), struttura=sid) }}" target="_blank">Stampa la lista operatoria</a>
     <a class="bottone" href="{{ url_for('sala.posti_letto', dal=g.isoformat(), struttura=sid) }}">Posti letto</a>
     <a class="bottone" href="{{ url_for('sala.chirurghi', struttura=sid) }}">Giorni dei chirurghi</a>
+{% with giorno = g %}{% include "_pianificazione_sale.html" %}{% endwith %}
   </div>
 </div>
 <div class="contenuto">

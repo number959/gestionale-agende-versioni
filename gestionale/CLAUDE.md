@@ -111,7 +111,9 @@ parte; `PROVE_GIRI=500` per più giorni inventati), `prove_autoriparazione.py` (
 guasto creato apposta e riparato, anche sul programma vero avviato in processi a parte; dalla 1.12.1
 anche lo svuotamento dei file rovinati messi da parte), `prove_112.py` (dalla 1.12: gli
 ambulatori: matrice della settimana contro un oracolo minuto per minuto, programmazione del mese, i due Excel,
-Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza) e
+Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.12.8: la
+pianificazione mensile delle sale operatorie contro un oracolo minuto per minuto, il modello vuoto calcolato da
+LibreOffice e le celle del PDF lette con pdftotext, se ci sono) e
 `campagna.py` (casi generati con oracoli e
 invarianti). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`.
@@ -189,6 +191,21 @@ temporanea.
   appuntamenti e interventi attivi per medico e giorno, separati, solo numeri; `prove_112.py` (`b_per_medico`) lo
   confronta con un conto fatto a parte. Gli interventi di una mezza giornata della sala sono contati per chirurgo
   (`per_chirurgo`): il numero va sotto il chirurgo che li fa, nella pagina e nell'Excel.
+  Pianificazione mensile sale operatorie (dalla 1.12.8, `report_sale.py`, il modello Excel di Giovanni): Excel compilato,
+  PDF e modello vuoto sotto `/esportazioni/pianificazione-sale/<aaaa-mm>/`, dalla pagina Esportazioni e da «Stampa e
+  scarica» della Sala (`_pianificazione_sale.html`). Le righe le fa una funzione sola,
+  `pianificazione` (interventi attivi, fasce dell'orologio dalle 08 alle 19 allargate da chi opera prima o dopo, sale
+  attive più quelle spente con interventi, il chirurgo fra parentesi quando nella fascia ce n'è più d'uno); l'Excel e il
+  PDF la scrivono e basta. Mai pazienti. Il PDF con reportlab e i caratteri di `dati/caratteri` (da
+  `strumenti/genera_caratteri_pdf.py`); `prove_report_sale.py` confronta l'Excel con un oracolo minuto per minuto e le
+  celle del PDF (pdftotext) con quelle dell'Excel. Dalla revisione del 28/11: MEDICO in ordine alfabetico
+  (`ordine_dei_nomi`); nel PDF un giorno resta intero solo se ci sta (`giorno_in_una_pagina`: mai il NOSPLIT su un
+  giorno più alto di una pagina, reportlab si ferma) e ogni testo passa da `lettere_pdf` (i caratteri hanno solo le
+  lettere latine: le altre diventano un segno simile o «?», mai un buco); l'Excel compilato stampa i giorni interi
+  (`scala_e_interruzioni`: interruzioni alla fine dei giorni e scala fissa, perché con «Adatta a» Excel le ignora); il
+  modello vuoto senza mese nella testata. La licenza di ReportLab (e di charset-normalizer) è in
+  `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina restano dentro lo schermo anche aperte passandoci
+  sopra (`gestionale.js`, `dentro`).
   La regola «una stanza ospita un medico alla volta» è una sola, `anagrafiche.stanza_gia_assegnata`,
   usata dalla scheda del turno e da `/ambulatori/metti`.
   «Togli» non cancella mai la storia: un turno che veniva da prima si chiude la domenica precedente.

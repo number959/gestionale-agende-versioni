@@ -17,7 +17,8 @@ menu, la ricerca rapida con le prestazioni) e la pagina dell'email della 1.9.1 (
 casella, gestionale.js, la guida vecchia che porta a quella nuova), le fasce dei turni della 1.10
 (giorno, settimana e mese con il database aggiornato, la durata delle fasce nel modulo del turno,
 lo stile, la guida), l'autoriparazione della 1.11 (/salute, la pagina Controllo del programma con i
-tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario). L'invio delle
+tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), e dalla 1.12.8 la pianificazione mensile delle sale
+operatorie (Excel, modello e PDF: reportlab e i caratteri di dati/caratteri dentro l'eseguibile). L'invio delle
 email sul programma installato si prova con strumenti/prova_email_installato.py."""
 import json
 from datetime import date
@@ -111,8 +112,26 @@ s, b, _ = get('/ambulatori/riepilogo.json?struttura=1&periodo=settimana')
 d = json.loads(b) if s == 200 else {}
 controlla('Riepilogo del periodo (1.12.2): il JSON con stanze, medici e giorni', s == 200 and all(k in d for k in ('stanze', 'medici', 'giorni', 'totale')), (s, list(d)[:8]))
 s, b, _ = get('/esportazioni?struttura=1')
-controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti', s == 200 and b.decode('utf-8', 'replace').count('href="/esportazioni/') == 9,
-          b.decode('utf-8', 'replace').count('href="/esportazioni/'))
+nove = len(re.findall(r'href="/esportazioni/(?:giorno|settimana|mese)/', b.decode('utf-8', 'replace')))
+# senza sale operatorie (un programma appena installato) la colonna della sala dice perché e i pulsanti sono sei
+senza_sale = b.decode('utf-8', 'replace').count('Nessuna sala operatoria in questa struttura')
+controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti (sei e il perché, senza sale)',
+          s == 200 and (nove == 9 and not senza_sale or nove == 6 and senza_sale == 3), (nove, senza_sale))
+# 1.12.8: la pianificazione mensile delle sale operatorie, Excel compilato, PDF e modello vuoto (report_sale.py)
+mese = date.today().strftime('%Y-%m')
+tre = re.findall(r'href="/esportazioni/pianificazione-sale/%s/(compilata\.xlsx|compilata\.pdf|modello\.xlsx)' % mese,
+                 b.decode('utf-8', 'replace'))
+controlla('Pianificazione delle sale (1.12.8): i tre file del mese nella pagina delle esportazioni',
+          s == 200 and tre == ['compilata.xlsx', 'compilata.pdf', 'modello.xlsx'], tre)
+for cosa, tipo, inizio in (('compilata.xlsx', 'spreadsheet', b'PK'), ('modello.xlsx', 'spreadsheet', b'PK'),
+                           ('compilata.pdf', 'application/pdf', b'%PDF-')):
+    s, b2, h = get('/esportazioni/pianificazione-sale/%s/%s?struttura=1' % (mese, cosa))
+    ok = s == 200 and b2[:len(inizio)] == inizio and tipo in h.get('Content-Type', '')
+    if cosa.endswith('.pdf'):
+        # reportlab e i caratteri del programma (dati/caratteri) devono essere dentro l'eseguibile: con un carattere
+        # mancante il PDF uscirebbe con l'Helvetica; le pagine in A3 orizzontale
+        ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2 and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
+    controlla('Pianificazione delle sale (1.12.8): %s' % cosa, ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
 for periodo, parte in (('giorno', 'tutto'), ('settimana', 'sala'), ('mese', 'tutto')):
     s, b, h = get('/esportazioni/%s/%s/%s.xlsx?struttura=1' % (periodo, parte, date.today().isoformat()))
     import io as _io, zipfile as _zip
@@ -167,7 +186,12 @@ s, b, h = get('/personale/turni/mese/2026-12.xlsx')
 controlla('turni: il mese in Excel', s == 200 and b[:2] == b'PK' and 'spreadsheet' in h.get('Content-Type', ''),
           (s, h.get('Content-Type')))
 for p, tipo, parola in (('/static/turni.js', 'text/javascript', b'griglia-turni'),
-                        ('/static/icone/LICENZE.txt', 'text/plain', b'Lucide')):
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'Lucide'),
+                        # dalla 1.12.8 anche le librerie dei PDF dentro l'eseguibile: ReportLab (licenza BSD, chiede
+                        # l'avviso di copyright accanto al programma compilato) e charset-normalizer (MIT), che arriva
+                        # con reportlab
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'ReportLab Inc.'),
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer')):
     s, b, h = get(p)
     controlla('turni: %s' % p, s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b,
               (s, h.get('Content-Type')))

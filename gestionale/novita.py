@@ -13,6 +13,15 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.12.8', [
+        dict(titolo='La pianificazione mensile delle sale operatorie',
+             testo='In Esportazioni in Excel, sotto, c\'è «Sala operatoria · pianificazione del mese»: il foglio della '
+                   'pianificazione mensile delle sale, compilato dal programma con gli interventi del mese (ogni giorno '
+                   'dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala, senza dati dei pazienti), in '
+                   'Excel o in PDF da stampare in A3, e il modello vuoto da compilare a mano. Si scarica anche da «Stampa e '
+                   'scarica» nella pagina Sala e nei Posti letto.',
+             guida='esportazioni'),
+    ]),
     ('1.12.7', [
         dict(titolo='La domanda prima di eliminare compare sempre',
              testo='Eliminando una persona del personale (Turni → Persone) o un tariffario (Cassa → Tariffari), la '
