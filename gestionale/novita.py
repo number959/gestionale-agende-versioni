@@ -13,9 +13,17 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.12.9', [
+        dict(titolo='La pianificazione delle sale anche del giorno e della settimana',
+             testo='La pianificazione delle sale operatorie si scarica anche per un giorno e per una settimana, dal lunedì '
+                   'alla domenica, oltre che per il mese: in Esportazioni in Excel, sotto, alla voce «Pianificazione delle '
+                   'sale operatorie», per la data scelta, in Excel o in PDF (il giorno in A4, la settimana in A3). Anche da '
+                   '«Stampa e scarica» nella pagina Sala e nei Posti letto. Le righe sono le stesse del mese.',
+             guida='esportazioni'),
+    ]),
     ('1.12.8', [
         dict(titolo='La pianificazione mensile delle sale operatorie',
-             testo='In Esportazioni in Excel, sotto, c\'è «Sala operatoria · pianificazione del mese»: il foglio della '
+             testo='In Esportazioni in Excel, sotto, c\'è «Pianificazione delle sale operatorie»: il foglio della '
                    'pianificazione mensile delle sale, compilato dal programma con gli interventi del mese (ogni giorno '
                    'dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala, senza dati dei pazienti), in '
                    'Excel o in PDF da stampare in A3, e il modello vuoto da compilare a mano. Si scarica anche da «Stampa e '

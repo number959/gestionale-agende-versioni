@@ -40,7 +40,8 @@ quello che servirà a «Statistiche e report» (M5, i PDF con i grafici). fpdf2 
 Gli indirizzi del mese stanno sotto /esportazioni/pianificazione-sale/<aaaa-mm>/ (compilata.xlsx, compilata.pdf,
 modello.xlsx), quelli del giorno e della settimana sotto /esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/
 (compilata.xlsx, compilata.pdf: la settimana è quella che contiene il giorno), con ?struttura=. Il giorno si stampa in A4
-orizzontale (una giornata ci sta), la settimana e il mese in A3 orizzontale, come il modello di Giovanni; il modello vuoto
+orizzontale (una giornata ci sta; con più di quattro sale in A3: in_a3), la settimana e il mese in A3 orizzontale, come il
+modello di Giovanni; il modello vuoto
 c'è solo per il mese. Si scaricano dalla pagina Esportazioni in Excel (la parte «Pianificazione delle sale operatorie», con
 il giorno, la settimana e il mese della data scelta) e da «Stampa e scarica» delle pagine della Sala
 (_pianificazione_sale.html)."""
@@ -107,6 +108,10 @@ CORPO_PDF = 8
 # ne accetta di più alte)
 A3_LARGO, A3_ALTO = 1190.55, 841.89
 A4_LARGO, A4_ALTO = 841.89, 595.28              # il giorno (dalla 1.12.9): A4 orizzontale
+# il giorno va in A4 fino a quattro sale (come il modello di Giovanni); con più sale le colonne in un A4 sarebbero troppo
+# strette (la data non ci sta più nella sua colonna del PDF, l'Excel scenderebbe sotto il 70%) e va in A3, come la
+# settimana e il mese. Come il planning del giorno, che sceglie il verso dalla larghezza della tabella
+SALE_IN_A4 = 4
 PUNTI_PER_UNITA = 5.6
 RIGA_MASSIMA = 409
 # quanti caratteri in corsivo da 9 punti entrano in un'unità di larghezza di colonna: con LibreOffice e Calibri (o Carlito,
@@ -162,6 +167,11 @@ def nome_del_periodo(periodo, primo, ultimo):
                                        mese(ultimo), ultimo.year)
         return '%s %s %s %d' % (servizi.dal_giorno(primo.day), servizi.al_giorno(ultimo.day), mese(ultimo), ultimo.year)
     return nome_del_mese(primo)
+
+
+def in_a3(periodo, n_sale):
+    """True se il report va in A3 orizzontale: la settimana e il mese sempre, il giorno con più di SALE_IN_A4 sale."""
+    return periodo != 'giorno' or n_sale > SALE_IN_A4
 
 
 def quando_sale(periodo, g):
@@ -443,7 +453,7 @@ def libro_compilato(piano, adesso=None):
     st, primo, ultimo = piano['struttura'], piano['primo'], piano['ultimo']
     periodo = piano.get('periodo', 'mese')
     testata = testata_compilato(primo, periodo, ultimo)
-    a3 = periodo != 'giorno'
+    a3 = in_a3(periodo, len(piano['sale']))
     wb = Workbook()
     ws = wb.active
     ws.title = FOGLI[periodo]
@@ -530,6 +540,7 @@ def istruzioni_compilato(piano):
     periodo = piano.get('periodo', 'mese')
     nome_st = testo_pulito(piano['struttura'].nome)
     quando = nome_del_periodo(periodo, piano['primo'], piano['ultimo'])
+    carta = 'A3' if in_a3(periodo, len(piano['sale'])) else 'A4'
     if periodo == 'giorno':
         primo_punto = ('Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, '
                        'per %s: non serve compilarlo. Per un altro giorno si scarica di nuovo dal programma.'
@@ -556,7 +567,7 @@ def istruzioni_compilato(piano):
         'pazienti: per quelli c\'è la lista operatoria del giorno, nella pagina Sala.',
         'La stampa è impostata in formato %s orizzontale, con intestazioni ripetute su ogni pagina; un giorno non si '
         'divide fra due pagine. Il modello vuoto%s, da compilare a mano, si scarica dalla stessa voce.'
-        % ('A4' if periodo == 'giorno' else 'A3', '' if periodo == 'mese' else ' del mese'),
+        % (carta, '' if periodo == 'mese' else ' del mese'),
     )
 
 
@@ -615,11 +626,25 @@ def caratteri_pdf():
         return dict(_caratteri)
 
 
+# la larghezza minima delle colonne DATA, GIORNO e FASCIA ORARIA nel PDF, in punti: il testo più lungo con i caratteri del
+# PDF da 8 punti più i 6 punti dei margini della cella («28/08/2028» 46,1 + 6; «mercoledì» 37,5 + 6; «00:00» 22,5 + 6;
+# con l'Helvetica di riserva sono più corti). prove_report_sale.py li misura (d_larghezze)
+MINIMI_PDF = (53, 44, 29)
+
+
 def larghezze_pdf(n_sale, larghezza_utile):
-    """Le larghezze delle colonne nel PDF, in punti: le stesse proporzioni dell'Excel, su tutta la pagina."""
+    """Le larghezze delle colonne nel PDF, in punti: le stesse proporzioni dell'Excel, su tutta la pagina. Le prime tre
+    (data, giorno, fascia) non vanno sotto MINIMI_PDF: con tante sale in una pagina stretta (otto sale in A3, nella 1.12.8)
+    la data usciva dalla sua colonna; allora le prime tre hanno il loro minimo e le altre si dividono il resto, sempre
+    nelle stesse proporzioni. Fino a sette sale in A3 e a quattro in A4 non cambia niente."""
     unita = list(LARGHEZZE) + [LARGHEZZA_SALA] * n_sale
     passo = larghezza_utile / float(sum(unita))
-    return [u * passo for u in unita]
+    larghe = [u * passo for u in unita]
+    if all(larghe[k] >= MINIMI_PDF[k] for k in range(3)):
+        return larghe
+    fisse = [max(larghe[k], MINIMI_PDF[k]) for k in range(3)]
+    passo = (larghezza_utile - sum(fisse)) / float(sum(unita[3:]))
+    return fisse + [u * passo for u in unita[3:]]
 
 
 def _colore(esadecimale):
@@ -677,7 +702,7 @@ def giorno_in_una_pagina(alto, posto):
 
 
 def documento_pdf(piano, adesso=None):
-    """Il PDF del report: i byte. A3 orizzontale (dalla 1.12.9 il giorno in A4 orizzontale: ci sta in una pagina); la
+    """Il PDF del report: i byte. A3 orizzontale (dalla 1.12.9 il giorno in A4 orizzontale fino a quattro sale: in_a3); la
     riga delle intestazioni si ripete in ogni pagina; un giorno non si
     divide fra due pagine quando ci sta in una (un giorno più alto si divide: prima reportlab si fermava e il PDF non
     si faceva); in testa struttura e mese, in fondo la società (o la struttura) e «Pagina X di Y». Ogni testo passa da
@@ -692,7 +717,7 @@ def documento_pdf(piano, adesso=None):
     car = caratteri_pdf()
     st, primo, ultimo = piano['struttura'], piano['primo'], piano['ultimo']
     periodo = piano.get('periodo', 'mese')
-    pagina = landscape(A4 if periodo == 'giorno' else A3)
+    pagina = landscape(A3 if in_a3(periodo, len(piano['sale'])) else A4)
     utile = pagina[0] - 2 * MARGINE_LATO
     blu, grigio = _colore(EXCEL_BLU), _colore(EXCEL_GRIGIO)
     normale = ParagraphStyle('cella', fontName=car['testo'], fontSize=CORPO_PDF, leading=CORPO_PDF + 2)

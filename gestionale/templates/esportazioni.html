@@ -41,22 +41,36 @@
   <p class="nota" data-guida="esportazioni-per-medico">In ogni file c'è anche il foglio <b>Per medico</b>: quanti appuntamenti negli ambulatori e quanti interventi in sala operatoria ha ogni medico, giorno per giorno, separati e con i totali.</p>
   <p class="nota legenda-esportazioni">Gli Excel della settimana e del mese non hanno i dati dei pazienti. Quelli del giorno sì, come il planning di sempre: l'elenco degli appuntamenti (o degli interventi) con i recapiti; per la sala c'è anche la <a href="{{ url_for('sala.lista_operatoria', iso=g.isoformat(), struttura=sid) }}">lista operatoria</a>. La matrice della settimana e la programmazione del mese degli ambulatori sono anche nelle loro pagine, dal menu Ambulatori.</p>
 
-  {#- la pianificazione mensile delle sale operatorie (1.12.8, report_sale.py): il modello di Giovanni, compilato dal
-      programma in Excel e in PDF, più il modello vuoto; il mese è quello della data scelta -#}
+  {#- la pianificazione delle sale operatorie (report_sale.py): il modello di Giovanni, compilato dal programma in Excel e
+      in PDF, per il giorno, la settimana (dal lunedì alla domenica) e il mese della data scelta, più il modello vuoto del
+      mese (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9) -#}
   {% set aaaamm = g.strftime('%Y-%m') %}
-  <h2 class="sezione" id="pianificazione-sale">Sala operatoria · pianificazione del mese</h2>
+  {% set contenuto_sale = {
+      'giorno': 'compilato con gli interventi dell\'agenda della sala: le fasce dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala',
+      'settimana': 'compilato con gli interventi dell\'agenda della sala: i sette giorni, dal lunedì alla domenica, con le fasce dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala',
+      'mese': 'compilato con gli interventi dell\'agenda della sala: ogni giorno del mese, domeniche comprese, le fasce dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala'} %}
+  <h2 class="sezione" id="pianificazione-sale">Pianificazione delle sale operatorie</h2>
   <table class="elenco esportazioni" data-guida="esportazioni-pianificazione-sale">
     <tr><th></th><th>Excel</th><th>PDF</th><th>Modello vuoto</th></tr>
-    <tr>
-      <th class="periodo-esp">Pianificazione del mese<small>{{ voci[2].quando }}</small></th>
-      <td class="parte-esp" data-nome="Excel"><a class="bottone primario piccolo" href="{{ url_for('report_sale.compilata_excel', aaaamm=aaaamm, struttura=sid) }}" download="pianificazione-sale-operatorie-{{ aaaamm }}.xlsx">Scarica l'Excel</a>
-        <small>compilato con gli interventi dell'agenda della sala: ogni giorno del mese, domeniche comprese, le fasce dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala</small></td>
-      <td class="parte-esp" data-nome="PDF"><a class="bottone piccolo" href="{{ url_for('report_sale.compilata_pdf', aaaamm=aaaamm, struttura=sid) }}" download="pianificazione-sale-operatorie-{{ aaaamm }}.pdf">Scarica il PDF</a>
-        <small>lo stesso report in A3 orizzontale, pronto da stampare</small></td>
-      <td class="parte-esp" data-nome="Modello vuoto"><a class="bottone piccolo" href="{{ url_for('report_sale.modello_excel', aaaamm=aaaamm, struttura=sid) }}" download="pianificazione-sale-operatorie-modello-{{ aaaamm }}.xlsx">Scarica il modello</a>
-        <small>il foglio da compilare a mano: si cambiano mese e anno nelle celle gialle e i giorni si calcolano da soli</small></td>
+    {% for periodo, nome in (('giorno', 'Giorno'), ('settimana', 'Settimana'), ('mese', 'Mese')) %}
+    {% if periodo == 'mese' %}
+      {% set excel = url_for('report_sale.compilata_excel', aaaamm=aaaamm, struttura=sid) %}
+      {% set pdf = url_for('report_sale.compilata_pdf', aaaamm=aaaamm, struttura=sid) %}
+    {% else %}
+      {% set excel = url_for('report_sale.periodo_excel', periodo=periodo, iso=g.isoformat(), struttura=sid) %}
+      {% set pdf = url_for('report_sale.periodo_pdf', periodo=periodo, iso=g.isoformat(), struttura=sid) %}
+    {% endif %}
+    <tr data-periodo="{{ periodo }}">
+      <th class="periodo-esp">{{ nome }}<small>{{ quando_sale(periodo, g) }}</small></th>
+      <td class="parte-esp" data-nome="Excel"><a class="bottone primario piccolo" href="{{ excel }}" download="{{ file_sale(periodo, g) }}">Scarica l'Excel</a>
+        <small>{{ contenuto_sale[periodo] }}</small></td>
+      <td class="parte-esp" data-nome="PDF"><a class="bottone piccolo" href="{{ pdf }}" download="{{ file_sale(periodo, g, 'pdf') }}">Scarica il PDF</a>
+        <small>lo stesso report in {{ 'A4 orizzontale (in A3 se le sale sono più di quattro)' if periodo == 'giorno' else 'A3 orizzontale' }}, pronto da stampare</small></td>
+      <td class="parte-esp" data-nome="Modello vuoto">{% if periodo == 'mese' %}<a class="bottone piccolo" href="{{ url_for('report_sale.modello_excel', aaaamm=aaaamm, struttura=sid) }}" download="{{ file_sale('mese', g, 'modello') }}">Scarica il modello</a>
+        <small>il foglio da compilare a mano: si cambiano mese e anno nelle celle gialle e i giorni si calcolano da soli</small>{% else %}<span class="senza">solo per il mese</span>{% endif %}</td>
     </tr>
+    {% endfor %}
   </table>
-  <p class="nota">Non ci sono i dati dei pazienti: solo chirurghi e tipi di intervento (prenotati, confermati o arrivati). Con più interventi nella stessa ora sono separati da « / », e se operano più chirurghi c'è il nome fra parentesi.{% if not ha_sale %} Questa struttura non ha sale operatorie attive: il file lo dice, e mostra solo gli interventi delle sale spente, se nel mese ce ne sono.{% endif %}</p>
+  <p class="nota">Non ci sono i dati dei pazienti: solo chirurghi e tipi di intervento (prenotati, confermati o arrivati). Con più interventi nella stessa ora sono separati da « / », e se operano più chirurghi c'è il nome fra parentesi.{% if not ha_sale %} Questa struttura non ha sale operatorie attive: il file lo dice, e mostra solo gli interventi delle sale spente, se nel periodo ce ne sono.{% endif %}</p>
 </div>
 {% endblock %}

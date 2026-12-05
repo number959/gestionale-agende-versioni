@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""La pianificazione mensile delle sale operatorie (1.12.8, report_sale.py), senza browser.
+"""La pianificazione mensile delle sale operatorie (1.12.8, report_sale.py; dalla 1.12.9 anche del giorno e della
+settimana: l'area «Giorno e settimana»), senza browser.
 
 Una clinica inventata con quattro sale (una spenta con interventi, una spenta senza, una che si chiama «=Sala strana»),
 un ambulatorio, un'altra struttura con la sua sala, una struttura senza sale, chirurghi e prestazioni inventati (anche
@@ -463,13 +464,14 @@ def alfabetico(nome):
     return (''.join(c for c in unicodedata.normalize('NFD', nome) if unicodedata.category(c) != 'Mn').lower(), nome)
 
 
-def oracolo(primo, struttura=1, stati=ATTIVI, altre_strutture=False, ordine_d_inizio=False):
-    """Le sale (intestazioni) e le righe attese del mese, contate minuto per minuto sugli interventi del database: per
-    ogni minuto dell'orologio, quali interventi occupano quale sala. Non usa niente di report_sale. MEDICO in ordine
-    alfabetico; con ordine_d_inizio come prima della revisione del 28/11 (il gemello)."""
+def oracolo(primo, struttura=1, stati=ATTIVI, altre_strutture=False, ordine_d_inizio=False, ultimo=None):
+    """Le sale (intestazioni) e le righe attese del mese (dalla 1.12.9, con 'ultimo', dei giorni da primo a ultimo: il
+    giorno o la settimana), contate minuto per minuto sugli interventi del database: per ogni minuto dell'orologio,
+    quali interventi occupano quale sala. Non usa niente di report_sale. MEDICO in ordine alfabetico; con
+    ordine_d_inizio come prima della revisione del 28/11 (il gemello)."""
     s = S()
     try:
-        ultimo = date(primo.year + primo.month // 12, primo.month % 12 + 1, 1) - timedelta(days=1)
+        ultimo = ultimo or date(primo.year + primo.month // 12, primo.month % 12 + 1, 1) - timedelta(days=1)
         tutte = s.scalars(select(Risorsa).where(Risorsa.tipo == 'SALA_OPERATORIA')).all()
         mie = [r for r in tutte if r.struttura_id == struttura or altre_strutture]
         ids = {r.id for r in mie}
@@ -1714,6 +1716,13 @@ def g_pagina_esportazioni():
         assert 'href="/esportazioni/pianificazione-sale/2026-12/%s?struttura=1"' % cosa in t, cosa
     assert 'id="pianificazione-sale"' in t and 'data-guida="esportazioni-pianificazione-sale"' in t
     assert 'download="pianificazione-sale-operatorie-2026-12.pdf"' in t and 'Questa struttura non ha sale' not in t
+    # dalla 1.12.9 anche il giorno e la settimana della data scelta (il file della settimana ha la data del lunedì)
+    for periodo, primo in (('giorno', '2026-12-09'), ('settimana', '2026-12-07')):
+        for cosa in ('xlsx', 'pdf'):
+            assert ('href="/esportazioni/pianificazione-sale/%s/2026-12-09/compilata.%s?struttura=1" download="'
+                    'pianificazione-sale-operatorie-%s-%s.%s"' % (periodo, cosa, periodo, primo, cosa)) in t, (periodo, cosa)
+    assert t.count('solo per il mese') == 2 and 'Pianificazione delle sale operatorie' in t
+    assert 'mercoledì 9 dicembre 2026' in t and 'dal 7 al 13 dicembre 2026' in t
     # i nove pulsanti di sempre restano nove (sei senza sale)
     assert len(re.findall(r'href="/esportazioni/(giorno|settimana|mese)/', t)) == 9
     t = C.get('/esportazioni?struttura=%d&data=2027-02-03' % SENZA_SALE).get_data(as_text=True)
@@ -1731,6 +1740,13 @@ def g_pagine_sala():
         tendina = t[i:t.find('</div>', t.find('class="tendina"', i))]
         for cosa in ('compilata.xlsx', 'compilata.pdf', 'modello.xlsx'):
             assert 'href="/esportazioni/pianificazione-sale/%s/%s?struttura=1"' % (mese, cosa) in tendina, (indirizzo, cosa)
+        # dalla 1.12.9 il giorno e la settimana del giorno della pagina (nei posti letto il primo giorno)
+        giorno = re.search(r'(\d{4}-\d{2}-\d{2})', indirizzo).group(1)
+        for periodo in ('giorno', 'settimana'):
+            for cosa in ('xlsx', 'pdf'):
+                assert ('href="/esportazioni/pianificazione-sale/%s/%s/compilata.%s?struttura=1"' % (periodo, giorno, cosa)
+                        in tendina), (indirizzo, periodo, cosa)
+        assert tendina.count('<a href=') == 7, tendina.count('<a href=')
         assert 'Stampa e scarica' in tendina and 'role="menu"' in tendina
 
 
@@ -1744,9 +1760,313 @@ def g_nomi_dei_file():
     assert C.get('/esportazioni/pianificazione-sale/2026-12/altro.xlsx').status_code == 404
 
 
-prova('la pagina Esportazioni: la parte della pianificazione con i tre file del mese, anche senza sale', g_pagina_esportazioni)
-prova('le pagine della Sala (giorno, 7 giorni, posti letto): «Stampa e scarica» con i tre file del mese', g_pagine_sala)
+prova('la pagina Esportazioni: la parte della pianificazione con il giorno, la settimana e il mese, anche senza sale',
+      g_pagina_esportazioni)
+prova('le pagine della Sala (giorno, 7 giorni, posti letto): «Stampa e scarica» con il giorno, la settimana e il mese',
+      g_pagine_sala)
 prova('i nomi dei file e un indirizzo che non c\'è', g_nomi_dei_file)
+
+
+# ===================================================================== giorno e settimana (1.12.9)
+area('Giorno e settimana')
+
+
+def url_periodo(periodo, g, cosa='compilata.xlsx', struttura=1):
+    return '/esportazioni/pianificazione-sale/%s/%s/%s?struttura=%d' % (periodo, g.isoformat(), cosa, struttura)
+
+
+def lunedi(g):
+    return g - timedelta(days=g.weekday())
+
+
+def periodi_da_provare():
+    """Le settimane (dal lunedì) che toccano i quattro mesi del mondo, anche a cavallo di due mesi, e i giorni: tutto
+    dicembre 2026, il cambio dell'ora (25/10/2026), il 30 novembre (l'intervento che passa la mezzanotte) e il 28
+    febbraio 2027."""
+    settimane = []
+    for primo in MESI:
+        g = lunedi(primo)
+        while g <= RS._fine_del_mese(primo):
+            if g not in settimane:
+                settimane.append(g)
+            g += timedelta(days=7)
+    giorni = [date(2026, 12, 1) + timedelta(days=k) for k in range(31)]
+    return settimane, giorni + [date(2026, 10, 25), date(2026, 11, 30), date(2027, 2, 28)]
+
+
+def d_contro_oracolo():
+    """Ogni settimana che tocca i quattro mesi e ogni giorno di dicembre, più il cambio dell'ora e i giorni con la
+    mezzanotte: le sale e le righe uguali all'oracolo, che conta minuto per minuto solo i giorni del periodo (le sale
+    spente entrano se nel periodo hanno interventi). La settimana si chiede con il giovedì: il programma trova il
+    lunedì."""
+    settimane, giorni = periodi_da_provare()
+    righe = piene = 0
+    for periodo, inizi in (('settimana', settimane), ('giorno', giorni)):
+        for g in inizi:
+            al = g + timedelta(days=6) if periodo == 'settimana' else g
+            chiesto = g + timedelta(days=3) if periodo == 'settimana' else g
+            ws = libro(url_periodo(periodo, chiesto))[RS.FOGLI[periodo]]
+            teste, attese = oracolo(g, ultimo=al)
+            assert teste_excel(ws) == teste, (periodo, g, teste_excel(ws), teste)
+            diverse = confronta(attese, righe_excel(ws))
+            assert not diverse, '%s %s: %d righe diverse, la prima %r' % (periodo, g, len(diverse), diverse[0])
+            assert len({r[0] for r in attese}) == (7 if periodo == 'settimana' else 1), (periodo, g)
+            righe += len(attese)
+            piene += sum(1 for r in attese for x in r[3:] if x)
+    assert piene > 300, piene
+    return '%d settimane e %d giorni: %d righe, %d celle piene' % (len(settimane), len(giorni), righe, piene)
+
+
+def _per_nome(ws):
+    """Le righe del foglio per giorno, con le celle delle sale per nome (solo le piene): così si confrontano periodi
+    con sale diverse (una sala spenta c'è solo nei periodi in cui ha interventi)."""
+    teste = teste_excel(ws)
+    per = defaultdict(list)
+    for r in righe_excel(ws):
+        per[r[0]].append((r[1], r[2], r[3], tuple(sorted((t, v) for t, v in zip(teste, r[4:]) if v is not None))))
+    return per
+
+
+def d_come_nel_mese():
+    """Le righe di ogni giorno di dicembre sono le stesse nel file del giorno, in quello della settimana e in quello del
+    mese. Gemello: la Sala C, spenta, c'è nei giorni e nelle settimane in cui ha interventi, e non negli altri."""
+    sala_c = 'SALA C (SPENTA)\nTIPO DI INTERVENTO'
+    mese = _per_nome(libro(url(date(2026, 12, 1)))['Programmazione mensile'])
+    settimane = {}
+    con_c, senza_c = [], []
+    for k in range(31):
+        g = date(2026, 12, 1) + timedelta(days=k)
+        ws = libro(url_periodo('giorno', g))['Programmazione giornaliera']
+        giorno = _per_nome(ws)
+        assert list(giorno) == [g] and giorno[g] == mese[g], (g, giorno.get(g), mese[g])
+        if lunedi(g) not in settimane:
+            settimane[lunedi(g)] = libro(url_periodo('settimana', g))['Programmazione settimanale']
+        assert _per_nome(settimane[lunedi(g)])[g] == mese[g], g
+        usa_c = any(sala_c in dict(r[3]) for r in mese[g])
+        assert (sala_c in teste_excel(ws)) == usa_c, (g, teste_excel(ws))
+        (con_c if usa_c else senza_c).append(g)
+    assert con_c and senza_c, (con_c, senza_c)
+    for l, ws in settimane.items():
+        usa_c = any(l <= g <= l + timedelta(days=6) for g in con_c)
+        assert (sala_c in teste_excel(ws)) == usa_c, (l, teste_excel(ws))
+    return '31 giorni e %d settimane uguali al mese; la Sala C (spenta) solo dove opera: %s' % (
+        len(settimane), ', '.join(g.strftime('%d/%m') for g in con_c))
+
+
+def d_testata():
+    """Il giorno e la settimana: il titolo, la riga 2 (DATA e GIORNO, o DAL e AL, con le date scritte come date), il
+    foglio, la carta (il giorno A4, la settimana A3, orizzontali), la testata della stampa, le istruzioni, i nomi dei
+    file; la settimana a cavallo di due mesi e di due anni, e gli articoli («dall'11», «all'8»). Un periodo che non c'è
+    (anche il mese, che ha i suoi indirizzi) è «non trovato»; una data che non si legge è oggi."""
+    casi = (('giorno', date(2026, 12, 9), 'PIANIFICAZIONE GIORNALIERA SALE OPERATORIE', 'Programmazione giornaliera',
+             ('DATA', date(2026, 12, 9), 'GIORNO', 'mercoledì'), 9, 'mercoledì 9 dicembre 2026',
+             'pianificazione-sale-operatorie-giorno-2026-12-09.xlsx'),
+            ('settimana', date(2026, 12, 3), 'PIANIFICAZIONE SETTIMANALE SALE OPERATORIE', 'Programmazione settimanale',
+             ('DAL', date(2026, 11, 30), 'AL', date(2026, 12, 6)), 8, 'dal 30 novembre al 6 dicembre 2026',
+             'pianificazione-sale-operatorie-settimana-2026-11-30.xlsx'),
+            ('settimana', date(2026, 12, 31), 'PIANIFICAZIONE SETTIMANALE SALE OPERATORIE', 'Programmazione settimanale',
+             ('DAL', date(2026, 12, 28), 'AL', date(2027, 1, 3)), 8, 'dal 28 dicembre 2026 al 3 gennaio 2027',
+             'pianificazione-sale-operatorie-settimana-2026-12-28.xlsx'))
+    for periodo, g, titolo, foglio, riga2, carta, quando, nome in casi:
+        r = scarica(url_periodo(periodo, g))
+        assert r.headers['Content-Disposition'] == 'attachment; filename=' + nome, r.headers['Content-Disposition']
+        wb = load_workbook(BytesIO(r.data))
+        assert wb.sheetnames == [foglio, 'Istruzioni'], wb.sheetnames
+        ws = wb[foglio]
+        assert ws['A1'].value == titolo, ws['A1'].value
+        valori = tuple(v.date() if isinstance(v, datetime) else v for v in (ws['A2'].value, ws['B2'].value,
+                                                                            ws['C2'].value, ws['D2'].value))
+        assert valori == riga2, (valori, riga2)
+        assert ws['B2'].number_format == 'dd/mm/yyyy' and (periodo == 'giorno' or ws['D2'].number_format == 'dd/mm/yyyy')
+        assert int(ws.page_setup.paperSize) == carta and ws.page_setup.orientation == 'landscape', ws.page_setup.paperSize
+        assert ws.print_title_rows in ('$5:$5', '5:5') and ws.freeze_panes == 'A6', ws.print_title_rows
+        assert 'Clinica Prova · pianificazione sale operatorie · ' + quando in ws.oddHeader.center.text, ws.oddHeader.center.text
+        assert 'Pagina &P di &N' in ws.oddFooter.right.text
+        ist = wb['Istruzioni']
+        assert quando in ist['B3'].value and 'non serve compilarlo' in ist['B3'].value, ist['B3'].value
+        assert ('%s orizzontale' % ('A4' if periodo == 'giorno' else 'A3')) in ist['B8'].value, ist['B8'].value
+        assert 'modello vuoto del mese' in ist['B8'].value and RS.FASCE_IN_PIU in ist['B4'].value
+        assert not any(c.data_type == 'f' for x in wb.worksheets for riga in x.iter_rows() for c in riga)
+    assert RS.nome_del_periodo('settimana', date(2027, 1, 11), date(2027, 1, 17)) == "dall'11 al 17 gennaio 2027"
+    assert RS.nome_del_periodo('settimana', date(2026, 11, 2), date(2026, 11, 8)) == "dal 2 all'8 novembre 2026"
+    assert RS.nome_del_periodo('giorno', date(2027, 2, 1), date(2027, 2, 1)) == 'lunedì 1 febbraio 2027'
+    for indirizzo in (url_periodo('mese', date(2026, 12, 9)), url_periodo('anno', date(2026, 12, 9)),
+                      '/esportazioni/pianificazione-sale/giorno/2026-12-09/altro.xlsx?struttura=1',
+                      '/esportazioni/pianificazione-sale/giorno/2026-12-09/modello.xlsx?struttura=1'):
+        assert C.get(indirizzo).status_code == 404, indirizzo
+    oggi = date.today()
+    r = scarica('/esportazioni/pianificazione-sale/giorno/non-una-data/compilata.xlsx?struttura=1')
+    assert 'giorno-%s.xlsx' % oggi.isoformat() in r.headers['Content-Disposition'], r.headers['Content-Disposition']
+    r = scarica('/esportazioni/pianificazione-sale/settimana/non-una-data/compilata.pdf?struttura=1', 'application/pdf')
+    assert 'settimana-%s.pdf' % lunedi(oggi).isoformat() in r.headers['Content-Disposition']
+    return 'giorno, settimana a cavallo di due mesi e di due anni, articoli, indirizzi sbagliati'
+
+
+def d_pdf():
+    """I PDF del giorno e della settimana: il giorno in A4 orizzontale (una pagina), la settimana in A3, i caratteri del
+    programma dentro; con pdfinfo il titolo, con pdftotext la testata e «Pagina X di Y» su ogni pagina; con la posizione
+    delle parole le celle uguali all'Excel. Anche il giorno del cambio dell'ora e la settimana a cavallo di due mesi."""
+    fatto, saltato = [], []
+    casi = (('giorno', date(2026, 12, 1)), ('giorno', date(2026, 10, 25)), ('settimana', date(2026, 12, 2)),
+            ('settimana', date(2026, 10, 22)))
+    for periodo, g in casi:
+        dati = scarica(url_periodo(periodo, g, 'compilata.pdf'), 'application/pdf').data
+        n = pagine_pdf(dati)
+        misura = (842, 595) if periodo == 'giorno' else (1191, 842)
+        assert misure_pdf(dati) == [misura] * n, (periodo, g, misure_pdf(dati))
+        assert (n == 1) if periodo == 'giorno' else (2 <= n <= 4), (periodo, g, n)
+        assert b'+Inter-Regular' in dati and b'+Inter-Bold' in dati and b'+Manrope-Bold' in dati
+        quando = RS.quando_sale(periodo, g)
+        titolo = RS.TITOLI[periodo].capitalize()
+        if c_e('pdfinfo'):
+            info = PP.info(dati, '-f', '1', '-l', str(n), cartella=PROVVISORIA)
+            assert PP.titolo_di(info) == '%s · Clinica Prova · %s' % (titolo, quando), PP.titolo_di(info)
+            assert PP.misure_di(info) == [misura] * n, PP.misure_di(info)
+        if c_e('pdftotext'):
+            for k in range(1, n + 1):
+                testo = unito(PP.testo(dati, '-f', str(k), '-l', str(k), '-layout', cartella=PROVVISORIA))
+                assert 'Pagina %d di %d' % (k, n) in testo and 'FASCIA ORARIA' in testo, (periodo, g, k)
+                assert 'Clinica Prova · pianificazione sale operatorie · ' + quando in testo, (periodo, g, k)
+            assert RS.TITOLI[periodo] in unito(PP.testo(dati, '-f', '1', '-l', '1', '-layout', cartella=PROVVISORIA))
+        if senza_bbox() is None:
+            ws = libro(url_periodo(periodo, g))[RS.FOGLI[periodo]]
+            attese = [tuple(_norm(v) for v in r) for r in righe_excel(ws)]
+            diverse = confronta(attese, celle_dal_pdf(dati, ws.max_column - 4))
+            assert not diverse, '%s %s: %d righe diverse, la prima %r' % (periodo, g, len(diverse), diverse[0])
+        fatto.append('%s %s: %d pagin%s %s' % (periodo, g.strftime('%d/%m/%Y'), n, 'a' if n == 1 else 'e',
+                                               'A4' if periodo == 'giorno' else 'A3'))
+    for nome, manca_lo in (('pdfinfo', not c_e('pdfinfo')), ('pdftotext', not c_e('pdftotext'))):
+        if manca_lo:
+            saltato.append('manca %s' % nome)
+    if senza_bbox():
+        saltato.append(senza_bbox())
+    else:
+        fatto.append('celle uguali all\'Excel')
+    return '; '.join(fatto) + ('; saltato: ' + '; '.join(saltato) if saltato else '')
+
+
+def d_canarino():
+    """Il canarino (il paziente operato il 1° dicembre) non c'è nell'Excel e nel PDF del giorno e della settimana; il
+    gemello: c'è nella lista operatoria dello stesso giorno o nella sua scheda, lette nello stesso modo, e in un PDF dove
+    è scritto."""
+    dove_ce = [lambda: C.get('/lista-operatoria/2026-12-01?struttura=1').get_data(as_text=True).lower(),
+               lambda: C.get('/pazienti/%d' % PZ[0]).get_data(as_text=True).lower()]
+    nel_pdf = [_pdf_con_il_canarino()] if c_e('pdftotext') else []
+    letti = 0
+    for periodo in ('giorno', 'settimana'):
+        t = testo_libro(libro(url_periodo(periodo, date(2026, 12, 1))))
+        for c in CERCATI:
+            manca(t, c, dove_ce=dove_ce, perche='mai dati dei pazienti nel report del %s' % periodo)
+        letti += 1
+        if nel_pdf:
+            t = testo_pdf(scarica(url_periodo(periodo, date(2026, 12, 1), 'compilata.pdf'), 'application/pdf').data).lower()
+            assert len(t) > 500, len(t)
+            for c in CERCATI:
+                manca(t, c, dove_ce=nel_pdf, perche='mai dati dei pazienti nel PDF del %s' % periodo)
+            letti += 1
+    return '%d file del 1° dicembre%s' % (letti, '' if nel_pdf else '; saltato: i PDF (manca pdftotext)')
+
+
+def d_senza_sale():
+    """Una struttura senza sale: il giorno e la settimana si aprono e lo dicono con le parole del periodo («quel
+    giorno», «nella settimana»; il mese «nel mese»); il PDF è una pagina."""
+    for periodo, parole in (('giorno', 'quel giorno non ci sono interventi'),
+                            ('settimana', 'nella settimana non ci sono interventi')):
+        ws = libro(url_periodo(periodo, date(2026, 12, 9), struttura=SENZA_SALE))[RS.FOGLI[periodo]]
+        assert 'Nessuna sala operatoria in Poliambulatorio Senza Sale' in ws['A5'].value and parole in ws['A5'].value
+        assert ws.max_row == 5 and ws.auto_filter.ref is None, (ws.max_row, ws.auto_filter.ref)
+        r = scarica(url_periodo(periodo, date(2026, 12, 9), 'compilata.pdf', SENZA_SALE), 'application/pdf')
+        assert pagine_pdf(r.data) == 1, pagine_pdf(r.data)
+    ws = libro(url(date(2026, 12, 1), struttura=SENZA_SALE))['Programmazione mensile']
+    assert 'nel mese non ci sono interventi' in ws['A5'].value, ws['A5'].value
+    return 'giorno e settimana, Excel e PDF'
+
+
+def d_giorno_pieno():
+    """Il giorno più alto di una pagina (il 14/01/2027 di Clinica Piena, otto sale): con più di quattro sale il giorno va
+    in A3 (in_a3), nell'Excel e nel PDF; il PDF si fa, si divide fra le pagine con le intestazioni ripetute, e le celle
+    sono quelle dell'Excel del giorno, uguale all'oracolo. Gemello: con il giorno sempre intero reportlab si ferma."""
+    g = date(2027, 1, 14)
+    wb = libro(url_periodo('giorno', g, struttura=PIENA))
+    ws = wb['Programmazione giornaliera']
+    teste, attese = oracolo(g, struttura=PIENA, ultimo=g)
+    assert teste_excel(ws) == teste and len(teste) == 8, teste_excel(ws)
+    diverse = confronta(attese, righe_excel(ws))
+    assert not diverse, '%d righe diverse, la prima %r' % (len(diverse), diverse[0])
+    assert int(ws.page_setup.paperSize) == 8 and 'A3 orizzontale' in wb['Istruzioni']['B8'].value, ws.page_setup.paperSize
+    dati = scarica(url_periodo('giorno', g, 'compilata.pdf', PIENA), 'application/pdf').data
+    n = pagine_pdf(dati)
+    assert n >= 2 and misure_pdf(dati) == [(1191, 842)] * n, (n, misure_pdf(dati))
+    fatto = '%d pagine A3 (otto sale)' % n
+    if senza_bbox():
+        fatto += '; ' + senza_bbox()
+    else:
+        trovate = celle_dal_pdf(dati, 8)
+        diverse = confronta([tuple(_norm(v) for v in x) for x in righe_excel(ws)], trovate)
+        assert not diverse, '%d righe del PDF diverse dall\'Excel, la prima %r' % (len(diverse), diverse[0])
+        fatto += ', %d righe uguali all\'Excel' % len(trovate)
+    from reportlab.platypus.doctemplate import LayoutError
+    s = S()
+    vecchia = RS.giorno_in_una_pagina
+    try:
+        piano = RS.pianificazione(s, s.get(Struttura, PIENA), g, 'giorno')
+        RS.giorno_in_una_pagina = lambda alto, posto: True
+        try:
+            RS.documento_pdf(piano)
+            raise AssertionError('gemello: con il giorno sempre intero il PDF si fa lo stesso: il giorno non è pieno')
+        except LayoutError:
+            pass
+    finally:
+        RS.giorno_in_una_pagina = vecchia
+        s.close()
+    return fatto
+
+
+def d_larghezze():
+    """Le colonne del PDF: DATA, GIORNO e FASCIA ORARIA mai più strette del loro testo più lungo (misurato con Inter e
+    con l'Helvetica di riserva, più i 6 punti dei margini), da una a dodici sale, in A4 e in A3; le colonne riempiono la
+    pagina; dove le proporzioni dell'Excel bastano (fino a sette sale in A3, a quattro in A4) le larghezze sono quelle di
+    prima. Il giorno in A4 fino a quattro sale, in A3 con cinque. Gemello: con le proporzioni sole la data non ci stava,
+    con otto sale in A3 (la 1.12.8) e con cinque in A4."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    car = RS.caratteri_pdf()
+    date_ = [date(2026, 1, 1) + timedelta(days=k) for k in range(0, 1500, 7)] + [date(2028, 8, 28)]
+    testi = ([g.strftime('%d/%m/%Y') for g in date_], list(GIORNI_IT), ['%02d:00' % h for h in range(24)])
+    for carattere in (car['testo'], 'Helvetica'):
+        for k, gruppo in enumerate(testi):
+            largo = max(stringWidth(x, carattere, RS.CORPO_PDF) for x in gruppo) + 6
+            assert largo <= RS.MINIMI_PDF[k], (carattere, k, largo, RS.MINIMI_PDF[k])
+    scarse = []
+    for carta, largo in (('A4', RS.A4_LARGO), ('A3', RS.A3_LARGO)):
+        utile = largo - 2 * RS.MARGINE_LATO
+        for n in range(1, 13):
+            l = RS.larghezze_pdf(n, utile)
+            prima = [u * utile / float(sum(RS.LARGHEZZE) + RS.LARGHEZZA_SALA * n)
+                     for u in list(RS.LARGHEZZE) + [RS.LARGHEZZA_SALA] * n]
+            assert len(l) == 4 + n and abs(sum(l) - utile) < 0.01, (carta, n, sum(l), utile)
+            assert all(l[k] >= RS.MINIMI_PDF[k] for k in range(3)), (carta, n, l[:3])
+            if all(prima[k] >= RS.MINIMI_PDF[k] for k in range(3)):
+                assert all(abs(a - b) < 1e-9 for a, b in zip(l, prima)), (carta, n)
+            else:
+                scarse.append('%s %d' % (carta, n))
+    assert 'A3 7' not in scarse and 'A3 8' in scarse and 'A4 4' not in scarse and 'A4 5' in scarse, scarse
+    assert not RS.in_a3('giorno', 4) and RS.in_a3('giorno', 5) and RS.in_a3('settimana', 1) and RS.in_a3('mese', 1)
+    return 'minimi giusti con Inter e Helvetica; le proporzioni di prima fino a sette sale in A3 e quattro in A4'
+
+
+prova('ogni settimana dei quattro mesi e ogni giorno di dicembre contro l\'oracolo minuto per minuto', d_contro_oracolo)
+prova('le righe di ogni giorno di dicembre uguali nel giorno, nella settimana e nel mese (gemello: la sala spenta solo '
+      'dove opera)', d_come_nel_mese)
+prova('titolo, riga 2, foglio, carta, testata, istruzioni e nomi del giorno e della settimana; indirizzi sbagliati',
+      d_testata)
+prova('i PDF del giorno (A4) e della settimana (A3): pagine, caratteri, titolo, testata e celle uguali all\'Excel', d_pdf)
+prova('nessun dato del canarino nel giorno e nella settimana (gemelli: lista operatoria e un PDF con il canarino)',
+      d_canarino)
+prova('struttura senza sale: il giorno e la settimana lo dicono con le parole del periodo', d_senza_sale)
+prova('il giorno con otto sale va in A3, e più alto di una pagina il PDF si fa, celle uguali all\'Excel (gemello: con '
+      'il giorno sempre intero cade)', d_giorno_pieno)
+prova('le colonne del PDF mai più strette della data, del giorno e dell\'ora; il giorno in A4 fino a quattro sale',
+      d_larghezze)
 
 
 # ===================================================================== senza strumenti
