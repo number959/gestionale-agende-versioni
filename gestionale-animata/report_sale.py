@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Pianificazione mensile sale operatorie (dalla 1.12.8, richiesta di Giovanni del 28/11/2026: «inserisci anche questo
-altro report da poter scaricare»).
+altro report da poter scaricare»). Dalla 1.12.9 anche del giorno e della settimana (Giovanni, 5/12/2026: «Il report appena
+aggiunto deve essere settimanale e giornaliero»): lo stesso report, con le stesse righe e lo stesso aspetto, per un giorno
+o per una settimana dal lunedì alla domenica (vedi PERIODI, intervallo e la fine di questo commento).
 
 Il report è il modello Excel di Giovanni, «Pianificazione mensile sale operatorie»: un foglio per il mese, con tutti i
 giorni (domeniche comprese), per ogni giorno le fasce di un'ora dalle 08:00 alle 19:00, la colonna MEDICO e una
@@ -35,10 +37,14 @@ Perché reportlab: è Python puro (dalla 4.0), funziona senza rete e dentro l'es
 (reportlab.graphics.charts: barre, linee, torte, con le legende) disegnati direttamente nel PDF, senza matplotlib: è
 quello che servirà a «Statistiche e report» (M5, i PDF con i grafici). fpdf2 i grafici non li ha.
 
-Gli indirizzi stanno sotto /esportazioni/pianificazione-sale/<aaaa-mm>/ (compilata.xlsx, compilata.pdf, modello.xlsx),
-con ?struttura=; dagli altri PC sono di «Statistiche e report» (accessi.CENSIMENTO), come le altre esportazioni. Si
-scaricano dalla pagina Esportazioni in Excel (la parte «Sala operatoria · pianificazione del mese») e da «Stampa e
-scarica» delle pagine della Sala (_pianificazione_sale.html)."""
+Gli indirizzi del mese stanno sotto /esportazioni/pianificazione-sale/<aaaa-mm>/ (compilata.xlsx, compilata.pdf,
+modello.xlsx), quelli del giorno e della settimana sotto /esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/
+(compilata.xlsx, compilata.pdf: la settimana è quella che contiene il giorno), con ?struttura=. Il giorno si stampa in A4
+orizzontale (una giornata ci sta; con più di quattro sale in A3: in_a3), la settimana e il mese in A3 orizzontale, come il
+modello di Giovanni; il modello vuoto
+c'è solo per il mese. Si scaricano dalla pagina Esportazioni in Excel (la parte «Pianificazione delle sale operatorie», con
+il giorno, la settimana e il mese della data scelta) e da «Stampa e scarica» delle pagine della Sala
+(_pianificazione_sale.html)."""
 import logging
 import os
 import threading
@@ -47,7 +53,7 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from flask import Blueprint, render_template, send_file
+from flask import Blueprint, abort, render_template, send_file
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -56,7 +62,8 @@ from openpyxl.worksheet.pagebreak import Break
 from sqlalchemy import select
 
 import servizi
-from comune import (EXCEL_BLU, EXCEL_GRIGIO, FORMATO_DATA, FORMATO_ORA, carattere_excel, imposta_stampa_excel, mese_da,
+from comune import (EXCEL_BLU, EXCEL_GRIGIO, FORMATO_DATA, FORMATO_ORA, carattere_excel, data_da, imposta_stampa_excel,
+                    mese_da,
                     scarica_excel, stile_intestazione_excel, struttura_scelta, testo_excel, testo_pulito,
                     una_pagina_se_manca_poco)
 from modelli import STATI_ATTIVI, Appuntamento, cartella_risorse
@@ -67,6 +74,13 @@ _lucchetto = threading.Lock()
 
 TIPO_SALA = 'SALA_OPERATORIA'
 TITOLO = 'PIANIFICAZIONE MENSILE SALE OPERATORIE'
+# i periodi (dalla 1.12.9): il giorno, la settimana dal lunedì alla domenica, il mese. Tutto il resto è uguale
+PERIODI = ('giorno', 'settimana', 'mese')
+TITOLI = {'giorno': 'PIANIFICAZIONE GIORNALIERA SALE OPERATORIE', 'settimana': 'PIANIFICAZIONE SETTIMANALE SALE OPERATORIE',
+          'mese': TITOLO}
+FOGLI = {'giorno': 'Programmazione giornaliera', 'settimana': 'Programmazione settimanale',
+         'mese': 'Programmazione mensile'}
+NEL_PERIODO = {'giorno': 'quel giorno', 'settimana': 'nella settimana', 'mese': 'nel mese'}
 PRIMA_FASCIA, ULTIMA_FASCIA = 8, 19            # le fasce di ogni giorno: dalle 08:00 alle 19:00 (l'ultima fino alle 20)
 INTESTAZIONI = ('DATA', 'GIORNO', 'FASCIA ORARIA', 'MEDICO')
 SOTTO_SALA = 'TIPO DI INTERVENTO'
@@ -93,6 +107,11 @@ CORPO_PDF = 8
 # LibreOffice circa 5,5: qui 5,6, per stare larghi con tutti e due; una riga di Excel non va oltre i 409 punti (Excel non
 # ne accetta di più alte)
 A3_LARGO, A3_ALTO = 1190.55, 841.89
+A4_LARGO, A4_ALTO = 841.89, 595.28              # il giorno (dalla 1.12.9): A4 orizzontale
+# il giorno va in A4 fino a quattro sale (come il modello di Giovanni); con più sale le colonne in un A4 sarebbero troppo
+# strette (la data non ci sta più nella sua colonna del PDF, l'Excel scenderebbe sotto il 70%) e va in A3, come la
+# settimana e il mese. Come il planning del giorno, che sceglie il verso dalla larghezza della tabella
+SALE_IN_A4 = 4
 PUNTI_PER_UNITA = 5.6
 RIGA_MASSIMA = 409
 # quanti caratteri in corsivo da 9 punti entrano in un'unità di larghezza di colonna: con LibreOffice e Calibri (o Carlito,
@@ -109,7 +128,7 @@ def collega(app, fornitore_sessione, lucchetto=None):
 
     @app.context_processor
     def funzioni_report_sale():
-        return {'nome_del_mese': nome_del_mese}
+        return {'nome_del_mese': nome_del_mese, 'quando_sale': quando_sale, 'file_sale': file_sale}
 
 
 def ses():
@@ -121,7 +140,55 @@ def nome_del_mese(g):
     return '%s %d' % (servizi.MESI[g.month - 1], g.year)
 
 
-def nome_file(primo, cosa='compilata'):
+def intervallo(periodo, g):
+    """Il primo e l'ultimo giorno del periodo che contiene g: il giorno stesso, la settimana dal lunedì alla domenica, o
+    il mese."""
+    if periodo == 'giorno':
+        return g, g
+    if periodo == 'settimana':
+        lunedi = g - timedelta(days=g.weekday())
+        return lunedi, lunedi + timedelta(days=6)
+    primo = g.replace(day=1)
+    return primo, _fine_del_mese(primo)
+
+
+def nome_del_periodo(periodo, primo, ultimo):
+    """«sabato 5 dicembre 2026», «dal 30 novembre al 6 dicembre 2026» (con gli articoli di servizi: «dall'8»),
+    «dicembre 2026»."""
+    if periodo == 'giorno':
+        return servizi.etichetta_giorno(primo)
+    if periodo == 'settimana':
+        mese = lambda g: servizi.MESI[g.month - 1]       # noqa: E731
+        if primo.year != ultimo.year:
+            return '%s %s %d %s %s %d' % (servizi.dal_giorno(primo.day), mese(primo), primo.year,
+                                          servizi.al_giorno(ultimo.day), mese(ultimo), ultimo.year)
+        if primo.month != ultimo.month:
+            return '%s %s %s %s %d' % (servizi.dal_giorno(primo.day), mese(primo), servizi.al_giorno(ultimo.day),
+                                       mese(ultimo), ultimo.year)
+        return '%s %s %s %d' % (servizi.dal_giorno(primo.day), servizi.al_giorno(ultimo.day), mese(ultimo), ultimo.year)
+    return nome_del_mese(primo)
+
+
+def in_a3(periodo, n_sale):
+    """True se il report va in A3 orizzontale: la settimana e il mese sempre, il giorno con più di SALE_IN_A4 sale."""
+    return periodo != 'giorno' or n_sale > SALE_IN_A4
+
+
+def quando_sale(periodo, g):
+    """Il periodo che contiene g, scritto per le pagine (Esportazioni, «Stampa e scarica» della Sala)."""
+    return nome_del_periodo(periodo, *intervallo(periodo, g))
+
+
+def file_sale(periodo, g, cosa='compilata'):
+    """Il nome del file del periodo che contiene g, per l'attributo download dei collegamenti."""
+    return nome_file(intervallo(periodo, g)[0], cosa, periodo)
+
+
+def nome_file(primo, cosa='compilata', periodo='mese'):
+    """I nomi dei file: del mese come dalla 1.12.8 («…-2026-12.xlsx»), del giorno e della settimana con la data del
+    giorno o del lunedì («…-giorno-2026-12-05.pdf», «…-settimana-2026-11-30.xlsx»)."""
+    if periodo != 'mese':
+        return 'pianificazione-sale-operatorie-%s-%s.%s' % (periodo, primo.isoformat(), 'pdf' if cosa == 'pdf' else 'xlsx')
     quando = primo.strftime('%Y-%m')
     if cosa == 'modello':
         return 'pianificazione-sale-operatorie-modello-%s.xlsx' % quando
@@ -157,11 +224,12 @@ def ordine_dei_nomi(nome):
     return (''.join(c for c in unicodedata.normalize('NFKD', nome) if not unicodedata.combining(c)).casefold(), nome)
 
 
-def pianificazione(ses, st, primo):
-    """Il report del mese che contiene 'primo': le sale (colonne) e, giorno per giorno, le righe delle fasce con il
-    medico e il testo di ogni sala. Solo testi: niente pazienti."""
-    primo = primo.replace(day=1)
-    ultimo = _fine_del_mese(primo)
+def pianificazione(ses, st, primo, periodo='mese'):
+    """Il report del periodo che contiene 'primo' (il mese; dalla 1.12.9 anche il giorno o la settimana): le sale
+    (colonne) e, giorno per giorno, le righe delle fasce con il medico e il testo di ogni sala. Solo testi: niente
+    pazienti. Le righe di un giorno sono le stesse in ogni periodo che lo contiene; le sale spente entrano se hanno
+    interventi nel periodo."""
+    primo, ultimo = intervallo(periodo, primo)
     dal = datetime.combine(primo, time(0))
     al = datetime.combine(ultimo + timedelta(days=1), time(0))
     tutte = sorted((r for r in st.risorse if r.tipo == TIPO_SALA), key=lambda r: (r.ordine or 0, r.id))
@@ -204,15 +272,15 @@ def pianificazione(ses, st, primo):
             righe.append({'ora': time(h), 'medico': SEPARA.join(medici), 'celle': celle})
         giorni.append({'data': g, 'giorno': servizi.GIORNI[g.weekday()], 'righe': righe})
         g += timedelta(days=1)
-    return {'primo': primo, 'ultimo': ultimo, 'struttura': st,
+    return {'primo': primo, 'ultimo': ultimo, 'periodo': periodo, 'struttura': st,
             'sale': [{'nome': testo_pulito(r.nome) + ('' if r.attiva else SPENTA), 'attiva': r.attiva} for r in sale],
             'giorni': giorni, 'interventi': len(interventi)}
 
 
 def frase_senza_sale(piano):
-    return ('Nessuna sala operatoria in %s: la struttura non ha stanze di tipo «Sala operatoria» attive e nel mese '
+    return ('Nessuna sala operatoria in %s: la struttura non ha stanze di tipo «Sala operatoria» attive e %s '
             'non ci sono interventi. Il tipo della stanza si sceglie in Configura → Anagrafiche.'
-            % testo_pulito(piano['struttura'].nome))
+            % (testo_pulito(piano['struttura'].nome), NEL_PERIODO[piano.get('periodo', 'mese')]))
 
 
 def riga_legenda():
@@ -228,19 +296,30 @@ def riga_compilato(piano, adesso):
 
 
 # ================================================================ Excel
-def _testata(ws, nomi_sale, mese, anno, nota_riga2, nota_riga3, gialle):
-    """Righe 1-5 come nel modello: il titolo sulla fascia blu, MESE e ANNO, la riga d'istruzioni e le intestazioni
-    (senza sale nessuna intestazione: il foglio dice solo perché è vuoto). Il titolo prende tutte le colonne della
-    tabella, almeno cinque (A-E: la riga 2 ha MESE, ANNO e la nota in E)."""
+def coppie_della_testata(periodo, primo, ultimo):
+    """Le due coppie etichetta-valore della riga 2: MESE e ANNO per il mese (come nel modello), DAL e AL per la
+    settimana, DATA e GIORNO per il giorno."""
+    if periodo == 'giorno':
+        return (('DATA', primo), ('GIORNO', servizi.GIORNI[primo.weekday()]))
+    if periodo == 'settimana':
+        return (('DAL', primo), ('AL', ultimo))
+    return (('MESE', primo.month), ('ANNO', primo.year))
+
+
+def _testata(ws, nomi_sale, coppie, nota_riga2, nota_riga3, gialle, titolo=TITOLO):
+    """Righe 1-5 come nel modello: il titolo sulla fascia blu, le due coppie della riga 2 (MESE e ANNO; dalla 1.12.9 per
+    la settimana DAL e AL, per il giorno DATA e GIORNO), la riga d'istruzioni e le intestazioni (senza sale nessuna
+    intestazione: il foglio dice solo perché è vuoto). Il titolo prende tutte le colonne della tabella, almeno cinque
+    (A-E: la riga 2 ha le due coppie e la nota in E)."""
     colonne = max(4 + len(nomi_sale), 5)
     ultima = get_column_letter(colonne)
-    c = ws.cell(1, 1, TITOLO)
+    c = ws.cell(1, 1, titolo)
     c.font = carattere_excel(size=16, bold=True, color='FFFFFF')
     c.fill = PatternFill('solid', fgColor=EXCEL_BLU)
     c.alignment = Alignment(horizontal='center', vertical='center')
     ws.merge_cells('A1:%s1' % ultima)
     ws.row_dimensions[1].height = 30
-    for col, etichetta, valore in ((1, 'MESE', mese), (3, 'ANNO', anno)):
+    for col, (etichetta, valore) in zip((1, 3), coppie):
         e = ws.cell(2, col, etichetta)
         e.font = carattere_excel(size=11, bold=True, color=EXCEL_BLU)
         e.alignment = Alignment(horizontal='right', vertical='center')
@@ -249,6 +328,8 @@ def _testata(ws, nomi_sale, mese, anno, nota_riga2, nota_riga3, gialle):
         v.alignment = Alignment(horizontal='center', vertical='center')
         v.fill = PatternFill('solid', fgColor=GIALLO if gialle else AZZURRO_GIORNO)
         v.border = Border(bottom=_spesso)
+        if isinstance(valore, date):
+            v.number_format = FORMATO_DATA
     n = ws.cell(2, 5, testo_excel(nota_riga2))
     n.font = carattere_excel(size=9, italic=True, color=EXCEL_GRIGIO)
     n.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
@@ -311,13 +392,14 @@ def _altezza(testi):
     return min(RIGA_MASSIMA, max(15, 12 * righe + 3))
 
 
-def _stampa(ws, st, righe_titolo, periodo):
+def _stampa(ws, st, righe_titolo, periodo, a3=True):
     imposta_stampa_excel(ws, True, righe_titolo, None, st, periodo)
-    ws.page_setup.paperSize = ws.PAPERSIZE_A3      # come nel modello: A3 orizzontale
+    if a3:
+        ws.page_setup.paperSize = ws.PAPERSIZE_A3  # come nel modello: A3 orizzontale (il giorno resta in A4)
 
 
-def testata_compilato(primo):
-    return 'pianificazione sale operatorie · ' + nome_del_mese(primo)
+def testata_compilato(primo, periodo='mese', ultimo=None):
+    return 'pianificazione sale operatorie · ' + nome_del_periodo(periodo, primo, ultimo or intervallo(periodo, primo)[1])
 
 
 # il modello vuoto si usa per ogni mese (si cambiano MESE e ANNO nelle celle gialle) e la testata di Excel non può leggere
@@ -325,17 +407,18 @@ def testata_compilato(primo):
 TESTATA_MODELLO = 'pianificazione sale operatorie'
 
 
-def scala_e_interruzioni(ws, colonne, giorni):
+def scala_e_interruzioni(ws, colonne, giorni, carta=(A3_LARGO, A3_ALTO)):
     """La stampa dell'Excel compilato: un giorno non si divide fra due pagine, come nel PDF (revisione del 28/11).
     'giorni': per ogni giorno la prima e l'ultima riga del foglio. Le interruzioni di pagina vanno alla fine dei giorni,
-    calcolate con le altezze delle righe e l'altezza utile dell'A3 (tolti i margini e la riga 5, che si ripete). Excel
+    calcolate con le altezze delle righe e l'altezza utile della carta (A3; il giorno A4; tolti i margini e la riga 5, che
+    si ripete). Excel
     ignora le interruzioni con «Adatta a 1 pagina di larghezza»: qui la scala è fissa, 100% se le colonne ci stanno (fino
     a cinque sale), altrimenti quella che le fa stare, con un poco di margine. Un giorno più alto di una pagina continua
     nella pagina dopo (le interruzioni dentro le mette Excel). Torna la scala e le righe dopo cui va a capo."""
     from openpyxl.worksheet.properties import PageSetupProperties
     m = ws.page_margins
-    largo = A3_LARGO - (m.left + m.right) * 72
-    alto = A3_ALTO - (m.top + m.bottom) * 72
+    largo = carta[0] - (m.left + m.right) * 72
+    alto = carta[1] - (m.top + m.bottom) * 72
     foglio = sum((ws.column_dimensions[get_column_letter(k)].width or 8.43) for k in range(1, colonne + 1)) * PUNTI_PER_UNITA
     scala = 100 if foglio <= largo else max(10, int(100 * largo / foglio * 0.97))
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=False)
@@ -364,21 +447,26 @@ def scala_e_interruzioni(ws, colonne, giorni):
 
 
 def libro_compilato(piano, adesso=None):
-    """L'Excel compilato: il foglio «Programmazione mensile» con il mese del piano, e le «Istruzioni»."""
+    """L'Excel compilato: il foglio «Programmazione mensile» con il mese del piano (dalla 1.12.9 «Programmazione
+    giornaliera» o «settimanale» con il giorno o la settimana), e le «Istruzioni»."""
     adesso = adesso or datetime.now()
-    st, primo = piano['struttura'], piano['primo']
+    st, primo, ultimo = piano['struttura'], piano['primo'], piano['ultimo']
+    periodo = piano.get('periodo', 'mese')
+    testata = testata_compilato(primo, periodo, ultimo)
+    a3 = in_a3(periodo, len(piano['sale']))
     wb = Workbook()
     ws = wb.active
-    ws.title = 'Programmazione mensile'
+    ws.title = FOGLI[periodo]
     nomi = [s['nome'] for s in piano['sale']]
-    colonne = _testata(ws, nomi, primo.month, primo.year, riga_compilato(piano, adesso), riga_legenda(), False)
+    colonne = _testata(ws, nomi, coppie_della_testata(periodo, primo, ultimo), riga_compilato(piano, adesso),
+                       riga_legenda(), False, TITOLI[periodo])
     if not nomi:
         c = ws.cell(RIGA_TESTA, 1, testo_excel(frase_senza_sale(piano)))
         c.font = carattere_excel(size=11, bold=True, color=EXCEL_BLU)
         c.alignment = Alignment(wrap_text=True, vertical='top')
         ws.merge_cells('A%d:%s%d' % (RIGA_TESTA, get_column_letter(colonne), RIGA_TESTA))
         ws.row_dimensions[RIGA_TESTA].height = 48
-        _stampa(ws, st, None, testata_compilato(primo))
+        _stampa(ws, st, None, testata, a3)
     else:
         riga = RIGA_TESTA + 1
         giorni = []
@@ -393,9 +481,9 @@ def libro_compilato(piano, adesso=None):
                 riga += 1
         ws.auto_filter.ref = 'A%d:%s%d' % (RIGA_TESTA, get_column_letter(colonne), riga - 1)
         ws.freeze_panes = 'A%d' % (RIGA_TESTA + 1)
-        _stampa(ws, st, '%d:%d' % (RIGA_TESTA, RIGA_TESTA), testata_compilato(primo))
-        scala_e_interruzioni(ws, colonne, giorni)
-    _istruzioni(wb, st, istruzioni_compilato(piano), 'istruzioni · ' + nome_del_mese(primo))
+        _stampa(ws, st, '%d:%d' % (RIGA_TESTA, RIGA_TESTA), testata, a3)
+        scala_e_interruzioni(ws, colonne, giorni, (A3_LARGO, A3_ALTO) if a3 else (A4_LARGO, A4_ALTO))
+    _istruzioni(wb, st, istruzioni_compilato(piano), 'istruzioni · ' + nome_del_periodo(periodo, primo, ultimo))
     wb.active = 0
     return wb
 
@@ -410,7 +498,7 @@ def libro_modello(st, primo, nomi_sale=None):
     wb.calculation = CalcProperties(fullCalcOnLoad=True)      # Excel ricalcola le formule appena apre il file
     ws = wb.active
     ws.title = 'Programmazione mensile'
-    colonne = _testata(ws, nomi, primo.month, primo.year, 'Modificare mese e anno nelle celle gialle.',
+    colonne = _testata(ws, nomi, coppie_della_testata('mese', primo, None), 'Modificare mese e anno nelle celle gialle.',
                        'Inserire il medico nella colonna MEDICO. Nelle colonne delle sale indicare il TIPO DI INTERVENTO '
                        'previsto per ciascuna fascia oraria.', True)
     prima = RIGA_TESTA + 1
@@ -449,20 +537,37 @@ FASCE_IN_PIU = ('Un intervento che comincia prima delle 08:00 o finisce dopo le 
 
 
 def istruzioni_compilato(piano):
+    periodo = piano.get('periodo', 'mese')
+    nome_st = testo_pulito(piano['struttura'].nome)
+    quando = nome_del_periodo(periodo, piano['primo'], piano['ultimo'])
+    carta = 'A3' if in_a3(periodo, len(piano['sale'])) else 'A4'
+    if periodo == 'giorno':
+        primo_punto = ('Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, '
+                       'per %s: non serve compilarlo. Per un altro giorno si scarica di nuovo dal programma.'
+                       % (nome_st, quando))
+        giorni = 'Il giorno ha'
+    elif periodo == 'settimana':
+        primo_punto = ('Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, '
+                       'per la settimana %s: non serve compilarlo. Per un\'altra settimana si scarica di nuovo dal '
+                       'programma.' % (nome_st, quando))
+        giorni = 'Ci sono i sette giorni della settimana, dal lunedì alla domenica; ogni giorno ha'
+    else:
+        primo_punto = ('Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, '
+                       'per %s: non serve compilarlo. Per un altro mese si scarica di nuovo dal programma (mese e anno '
+                       'qui non si cambiano).' % (nome_st, quando))
+        giorni = 'Ci sono tutti i giorni del mese, domeniche comprese; ogni giorno ha'
     return (
-        'Questo file lo fa il Gestionale Agende dagli interventi dell\'agenda della sala operatoria di %s, per %s: non '
-        'serve compilarlo. Per un altro mese si scarica di nuovo dal programma (mese e anno qui non si cambiano).'
-        % (testo_pulito(piano['struttura'].nome), nome_del_mese(piano['primo'])),
-        'Ci sono tutti i giorni del mese, domeniche comprese; ogni giorno ha le fasce orarie dalle 08:00 alle 19:00, una '
-        'fascia per riga. ' + FASCE_IN_PIU,
+        primo_punto,
+        giorni + ' le fasce orarie dalle 08:00 alle 19:00, una fascia per riga. ' + FASCE_IN_PIU,
         'Nelle colonne delle sale c\'è il TIPO DI INTERVENTO di ogni intervento che occupa quella fascia, anche solo in '
         'parte; più interventi nella stessa sala e fascia sono separati da « / ».',
         'MEDICO: i chirurghi che operano in quella fascia, in ordine alfabetico, separati da « / »; quando sono più '
         'd\'uno, nella cella della sala c\'è anche il chirurgo fra parentesi.',
         'Contano gli interventi prenotati, confermati o arrivati; i disdetti e i non presentati no. Non ci sono i dati dei '
         'pazienti: per quelli c\'è la lista operatoria del giorno, nella pagina Sala.',
-        'La stampa è impostata in formato A3 orizzontale, con intestazioni ripetute su ogni pagina; un giorno non si '
-        'divide fra due pagine. Il modello vuoto, da compilare a mano, si scarica dalla stessa voce.',
+        'La stampa è impostata in formato %s orizzontale, con intestazioni ripetute su ogni pagina; un giorno non si '
+        'divide fra due pagine. Il modello vuoto%s, da compilare a mano, si scarica dalla stessa voce.'
+        % (carta, '' if periodo == 'mese' else ' del mese'),
     )
 
 
@@ -521,11 +626,25 @@ def caratteri_pdf():
         return dict(_caratteri)
 
 
+# la larghezza minima delle colonne DATA, GIORNO e FASCIA ORARIA nel PDF, in punti: il testo più lungo con i caratteri del
+# PDF da 8 punti più i 6 punti dei margini della cella («28/08/2028» 46,1 + 6; «mercoledì» 37,5 + 6; «00:00» 22,5 + 6;
+# con l'Helvetica di riserva sono più corti). prove_report_sale.py li misura (d_larghezze)
+MINIMI_PDF = (53, 44, 29)
+
+
 def larghezze_pdf(n_sale, larghezza_utile):
-    """Le larghezze delle colonne nel PDF, in punti: le stesse proporzioni dell'Excel, su tutta la pagina."""
+    """Le larghezze delle colonne nel PDF, in punti: le stesse proporzioni dell'Excel, su tutta la pagina. Le prime tre
+    (data, giorno, fascia) non vanno sotto MINIMI_PDF: con tante sale in una pagina stretta (otto sale in A3, nella 1.12.8)
+    la data usciva dalla sua colonna; allora le prime tre hanno il loro minimo e le altre si dividono il resto, sempre
+    nelle stesse proporzioni. Fino a sette sale in A3 e a quattro in A4 non cambia niente."""
     unita = list(LARGHEZZE) + [LARGHEZZA_SALA] * n_sale
     passo = larghezza_utile / float(sum(unita))
-    return [u * passo for u in unita]
+    larghe = [u * passo for u in unita]
+    if all(larghe[k] >= MINIMI_PDF[k] for k in range(3)):
+        return larghe
+    fisse = [max(larghe[k], MINIMI_PDF[k]) for k in range(3)]
+    passo = (larghezza_utile - sum(fisse)) / float(sum(unita[3:]))
+    return fisse + [u * passo for u in unita[3:]]
 
 
 def _colore(esadecimale):
@@ -583,20 +702,22 @@ def giorno_in_una_pagina(alto, posto):
 
 
 def documento_pdf(piano, adesso=None):
-    """Il PDF del report: i byte. A3 orizzontale; la riga delle intestazioni si ripete in ogni pagina; un giorno non si
+    """Il PDF del report: i byte. A3 orizzontale (dalla 1.12.9 il giorno in A4 orizzontale fino a quattro sale: in_a3); la
+    riga delle intestazioni si ripete in ogni pagina; un giorno non si
     divide fra due pagine quando ci sta in una (un giorno più alto si divide: prima reportlab si fermava e il PDF non
     si faceva); in testa struttura e mese, in fondo la società (o la struttura) e «Pagina X di Y». Ogni testo passa da
     lettere_pdf."""
     from reportlab.lib.enums import TA_CENTER
-    from reportlab.lib.pagesizes import A3, landscape
+    from reportlab.lib.pagesizes import A3, A4, landscape
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.pdfgen import canvas
     from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     adesso = adesso or datetime.now()
     car = caratteri_pdf()
-    st, primo = piano['struttura'], piano['primo']
-    pagina = landscape(A3)
+    st, primo, ultimo = piano['struttura'], piano['primo'], piano['ultimo']
+    periodo = piano.get('periodo', 'mese')
+    pagina = landscape(A3 if in_a3(periodo, len(piano['sale'])) else A4)
     utile = pagina[0] - 2 * MARGINE_LATO
     blu, grigio = _colore(EXCEL_BLU), _colore(EXCEL_GRIGIO)
     normale = ParagraphStyle('cella', fontName=car['testo'], fontSize=CORPO_PDF, leading=CORPO_PDF + 2)
@@ -613,16 +734,22 @@ def documento_pdf(piano, adesso=None):
         return Paragraph(escape(lettere_pdf(testo, stile.fontName)), stile)
 
     storia = []
-    fascia = Table([[scritto(TITOLO, titolo)]], colWidths=[utile])
+    fascia = Table([[scritto(TITOLI[periodo], titolo)]], colWidths=[utile])
     fascia.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), blu), ('TOPPADDING', (0, 0), (-1, -1), 6),
                                 ('BOTTOMPADDING', (0, 0), (-1, -1), 8)]))
     storia.append(fascia)
     storia.append(Spacer(1, 6))
-    mese_anno = Table([[Paragraph('<font name="%s" color="#%s">MESE</font> %d &#160;&#160; <font name="%s" color="#%s">'
-                                  'ANNO</font> %d' % (car['grassetto'], EXCEL_BLU, primo.month, car['grassetto'],
-                                                       EXCEL_BLU, primo.year), ParagraphStyle(
-                                      'mese', fontName=car['grassetto'], fontSize=11, leading=14)),
-                        scritto(riga_compilato(piano, adesso), nota)]], colWidths=[utile * 0.25, utile * 0.75])
+    # la riga 2 dell'Excel: MESE e ANNO (dalla 1.12.9 DAL e AL per la settimana, DATA e GIORNO per il giorno)
+    def valore(v):
+        return v.strftime('%d/%m/%Y') if isinstance(v, date) else str(v)
+    (e1, v1), (e2, v2) = coppie_della_testata(periodo, primo, ultimo)
+    quota = 0.25 if periodo == 'mese' else 0.38    # «GIORNO mercoledì» è più lungo di «ANNO 2026»
+    mese_anno = Table([[Paragraph('<font name="%s" color="#%s">%s</font> %s &#160;&#160; <font name="%s" color="#%s">'
+                                  '%s</font> %s' % (car['grassetto'], EXCEL_BLU, e1,
+                                                    escape(lettere_pdf(valore(v1), car['grassetto'])), car['grassetto'],
+                                                    EXCEL_BLU, e2, escape(lettere_pdf(valore(v2), car['grassetto']))),
+                                  ParagraphStyle('mese', fontName=car['grassetto'], fontSize=11, leading=14)),
+                        scritto(riga_compilato(piano, adesso), nota)]], colWidths=[utile * quota, utile * (1 - quota)])
     mese_anno.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
     storia.append(mese_anno)
     storia.append(scritto(riga_legenda(), nota))
@@ -674,7 +801,8 @@ def documento_pdf(piano, adesso=None):
         tabella.setStyle(TableStyle(comandi))
         storia.append(tabella)
 
-    testata = lettere_pdf('%s · pianificazione sale operatorie · %s' % (nome_st, nome_del_mese(primo)), car['testo'])
+    quando = nome_del_periodo(periodo, primo, ultimo)
+    testata = lettere_pdf('%s · pianificazione sale operatorie · %s' % (nome_st, quando), car['testo'])
     societa = lettere_pdf(societa, car['testo'])
 
     class Tela(canvas.Canvas):
@@ -704,7 +832,7 @@ def documento_pdf(piano, adesso=None):
     uscita = BytesIO()
     documento = SimpleDocTemplate(uscita, pagesize=pagina, leftMargin=MARGINE_LATO, rightMargin=MARGINE_LATO,
                                   topMargin=MARGINE_SOPRA, bottomMargin=MARGINE_SOTTO,
-                                  title='Pianificazione mensile sale operatorie · %s · %s' % (nome_st, nome_del_mese(primo)),
+                                  title='%s · %s · %s' % (TITOLI[periodo].capitalize(), nome_st, quando),
                                   author='Gestionale Agende', creator='Gestionale Agende', subject=nome_st)
     documento.build(storia, canvasmaker=Tela)
     uscita.seek(0)
@@ -742,6 +870,35 @@ def modello_excel(aaaamm):
     if st is None:
         return render_template('da_configurare.html'), 200
     return scarica_excel(libro_modello(st, primo, nomi_del_modello(st)), nome_file(primo, 'modello'))
+
+
+def _periodo_e_struttura(periodo, iso):
+    """Il giorno e la settimana (dalla 1.12.9): il periodo deve essere uno dei due (il mese ha i suoi indirizzi, sopra);
+    la data che non si legge è oggi, come nelle altre esportazioni."""
+    if periodo not in ('giorno', 'settimana'):
+        abort(404)
+    s = ses()
+    st, _ = struttura_scelta(s)
+    return s, st, data_da(iso, date.today())
+
+
+@bp.route('/esportazioni/pianificazione-sale/<periodo>/<iso>/compilata.xlsx')
+def periodo_excel(periodo, iso):
+    s, st, g = _periodo_e_struttura(periodo, iso)
+    if st is None:
+        return render_template('da_configurare.html'), 200
+    piano = pianificazione(s, st, g, periodo)
+    return scarica_excel(libro_compilato(piano), nome_file(piano['primo'], 'compilata', periodo))
+
+
+@bp.route('/esportazioni/pianificazione-sale/<periodo>/<iso>/compilata.pdf')
+def periodo_pdf(periodo, iso):
+    s, st, g = _periodo_e_struttura(periodo, iso)
+    if st is None:
+        return render_template('da_configurare.html'), 200
+    piano = pianificazione(s, st, g, periodo)
+    return send_file(documento_pdf(piano), mimetype='application/pdf', as_attachment=True,
+                     download_name=nome_file(piano['primo'], 'pdf', periodo))
 
 
 def nomi_del_modello(st):

@@ -708,11 +708,28 @@ fuori dai conti degli ambulatori, ma dalla 1.12.3 la settimana e il mese le most
 - **Pianificazione mensile sale operatorie** (dalla 1.12.8, `report_sale.py`; richiesta di Giovanni del 28/11/2026,
   «inserisci anche questo altro report da poter scaricare»: il suo modello Excel, un foglio per il mese con le fasce di
   ogni giorno, il medico e una colonna per sala). Si scarica per struttura e mese da *Esportazioni in Excel* (la parte
-  *Sala operatoria · pianificazione del mese*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
+  *Pianificazione delle sale operatorie*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
   (il giorno e i posti letto: `_pianificazione_sale.html`), in tre file sotto
   `/esportazioni/pianificazione-sale/<aaaa-mm>/` (`compilata.xlsx`, `compilata.pdf`, `modello.xlsx`, con `?struttura=`).
   Fatta sul ramo della 1.13 e portata nella 1.12.8 (richiesta di Giovanni del 3/12/2026: pubblicarla nella versione
   della clinica), uguale tranne il permesso degli altri PC, che nella 1.12.8 non ci sono.
+  **Dalla 1.12.9 anche del giorno e della settimana** (Giovanni, 5/12/2026: «Il report appena aggiunto deve essere,
+  settimanale e giornaliero»): lo stesso report per un giorno o per una settimana dal lunedì alla domenica, con le stesse
+  righe. La funzione è una sola, `pianificazione(..., periodo)`, e cambia solo l'intervallo (`intervallo`): le righe di
+  un giorno sono le stesse in ogni periodo che lo contiene, e le sale spente entrano se hanno interventi nel periodo. Gli
+  indirizzi: `/esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/compilata.xlsx` e `compilata.pdf` (la
+  settimana è quella che contiene la data; un periodo che non c'è è «non trovato», una data che non si legge è oggi); il
+  mese resta com'era. Cambiano solo il titolo (PIANIFICAZIONE GIORNALIERA o SETTIMANALE SALE OPERATORIE), il foglio
+  (*Programmazione giornaliera* o *settimanale*), la riga 2 (DATA e GIORNO, o DAL e AL, al posto di MESE e ANNO), la
+  testata della stampa, le istruzioni e i nomi dei file (`…-giorno-2026-12-05.xlsx`, `…-settimana-2026-11-30.pdf`, con
+  la data del lunedì). La carta: il giorno in A4 orizzontale fino a quattro sale (`SALE_IN_A4`, `in_a3`: con più sale le
+  colonne in un A4 sarebbero troppo strette) e altrimenti in A3; la settimana e il mese in A3. Il modello vuoto c'è solo
+  per il mese. Nel PDF le colonne DATA, GIORNO e FASCIA ORARIA non vanno mai sotto la larghezza del loro testo
+  (`MINIMI_PDF` in `larghezze_pdf`): con otto sale o più in A3 la data usciva dalla sua colonna già nella 1.12.8 (vedi lo
+  storico dei difetti); fino a sette sale in A3 e a quattro in A4 le larghezze sono quelle di prima. Nella pagina
+  Esportazioni la parte si chiama *Pianificazione delle sale operatorie*, con le righe Giorno, Settimana e Mese della
+  data scelta; in *Stampa e scarica* della Sala le voci sono sette («Pianificazione sale del giorno in Excel» e le altre:
+  con «sale» nel nome, perché il menu Ambulatori ha già «Pianificazione della settimana»).
   Decisioni prese (Giovanni può cambiarle):
   - **L'Excel compilato** ha l'aspetto del modello: foglio *Programmazione mensile* con il titolo sulla fascia blu, MESE
     e ANNO, la riga che dice com'è fatto, le intestazioni DATA · GIORNO · FASCIA ORARIA · MEDICO e per ogni sala il suo
@@ -1805,9 +1822,9 @@ sceglie nella scheda della stanza). Il menu **Sala** compare quando ce n'è alme
   nelle ultime dodici settimane e nelle prossime otto. *Proponi dagli interventi* spunta
   i giorni con almeno due interventi; si controlla e si salva. Salvando un intervento in
   un altro giorno, il programma lo fa notare.
-- **Stampa e scarica** (dalla 1.12.8, nella pagina Sala e nei posti letto): la pianificazione mensile delle sale
-  operatorie del mese di quella data, in Excel compilato, in PDF e il modello vuoto (vedi *Ambulatori*,
-  *Pianificazione mensile sale operatorie*). `gestionale.js` (`dentro`) tiene dentro lo schermo anche le tendine dei
+- **Stampa e scarica** (dalla 1.12.8, nella pagina Sala e nei posti letto): la pianificazione delle sale operatorie
+  del mese di quella data, in Excel compilato, in PDF e il modello vuoto; dalla 1.12.9 anche del giorno e della
+  settimana, in Excel e in PDF (vedi *Ambulatori*, *Pianificazione mensile sale operatorie*). `gestionale.js` (`dentro`) tiene dentro lo schermo anche le tendine dei
   comandi aperte passandoci sopra o con il fuoco, non solo quelle aperte con il clic (nella 1.13, con il menu a
   sinistra, le tiene anche fuori dal menu; nella 1.12.8 il menu è in alto e il bordo è quello dello schermo, come prima).
 
@@ -2053,7 +2070,7 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `aggiornamenti.py` | Aggiorna adesso: controllo delle versioni, scaricamento e controllo del Setup, installazione, esito al riavvio, pagina Aggiornamenti e Novità |
 | `novita.py` | Le novità di ogni versione (pagina Novità, notifica, file delle versioni) |
 | `sala.py` | Checklist pre-operatoria, pagina Sala, lista operatoria, posti letto, giorni di sala dei chirurghi |
-| `report_sale.py` | La pianificazione mensile delle sale operatorie (dalla 1.12.8): Excel compilato, PDF e modello vuoto |
+| `report_sale.py` | La pianificazione delle sale operatorie (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9): Excel compilato, PDF e modello vuoto del mese |
 | `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
@@ -2528,7 +2545,7 @@ python prove_autoriparazione.py  # 61 prove sulla 1.11: l'autoriparazione. Ogni 
                              # da parte (quanto occupano, «Svuota» quelli da più di 90 giorni, i recenti restano)
 python prove_111.py          # le correzioni della 1.11, una prova per difetto (messaggi, agenda, schede,
                              # importazione), ognuna fallisce con il codice della 1.10
-python prove_report_sale.py  # 31 prove sulla pianificazione mensile delle sale operatorie (1.12.8): l'Excel compilato
+python prove_report_sale.py  # 39 prove sulla pianificazione delle sale operatorie (1.12.8 e 1.12.9): l'Excel compilato
                              # contro un oracolo minuto per minuto in ogni riga di ottobre (cambio dell'ora), novembre,
                              # dicembre 2026 e febbraio 2027, con i casi scritti a mano (stessa sala e ora, due
                              # chirurghi, fasce in più prima delle 08 e dopo le 19, mezzanotte, sale spente, disdetti
@@ -2543,8 +2560,14 @@ python prove_report_sale.py  # 31 prove sulla pianificazione mensile delle sale 
                              # pagina; MEDICO in ordine alfabetico (gemello: l'ordine d'inizio); la frase delle fasce
                              # in più; l'Excel stampato con i giorni interi, anche in LibreOffice (gemello: il modello
                              # vuoto li divide); la riga 3 misurata con Calibri o Carlito; la testata del modello senza
-                             # mese; le lettere che i caratteri del PDF non hanno; le licenze di ReportLab. Senza
-                             # LibreOffice o pdftotext (Windows) quelle parti si saltano e lo dicono
+                             # mese; le lettere che i caratteri del PDF non hanno; le licenze di ReportLab. Dalla
+                             # 1.12.9 il giorno e la settimana: ogni settimana dei quattro mesi e ogni giorno di
+                             # dicembre contro l'oracolo; le righe di ogni giorno uguali nel giorno, nella settimana e
+                             # nel mese (gemello: la sala spenta solo dove opera); titolo, riga 2, foglio, carta,
+                             # testata, istruzioni, nomi dei file e indirizzi sbagliati; i PDF (il giorno in A4, la
+                             # settimana in A3) con le celle uguali all'Excel; il canarino; senza sale; il giorno con
+                             # otto sale in A3; le colonne minime del PDF. Senza LibreOffice o pdftotext (Windows)
+                             # quelle parti si saltano e lo dicono
 python prove_16.py           # 47 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
                              # (rimandi, errori del sito, certificati anche con certificati.pem e senza quelli di
                              # sistema, file delle versioni storpiati, Setup rovinati),
@@ -3041,6 +3064,7 @@ falliscono, cioè il difetto c'era davvero.
 | Riepilogo del periodo, seconda revisione (1.12.2) | I turni di una stanza disattivata contavano anche dopo lo spegnimento; la sola coda dopo la mezzanotte non la faceva comparire; una visita fino alle 24:00 lasciava una riga del medico a zero; un giorno chiuso con soli disdetti sembrava aperto; le prove dell'Excel avevano solo ore intere | Turni della stanza spenta fino al suo ultimo appuntamento; la coda la fa comparire; niente coda alle 24:00; i disdetti non aprono il giorno; Excel provato cella per cella con un terzo d'ora |
 | La domanda «Eliminare…?» con l'apostrofo nel nome (1.12.7, 21/11/2026) | Con una persona del personale o un tariffario dal nome come «D'Esempio» la domanda non compariva e il modulo partiva lo stesso: la persona (se non aveva turni) o il tariffario si cancellavano subito. La causa: il nome entrava nel testo di JavaScript dentro l'attributo `onsubmit` con l'escape dell'HTML (`&#39;`), il browser rimetteva l'apostrofo e l'apostrofo chiudeva il testo. Lo stesso con una barra rovesciata o un a capo nel nome | Il testo della domanda passa da `tojson`, con l'attributo fra apici singoli, come già nella scheda di Anagrafiche; per i nomi normali la domanda è quella di prima. Le altre domande con valori dentro non possono rompersi (numeri, date, codici dei turni con sole lettere e cifre, testi fissi). Prove: `p_domanda_elimina` in `prove_18.py` e `e_domanda_elimina` in `prove_tariffari.py` (l'attributo letto come fa il browser deve essere `return confirm(<JSON>)` con il testo atteso, anche con nomi come «Esempio\uZ»), e nel browser `prove_18_browser.py` e `prove_tariffari_browser.py` («Elimina» fa la domanda, «Annulla» lascia la persona e il tariffario, «OK» li toglie); con i modelli di prima falliscono |
 | `prove_112.py` che cadeva in dicembre (3/12/2026, 1.12.8) | Due prove della sala del mese («le nove esportazioni» e «dalla verifica») contavano 28 giorni di dicembre invece di 27, anche sulla 1.12.7 senza modifiche: prendevano ogni riga del foglio con «/12», e quando le prove girano in dicembre anche la nota in fondo («Calcolata … il 03/12/2026») ce l'ha. Un difetto della prova, non del programma | Contano solo le righe dei giorni («Lunedì 7/12»), con la stessa regola che la prova usava già per novembre: 42 su 42 |
+| La data fuori dalla sua colonna nel PDF con otto sale o più (5/12/2026, 1.12.9) | Facendo il PDF del giorno in A4 con le otto sale di Clinica Piena, la data «14/01/2027» entrava nella colonna GIORNO: le colonne del PDF avevano solo le proporzioni dell'Excel, e con tante sale in una pagina stretta DATA era più stretta della data (46 punti di testo più 6 di margine in 33). Succedeva già nella 1.12.8 nel mese in A3 con otto sale o più (48 punti, al limite), che in clinica non ci sono | `larghezze_pdf` dà a DATA, GIORNO e FASCIA ORARIA almeno `MINIMI_PDF` (misurati con Inter e con l'Helvetica di riserva) e il resto alle altre colonne, nelle stesse proporzioni; fino a sette sale in A3 e a quattro in A4 non cambia niente. Il giorno va in A4 solo fino a quattro sale (`in_a3`). Prove: `d_larghezze` (gemello: con le proporzioni sole otto sale in A3 e cinque in A4 non ci stanno) e `d_giorno_pieno`; mutanti: senza i minimi, il giorno sempre in A4 |
 | Una prova di `prove_15.py` che falliva a caso (21/11/2026) | `i_thread` accende il thread degli invii, che resta acceso fino alla fine delle prove; l'area dell'indirizzo della segreteria (1.12.6), aggiunta dopo, a volte trovava la sua email già partita dal thread e `j_segreteria_ovunque` falliva. Un difetto della prova, non del programma | L'area della 1.12.6 spostata prima di quella del thread, che resta l'ultima (lo dice una nota nel file); le prove sono le stesse, 72. Dieci giri di fila tutti verdi; con mezzo secondo di attesa dopo la prenotazione l'ordine di prima fallisce, quello nuovo no |
 | Tre prove nel browser senza `CHROMIUM` (21/11/2026) | `prove_sicurezza_browser.py`, `prove_animazioni.py` (solo nell'animata) e `strumenti/prova_aggiorna_adesso.py` aprivano Chromium senza `executable_path=os.environ.get('CHROMIUM')`, a differenza di tutte le altre prove e degli strumenti delle guide: in una sessione nel cloud dove la libreria Playwright di Python cerca un Chromium più nuovo di quello installato si fermavano dopo un secondo | Aprono Chromium come le altre; senza `CHROMIUM` (su Windows e in `prove.yml`) tutto resta come prima |
 | La «cornice» di `prove_sicurezza_browser.py` che falliva a caso (21/11/2026) | Con le due cartelle provate insieme la prova a volte non vedeva la risposta 403 alla richiesta della cornice da un altro sito: il testo restava giusto, ma Playwright non vedeva né la richiesta né la risposta (6 giri su 14 sotto carico, con una copia della prova che registrava anche le richieste fallite). Chrome fa girare la cornice chiusa in una sandbox in un processo suo, e il modulo partiva appena la cornice era pronta, prima che Playwright la seguisse. Aspettare di più non bastava; e il primo modo di riprovare non serviva, perché riapriva lo stesso indirizzo con la stessa ancora e il browser restava nella stessa pagina, senza rifare l'attacco (lo ha trovato la revisione della 1.12.7). Un difetto della prova, non del programma | Il modulo della cornice parte dopo un secondo (14 giri su 14 sotto lo stesso carico), e senza il 403 visto la prova riprova fino a tre volte, ogni volta da un indirizzo nuovo, con lo stesso criterio di prima (testo uguale e risposta 403; se il testo cambia fallisce subito): con il primo tentativo perso apposta, il secondo rifà l'attacco e vede il 403. Con il controllo della provenienza tolto dal gestionale la prova è rossa, cornice compresa |

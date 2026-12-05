@@ -18,7 +18,8 @@ casella, gestionale.js, la guida vecchia che porta a quella nuova), le fasce dei
 (giorno, settimana e mese con il database aggiornato, la durata delle fasce nel modulo del turno,
 lo stile, la guida), l'autoriparazione della 1.11 (/salute, la pagina Controllo del programma con i
 tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), e dalla 1.12.8 la pianificazione mensile delle sale
-operatorie (Excel, modello e PDF: reportlab e i caratteri di dati/caratteri dentro l'eseguibile). L'invio delle
+operatorie (Excel, modello e PDF: reportlab e i caratteri di dati/caratteri dentro l'eseguibile; dalla 1.12.9 anche del
+giorno e della settimana). L'invio delle
 email sul programma installato si prova con strumenti/prova_email_installato.py."""
 import json
 from datetime import date
@@ -132,6 +133,18 @@ for cosa, tipo, inizio in (('compilata.xlsx', 'spreadsheet', b'PK'), ('modello.x
         # mancante il PDF uscirebbe con l'Helvetica; le pagine in A3 orizzontale
         ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2 and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
     controlla('Pianificazione delle sale (1.12.8): %s' % cosa, ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
+# 1.12.9: la stessa pianificazione del giorno (A4 orizzontale fino a quattro sale) e della settimana (A3 orizzontale)
+oggi = date.today()
+for periodo, cosa, tipo, inizio in (('giorno', 'compilata.xlsx', 'spreadsheet', b'PK'), ('giorno', 'compilata.pdf', 'application/pdf', b'%PDF-'),
+                                    ('settimana', 'compilata.xlsx', 'spreadsheet', b'PK'),
+                                    ('settimana', 'compilata.pdf', 'application/pdf', b'%PDF-')):
+    s, b2, h = get('/esportazioni/pianificazione-sale/%s/%s/%s?struttura=1' % (periodo, oggi.isoformat(), cosa))
+    ok = s == 200 and b2[:len(inizio)] == inizio and tipo in h.get('Content-Type', '')
+    if cosa.endswith('.pdf'):
+        ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2
+        if periodo == 'settimana':
+            ok = ok and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
+    controlla('Pianificazione delle sale del %s (1.12.9): %s' % (periodo, cosa), ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
 for periodo, parte in (('giorno', 'tutto'), ('settimana', 'sala'), ('mese', 'tutto')):
     s, b, h = get('/esportazioni/%s/%s/%s.xlsx?struttura=1' % (periodo, parte, date.today().isoformat()))
     import io as _io, zipfile as _zip

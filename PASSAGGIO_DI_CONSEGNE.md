@@ -109,6 +109,17 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **Versione 1.12.9 (5 dicembre 2026): la pianificazione delle sale anche del giorno e della settimana.** Giovanni: «Il
+  report appena aggiunto deve essere, settimanale e giornaliero». Lo stesso report della 1.12.8 per un giorno o per una
+  settimana dal lunedì alla domenica, in Excel e in PDF, dalla pagina Esportazioni (la parte si chiama ora
+  «Pianificazione delle sale operatorie», con le righe Giorno, Settimana e Mese) e da «Stampa e scarica» di Sala e Posti
+  letto (sette voci). Il giorno in A4 orizzontale fino a quattro sale, altrimenti A3; settimana e mese in A3; il modello
+  vuoto solo per il mese. Con l'occasione: nel PDF le colonne DATA, GIORNO e FASCIA ORARIA non vanno più sotto la
+  larghezza del loro testo (con otto sale o più la data usciva dalla colonna, già nella 1.12.8). Fatta nel ramo
+  `lavoro-pianificazione-periodi` e poi unita al principale; i dettagli nei LEGGIMI (*Pianificazione mensile sale
+  operatorie*) e nello storico dei difetti. Da portare anche nel ramo della 1.13 (`ccr-interfaccia`), dove il report ha
+  la cornice nuova e il permesso degli altri PC (`accessi.CENSIMENTO` e `REGISTRA_LETTURE` per i due indirizzi nuovi,
+  `indirizzi.txt`, i cambiamenti approvati).
 - **Il lavoro a metà si salva su GitHub** (3 dicembre 2026, Giovanni: «Sì»). Fra il 29 novembre e il 3 dicembre
   l'ambiente nel cloud è stato azzerato, e la tappa 4 della 1.13, ferma a metà in una copia isolata e mai mandata su
   GitHub, è andata persa (le sue decisioni e domande sono in `piano/ESECUZIONE.md` del ramo `ccr-interfaccia`). Da

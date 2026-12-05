@@ -112,8 +112,8 @@ guasto creato apposta e riparato, anche sul programma vero avviato in processi a
 anche lo svuotamento dei file rovinati messi da parte), `prove_112.py` (dalla 1.12: gli
 ambulatori: matrice della settimana contro un oracolo minuto per minuto, programmazione del mese, i due Excel,
 Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.12.8: la
-pianificazione mensile delle sale operatorie contro un oracolo minuto per minuto, il modello vuoto calcolato da
-LibreOffice e le celle del PDF lette con pdftotext, se ci sono) e
+pianificazione delle sale operatorie contro un oracolo minuto per minuto, dalla 1.12.9 anche ogni giorno e ogni
+settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono) e
 `campagna.py` (casi generati con oracoli e
 invarianti). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`.
@@ -203,7 +203,13 @@ temporanea.
   giorno più alto di una pagina, reportlab si ferma) e ogni testo passa da `lettere_pdf` (i caratteri hanno solo le
   lettere latine: le altre diventano un segno simile o «?», mai un buco); l'Excel compilato stampa i giorni interi
   (`scala_e_interruzioni`: interruzioni alla fine dei giorni e scala fissa, perché con «Adatta a» Excel le ignora); il
-  modello vuoto senza mese nella testata. La licenza di ReportLab (e di charset-normalizer) è in
+  modello vuoto senza mese nella testata. Dalla 1.12.9 anche del giorno e della settimana (dal lunedì alla domenica):
+  `pianificazione(..., periodo)` cambia solo l'intervallo (`intervallo`), le righe di un giorno sono le stesse in ogni
+  periodo; indirizzi `/esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/compilata.xlsx|pdf` (quelli del
+  mese restano com'erano); il giorno in A4 fino a `SALE_IN_A4` sale (`in_a3`), altrimenti e per settimana e mese A3; il
+  modello vuoto solo per il mese. Nel PDF DATA, GIORNO e FASCIA ORARIA mai sotto `MINIMI_PDF` (`larghezze_pdf`). Nelle
+  voci di «Stampa e scarica» «Pianificazione sale…»: il menu Ambulatori ha già «Pianificazione della settimana».
+  La licenza di ReportLab (e di charset-normalizer) è in
   `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina restano dentro lo schermo anche aperte passandoci
   sopra (`gestionale.js`, `dentro`).
   La regola «una stanza ospita un medico alla volta» è una sola, `anagrafiche.stanza_gia_assegnata`,

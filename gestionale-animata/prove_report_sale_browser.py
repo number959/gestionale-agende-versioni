@@ -1,20 +1,23 @@
 # -*- coding: utf-8 -*-
-"""La pianificazione mensile delle sale operatorie (1.12.8, report_sale.py) nel browser, su un gestionale già avviato con i
+"""La pianificazione delle sale operatorie (report_sale.py: il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9)
+nel browser, su un gestionale già avviato con i
 dati di prova (strumenti/demo.py; la Clinica Posillipo ha la Sala A e la Sala B, con interventi di oggi e di domani):
 
     python prove_report_sale_browser.py http://127.0.0.1:5001
 
-- la pagina Esportazioni in Excel: la parte «Sala operatoria · pianificazione del mese» con i tre pulsanti del mese della
-  data scelta; i tre file scaricati con il loro nome (l'Excel con le sale della struttura e i giorni del mese, il PDF in
-  A3, il modello con le formule); cambiando la data cambia il mese; sul telefono niente scorrimento di lato;
+- la pagina Esportazioni in Excel: la parte «Pianificazione delle sale operatorie» con le righe del giorno, della
+  settimana e del mese della data scelta; i file scaricati con il loro nome (l'Excel con le sale della struttura e i
+  giorni del periodo, il PDF del giorno in A4 e quello della settimana e del mese in A3, il modello del mese con le
+  formule); cambiando la data cambiano giorno, settimana e mese; sul telefono niente scorrimento di lato;
 - la pagina Sala e i Posti letto: «Stampa e scarica» si apre (cercata per ruolo e nome, come un lettore di schermo), ha
-  le tre voci del mese, resta dentro lo schermo e scarica il PDF;
+  le sette voci (giorno, settimana e mese in Excel e in PDF, il modello del mese), resta dentro lo schermo e scarica il
+  PDF del giorno e del mese;
 - nessun errore JavaScript e nessuna domanda del browser. Non salva niente."""
 import calendar
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 
 from playwright.sync_api import sync_playwright
@@ -27,6 +30,7 @@ B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma ver
 esiti = []
 OGGI = date.today()
 MESE = OGGI.strftime('%Y-%m')
+LUNEDI = OGGI - timedelta(days=OGGI.weekday())
 
 
 def ok(n, c, d=''):
@@ -58,11 +62,27 @@ with sync_playwright() as p:
     pg.goto(B + '/esportazioni?struttura=1&data=%s' % OGGI.isoformat())
     parte = pg.locator('[data-guida="esportazioni-pianificazione-sale"]')
     parte.wait_for(state='visible')
-    titolo = pg.get_by_role('heading', name='Sala operatoria · pianificazione del mese')
-    ok('esportazioni: la parte «Sala operatoria · pianificazione del mese» si vede', titolo.is_visible())
+    titolo = pg.get_by_role('heading', name='Pianificazione delle sale operatorie')
+    ok('esportazioni: la parte «Pianificazione delle sale operatorie» si vede', titolo.is_visible())
     pulsanti = parte.get_by_role('link')
     nomi = [x.strip() for x in pulsanti.all_inner_texts()]
-    ok('esportazioni: tre pulsanti, Excel, PDF e modello', nomi == ["Scarica l'Excel", 'Scarica il PDF', 'Scarica il modello'], nomi)
+    ok('esportazioni: giorno, settimana e mese in Excel e in PDF, e il modello del mese',
+       nomi == ["Scarica l'Excel", 'Scarica il PDF'] * 3 + ['Scarica il modello'], nomi)
+    riga = {p: parte.locator('tr[data-periodo="%s"]' % p) for p in ('giorno', 'settimana', 'mese')}
+    for periodo, foglio, giorni_attesi, inizio, mediabox in (
+            ('giorno', 'Programmazione giornaliera', 1, OGGI, b'/MediaBox [ 0 0 841.8898 595.2756 ]'),
+            ('settimana', 'Programmazione settimanale', 7, LUNEDI, b'/MediaBox [ 0 0 1190.551 841.8898 ]')):
+        nome, dati = scarica(pg, lambda: riga[periodo].get_by_role('link', name="Scarica l'Excel").click())
+        ok('%s: l\'Excel si scarica con il suo nome' % periodo,
+           nome == 'pianificazione-sale-operatorie-%s-%s.xlsx' % (periodo, inizio.isoformat()), nome)
+        ws = load_workbook(BytesIO(dati))[foglio] if dati[:2] == b'PK' else None
+        giorni = sorted({ws.cell(r, 1).value.date() for r in range(6, ws.max_row + 1) if ws.cell(r, 1).value}) if ws else []
+        ok('%s: l\'Excel ha i giorni del periodo' % periodo, len(giorni) == giorni_attesi and giorni[0] == inizio, giorni)
+        nome, dati = scarica(pg, lambda: riga[periodo].get_by_role('link', name='Scarica il PDF').click())
+        ok('%s: il PDF si scarica con il suo nome, %s orizzontale' % (periodo, 'A4' if periodo == 'giorno' else 'A3'),
+           nome == 'pianificazione-sale-operatorie-%s-%s.pdf' % (periodo, inizio.isoformat()) and mediabox in dati,
+           (nome, re.findall(rb'/MediaBox[^\]]*\]', dati)[:1]))
+    parte = riga['mese']
     nome, dati = scarica(pg, lambda: parte.get_by_role('link', name="Scarica l'Excel").click())
     ok('l\'Excel compilato si scarica con il suo nome', nome == 'pianificazione-sale-operatorie-%s.xlsx' % MESE, nome)
     wb = load_workbook(BytesIO(dati)) if dati[:2] == b'PK' else None
@@ -91,6 +111,11 @@ with sync_playwright() as p:
     href = parte.get_by_role('link', name='Scarica il PDF').get_attribute('href') or ''
     ok('cambiando la data cambia il mese dei tre file', href.startswith('/esportazioni/pianificazione-sale/2027-02/compilata.pdf'),
        href)
+    href = riga['giorno'].get_by_role('link', name='Scarica il PDF').get_attribute('href') or ''
+    ok('cambiando la data cambiano anche il giorno e la settimana',
+       href.startswith('/esportazioni/pianificazione-sale/giorno/2027-02-15/compilata.pdf') and
+       (riga['settimana'].get_by_role('link', name="Scarica l'Excel").get_attribute('href') or '').startswith(
+           '/esportazioni/pianificazione-sale/settimana/2027-02-15/compilata.xlsx'), href)
     pg.set_viewport_size({'width': 390, 'height': 800})
     largo = pg.evaluate('document.documentElement.scrollWidth')
     ok('esportazioni sul telefono: niente scorrimento di lato anche con la parte nuova', largo <= 392, largo)
@@ -102,14 +127,22 @@ with sync_playwright() as p:
         pg.goto(B + indirizzo)
         tendina = apri_comandi(pg, 'Stampa e scarica')
         voci = [x.split('\n')[0].strip() for x in tendina.get_by_role('link').all_inner_texts()]
-        ok('%s: «Stampa e scarica» con le tre voci della pianificazione' % nome_pagina,
-           voci == ['Pianificazione delle sale in Excel', 'Pianificazione delle sale in PDF', 'Modello vuoto in Excel'], voci)
+        ok('%s: «Stampa e scarica» con le sette voci della pianificazione' % nome_pagina,
+           voci == ['Pianificazione sale del giorno in Excel', 'Pianificazione sale del giorno in PDF',
+                    'Pianificazione sale della settimana in Excel', 'Pianificazione sale della settimana in PDF',
+                    'Pianificazione sale del mese in Excel', 'Pianificazione sale del mese in PDF',
+                    'Modello vuoto del mese in Excel'], voci)
         box = tendina.bounding_box()
         ok('%s: la tendina resta dentro lo schermo' % nome_pagina,
            box and box['x'] >= 0 and box['x'] + box['width'] <= 1366, box)
-        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione delle sale in PDF').click())
+        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione sale del mese in PDF').click())
         ok('%s: il PDF del mese si scarica dalla tendina' % nome_pagina,
            nome == 'pianificazione-sale-operatorie-%s.pdf' % MESE and dati[:5] == b'%PDF-', (nome, dati[:8]))
+        tendina = apri_comandi(pg, 'Stampa e scarica')
+        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione sale del giorno in PDF').click())
+        ok('%s: il PDF del giorno si scarica dalla tendina, in A4' % nome_pagina,
+           nome == 'pianificazione-sale-operatorie-giorno-%s.pdf' % OGGI.isoformat() and
+           b'/MediaBox [ 0 0 841.8898 595.2756 ]' in dati, (nome, dati[:8]))
 
     ok('nessun errore JavaScript', not err, err[:3])
     ok('nessuna domanda del browser inattesa', not domande.inattese, domande.inattese)

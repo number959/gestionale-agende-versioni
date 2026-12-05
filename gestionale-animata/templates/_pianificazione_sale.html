@@ -1,10 +1,15 @@
-{#- «Stampa e scarica» delle pagine della Sala (1.12.8): la pianificazione mensile delle sale operatorie del mese di
-    'giorno' (report_sale.py), in Excel compilato, in PDF e il modello vuoto. Vuole 'giorno' e 'sid'. -#}
+{#- «Stampa e scarica» delle pagine della Sala: la pianificazione delle sale operatorie (report_sale.py) del giorno, della
+    settimana (dal lunedì alla domenica) e del mese di 'giorno', in Excel compilato e in PDF, e il modello vuoto del mese
+    (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9). Vuole 'giorno' e 'sid'. -#}
     <div class="gruppo-comandi" data-guida="sala-pianificazione">
       <button type="button" class="bottone apri-gruppo" aria-haspopup="true" aria-expanded="false">Stampa e scarica<span class="freccia" aria-hidden="true"></span></button>
       <div class="tendina" role="menu">
-        <a href="{{ url_for('report_sale.compilata_excel', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Pianificazione delle sale in Excel</b><small>{{ nome_del_mese(giorno) }}: ogni giorno dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento</small></a>
-        <a href="{{ url_for('report_sale.compilata_pdf', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Pianificazione delle sale in PDF</b><small>lo stesso report, A3 orizzontale, pronto da stampare</small></a>
-        <a href="{{ url_for('report_sale.modello_excel', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Modello vuoto in Excel</b><small>da compilare a mano, con mese e anno nelle celle gialle</small></a>
+        <a href="{{ url_for('report_sale.periodo_excel', periodo='giorno', iso=giorno.isoformat(), struttura=sid) }}"><b>Pianificazione sale del giorno in Excel</b><small>{{ quando_sale('giorno', giorno) }}: le fasce dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento</small></a>
+        <a href="{{ url_for('report_sale.periodo_pdf', periodo='giorno', iso=giorno.isoformat(), struttura=sid) }}"><b>Pianificazione sale del giorno in PDF</b><small>lo stesso, pronto da stampare: in A4 orizzontale (in A3 se le sale sono più di quattro)</small></a>
+        <a href="{{ url_for('report_sale.periodo_excel', periodo='settimana', iso=giorno.isoformat(), struttura=sid) }}"><b>Pianificazione sale della settimana in Excel</b><small>{{ quando_sale('settimana', giorno) }}, dal lunedì alla domenica</small></a>
+        <a href="{{ url_for('report_sale.periodo_pdf', periodo='settimana', iso=giorno.isoformat(), struttura=sid) }}"><b>Pianificazione sale della settimana in PDF</b><small>la stessa, in A3 orizzontale, pronta da stampare</small></a>
+        <a href="{{ url_for('report_sale.compilata_excel', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Pianificazione sale del mese in Excel</b><small>{{ nome_del_mese(giorno) }}: ogni giorno dalle 08:00 alle 19:00</small></a>
+        <a href="{{ url_for('report_sale.compilata_pdf', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Pianificazione sale del mese in PDF</b><small>lo stesso, in A3 orizzontale, pronto da stampare</small></a>
+        <a href="{{ url_for('report_sale.modello_excel', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Modello vuoto del mese in Excel</b><small>da compilare a mano, con mese e anno nelle celle gialle</small></a>
       </div>
     </div>

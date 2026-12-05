@@ -747,7 +747,8 @@ ARTICOLI += [
                'pianificazione delle sale operatorie del giorno, della settimana (dal lunedì alla domenica) o del mese '
                'della data scelta, compilato dal programma con gli interventi (ogni giorno dalle 08:00 alle 19:00, i '
                'chirurghi e il tipo di intervento in ogni sala, senza pazienti), in Excel o in PDF da stampare (il giorno '
-               'in A4, la settimana e il mese in A3), più il modello vuoto del mese da compilare a mano. C\'è anche in '
+               'in A4, in A3 con più di quattro sale; la settimana e il mese in A3), più il modello vuoto del mese da '
+               'compilare a mano. C\'è anche in '
                '«Stampa e scarica» della pagina Sala.', '[data-guida="esportazioni-pianificazione-sale"]'),
          ]),
     # ------------------------------------------------------- email e WhatsApp
