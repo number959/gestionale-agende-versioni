@@ -120,6 +120,13 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   operatorie*) e nello storico dei difetti. Da portare anche nel ramo della 1.13 (`ccr-interfaccia`), dove il report ha
   la cornice nuova e il permesso degli altri PC (`accessi.CENSIMENTO` e `REGISTRA_LETTURE` per i due indirizzi nuovi,
   `indirizzi.txt`, i cambiamenti approvati).
+  **Pubblicata e segnata ultima il 5 dicembre 2026** (Giovanni: «Sì pubblica così che possono scaricarla»): `pubblica.yml`
+  con la casella «ultima» accesa (esecuzione 47570467456, dal commit e9bdc2a, con le prove su Windows verdi), release
+  `v1.12.9` con i due Setup, i due file delle versioni e il PDF della guida. Dopo: `latest` dice 1.12.9 nei due file
+  delle versioni e le impronte dei Setup scaricati da lì sono giuste; in Wine la 1.12.8 pubblicata e sopra i Setup
+  pubblicati della 1.12.9, 74 controlli su 74 nella normale e nell'animata. Prima: tutte le prove nelle due cartelle,
+  senza browser (28 raccolte) e nel browser (13 e 15), e una revisione indipendente, che ha trovato la prima pagina vuota
+  sotto il titolo (corretta, vedi lo storico dei difetti nei LEGGIMI).
 - **Il lavoro a metà si salva su GitHub** (3 dicembre 2026, Giovanni: «Sì»). Fra il 29 novembre e il 3 dicembre
   l'ambiente nel cloud è stato azzerato, e la tappa 4 della 1.13, ferma a metà in una copia isolata e mai mandata su
   GitHub, è andata persa (le sue decisioni e domande sono in `piano/ESECUZIONE.md` del ramo `ccr-interfaccia`). Da
