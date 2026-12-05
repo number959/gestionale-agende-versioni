@@ -144,7 +144,7 @@ for periodo, cosa, tipo, inizio in (('giorno', 'compilata.xlsx', 'spreadsheet', 
         ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2
         if periodo == 'settimana':
             ok = ok and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
-    controlla('Pianificazione delle sale del %s (1.12.9): %s' % (periodo, cosa), ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
+    controlla('Pianificazione delle sale (1.12.9, %s): %s' % (periodo, cosa), ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
 for periodo, parte in (('giorno', 'tutto'), ('settimana', 'sala'), ('mese', 'tutto')):
     s, b, h = get('/esportazioni/%s/%s/%s.xlsx?struttura=1' % (periodo, parte, date.today().isoformat()))
     import io as _io, zipfile as _zip

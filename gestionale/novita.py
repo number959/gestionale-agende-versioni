@@ -17,7 +17,8 @@ NOVITA = [
         dict(titolo='La pianificazione delle sale anche del giorno e della settimana',
              testo='La pianificazione delle sale operatorie si scarica anche per un giorno e per una settimana, dal lunedì '
                    'alla domenica, oltre che per il mese: in Esportazioni in Excel, sotto, alla voce «Pianificazione delle '
-                   'sale operatorie», per la data scelta, in Excel o in PDF (il giorno in A4, la settimana in A3). Anche da '
+                   'sale operatorie», per la data scelta, in Excel o in PDF (il giorno in A4, o in A3 se le sale sono più di '
+                   'quattro; la settimana in A3). Anche da '
                    '«Stampa e scarica» nella pagina Sala e nei Posti letto. Le righe sono le stesse del mese.',
              guida='esportazioni'),
     ]),

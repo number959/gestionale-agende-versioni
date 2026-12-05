@@ -414,7 +414,10 @@ def scala_e_interruzioni(ws, colonne, giorni, carta=(A3_LARGO, A3_ALTO)):
     si ripete). Excel
     ignora le interruzioni con «Adatta a 1 pagina di larghezza»: qui la scala è fissa, 100% se le colonne ci stanno (fino
     a cinque sale), altrimenti quella che le fa stare, con un poco di margine. Un giorno più alto di una pagina continua
-    nella pagina dopo (le interruzioni dentro le mette Excel). Torna la scala e le righe dopo cui va a capo."""
+    nella pagina dopo (le interruzioni dentro le mette Excel). Il primo giorno comincia sempre nella prima pagina, sotto
+    il titolo, anche se lì non ci sta intero (revisione della 1.12.9: prima andava tutto nella pagina 2, con
+    un'interruzione dopo la riga 5, e la prima restava vuota; nel file del giorno è l'unico). Torna la scala e le righe
+    dopo cui va a capo."""
     from openpyxl.worksheet.properties import PageSetupProperties
     m = ws.page_margins
     largo = carta[0] - (m.left + m.right) * 72
@@ -431,15 +434,15 @@ def scala_e_interruzioni(ws, colonne, giorni, carta=(A3_LARGO, A3_ALTO)):
     testa = h(RIGA_TESTA)
     usato = sum(h(r) for r in range(1, RIGA_TESTA + 1))
     dopo = []
-    for prima, ultima in giorni:
+    for k, (prima, ultima) in enumerate(giorni):
         alto_giorno = sum(h(r) for r in range(prima, ultima + 1))
-        if usato + alto_giorno > posto and usato > testa:
+        if k and usato + alto_giorno > posto and usato > testa:
             dopo.append(prima - 1)
             usato = testa
         if usato + alto_giorno <= posto:
             usato += alto_giorno
             continue
-        for r in range(prima, ultima + 1):          # più alto di una pagina: va a capo da sé dove non ci sta più
+        for r in range(prima, ultima + 1):          # più alto del posto che resta: va a capo da sé dove non ci sta più
             usato = testa + h(r) if usato + h(r) > posto else usato + h(r)
     for r in dopo:
         ws.row_breaks.append(Break(id=r))
@@ -566,8 +569,10 @@ def istruzioni_compilato(piano):
         'Contano gli interventi prenotati, confermati o arrivati; i disdetti e i non presentati no. Non ci sono i dati dei '
         'pazienti: per quelli c\'è la lista operatoria del giorno, nella pagina Sala.',
         'La stampa è impostata in formato %s orizzontale, con intestazioni ripetute su ogni pagina; un giorno non si '
-        'divide fra due pagine. Il modello vuoto%s, da compilare a mano, si scarica dalla stessa voce.'
-        % (carta, '' if periodo == 'mese' else ' del mese'),
+        'divide fra due pagine. %s' % (carta, 'Il modello vuoto, da compilare a mano, si scarica dalla stessa voce.'
+                                       if periodo == 'mese' else 'Il modello vuoto, da compilare a mano, c\'è solo per il '
+                                       'mese: si scarica dalla riga Mese di Esportazioni in Excel o da «Stampa e '
+                                       'scarica» della pagina Sala.'),
     )
 
 
@@ -780,6 +785,12 @@ def documento_pdf(piano, adesso=None):
         # una cosa impossibile (LayoutError: niente PDF, «Qualcosa non è andato»; revisione del 28/11): un giorno così
         # si divide fra due pagine, con le intestazioni ripetute, e una riga sola più alta del posto si divide anche lei
         posto = pagina[1] - MARGINE_SOPRA - MARGINE_SOTTO - 12 - alta(dati[:1]) - 1
+        # il primo giorno ha meno posto: sopra ci sono il titolo, la riga 2 e la legenda. Resta intero solo se ci sta lì;
+        # se no comincia nella prima pagina e continua nella dopo (revisione della 1.12.9: con il posto di una pagina
+        # intera il NOSPLIT lo portava tutto nella pagina 2, e la prima restava vuota sotto il titolo). 12 punti di
+        # margine: meglio un giorno diviso che una pagina vuota
+        sopra = sum(x.wrap(utile, pagina[1])[1] + x.getSpaceBefore() + x.getSpaceAfter() for x in storia)
+        posto_primo = posto - sopra - 12
         riga_troppo_alta = False
         riga = 1
         for n, giorno in enumerate(piano['giorni']):
@@ -793,7 +804,7 @@ def documento_pdf(piano, adesso=None):
             if n % 2:
                 comandi.append(('BACKGROUND', (0, da), (-1, a), _colore(AZZURRO_GIORNO)))
             comandi.append(('LINEBELOW', (0, a), (-1, a), 1.2, blu))
-            if giorno_in_una_pagina(alta(dati[da:a + 1]), posto):
+            if giorno_in_una_pagina(alta(dati[da:a + 1]), posto_primo if n == 0 else posto):
                 comandi.append(('NOSPLIT', (0, da), (-1, a)))      # un giorno non si divide fra due pagine
             elif not riga_troppo_alta:
                 riga_troppo_alta = any(alta([x]) > posto for x in dati[da:a + 1])

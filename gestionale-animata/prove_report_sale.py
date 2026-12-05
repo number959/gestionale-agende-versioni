@@ -1885,7 +1885,7 @@ def d_testata():
         ist = wb['Istruzioni']
         assert quando in ist['B3'].value and 'non serve compilarlo' in ist['B3'].value, ist['B3'].value
         assert ('%s orizzontale' % ('A4' if periodo == 'giorno' else 'A3')) in ist['B8'].value, ist['B8'].value
-        assert 'modello vuoto del mese' in ist['B8'].value and RS.FASCE_IN_PIU in ist['B4'].value
+        assert "c'è solo per il mese" in ist['B8'].value and RS.FASCE_IN_PIU in ist['B4'].value
         assert not any(c.data_type == 'f' for x in wb.worksheets for riga in x.iter_rows() for c in riga)
     assert RS.nome_del_periodo('settimana', date(2027, 1, 11), date(2027, 1, 17)) == "dall'11 al 17 gennaio 2027"
     assert RS.nome_del_periodo('settimana', date(2026, 11, 2), date(2026, 11, 8)) == "dal 2 all'8 novembre 2026"
@@ -2054,7 +2054,55 @@ def d_larghezze():
     return 'minimi giusti con Inter e Helvetica; le proporzioni di prima fino a sette sale in A3 e quattro in A4'
 
 
+def d_prima_pagina():
+    """Revisione della 1.12.9: un giorno che non sta nella prima pagina sotto il titolo non deve lasciarla vuota. Prima,
+    per la regola «un giorno non si divide fra due pagine», il giorno (nel file del giorno l'unico, nel mese il primo)
+    andava tutto nella pagina 2: nell'Excel un'interruzione subito dopo la riga 5, nel PDF il NOSPLIT. Ora il primo
+    giorno comincia sempre nella prima pagina. Prova: i tre giorni pieni di Clinica Piena (Excel del giorno, della
+    settimana e del mese: nessuna interruzione dopo la riga 5), e un giorno di Clinica Prova reso via via più alto (testi
+    sempre più lunghi nelle celle), in A4: per ogni altezza la prima pagina del PDF ha delle righe (con pdftotext) e
+    l'Excel non va a capo dopo la riga 5. Gemello: un giorno leggero sta in una pagina, intero."""
+    def interruzioni(ws):
+        return [b.id for b in ws.row_breaks.brk]
+    for g in (date(2027, 1, 13), date(2027, 1, 14), date(2027, 1, 21)):
+        for periodo, foglio in (('giorno', 'Programmazione giornaliera'), ('settimana', 'Programmazione settimanale')):
+            ws = libro(url_periodo(periodo, g, struttura=PIENA))[foglio]
+            assert RS.RIGA_TESTA not in interruzioni(ws), (periodo, g, interruzioni(ws))
+    ws = libro(url(date(2027, 1, 1), struttura=PIENA))['Programmazione mensile']
+    assert RS.RIGA_TESTA not in interruzioni(ws), interruzioni(ws)
+    s = S()
+    try:
+        base = RS.pianificazione(s, s.get(Struttura, 1), date(2026, 12, 9), 'giorno')
+    finally:
+        s.close()
+    assert not RS.in_a3('giorno', len(base['sale'])), len(base['sale'])
+    # il giorno cresce di una riga di testo alla volta (circa 10 punti: un pezzo di testo in più in una fascia per volta),
+    # così passa di sicuro per le altezze fra il posto sotto il titolo e quello di una pagina intera (circa 90 punti in A4)
+    pagine_viste = set()
+    righe = base['giorni'][0]['righe']
+    for passo in range(0, 72):
+        nuove = [dict(r, celle=['Cataratta con impianto ' * ((passo + 11 - i) // 12)] * len(r['celle']))
+                 for i, r in enumerate(righe)]
+        piano = dict(base, giorni=[dict(base['giorni'][0], righe=nuove)])
+        ws = RS.libro_compilato(piano)['Programmazione giornaliera']
+        assert RS.RIGA_TESTA not in interruzioni(ws), (passo, interruzioni(ws))
+        dati = RS.documento_pdf(piano).getvalue()
+        n = pagine_pdf(dati)
+        pagine_viste.add(n)
+        if c_e('pdftotext'):
+            # la data c'è una volta anche senza righe, nella riga 2 («DATA 09/12/2026»): una riga del giorno è la seconda
+            prima = PP.testo(dati, '-f', '1', '-l', '1', '-layout', cartella=PROVVISORIA)
+            assert prima.count('09/12/2026') >= 2, 'passo %d: %d pagine, la prima senza righe' % (passo, n)
+    assert 1 in pagine_viste and max(pagine_viste) >= 2, pagine_viste
+    fatto = 'tre giorni pieni senza la pagina vuota; un giorno via via più alto, da 1 a %d pagine A4' % max(pagine_viste)
+    if not c_e('pdftotext'):
+        fatto += '; saltato: la prima pagina del PDF letta (manca pdftotext)'
+    return fatto
+
+
 prova('ogni settimana dei quattro mesi e ogni giorno di dicembre contro l\'oracolo minuto per minuto', d_contro_oracolo)
+prova('un giorno che non sta sotto il titolo comincia nella prima pagina, nell\'Excel e nel PDF (revisione della 1.12.9)',
+      d_prima_pagina)
 prova('le righe di ogni giorno di dicembre uguali nel giorno, nella settimana e nel mese (gemello: la sala spenta solo '
       'dove opera)', d_come_nel_mese)
 prova('titolo, riga 2, foglio, carta, testata, istruzioni e nomi del giorno e della settimana; indirizzi sbagliati',
