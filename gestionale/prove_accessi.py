@@ -3024,7 +3024,7 @@ def z_nv_statistiche_e_report():
 
 # ============================== dalla revisione dell'unione del ramo della 1.13 (8d9ec96): i problemi A, B e C dell'accesso
 def z_rv_guida_con_le_immagini_solo_con_la_guida():
-    """Problema A: il giro della guida sullo schermo (dalla cornice: Aiuto → Guida di questa pagina, l'invito in Oggi)
+    """Problema A: il giro della guida sullo schermo (dal menu: Aiuto → Guida di questa pagina, l'invito in Oggi)
     finiva sempre con «La guida con le immagini», verso /aiuto/<guida>, che è di «Guida e aiuto»: chi non l'ha finiva su un
     403. Ora passi.json dà l'articolo vuoto, e guida.js mostra il collegamento solo se c'è. Per ogni guida: senza la Guida
     i passi ci sono e l'articolo no (e l'articolo, aperto a mano, è proprio un 403: il gemello del perché); con la Guida
