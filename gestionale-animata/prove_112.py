@@ -1192,12 +1192,16 @@ def d_settimana():
     tid = s.scalars(select(Turno).where(Turno.operatore_id == I['Lippiello'])).first().id
     s.close()
     assert ('/anagrafiche/turni/%d?torna=/ambulatori/settimana/2026-12-07' % tid) in t, t[t.find('/anagrafiche/turni/'):][:120]
-    # il «+» c'e' solo nei giorni da oggi in poi (dicembre 2026 e' nel futuro, ottobre 2026 nel passato)
+    # il «+» c'e' solo nei giorni da oggi in poi (ottobre 2026 e' nel passato): 48 mezze giornate aperte nella settimana
+    # (6 stanze, 6 giorni, 2 mezze giornate, meno le 24 chiuse), con il «+» quelle da oggi (dal 7/12/2026 la settimana
+    # della prova non e' piu' tutta nel futuro: prima si contavano solo quelle da oggi e la prova cadeva)
     s = S()
     v = AM.matrice(s, LUN, s.get(Struttura, 1))
     s.close()
-    aperte = sum(1 for r_ in v['righe'] for c in r_['celle'] if not c['chiuso'] and c['data'] >= OGGI)
-    assert aperte == 6 * 6 * 2 - 24 and t.count('<details class="metti">') == aperte, (aperte, t.count('<details class="metti">'))
+    celle = [c for r_ in v['righe'] for c in r_['celle'] if not c['chiuso']]
+    aperte = sum(1 for c in celle if c['data'] >= OGGI)
+    assert len(celle) == 6 * 6 * 2 - 24 and t.count('<details class="metti">') == aperte, \
+        (len(celle), aperte, t.count('<details class="metti">'))
     passato = date(2026, 10, 5)
     t2 = testo(C.get('/ambulatori/settimana/%s' % passato.isoformat()))
     assert '<details class="metti">' not in t2 and 'id="matrice-ambulatori"' in t2
