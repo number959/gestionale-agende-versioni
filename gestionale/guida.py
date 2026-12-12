@@ -1030,7 +1030,7 @@ def passi_json(slug):
         abort(404)
     # l'ultimo passo porta alla guida con le immagini (guida.js), che è dell'area «Guida e aiuto»: dagli altri PC solo a
     # chi ce l'ha, altrimenti il collegamento non c'è (revisione del 22/11: portava al 403). I passi sono di tutti.
-    articolo = url_for('guida.articolo', slug=slug) if accessi.si_apre('guida.articolo') else ''
+    articolo = url_for('guida.articolo', slug=slug) if accessi.puo('guida') else ''
     testo = json.dumps({'slug': a['slug'], 'titolo': a['titolo'], 'passi': a['passi'], 'articolo': articolo},
                        ensure_ascii=False)
     testo = testo.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')

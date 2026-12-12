@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Prove dell'accesso dagli altri PC della rete (accessi.py, dalla 1.13).
+"""Prove dell'accesso dagli altri PC della rete (accessi.py, dalla 1.12.10).
 
 Le richieste «dalla rete» si fanno con il test_client di Flask cambiando l'ambiente: REMOTE_ADDR di un altro PC,
 la presa della rete (environ['gestionale.presa_rete'], come la mette accessi.MarcaRete), X-Forwarded-For, Forwarded
@@ -763,8 +763,12 @@ def k_messaggi_e_registro():
         assert any(atteso_ in r for r in righe), 'manca nel registro: %s' % atteso_
     assert not any('/oggi' in r and 'Tutto Provolo' in r for r in righe), 'gemello: una pagina normale non si scrive'
     # ogni Excel e ogni documento scaricato dalla rete si scrive: le funzioni che danno un Excel sono in REGISTRA_LETTURE
-    excel = {r.endpoint for r in A.app.url_map.iter_rules() if 'excel' in r.endpoint or r.rule.endswith(('.xlsx', '/excel'))}
-    assert excel <= accessi.REGISTRA_LETTURE, 'Excel non scritti nel registro: %s' % sorted(excel - accessi.REGISTRA_LETTURE)
+    # (anche i PDF: la pianificazione delle sale operatorie; il gemello: il controllo vede i due PDF che ci sono)
+    excel = {r.endpoint for r in A.app.url_map.iter_rules()
+             if 'excel' in r.endpoint or r.rule.endswith(('.xlsx', '/excel', '.pdf'))}
+    assert {'report_sale.compilata_pdf', 'report_sale.periodo_pdf'} <= excel, \
+        'gemello: il controllo non vede i PDF della pianificazione delle sale'
+    assert excel <= accessi.REGISTRA_LETTURE, 'Excel e PDF non scritti nel registro: %s' % sorted(excel - accessi.REGISTRA_LETTURE)
     # i file più vecchi di un anno e mezzo si cancellano all'avvio, gli altri no
     vecchio = os.path.join(PROVVISORIA, 'accessi', 'accessi-2020-01-01.log')
     recente = os.path.join(PROVVISORIA, 'accessi', 'accessi-%s.log' % (date.today() - timedelta(days=30)).isoformat())
@@ -1615,8 +1619,8 @@ def y_come_l_eseguibile():
 def a_nessun_modulo_importa_app():
     """Revisione del 22/11 (grave): un modulo del programma che fa «from app import» o «import app» (anche dentro una
     funzione) carica nell'eseguibile una seconda copia di app.py, che gira come «__main__». Qui i moduli raggiunti dagli
-    import di app.py, e lo stesso per prova.py (il programma di prova): nessuno importa il suo programma. Gemello: lo
-    stesso controllo trova gli «import app» di prova.py e di campagna.py, che sono programmi a sé."""
+    import di app.py: nessuno importa il programma. Gemello: lo stesso controllo trova l'«import app» di campagna.py, che è
+    un programma a sé."""
     import ast
     cartella = os.path.dirname(os.path.abspath(__file__))
     locali = {n[:-3] for n in os.listdir(cartella) if n.endswith('.py')}
@@ -1640,14 +1644,13 @@ def a_nessun_modulo_importa_app():
                 visti.add(m)
                 da_fare.append(m)
         return visti
-    for principale in ('app', 'prova'):
+    for principale in ('app',):
         moduli = raggiunti(principale)
         assert 'accessi' in moduli and 'viste' in moduli and len(moduli) > 25, (principale, sorted(moduli))
         colpevoli = sorted(m for m in moduli if principale in importati(m))
         assert not colpevoli, 'importano %s (nell\'eseguibile ne caricano una seconda copia): %s' % (principale, colpevoli)
-    assert 'app' in importati('prova') and 'app' in importati('campagna'), 'gemello: il controllo non vede gli import'
-    return '%d moduli del programma e %d della prova: nessuno importa il suo programma' % (
-        len(raggiunti('app')), len(raggiunti('prova')))
+    assert 'app' in importati('campagna'), 'gemello: il controllo non vede gli import'
+    return '%d moduli del programma: nessuno importa il programma' % len(raggiunti('app'))
 
 
 def y_programma_vero():
@@ -2332,7 +2335,7 @@ def bomba_excel(righe, colonne=10):
 
 
 def leggi_come_prima(dati):
-    """L'oracolo: importa.leggi_file per gli .xlsx com'era fino alla 1.13 (il foglio aperto per intero), copiato qui
+    """L'oracolo: importa.leggi_file per gli .xlsx com'era fino alla 1.12.9 (il foglio aperto per intero), copiato qui
     e da non toccare. La lettura nuova, in sola lettura, deve dare le stesse righe."""
     from openpyxl import load_workbook
     import importa
@@ -2635,8 +2638,8 @@ def z_nv_scarica_degli_ambulatori():
     pagine = ('/ambulatori/settimana/%s?struttura=%d' % (lunedi.isoformat(), sid),
               '/ambulatori/mese/%s?struttura=%d' % (OGGI[:7], sid))
 
-    def corpo(t):                           # il menu (_menu.html) non si tocca fino alla tappa 2: solo la pagina
-        return t[t.index('<main id="principale">'):]
+    def corpo(t):                           # il menu (_menu.html) non si tocca: solo la pagina, dopo il menu
+        return t[t.index('</nav>'):]
     soli = dentro_come('Ambulatori Soli', '192.168.1.231')
     stat = dentro_come('Ambulatori Statistiche', '192.168.1.232')
     for url in pagine:
@@ -2930,7 +2933,7 @@ def z_nv_rifiuto_e_pagina_per_la_segreteria():
     alle scelte di tutti i giorni, c'erano Caddy, Caddyfile, netsh e «Altri nomi»; ogni utente era una tabella aperta di 13
     righe; la barra «Entrato da un altro PC» non aveva stile. Ora: il percorso vero (gemello: in Impostazioni c'è il
     bottone «Aree e accessi»), le cose da tecnico in riquadri chiusi «Per l'assistenza», gli utenti chiusi con le parti in
-    una riga, la barra con il suo stile in veste.css."""
+    una riga, la barra con il suo stile (allineata ai messaggi, nel modello)."""
     ospiti(('Rifiuto Esempietti', {'agenda': 'guarda'}))
     c = dentro_come('Rifiuto Esempietti', '192.168.1.252')
     assert re.search(r'<details class="per-assistenza" open', locale().get('/configura/accessi').get_data(as_text=True)), \
@@ -2940,9 +2943,7 @@ def z_nv_rifiuto_e_pagina_per_la_segreteria():
     assert 'Configura → Impostazioni → Aree e accessi' in t, 'il percorso della pagina nel rifiuto'
     assert 'href="%s"' % per('accessi.pagina') in locale().get('/impostazioni').get_data(as_text=True), \
         'gemello: il percorso è vero (Impostazioni ha il bottone)'
-    assert 'v-utente-rete' in testo(chiedi(c, 'GET', '/oggi'))
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'veste.css'), encoding='utf-8') as f:
-        assert '.v-utente-rete {' in f.read()
+    assert re.search(r'<div class="utente-rete"[^>]* style="padding:8px 18px 0"', testo(chiedi(c, 'GET', '/oggi')))
     t = locale().get('/configura/accessi').get_data(as_text=True)
     chiusi = re.findall(r'<details class="per-assistenza"[^>]*>(.*?)</details>', t, re.S)
     for parola in ('Caddyfile', 'netsh', 'Altri nomi di questo PC'):
@@ -3019,6 +3020,164 @@ def z_nv_statistiche_e_report():
             for x in di_soldi:
                 assert (x in testi) == con_soldi, (nome or 'PC', chiave, x, 'gemello: ci sono' if con_soldi else 'importi')
     return 'pagine ed Excel di Statistiche e report: pazienti con Pazienti o Agenda, importi con la Cassa, colonne tolte'
+
+
+# ============================== dalla revisione dell'unione del ramo della 1.13 (8d9ec96): i problemi A, B e C dell'accesso
+def z_rv_guida_con_le_immagini_solo_con_la_guida():
+    """Problema A: il giro della guida sullo schermo (dalla cornice: Aiuto → Guida di questa pagina, l'invito in Oggi)
+    finiva sempre con «La guida con le immagini», verso /aiuto/<guida>, che è di «Guida e aiuto»: chi non l'ha finiva su un
+    403. Ora passi.json dà l'articolo vuoto, e guida.js mostra il collegamento solo se c'è. Per ogni guida: senza la Guida
+    i passi ci sono e l'articolo no (e l'articolo, aperto a mano, è proprio un 403: il gemello del perché); con la Guida
+    l'articolo c'è e si apre; sul PC c'è sempre."""
+    import guida
+    ospiti(('Giro Senza Guida', {'agenda': 'modifica'}), ('Giro Con Guida', {'agenda': 'modifica', 'guida': 'guarda'}))
+    senza, con, pc = dentro_come('Giro Senza Guida', '192.168.9.1'), dentro_come('Giro Con Guida', '192.168.9.2'), locale()
+    n = 0
+    for a in guida.ARTICOLI:
+        url, art = '/aiuto/%s/passi.json' % a['slug'], '/aiuto/%s' % a['slug']
+        d = chiedi(senza, 'GET', url)
+        assert d.status_code == 200 and d.json['passi'] and d.json['articolo'] == '', (a['slug'], d.status_code, d.json)
+        assert chiedi(con, 'GET', url).json['articolo'] == art, ('gemello: con la Guida l\'articolo c\'è', a['slug'])
+        assert pc.get(url).json['articolo'] == art, ('sul PC l\'articolo c\'è sempre', a['slug'])
+        n += 1
+    assert rifiutata(chiedi(senza, 'GET', '/aiuto/come-e-fatto')), 'gemello: senza la Guida l\'articolo è un 403'
+    assert chiedi(con, 'GET', '/aiuto/come-e-fatto').status_code == 200, 'gemello: con la Guida l\'articolo si apre'
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'guida.js'), encoding='utf-8') as f:
+        js = f.read()
+    assert 'if (ultimo && giro.articolo) {' in js and "articolo: dati.articolo || ''" in js, \
+        'guida.js deve mostrare «La guida con le immagini» solo se passi.json dà l\'articolo'
+    return '%d guide: senza la Guida i passi senza l\'articolo, con la Guida e sul PC con l\'articolo' % n
+
+
+def persone_dei_turni():
+    """Due persone del personale (la griglia dei turni non è vuota), una volta sola."""
+    from modelli import Persona
+    s = A.Sessione()
+    try:
+        if not s.scalars(select(Persona.id)).first():
+            s.add_all([Persona(cognome='Fittizi', nome='Ada', ruolo='INFERMIERE'),
+                       Persona(cognome='Esempio', nome='Bruno', ruolo='OSS')])
+            s.commit()
+    finally:
+        s.close()
+
+
+def z_rv_turni_solo_guardare():
+    """Problema B: con Turni in «solo guardare» la riga diceva «I campi e i bottoni per salvare sono spenti», ma la griglia
+    restava attiva (clic, scelta, tasti, salvataggio rifiutato) e c'erano «Aggiungi» e gli Strumenti che cambiano. Ora la
+    griglia della settimana e del mese e la vista del giorno hanno data-solo-guardare con il motivo (turni.js non apre
+    niente: nel browser in prove_accessi_browser.py), e «Aggiungi», «Schema a rotazione…» e «Copia la settimana prima» non
+    ci sono, e nemmeno la riga «Clic su una cella per scegliere il turno…»; Stampa e Scarica in Excel restano. Gemelli: con Turni in «modificare» e sul PC tutto come prima, e sul PC
+    l'HTML è identico a quello senza le condizioni nuove."""
+    persone_dei_turni()
+    ospiti(('Turni Guarda', {'turni': 'guarda'}), ('Turni Modifica', {'turni': 'modifica'}))
+    guarda, modifica = dentro_come('Turni Guarda', '192.168.9.3'), dentro_come('Turni Modifica', '192.168.9.4')
+    lunedi = (date.today() - timedelta(days=date.today().weekday())).isoformat()
+    pagine = ('/personale/turni/settimana/%s' % lunedi, '/personale/turni/mese/%s' % MESE, '/personale/turni/giorno/%s' % OGGI)
+    motivo = 'Solo guardare: per «Turni» questo utente non salva niente.'
+    for url in pagine:
+        tg, tm, tp = testo(chiedi(guarda, 'GET', url)), testo(chiedi(modifica, 'GET', url)), locale().get(url).get_data(as_text=True)
+        contenitore = r'<(?:table|div)\b[^>]*id="(?:griglia-turni|vista-giorno)"[^>]*>'
+        cg, cm, cp = (re.search(contenitore, x) for x in (tg, tm, tp))
+        assert cg and cm and cp, (url, 'la griglia o la vista del giorno non c\'è')
+        assert 'data-solo-guardare="%s"' % motivo.replace('«', '&laquo;').replace('»', '&raquo;') in cg.group(0) or \
+            ('data-solo-guardare="%s"' % motivo) in cg.group(0), (url, 'solo guardare: la griglia non è segnata', cg.group(0)[:300])
+        assert 'data-solo-guardare' not in cm.group(0) and 'data-solo-guardare' not in cp.group(0), (url, 'gemello: segnata')
+        for parola in ('data-apri-schema', 'data-copia-settimana', 'class="aggiungi-ruolo"', 'Clic su una cella per scegliere'):
+            assert parola not in tg, (url, parola, 'a chi può solo guardare')
+        assert 'Scarica in Excel' in tg and 'window.print()' in tg, (url, 'Stampa e Excel restano')
+        if '/settimana/' in url:
+            for parola in ('data-apri-schema', 'data-copia-settimana', 'class="aggiungi-ruolo"', 'Clic su una cella per scegliere'):
+                assert parola in tm and parola in tp, (url, parola, 'gemello: con «modificare» e sul PC c\'è')
+    # sul PC l'HTML è proprio quello di prima: le condizioni nuove, rese sempre vere, non cambiano niente
+    prima = {'solo_guardare': accessi.solo_guardare, 'puo_cambiare': accessi.puo_cambiare}
+    url = pagine[0]
+    con = locale().get(url).get_data(as_text=True)
+    accessi.solo_guardare, accessi.puo_cambiare = (lambda area: ''), (lambda area: True)
+    try:
+        senza = locale().get(url).get_data(as_text=True)
+    finally:
+        accessi.solo_guardare, accessi.puo_cambiare = prima['solo_guardare'], prima['puo_cambiare']
+    assert con == senza, 'sul PC i Turni cambiano'
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'turni.js'), encoding='utf-8') as f:
+        js = f.read()
+    assert js.count("hasAttribute('data-solo-guardare')") == 2, 'turni.js: la griglia e il giorno con «solo guardare»'
+    return 'settimana, mese e giorno segnati, «Aggiungi» e gli Strumenti che cambiano tolti; con «modificare» e sul PC no'
+
+
+def z_rv_nome_della_parte_doppia():
+    """Problema C: il cambio di stato vale per Agenda o Segreteria, e la riga «solo guardare», il title dei bottoni e il
+    rifiuto nominavano sempre la prima, Agenda: a chi ha solo la Segreteria da guardare si diceva «per Agenda». Ora la
+    parte da cui viene il livello. Gemello: con la sola Agenda da guardare si dice ancora Agenda."""
+    valori = dati_per_le_pagine()
+    ospiti(('Doppia Segreteria', {'segreteria': 'guarda', 'pazienti': 'guarda'}), ('Doppia Agenda', {'agenda': 'guarda'}))
+    azione = '/appuntamento/%d/stato' % valori['aid']
+    s = A.Sessione()
+    giorno = s.get(Appuntamento, valori['aid']).inizio.date().isoformat()
+    s.close()
+    for nome, ip, pagina, parte, altra in (
+            ('Doppia Segreteria', '192.168.9.5', '/conferme?data=%s&struttura=%d' % (giorno, valori['sid']), 'Segreteria', 'Agenda'),
+            ('Doppia Agenda', '192.168.9.6', '/appuntamento/%d' % valori['aid'], 'Agenda', 'Segreteria')):
+        u = accessi.trova(utenti_salvati(), nome)
+        with A.app.test_request_context('/', base_url=RETE, environ_base={'REMOTE_ADDR': '192.168.1.77'}):
+            assert accessi.livello_modulo(u, azione) == ('guarda', parte), (nome, accessi.livello_modulo(u, azione))
+        d = decisione('POST', azione, cookie_di(nome))
+        assert d and d[0] == 403 and 'Per «%s» questo utente può solo guardare' % parte in d[2] and \
+            '«%s»' % altra not in d[2], (nome, d[2][:300] if d else d)
+        t = testo(chiedi(dentro_come(nome, ip), 'GET', pagina))
+        segni = [accessi._attributo(tag, 'data-solo-guardare') for tag, a in moduli_post(t) if a and a.endswith('/stato')]
+        assert segni and set(segni) == {accessi.SOLO_GUARDARE % parte}, (nome, pagina, set(segni))
+    # la funzione da sola: la parte con il livello, o la prima se nessuna
+    u = {'aree': {'segreteria': 'modifica', 'agenda': 'guarda'}}
+    assert accessi.nome_della_parte(u, ('agenda', 'segreteria'), 'modifica') == 'Segreteria'
+    assert accessi.nome_della_parte(u, ('agenda', 'segreteria'), 'guarda') == 'Agenda'
+    assert accessi.nome_della_parte({'aree': {}}, ('agenda', 'segreteria'), 'no') == 'Agenda'
+    assert accessi.nome_della_parte(u, 'cassa', 'no') == 'Cassa'
+    return 'la Segreteria da guardare dice «Segreteria» (riga, title, rifiuto); la sola Agenda dice ancora «Agenda»'
+
+
+def z_ut_pianificazione_nella_sala():
+    """«Stampa e scarica» delle pagine Sala e Posti letto: le sette voci della pianificazione delle sale (giorno e
+    settimana in Excel e in PDF, il mese in Excel e in PDF, il modello vuoto: _pianificazione_sale.html, dietro
+    puo('statistiche')). Dagli altri PC chi ha la Sala ma non «Statistiche e report» non ha il gruppo né le voci (i file
+    gli rispondono 403: le voci porterebbero al rifiuto); chi ha anche «Statistiche e report» ha il gruppo con le sette
+    voci, e i file rispondono 200; chi ha solo «Statistiche e report» non entra nella Sala (403) ma scarica i file.
+    Gemello: sul PC il gruppo e le voci ci sono, con gli stessi indirizzi. (Dal ramo della 1.13, 583194c, con le voci
+    del giorno e della settimana della 1.12.9.)"""
+    import html as _html
+    file_ = {per('report_sale.periodo_excel', periodo=x, iso=OGGI, struttura=1) for x in ('giorno', 'settimana')} | \
+        {per('report_sale.periodo_pdf', periodo=x, iso=OGGI, struttura=1) for x in ('giorno', 'settimana')} | \
+        {per('report_sale.compilata_excel', aaaamm=MESE, struttura=1),
+         per('report_sale.compilata_pdf', aaaamm=MESE, struttura=1),
+         per('report_sale.modello_excel', aaaamm=MESE, struttura=1)}
+    assert len(file_) == 7, file_
+    pagine = (per('sala.giornata', iso=OGGI, struttura=1), per('sala.posti_letto', struttura=1))
+
+    def voci(t):
+        return {_html.unescape(h) for h in re.findall(r'href="([^"]+)"', t)} & file_
+
+    ospiti(('Sala Senza Report', {'sala': 'modifica', 'agenda': 'guarda'}),
+           ('Sala Con Report', {'sala': 'guarda', 'statistiche': 'guarda'}),
+           ('Solo Report', {'statistiche': 'guarda'}))
+    for i, (nome, sala, report) in enumerate((('Sala Senza Report', True, False), ('Sala Con Report', True, True),
+                                              ('Solo Report', False, True), (None, True, True))):
+        c = locale() if nome is None else dentro_come(nome, '192.168.11.%d' % (i + 1))
+        for u in pagine:
+            r = chiedi(c, 'GET', u)
+            if not sala:
+                assert rifiutata(r), (nome, u, r.status_code, 'la Sala si apre senza la sua area')
+                continue
+            t = testo(r)
+            assert r.status_code == 200, (nome or 'PC', u, r.status_code)
+            gruppo = 'data-guida="sala-pianificazione"' in t
+            assert gruppo == report and voci(t) == (file_ if report else set()), \
+                (nome or 'PC', u, 'il gruppo c\'è' if gruppo else 'il gruppo non c\'è', sorted(voci(t)),
+                 'gemello: sul PC ci sono' if nome is None else '')
+        for f in sorted(file_):
+            r = chiedi(c, 'GET', f)
+            assert (r.status_code == 200) == report and (report or rifiutata(r)), (nome or 'PC', f, r.status_code)
+    return 'Sala e Posti letto: le sette voci solo con «Statistiche e report» (2 utenti con la Sala), i file 403 senza; ' \
+           'solo «Statistiche e report»: niente Sala, i file sì; sul PC tutto'
 
 
 if __name__ == '__main__':

@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Prove nel browser dell'accesso dagli altri PC (1.13, accessi.py), su un gestionale gia' avviato con i dati di
+"""Prove nel browser dell'accesso dagli altri PC (1.12.10, accessi.py), su un gestionale gia' avviato con i dati di
 prova (strumenti/demo.py), tutto il giro come lo fa la segreteria:
     python prove_accessi_browser.py http://127.0.0.1:5001
 - dal PC principale: Configura → Impostazioni → «Aree e accessi»; l'accesso dagli altri PC acceso su una porta libera
   (mai la 5080 della clinica), con l'indirizzo da scrivere sugli altri PC, «nessuna richiesta da un altro PC» e il
   firewall spiegato (i comandi in «Per l'assistenza»); un utente rifiutato (la password con il suo nome) torna con nome e
-  parti scritti; poi l'utente nuovo con Agenda «guardare e modificare», Cassa e Sala «solo guardare», riquadro aperto;
+  parti scritti; poi l'utente nuovo con Agenda «guardare e modificare», Cassa, Sala e Turni «solo guardare», riquadro
+  aperto;
 - da un'altra scheda, sull'indirizzo della rete (quello di questo PC fuori da 127.*, come un altro PC): la pagina di
-  accesso, la password da cambiare al primo accesso, la barra «Entrato da un altro PC come…» con il suo stile; in Agenda
-  la nota del giorno si salva, in Cassa la pagina si apre con «Salva il listino» spento e la riga «Solo guardare», in
-  Sala le caselle della checklist spente, Pazienti risponde con la pagina in italiano e «Torna alle pagine disponibili»;
+  accesso, la password da cambiare al primo accesso, la barra «Entrato da un altro PC come…» con il suo stile; in Turni
+  il clic su una cella e il tasto M non aprono la scelta e non mandano niente (gemello: dal PC lo stesso clic salva, poi
+  Ctrl+Z); in Agenda la nota del giorno si salva, in Cassa la pagina si apre con «Salva il listino» spento e la riga
+  «Solo guardare», in Sala le caselle della checklist spente, Pazienti risponde con la pagina in italiano e «Torna alle pagine disponibili»;
   «Esci», e la pagina dopo chiede di nuovo l'accesso;
 - di nuovo dal PC principale: la pagina di accesso non c'è, il registro dice chi è entrato, uscito e cosa ha salvato; il
   riquadro chiuso dell'utente con le parti in una riga; «Togli» fa la domanda; l'accesso spento chiude davvero la porta;
@@ -28,7 +30,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aiuti_browser import (indirizzo_di_prova, messaggi, nome_voce, prepara_domande, principale, rispondi,  # noqa: E402
-                           vai_dal_menu)
+                           voce_del_menu)
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
 esiti = []
@@ -72,6 +74,13 @@ def indirizzo_di_un_altro_pc():
     return '127.0.0.1'
 
 
+def dal_menu(pg, voce):
+    """Una voce del menu della 1.12 che è un collegamento (Giorno, Pazienti), con un clic come una persona (l'aiuto per
+    il menu nuovo, con le linguette, è del ramo della 1.13)."""
+    with pg.expect_navigation():
+        voce_del_menu(pg, voce).click()
+
+
 def chiusa(host, porta):
     try:
         socket.create_connection((host, porta), timeout=5).close()
@@ -97,8 +106,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: err.append('PC: %s' % m.text) if m.type == 'error' else None)
 
     # ------------------------------------------------------------------ dal PC principale
-    pg.goto(B + '/oggi')
-    vai_dal_menu(pg, 'Configura', 'Impostazioni')
+    pg.goto(B + '/impostazioni')
     with pg.expect_navigation():
         principale(pg).get_by_role('link', name='Aree e accessi', exact=True).click()
     ok('da Impostazioni si arriva ad «Aree e accessi»', pg.url.endswith('/configura/accessi')
@@ -175,6 +183,7 @@ with sync_playwright() as p:
     nuovo.get_by_label('Password per il primo accesso').fill(PRIMA)
     nuovo.get_by_role('row', name=nome_voce('Sala operatoria')).get_by_role('radio', name='solo guardare',
                                                                              exact=True).check()
+    nuovo.get_by_role('row', name=nome_voce('Turni')).get_by_role('radio', name='solo guardare', exact=True).check()
     with pg.expect_navigation():
         nuovo.get_by_role('button', name='Aggiungi l\'utente', exact=True).click()
     m = messaggi(pg)
@@ -231,23 +240,66 @@ with sync_playwright() as p:
        altro.url.endswith('/oggi') and barra.count() == 1 and NOME in barra.inner_text()
        and barra.get_by_role('button', name='Esci', exact=True).count() == 1, altro.url)
     ok('il messaggio «Password cambiata.»', 'Password cambiata.' in messaggi(altro), messaggi(altro))
-    stile = barra.evaluate("e => { const s = getComputedStyle(e); return [s.display, s.paddingLeft]; }")
-    ok('la barra «Entrato da un altro PC» ha il suo stile (in riga, allineata alla pagina)', stile == ['flex', '18px'], stile)
+    stile = barra.evaluate("e => getComputedStyle(e).paddingLeft")
+    ok('la barra «Entrato da un altro PC» ha il suo stile (allineata ai messaggi)', stile == '18px', stile)
+
+    # Turni da guardare (revisione dell'unione del ramo della 1.13, 8d9ec96): la griglia si legge, ma il clic su una cella
+    # e il tasto M non aprono la scelta e non mandano niente; il motivo nel title della griglia e nella riga in cima;
+    # niente «Aggiungi» né «Schema a rotazione…». Una settimana lontana, vuota: il gemello dal PC la cambia e la rimette
+    # com'era (Ctrl+Z)
+    settimana = (date.today() + timedelta(weeks=30))
+    settimana = (settimana - timedelta(days=settimana.weekday())).isoformat()
+    mandati = []
+    altro.on('request', lambda q: mandati.append(q.url) if q.method == 'POST' and '/personale/turni/' in q.url else None)
+    altro.goto(RETE + '/personale/turni/settimana/%s' % settimana)
+    griglia = altro.locator('#griglia-turni')
+    cella = griglia.get_by_role('gridcell').first
+    cella.click()
+    altro.keyboard.press('m')
+    altro.wait_for_timeout(1500)
+    altro.keyboard.press('Enter')
+    altro.wait_for_timeout(500)
+    titolo = griglia.get_attribute('title') or ''
+    riga = altro.locator('[data-solo-guardare-riga]')
+    ok('Turni da guardare: clic su una cella e tasto M, nessuna scelta e niente mandato; il motivo nel title della '
+       'griglia e nella riga in cima',
+       not mandati and not altro.locator('#scelta-turno').is_visible() and 'Solo guardare: per «Turni»' in titolo
+       and riga.count() == 1 and 'Solo guardare: per «Turni»' in riga.inner_text() and not cella.text_content().strip(),
+       (mandati, titolo, riga.count()))
+    ok('Turni da guardare: niente «Aggiungi» nei ruoli, niente «Schema a rotazione…» né «Copia la settimana prima»; '
+       'Stampa e Scarica in Excel sì',
+       griglia.get_by_role('link', name='Aggiungi').count() == 0 and altro.locator('[data-apri-schema]').count() == 0
+       and altro.locator('[data-copia-settimana]').count() == 0
+       and altro.locator('[data-guida="turni-strumenti"] a[role="menuitem"]', has_text='Scarica in Excel').count() == 1)
+    pg.goto(B + '/personale/turni/settimana/%s' % settimana)
+    cella_pc = pg.locator('#griglia-turni').get_by_role('gridcell').first
+    prima_pc = cella_pc.text_content().strip()
+    cella_pc.click()
+    with pg.expect_response(lambda r: '/personale/turni/cambia' in r.url and r.request.method == 'POST') as salvato:
+        pg.keyboard.press('m')
+    pg.wait_for_timeout(300)
+    dopo_pc = cella_pc.text_content().strip()
+    with pg.expect_response(lambda r: '/personale/turni/cambia' in r.url and r.request.method == 'POST') as annullato:
+        pg.keyboard.press('Control+z')
+    pg.wait_for_timeout(300)
+    ok('gemello: dal PC lo stesso clic e il tasto M salvano il turno, e Ctrl+Z lo toglie',
+       salvato.value.status == 200 and annullato.value.status == 200 and dopo_pc.startswith('M') and not prima_pc
+       and not cella_pc.text_content().strip(), (salvato.value.status, prima_pc, dopo_pc, cella_pc.text_content()))
 
     # Agenda: guardare e modificare → la nota del giorno si salva
-    vai_dal_menu(altro, 'Giorno')
-    nota = altro.locator('[data-guida="giorno-nota"]')
+    dal_menu(altro, 'Giorno')
+    nota = altro.locator('details.nota-giorno')
     if nota.get_attribute('open') is None:
         nota.locator('summary').click()
     nota.get_by_role('textbox').fill(NOTA)
     with altro.expect_navigation():
         nota.get_by_role('button', name='Salva', exact=True).click()
     ok('Agenda da modificare: la nota del giorno si salva dall\'altro PC',
-       altro.locator('[data-guida="giorno-nota"]').get_by_role('textbox').input_value() == NOTA, altro.url)
+       altro.locator('details.nota-giorno').get_by_role('textbox').input_value() == NOTA, altro.url)
 
     ok('Agenda da modificare: nessuna riga «Solo guardare» e il «Salva» della nota acceso',
        altro.locator('[data-solo-guardare-riga]').count() == 0
-       and altro.locator('[data-guida="giorno-nota"]').get_by_role('button', name='Salva', exact=True).is_enabled())
+       and altro.locator('details.nota-giorno').get_by_role('button', name='Salva', exact=True).is_enabled())
 
     # Cassa: solo guardare → la pagina si apre, ma «Salva il listino» è spento, con la riga che lo dice
     altro.goto(RETE + '/cassa/listino')
@@ -268,7 +320,7 @@ with sync_playwright() as p:
        and all(caselle.nth(i).is_disabled() for i in range(caselle.count())), caselle.count() if caselle else 'nessuna')
 
     # Pazienti: non disponibile → la pagina in italiano, con il ritorno e chi chiedere
-    vai_dal_menu(altro, 'Pazienti')
+    dal_menu(altro, 'Pazienti')
     corpo = altro.locator('main').inner_text()
     ok('Pazienti non data: «non è fra le parti disponibili», chi chiedere',
        'non è fra le parti disponibili per questo utente' in corpo and 'Aree e accessi' in corpo, corpo[:200])
@@ -301,8 +353,8 @@ with sync_playwright() as p:
        and (IP in registro or IP == '127.0.0.1'), registro[:400])
 
     # pulizia: la nota tolta dal PC, l'utente tolto (con la domanda), l'accesso spento
-    vai_dal_menu(pg, 'Giorno')
-    nota = pg.locator('[data-guida="giorno-nota"]')
+    dal_menu(pg, 'Giorno')
+    nota = pg.locator('details.nota-giorno')
     if nota.get_attribute('open') is None:
         nota.locator('summary').click()
     nota.get_by_role('textbox').fill('')
@@ -311,8 +363,8 @@ with sync_playwright() as p:
     pg.goto(B + '/configura/accessi')
     riquadro = pg.get_by_role('group', name='Utente %s' % NOME)
     ok('il riquadro dell\'utente, chiuso, dice le sue parti in una riga',
-       riquadro.get_attribute('open') is None and 'Agenda, Cassa (solo guardare), Sala operatoria (solo guardare)'
-       in riquadro.locator('summary').inner_text(), riquadro.locator('summary').inner_text())
+       riquadro.get_attribute('open') is None and 'Agenda, Cassa (solo guardare), Sala operatoria (solo guardare), '
+       'Turni (solo guardare)' in riquadro.locator('summary').inner_text(), riquadro.locator('summary').inner_text())
     riquadro.locator('summary').click()
     with pg.expect_navigation():
         with rispondi(pg, si=True) as d:
