@@ -1,6 +1,8 @@
 {#- «Stampa e scarica» delle pagine della Sala: la pianificazione delle sale operatorie (report_sale.py) del giorno, della
     settimana (dal lunedì alla domenica) e del mese di 'giorno', in Excel compilato e in PDF, e il modello vuoto del mese
-    (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9). Vuole 'giorno' e 'sid'. -#}
+    (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9). Vuole 'giorno' e 'sid'. Dagli altri PC solo con
+    «Statistiche e report», come le altre esportazioni (accessi.CENSIMENTO, dalla 1.12.10). -#}
+{% if puo('statistiche') -%}
     <div class="gruppo-comandi" data-guida="sala-pianificazione">
       <button type="button" class="bottone apri-gruppo" aria-haspopup="true" aria-expanded="false">Stampa e scarica<span class="freccia" aria-hidden="true"></span></button>
       <div class="tendina" role="menu">
@@ -13,3 +15,4 @@
         <a href="{{ url_for('report_sale.modello_excel', aaaamm=giorno.strftime('%Y-%m'), struttura=sid) }}"><b>Modello vuoto del mese in Excel</b><small>da compilare a mano, con mese e anno nelle celle gialle</small></a>
       </div>
     </div>
+{%- endif %}
