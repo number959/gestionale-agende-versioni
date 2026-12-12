@@ -109,6 +109,37 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **Versione 1.12.10, pronta e non pubblicata (12 dicembre 2026): l'accesso dagli altri PC.** Nel ramo `lavoro-accessi`,
+  nato dal principale alla 1.12.9 (e33f9e6): si unisce al principale e si pubblica solo con il via di Giovanni. È la
+  richiesta del 22/11 («dammi la possibilità di scegliere quale modulo rendere disponibile sugli altri PC della rete in
+  locale a quale utente e quale no»), fatta nel ramo della 1.13 (`ccr-interfaccia`, 025e22e..77f3f62) e portata qui
+  senza il menu nuovo: `accessi.py`, le pagine «Aree e accessi», accesso e password, i controlli nelle pagine delle
+  altre parti, la guida «Far usare il programma dagli altri PC» (immagine e video del ramo della 1.13) e le prove; dalla
+  revisione 8d9ec96 solo le correzioni dell'accesso (il nome della parte da cui viene il livello, Turni da guardare, i
+  passi della guida senza l'articolo a chi non ha la Guida). Adattato alla 1.12: il menu resta quello di sempre (una
+  voce di una parte non data porta alla pagina 403 con «Torna alle pagine disponibili»), la pagina si apre da
+  *Configura → Impostazioni → Aree e accessi*, la riga di chi è entrato sta sotto il menu. In più le cinque pagine
+  della pianificazione delle sale (1.12.8 e 1.12.9) sono di Statistiche e report (censimento e registro), e «Stampa e
+  scarica» della Sala dagli altri PC c'è solo con quella parte. Restano fuori, perché sono del menu nuovo: il menu con le
+  sole pagine dell'utente, la linguetta di Configura, la ricerca rapida nascosta a chi non ha nessuna delle sue pagine.
+  Spento di partenza: sul PC della segreteria le pagine sono quelle della 1.12.9 (confrontate pagina per pagina con i
+  dati di prova: in più solo il bottone «Aree e accessi» in Impostazioni e la guida nuova; gli Excel uguali cella per
+  cella). Con l'occasione `prove_112.py` corretta: dal 7/12/2026 cadeva anche sulla 1.12.9 (la settimana della prova
+  non è più tutta nel futuro). Provata: tutte le prove senza browser nelle due cartelle (29 raccolte, con
+  `prove_accessi.py` 58 su 58), nel browser 13 raccolte su 14 nella normale e 15 su 16 nell'animata
+  (`prove_accessi_browser.py` 40 su 40; cade solo `prove_110_browser.py`, 18 o 19 su 20, uguale sulla 1.12.9 provata
+  oggi: l'agenda del medico del martedì della prova, che questa settimana è l'8 dicembre, festivo, e a volte nella
+  normale, sempre nell'animata, il passaggio del mouse su una fascia libera; il martedì torna a posto da lunedì 14);
+  in Wine la 1.12.9 pubblicata e sopra la 1.12.10, 77 controlli su 77 nella normale e nell'animata (con «Aree e
+  accessi», il Modo schermo dietro un portiere e le pagine dopo), e sull'eseguibile l'accesso acceso su una porta, una
+  richiesta da un altro indirizzo mandata all'accesso, Impostazioni rifiutata, l'accesso spento con la porta chiusa
+  davvero.
+  Da guardare con Giovanni prima di accenderlo in clinica (predefiniti decisi il 22/11 nel ramo della 1.13, si possono
+  cambiare): Importa da Excel nelle Anagrafiche con «modificare»; in Statistiche e report i nomi dei pazienti solo a chi
+  ha anche Pazienti o Agenda e gli importi solo a chi ha anche la Cassa; il Modo schermo senza password spento di
+  partenza con l'accesso acceso (con l'accesso spento Caddy funziona come prima); una copia rimessa non riporta indietro
+  utenti e password; il collegamento in chiaro (http) solo nella rete interna; la regola del firewall di Windows (la
+  domanda di Windows, o i comandi della pagina, da un amministratore).
 - **Versione 1.12.9 (5 dicembre 2026): la pianificazione delle sale anche del giorno e della settimana.** Giovanni: «Il
   report appena aggiunto deve essere, settimanale e giornaliero». Lo stesso report della 1.12.8 per un giorno o per una
   settimana dal lunedì alla domenica, in Excel e in PDF, dalla pagina Esportazioni (la parte si chiama ora
@@ -1251,7 +1282,9 @@ piccoli, o il file nella conversazione).
 - **Altri PC e «Statistiche e report»** (21 novembre 2026, Giovanni: «voglio pure che il modulo agenda sala operatoria
   sia accessibile da altri PC così come gli altri moduli, le esportazioni devono risiedere nel modulo statistiche che
   diventa appunto statistiche e report, con sia file Excel che PDF con i grafici»). Due richieste per i moduli:
-  1. *Dagli altri PC*: oggi il programma risponde solo sul PC della segreteria (127.0.0.1, voluto: non ha password e ha
+  1. *Dagli altri PC*: fatto nella 1.12.10 (ramo `lavoro-accessi`, vedi *Stato alla consegna*), con nome e password per
+     ogni persona e le parti da guardare o da modificare; restano la connessione protetta (HTTPS con il portiere) e le
+     scelte da confermare con Giovanni. Prima: il programma rispondeva solo sul PC della segreteria (127.0.0.1, voluto: non ha password e ha
      i dati dei pazienti); il portiere (Caddy) proposto lascia passare solo la dashboard in sola lettura. Aprire i moduli
      agli altri PC vuol dire: accesso con nome e password per ogni persona e cosa può fare ciascuno (vedere o anche
      cambiare), la connessione protetta fra i PC (HTTPS attraverso il portiere), le regole contro gli altri siti
