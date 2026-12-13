@@ -39,7 +39,7 @@ SENZA_BROWSER = ['prove.py', 'prove2.py', 'prove100.py', 'prove200.py', 'prove_1
 NEL_BROWSER = ['prove_guida_browser.py', 'prove_sicurezza_browser.py', 'prove_animazioni.py', 'prove_icone_animate.py',
                'prove_tendine_browser.py', 'prove_15_browser.py', 'prove_17_browser.py', 'prove_18_browser.py',
                'prove_19_browser.py', 'prove_191_browser.py', 'prove_110_browser.py', 'prove_112_browser.py',
-               'prove_tariffari_browser.py', 'prove_report_sale_browser.py',
+               'prove_tariffari_browser.py', 'prove_report_sale_browser.py', 'prove_cruscotto_online_browser.py',
                'prove_16_browser.py']
 
 

@@ -13,7 +13,10 @@ dei numeri e i pacchetti «oggi» e «storico».
   e sui pacchetti veri, anche di lunedi e del primo del mese;
 - gli indirizzi /cruscotto-online/: la pagina, i suoi file e i caratteri solo
   da liste fisse; i tre pacchetti solo se passano il controllo, rifatti una
-  volta se un salvataggio li prende a meta'.
+  volta se un salvataggio li prende a meta';
+- la pagina (static/cruscotto_online/): niente HTML scritto da testo, niente
+  indirizzi fuori dal programma, niente titolo del prototipo. Il resto della
+  pagina lo provano, nel browser, prove_cruscotto_online_browser.py.
 
 Nomi inventati; le date sono fisse (venerdi 11 dicembre 2026, alle 15; lo
 storico di giovedi 10 dicembre, alle 10)."""
@@ -21,6 +24,7 @@ import copy
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +57,8 @@ LUNEDI = OGGI + timedelta(days=3)
 STORICO = datetime(2026, 12, 10, 10)          # giovedi: la settimana dal 7 al 9, la settimana scorsa dal 30/11 al 6/12
 ZERO = dict.fromkeys(('totale',) + CO.STATI, 0)
 VETTORI = os.path.join(CARTELLA, 'strumenti', 'cruscotto_vettori.json')
+PAGINA = os.path.join(CARTELLA, 'static', 'cruscotto_online')
+PROTOTIPO = os.path.join(CARTELLA, 'strumenti', 'cruscotto_prototipo', 'cruscotto.html')
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
        "connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'")
 
@@ -354,9 +360,11 @@ def prova_giorni_dal_mese_scorso():
 
 def prova_storico_di_lunedi_e_del_primo():
     s, nord = mondo()
-    # lunedi 14/12/2026 la settimana non c'e'; lunedi 1/3/2027, il primo del mese, nemmeno il mese
+    # lunedi 14/12/2026 la settimana non c'e'; lunedi 1/3/2027, il primo del mese, nemmeno il mese; martedi 1/12/2026,
+    # il primo, non ha il mese ma ha la settimana (lunedi 30/11, con la visita in Sala Trappola)
     for adesso, attesi in ((datetime(2026, 12, 14, 9, 0), ['settimana_scorsa', 'mese', 'mese_scorso']),
-                           (datetime(2027, 3, 1, 9, 0), ['settimana_scorsa', 'mese_scorso'])):
+                           (datetime(2027, 3, 1, 9, 0), ['settimana_scorsa', 'mese_scorso']),
+                           (datetime(2026, 12, 1, 9, 0), ['settimana', 'settimana_scorsa', 'mese_scorso'])):
         assert list(CO.periodi(adesso.date())) == attesi, CO.periodi(adesso.date())
         for pubblico in ('direzione', 'reparto'):
             p = CO.pacchetto_storico(s, adesso, pubblico)
@@ -521,9 +529,11 @@ def prova_indirizzi():
                             ('fonts/manrope-latin-ext.woff2', 'font/woff2')):
         r = c.get('/cruscotto-online/' + indirizzo)
         assert (r.status_code, r.mimetype) == (200, tipo), (indirizzo, r.status_code, r.mimetype)
-    # solo i file delle liste: niente programma, niente risalite di cartella, niente licenze dei caratteri
+    # solo i file delle liste: niente programma, niente risalite di cartella, niente licenze dei caratteri; la pagina
+    # solo da /cruscotto-online/ (index.html e' nella cartella, ma non nella lista dei file)
     for indirizzo in ('/cruscotto-online/app.py', '/cruscotto-online/fonts/..%2F..%2Fapp.py',
-                      '/cruscotto-online/fonts/OFL-Inter.txt', '/cruscotto-online/dati/altro.json'):
+                      '/cruscotto-online/fonts/OFL-Inter.txt', '/cruscotto-online/dati/altro.json',
+                      '/cruscotto-online/index.html'):
         assert c.get(indirizzo).status_code == 404, indirizzo
     s.close()
 
@@ -578,13 +588,40 @@ def prova_dati_rifatti_una_volta():
     s.close()
 
 
+def prova_pagina_senza_html_dai_dati():
+    """La pagina scrive solo testo (i nomi delle strutture arrivano dai dati), non legge niente fuori dal programma e
+    non ha il titolo del prototipo, che ha nomi veri: la prova lo legge dal prototipo, cosi' qui non si scrive mai."""
+    testi = {}
+    for nome in ('index.html', 'cruscotto.css', 'cruscotto.js'):
+        with open(os.path.join(PAGINA, nome), encoding='utf-8') as f:
+            testi[nome] = f.read()
+    js, html, css = testi['cruscotto.js'], testi['index.html'], testi['cruscotto.css']
+    for vietato in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function'):
+        assert vietato not in js, vietato
+    # la pagina c'e': disegna con createElement e textContent, e senza JavaScript lo dice
+    assert 'createElement' in js and 'textContent' in js, 'cruscotto.js non disegna niente'
+    assert '<noscript>Per vedere il cruscotto serve JavaScript.</noscript>' in html, html
+    # nessun indirizzo fuori dal programma: solo la regola CSP nomina raw.githubusercontent.com (per il passo 2)
+    senza_csp = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', html)
+    assert senza_csp != html, 'manca la regola CSP'
+    for nome, testo in (('index.html', senza_csp), ('cruscotto.css', css)):
+        for vietato in ('googleapis', 'http://', 'https://'):
+            assert vietato not in testo, (nome, vietato)
+    with open(PROTOTIPO, encoding='utf-8') as f:
+        titolo = re.search(r'<title>(.*?)</title>', f.read(), re.S).group(1).strip()
+    # il messaggio dice solo dove: il titolo non si scrive nemmeno qui
+    assert titolo, 'il prototipo non ha più il titolo: la prova non controlla niente'
+    dentro = [nome for nome, testo in testi.items() if titolo in testo]
+    assert not dentro, ('il titolo del prototipo è in', dentro)
+
+
 if __name__ == '__main__':
     for f in (prova_oggi_conta_come_il_riepilogo, prova_oggi_da_confermare_e_mezze, prova_niente_dati_personali,
               prova_vettori_python, prova_vettori_dal_generatore, prova_oggi_passa_il_controllo,
               prova_nomi_delle_strutture, prova_riepilogo_ha_id_stanza, prova_periodi, prova_giorni_dal_mese_scorso,
               prova_storico_di_lunedi_e_del_primo, prova_stanze_neutre, prova_somme, prova_incassi_direzione,
               prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_indirizzi,
-              prova_dati_non_validi, prova_dati_rifatti_una_volta):
+              prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_pagina_senza_html_dai_dati):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)
