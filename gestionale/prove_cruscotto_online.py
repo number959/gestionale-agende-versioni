@@ -9,7 +9,11 @@ dei numeri e i pacchetti «oggi» e «storico».
   e della cassa; le stanze con i nomi «Stanza N»; nel Reparto nessun incasso;
 - nei pacchetti nessun dato personale: paziente, medici e stanze «trappola»;
 - controlla_pacchetto sui vettori di strumenti/cruscotto_vettori.json (gli
-  stessi che prova la pagina) e sui pacchetti veri.
+  stessi che prova la pagina, scritti da strumenti/genera_cruscotto_vettori.py)
+  e sui pacchetti veri, anche di lunedi e del primo del mese;
+- gli indirizzi /cruscotto-online/: la pagina, i suoi file e i caratteri solo
+  da liste fisse; i tre pacchetti solo se passano il controllo, rifatti una
+  volta se un salvataggio li prende a meta'.
 
 Nomi inventati; le date sono fisse (venerdi 11 dicembre 2026, alle 15; lo
 storico di giovedi 10 dicembre, alle 10)."""
@@ -18,9 +22,11 @@ import json
 import logging
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import traceback
+import unittest
 from datetime import date, datetime, time, timedelta
 
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +52,9 @@ ADESSO = datetime.combine(OGGI, time(15))     # la mattina e' gia' passata
 LUNEDI = OGGI + timedelta(days=3)
 STORICO = datetime(2026, 12, 10, 10)          # giovedi: la settimana dal 7 al 9, la settimana scorsa dal 30/11 al 6/12
 ZERO = dict.fromkeys(('totale',) + CO.STATI, 0)
+VETTORI = os.path.join(CARTELLA, 'strumenti', 'cruscotto_vettori.json')
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+       "connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'")
 
 
 def prova(f):
@@ -69,7 +78,7 @@ def visita(s, r, medico, giorno, ora, stato, durata=30, **pagato):
 
 
 def mondo():
-    """Un database nuovo; (sessione, Centro Nord).
+    """Un database nuovo, che e' anche quello del programma (A.app.test_client()); (sessione, Centro Nord).
     - Centro Nord, da lunedi a sabato 8-20: Ambulatorio 1 (Fintini il venerdi
       mattina), Sala Trappola (Fittizi il lunedi pomeriggio), una sala operatoria;
     - Centro Sud, attiva e senza stanze, creata per prima (l'ordine di id non e'
@@ -89,7 +98,8 @@ def mondo():
       pagata giovedi 10, 25 euro in contanti. In sala operatoria un intervento
       fatto mercoledi 2 e uno disdetto giovedi 3."""
     _n[0] += 1
-    s = crea_sessione('sqlite:///' + os.path.join(PROVVISORIA, 'db_%d.db' % _n[0]))()
+    A.Sessione, A._registro = crea_sessione('sqlite:///' + os.path.join(PROVVISORIA, 'db_%d.db' % _n[0])), None
+    s = A.Sessione()
     s.add(Struttura(nome='Centro Sud'))
     s.flush()
     nord = Struttura(nome='Centro Nord')
@@ -185,7 +195,7 @@ def prova_niente_dati_personali():
 
 
 def prova_vettori_python():
-    with open(os.path.join(CARTELLA, 'strumenti', 'cruscotto_vettori.json'), encoding='utf-8') as f:
+    with open(VETTORI, encoding='utf-8') as f:
         vettori = json.load(f)
     sbagliati = ['%s: %s' % (v['nome'], CO.controlla_pacchetto(v['pacchetto']) or 'nessun errore')
                  for v in vettori if (CO.controlla_pacchetto(v['pacchetto']) == []) != v['valido']]
@@ -217,10 +227,19 @@ def prova_vettori_python():
             ['Centro Nord: «constructor» non è fra i dati permessi'],
         'chiave «__proto__» in una struttura (in JavaScript ogni oggetto ce l\'ha già)':
             ['Centro Nord: «__proto__» non è fra i dati permessi'],
+        # Compito 3: una chiave della lista chiusa dove non va si scrive con gli spazi; dopo «comincia dopo la fine»
+        # nessun altro conto del periodo; al massimo 61 giorni
+        'Reparto con gli incassi per metodo':
+            ['Centro Nord, mese scorso: «incassi metodo» non è fra i dati permessi'],
+        'periodo che comincia dopo la fine, con appuntamenti: il mese scorso dal 28/2 al 1/2 (un messaggio solo)':
+            ['Centro Nord, mese scorso: comincia il 2027-02-28, dopo la fine (il 2027-02-01)'],
+        '62 giorni, uno più del massimo: il 30/11/2026 in più, a zero, prima del primo del mese scorso':
+            ['Centro Nord: i giorni sono 62, più dei 61 che lo storico può avere (dal primo del mese scorso a ieri)'],
     }
     assert {k: messaggi.get(k) for k in attesi} == attesi, {k: messaggi.get(k) for k in attesi}
-    # le chiavi nei messaggi con gli spazi, come le legge la segreteria; una chiave sconosciuta resta com'e'
-    trattini = [m for v in messaggi.values() for m in v if '_' in m and not m.endswith('non è fra i dati permessi')]
+    # le chiavi nei messaggi con gli spazi, come le legge la segreteria, anche quelle della lista chiusa dove non vanno;
+    # resta com'e' solo una chiave che non e' in nessuno schema
+    trattini = [m for v in messaggi.values() for m in v if '_' in m.replace('«__proto__»', '')]
     assert not trattini, trattini
     p = copy.deepcopy(next(v['pacchetto'] for v in vettori if v['nome'].startswith('oggi buono:')))
     p['strutture'][0]['appuntamenti']['non_presentati'] = -1
@@ -229,6 +248,16 @@ def prova_vettori_python():
         'Centro Nord: «non presentati» deve essere un numero intero da 0 a 9007199254740991',
         'Centro Nord: «da confermare» non è nel formato giusto'], CO.controlla_pacchetto(p)
     return '%d vettori, %d buoni' % (len(vettori), sum(1 for v in vettori if v['valido']))
+
+
+def prova_vettori_dal_generatore():
+    """Il file dei vettori e' proprio quello che scrive strumenti/genera_cruscotto_vettori.py: si cambia li'."""
+    uscita = os.path.join(PROVVISORIA, 'vettori.json')
+    subprocess.run([sys.executable, os.path.join(CARTELLA, 'strumenti', 'genera_cruscotto_vettori.py'), uscita],
+                   check=True, stdout=subprocess.DEVNULL)
+    # letti come testo: su Windows git puo' scrivere il file del repository con gli a capo CRLF
+    with open(uscita, encoding='utf-8') as nuovo, open(VETTORI, encoding='utf-8') as nel_repository:
+        assert nuovo.read() == nel_repository.read(), 'cruscotto_vettori.json non è quello che scrive il generatore'
 
 
 def prova_oggi_passa_il_controllo():
@@ -320,6 +349,19 @@ def prova_giorni_dal_mese_scorso():
         pass
     finally:
         CO.periodi = vero
+    s.close()
+
+
+def prova_storico_di_lunedi_e_del_primo():
+    s, nord = mondo()
+    # lunedi 14/12/2026 la settimana non c'e'; lunedi 1/3/2027, il primo del mese, nemmeno il mese
+    for adesso, attesi in ((datetime(2026, 12, 14, 9, 0), ['settimana_scorsa', 'mese', 'mese_scorso']),
+                           (datetime(2027, 3, 1, 9, 0), ['settimana_scorsa', 'mese_scorso'])):
+        assert list(CO.periodi(adesso.date())) == attesi, CO.periodi(adesso.date())
+        for pubblico in ('direzione', 'reparto'):
+            p = CO.pacchetto_storico(s, adesso, pubblico)
+            assert CO.controlla_pacchetto(p) == [], (adesso, pubblico, CO.controlla_pacchetto(p))
+            assert [list(x['periodi']) for x in p['strutture']] == [attesi, attesi], (adesso, pubblico, p['strutture'])
     s.close()
 
 
@@ -458,12 +500,91 @@ def prova_struttura_vuota():
     s.close()
 
 
+def prova_indirizzi():
+    s, nord = mondo()
+    c = A.app.test_client()
+    for nome, tipo, pubblico in (('oggi', 'oggi', None), ('storico-direzione', 'storico', 'direzione'),
+                                 ('storico-reparto', 'storico', 'reparto')):
+        r = c.get('/cruscotto-online/dati/%s.json' % nome)
+        assert r.status_code == 200, (nome, r.status_code, r.data[:300])
+        j = r.get_json()
+        assert (j['formato'], j['tipo'], j.get('pubblico')) == (1, tipo, pubblico), (nome, j)
+        assert 'no-store' in r.headers['Cache-Control'], (nome, r.headers)
+    r = c.get('/cruscotto-online/')
+    pagina = r.get_data(as_text=True)
+    assert r.status_code == 200 and 'Content-Security-Policy' in pagina, (r.status_code, pagina)
+    assert 'content="%s"' % CSP in pagina and '<title>Cruscotto del gruppo</title>' in pagina, pagina
+    # i due file della pagina e i quattro caratteri, ognuno con il suo tipo
+    for indirizzo, tipo in (('cruscotto.css', 'text/css'), ('cruscotto.js', 'text/javascript'),
+                            ('fonts/inter-latin.woff2', 'font/woff2'), ('fonts/inter-latin-ext.woff2', 'font/woff2'),
+                            ('fonts/manrope-latin.woff2', 'font/woff2'),
+                            ('fonts/manrope-latin-ext.woff2', 'font/woff2')):
+        r = c.get('/cruscotto-online/' + indirizzo)
+        assert (r.status_code, r.mimetype) == (200, tipo), (indirizzo, r.status_code, r.mimetype)
+    # solo i file delle liste: niente programma, niente risalite di cartella, niente licenze dei caratteri
+    for indirizzo in ('/cruscotto-online/app.py', '/cruscotto-online/fonts/..%2F..%2Fapp.py',
+                      '/cruscotto-online/fonts/OFL-Inter.txt', '/cruscotto-online/dati/altro.json'):
+        assert c.get(indirizzo).status_code == 404, indirizzo
+    s.close()
+
+
+def prova_dati_non_validi():
+    s, nord = mondo()
+    vero, chiamate = CO.controlla_pacchetto, []
+
+    def sbaglia(p):
+        chiamate.append(p)
+        return ['x']
+    CO.controlla_pacchetto = sbaglia
+    try:
+        with unittest.TestCase().assertLogs(level='ERROR') as registro:
+            r = A.app.test_client().get('/cruscotto-online/dati/oggi.json')
+    finally:
+        CO.controlla_pacchetto = vero
+    assert r.status_code == 500, (r.status_code, r.data[:300])
+    assert r.get_json() == {'errore': 'numeri che non tornano', 'dettagli': ['x']}, r.data[:300]
+    # fatto e controllato due volte prima del 500, e una riga sola nel registro
+    assert len(chiamate) == 2, len(chiamate)
+    assert registro.output == ['ERROR:root:cruscotto online, oggi.json: numeri che non tornano (1 in tutto): x'], \
+        registro.output
+    s.close()
+
+
+def prova_dati_rifatti_una_volta():
+    """Un salvataggio mentre si fa il pacchetto (qui Centro Nord cambia nome fra la costruzione e il controllo) fa
+    sbagliare il primo controllo: il pacchetto si rifa', rileggendo tutto dal database, e parte quello."""
+    s, nord = mondo()
+    vero, chiamate, tenute = CO.controlla_pacchetto, [], []
+
+    def sbaglia_la_prima(p):
+        chiamate.append(p)
+        if len(chiamate) > 1:
+            return vero(p)
+        # le strutture lette dal primo giro restano nella sessione della pagina (succede quando le tiene in vita un
+        # ciclo, la struttura con le sue stanze); poi un'altra sessione salva, come la segreteria
+        tenute.extend(A.ses().scalars(select(Struttura)))
+        nord.nome = 'Clinica Collina'
+        s.commit()
+        return ['x']
+    CO.controlla_pacchetto = sbaglia_la_prima
+    try:
+        with unittest.TestCase().assertNoLogs(level='ERROR'):
+            r = A.app.test_client().get('/cruscotto-online/dati/oggi.json')
+    finally:
+        CO.controlla_pacchetto = vero
+    assert r.status_code == 200 and len(chiamate) == 2, (r.status_code, len(chiamate), r.data[:300])
+    assert r.get_json() == chiamate[1], r.data[:300]
+    assert [x['nome'] for x in chiamate[1]['strutture']] == ['Centro Sud', 'Clinica Collina'], chiamate[1]
+    s.close()
+
+
 if __name__ == '__main__':
     for f in (prova_oggi_conta_come_il_riepilogo, prova_oggi_da_confermare_e_mezze, prova_niente_dati_personali,
-              prova_vettori_python, prova_oggi_passa_il_controllo, prova_nomi_delle_strutture,
-              prova_riepilogo_ha_id_stanza, prova_periodi, prova_giorni_dal_mese_scorso, prova_stanze_neutre,
-              prova_somme, prova_incassi_direzione, prova_reparto_senza_incassi, prova_interventi,
-              prova_struttura_vuota):
+              prova_vettori_python, prova_vettori_dal_generatore, prova_oggi_passa_il_controllo,
+              prova_nomi_delle_strutture, prova_riepilogo_ha_id_stanza, prova_periodi, prova_giorni_dal_mese_scorso,
+              prova_storico_di_lunedi_e_del_primo, prova_stanze_neutre, prova_somme, prova_incassi_direzione,
+              prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_indirizzi,
+              prova_dati_non_validi, prova_dati_rifatti_una_volta):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)

@@ -10,11 +10,17 @@ I conti sono quelli che il programma fa gia' (ambulatori.riepilogo_periodo,
 live.riepilogo, gli incassi della cassa): qui si sceglie soltanto che cosa
 esce. controlla_pacchetto confronta un pacchetto con lo schema e con le
 regole dei numeri; la pagina ripete gli stessi controlli, e le prove li fanno
-tutti e due sugli stessi esempi (strumenti/cruscotto_vettori.json)."""
+tutti e due sugli stessi esempi (strumenti/cruscotto_vettori.json).
+
+Gli indirizzi sono in fondo: /cruscotto-online/ e' la pagina (i file di
+static/cruscotto_online/), /cruscotto-online/dati/ i tre pacchetti, mandati
+solo se passano il controllo."""
+import logging
+import os
 import re
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint
+from flask import Blueprint, abort, current_app, send_from_directory
 from sqlalchemy import select
 
 import ambulatori
@@ -22,6 +28,7 @@ import calendario
 import cassa
 import live
 import servizi
+from comune import json_sicuro
 from modelli import METODI_PAGAMENTO, STATI_ATTIVI, Struttura
 
 bp = Blueprint('cruscotto_online', __name__)
@@ -76,8 +83,8 @@ def strutture_del_pacchetto(s):
 def nomi_stanze(st):
     """I nomi delle stanze nei pacchetti, {id: 'Stanza N'}: tutte le stanze della struttura tranne le sale operatorie,
     attive o no, numerate da 1 in ordine di id. Mai il nome vero, che puo' dire chi ci lavora."""
-    # shortcut: il numero dipende dalle stanze di oggi (togliendone una, o facendola sala, quelle dopo cambiano
-    # numero); se la pagina dovra' seguire una stanza nel tempo, il numero va salvato nella stanza
+    # shortcut: i nomi si ricalcolano a ogni pacchetto; al passo 2 si salvano e si cambiano in Configura.
+    # Fino ad allora, togliendo una stanza o facendola sala, quelle dopo cambiano numero
     ids = sorted(r.id for r in st.risorse if r.tipo != ambulatori.TIPO_SALA)
     return {i: 'Stanza %d' % n for n, i in enumerate(ids, 1)}
 
@@ -197,6 +204,17 @@ def _schema_storico(incassi):
 
 
 SCHEMA_STORICO = {'direzione': _schema_storico(True), 'reparto': _schema_storico(False)}
+
+
+def _chiavi(schema):
+    """Le chiavi di uno schema, a ogni livello (di un elenco, quelle del suo elemento)."""
+    if isinstance(schema, list):
+        schema = schema[0]
+    return set(schema).union(*map(_chiavi, schema.values())) if isinstance(schema, dict) else set()
+
+
+# le chiavi della lista chiusa: nei messaggi si scrivono con gli spazi, anche dove non sono permesse
+_CHIAVI = _chiavi(SCHEMA_OGGI) | _chiavi(SCHEMA_STORICO['direzione']) | _chiavi(SCHEMA_STORICO['reparto'])
 _CONTROLLO = re.compile(r'[\x00-\x1f\x7f-\x9f]')
 _DATA = '[0-9]{4}-[0-9]{2}-[0-9]{2}'
 # il numero piu' grande che JavaScript tiene esatto (Number.MAX_SAFE_INTEGER): la pagina vede gli stessi numeri, e le
@@ -282,12 +300,17 @@ def _nome(x, schema, ripiego):
 
 def _forma(v, schema, dove, errori):
     """Confronta il gruppo v con lo schema: chiavi in piu', chiavi che mancano, foglie sbagliate. Nei messaggi le
-    chiavi dello schema con gli spazi, come le legge la segreteria («mezze prossime»); una sconosciuta com'e'."""
+    chiavi della lista chiusa con gli spazi, come le legge la segreteria («mezze prossime»), anche dove non sono
+    permesse («incassi metodo» nel Reparto); una che non e' in nessuno schema com'e' («__proto__»)."""
     luogo = dove or 'Pacchetto'
     for k in v:
-        if k not in schema:     # una chiave che non e' un testo non si scrive: con 5000 cifre str() si fermerebbe
-            errori.append('%s: «%s» non è fra i dati permessi' % (luogo, k[:40]) if isinstance(k, str)
-                          else '%s: c\'è una chiave che non è un testo' % luogo)
+        if k in schema:
+            continue
+        if not isinstance(k, str):      # non si scrive: con 5000 cifre str() si fermerebbe
+            errori.append('%s: c\'è una chiave che non è un testo' % luogo)
+        else:
+            errori.append('%s: «%s» non è fra i dati permessi'
+                          % (luogo, k.replace('_', ' ') if k in _CHIAVI else k[:40]))
     for k, sotto in schema.items():
         x, chiave = v.get(k), k.replace('_', ' ')
         if k not in v:
@@ -336,6 +359,9 @@ def _regole_oggi(st, errori):
 
 def _regole_storico(st, oggi, errori):
     """oggi: il giorno di «creato». Le date AAAA-MM-GG si confrontano anche come testo."""
+    if len(st['giorni']) > 61:      # dal primo del mese scorso a ieri sono al massimo 61: il 31, dopo un mese di 31
+        errori.append('%s: i giorni sono %d, più dei 61 che lo storico può avere (dal primo del mese scorso a ieri)'
+                      % (st['nome'], len(st['giorni'])))
     for g in st['giorni']:
         _cinque(g['appuntamenti'], _dove(st['nome'], g['data']), errori)
         if g['data'] >= oggi:
@@ -345,8 +371,9 @@ def _regole_storico(st, oggi, errori):
         errori.append('%s: il giorno c\'è più di una volta' % _dove(st['nome'], data))
     for chiave, x in st['periodi'].items():
         dove = _dove(st['nome'], chiave.replace('_', ' '))
-        if x['da'] > x['a']:
+        if x['da'] > x['a']:            # un difetto, un messaggio: gli altri conti del periodo non avrebbero senso
             errori.append('%s: comincia il %s, dopo la fine (il %s)' % (dove, x['da'], x['a']))
+            continue
         for nome in _ripetuti(r['nome'] for r in x['stanze']):
             errori.append('%s: c\'è più di una stanza con questo nome' % _dove(dove, nome))
         for qui, d in [(dove, x)] + [(_dove(dove, r['nome']), r) for r in x['stanze']]:
@@ -371,3 +398,49 @@ def _regole_storico(st, oggi, errori):
                 if giorni != metodi:
                     errori.append('%s: %s sono %d sommando i giorni e %d sommando i modi di pagamento'
                                   % (dove, chi, giorni, metodi))
+
+
+# ===================================================================== gli indirizzi
+# Solo i nomi di queste liste: nessun altro file delle cartelle della pagina e dei caratteri si legge da qui
+_FILE_PAGINA = ('cruscotto.css', 'cruscotto.js')
+_CARATTERI = ('inter-latin.woff2', 'inter-latin-ext.woff2', 'manrope-latin.woff2', 'manrope-latin-ext.woff2')
+_PACCHETTI = {'oggi.json': None, 'storico-direzione.json': 'direzione', 'storico-reparto.json': 'reparto'}
+
+
+@bp.route('/cruscotto-online/')
+def pagina():
+    return send_from_directory(os.path.join(current_app.static_folder, 'cruscotto_online'), 'index.html')
+
+
+@bp.route('/cruscotto-online/<nome>')
+def file_pagina(nome):
+    if nome not in _FILE_PAGINA:
+        abort(404)
+    return send_from_directory(os.path.join(current_app.static_folder, 'cruscotto_online'), nome)
+
+
+@bp.route('/cruscotto-online/fonts/<nome>')
+def carattere(nome):
+    if nome not in _CARATTERI:
+        abort(404)
+    return send_from_directory(os.path.join(current_app.static_folder, 'fonts'), nome)
+
+
+@bp.route('/cruscotto-online/dati/<nome>')
+def dati(nome):
+    """Il pacchetto, solo se passa il suo controllo. Un salvataggio fatto mentre si costruisce (un pagamento annullato
+    fra due letture) puo' far tornare male i numeri di un pacchetto giusto: allora si rifa' una volta, rileggendo
+    tutto, e solo se non torna di nuovo si risponde 500, con una riga nel registro."""
+    if nome not in _PACCHETTI:
+        abort(404)
+    s, pubblico = ses(), _PACCHETTI[nome]
+    for _ in range(2):
+        adesso = datetime.now()
+        p = pacchetto_storico(s, adesso, pubblico) if pubblico else pacchetto_oggi(s, adesso)
+        errori = controlla_pacchetto(p)
+        if not errori:
+            return json_sicuro(p)
+        s.expire_all()          # il secondo giro rilegge dal database anche quello che il primo aveva gia' letto
+    logging.error('cruscotto online, %s: numeri che non tornano (%d in tutto): %s', nome, len(errori),
+                  '; '.join(errori[:5]))
+    return json_sicuro({'errore': 'numeri che non tornano', 'dettagli': errori}), 500
