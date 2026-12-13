@@ -19,7 +19,8 @@ from sqlalchemy import select
 
 import ambulatori
 import live
-from modelli import Struttura
+import servizi
+from modelli import STATI_ATTIVI, Struttura
 
 bp = Blueprint('cruscotto_online', __name__)
 _fornitore = None
@@ -55,10 +56,18 @@ def pacchetto_oggi(s, adesso):
     for st in s.scalars(select(Struttura).where(Struttura.attiva == True).order_by(Struttura.id)).all():
         r = live.riepilogo(s, st, adesso)
         celle = [c for g in r['libere_tabella']['giorni'] for riga in g['celle'] for c in riga]
+        giorno = r['oggi']['prossimo_giorno']
+        # senza appuntamenti nei prossimi 14 giorni live ripiega su domani: nel pacchetto allora il giorno e' null e il
+        # numero 0 (live direbbe 0 lo stesso, tranne con una disdetta fra la sua lettura e questa)
+        if giorno and not servizi.elenco_giorno(s, date.fromisoformat(giorno), st.id, STATI_ATTIVI):
+            giorno = None
         strutture.append({
-            'nome': st.nome, 'giorno': oggi.isoformat(),
+            # il nome del programma, ma senza caratteri di controllo (Configura salva anche un tab) e al massimo di 80
+            # caratteri, come vuole il controllo; fatto solo di quelli, diventa «Struttura N»
+            'nome': ' '.join(_CONTROLLO.sub(' ', st.nome)[:80].split()) or 'Struttura %d' % st.id,
+            'giorno': oggi.isoformat(),
             'appuntamenti': stati_da(ambulatori.riepilogo_periodo(s, st, oggi, oggi, adesso)['totale']),
-            'da_confermare': {'giorno': r['oggi']['prossimo_giorno'], 'numero': r['oggi']['da_confermare']},
+            'da_confermare': {'giorno': giorno, 'numero': r['oggi']['da_confermare'] if giorno else 0},
             'mezze_prossime': {'totale': celle.count('libera') + celle.count('occupata'),
                                'libere': celle.count('libera')},
         })
@@ -93,6 +102,9 @@ def _schema_storico(incassi):
 SCHEMA_STORICO = {'direzione': _schema_storico(True), 'reparto': _schema_storico(False)}
 _CONTROLLO = re.compile(r'[\x00-\x1f\x7f-\x9f]')
 _DATA = '[0-9]{4}-[0-9]{2}-[0-9]{2}'
+# il numero piu' grande che JavaScript tiene esatto (Number.MAX_SAFE_INTEGER): la pagina vede gli stessi numeri, e le
+# somme restano corte (Python non scrive un intero di piu' di 4300 cifre: il messaggio d'errore si fermerebbe)
+_MASSIMO = 2 ** 53 - 1
 
 
 def _vera(v, forma, formato):
@@ -106,7 +118,8 @@ def _vera(v, forma, formato):
 # che cosa va bene in ogni foglia dello schema, e come si dice quando non va
 _FOGLIE = {
     'visto': (lambda v: True, ''),                  # formato, tipo e pubblico: guardati prima di scegliere lo schema
-    'numero': (lambda v: type(v) is int and v >= 0, 'deve essere un numero intero da 0 in su'),   # True non lo e'
+    'numero': (lambda v: type(v) is int and 0 <= v <= _MASSIMO,                                   # True non lo e'
+               'deve essere un numero intero da 0 a %d' % _MASSIMO),
     'data': (lambda v: _vera(v, _DATA, '%Y-%m-%d'), 'deve essere una data vera, come 2026-12-11'),
     'data o null': (lambda v: v is None or _vera(v, _DATA, '%Y-%m-%d'),
                     'deve essere una data vera, come 2026-12-11, o null'),
@@ -158,7 +171,10 @@ def _nome(x, schema, ripiego):
 def _forma(v, schema, dove, errori):
     """Confronta il gruppo v con lo schema: chiavi in piu', chiavi che mancano, foglie sbagliate."""
     luogo = dove or 'Pacchetto'
-    errori.extend('%s: «%s» non è fra i dati permessi' % (luogo, str(k)[:40]) for k in v if k not in schema)
+    for k in v:
+        if k not in schema:     # una chiave che non e' un testo non si scrive: con 5000 cifre str() si fermerebbe
+            errori.append('%s: «%s» non è fra i dati permessi' % (luogo, k[:40]) if isinstance(k, str)
+                          else '%s: c\'è una chiave che non è un testo' % luogo)
     for k, sotto in schema.items():
         x = v.get(k)
         if k not in v:

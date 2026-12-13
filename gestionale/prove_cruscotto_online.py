@@ -29,6 +29,7 @@ import ambulatori  # noqa: E402
 import cruscotto_online as CO  # noqa: E402
 import live  # noqa: E402
 from modelli import crea_sessione, Struttura, Risorsa, Operatore, Paziente, Turno, Appuntamento  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 A.app.config['TESTING'] = True
 esiti, _n = [], [0]
@@ -117,6 +118,12 @@ def prova_oggi_da_confermare_e_mezze():
                                    'libere': celle.count('libera')}, (x, celle)
     # la prova non e' a vuoto: ci sono mezze giornate passate, libere e occupate
     assert 'passata' in celle and 0 < x['mezze_prossime']['libere'] < x['mezze_prossime']['totale'], (x, celle)
+    # un giorno con soli confermati e' il prossimo giorno, con 0 da confermare: null solo se non c'e' un giorno con
+    # appuntamenti (prova_oggi_passa_il_controllo)
+    a = s.scalars(select(Appuntamento).where(Appuntamento.stato == 'CONFERMATO')).one()
+    a.inizio, a.fine = a.inizio - timedelta(days=2), a.fine - timedelta(days=2)        # da lunedi a sabato 12
+    x = CO.pacchetto_oggi(s, ADESSO)['strutture'][0]
+    assert x['da_confermare'] == {'giorno': '2026-12-12', 'numero': 0}, x
     s.close()
 
 
@@ -135,6 +142,8 @@ def prova_vettori_python():
     sbagliati = ['%s: %s' % (v['nome'], CO.controlla_pacchetto(v['pacchetto']) or 'nessun errore')
                  for v in vettori if (CO.controlla_pacchetto(v['pacchetto']) == []) != v['valido']]
     assert not sbagliati, sbagliati
+    # mai un'eccezione anche con quello che il JSON non sa scrivere: una chiave che e' un numero di 5000 cifre
+    assert CO.controlla_pacchetto({**vettori[0]['pacchetto'], 10 ** 5000: 0}) != []
     return '%d vettori, %d buoni' % (len(vettori), sum(1 for v in vettori if v['valido']))
 
 
@@ -142,12 +151,22 @@ def prova_oggi_passa_il_controllo():
     s, nord = mondo()
     p = CO.pacchetto_oggi(s, ADESSO)
     assert CO.controlla_pacchetto(p) == [], CO.controlla_pacchetto(p)
-    # le strutture attive in ordine di id; Centro Sud, senza stanze, tutta a zero
+    # le strutture attive in ordine di id; Centro Sud, senza stanze, tutta a zero e senza un prossimo giorno con
+    # appuntamenti (live direbbe domani)
     assert [x['nome'] for x in p['strutture']] == ['Centro Nord', 'Centro Sud'], p
     assert p['creato'] == '2026-12-11T15:00' and {x['giorno'] for x in p['strutture']} == {'2026-12-11'}, p
     sud = p['strutture'][1]
     assert sud['appuntamenti'] == dict.fromkeys(('totale',) + CO.STATI, 0), sud
-    assert sud['mezze_prossime'] == {'totale': 0, 'libere': 0} and sud['da_confermare']['numero'] == 0, sud
+    assert sud['mezze_prossime'] == {'totale': 0, 'libere': 0}, sud
+    assert sud['da_confermare'] == {'giorno': None, 'numero': 0}, sud
+    # Configura salva anche un tab o un carattere di controllo nel nome: nel pacchetto diventano spazi, e un nome
+    # fatto solo di quelli diventa «Struttura N»; uno di piu' di 80 caratteri (Configura no, ma il database lo tiene)
+    # si taglia
+    st = s.scalars(select(Struttura).where(Struttura.nome == 'Centro Sud')).one()
+    for nome, atteso in (('Centro\tSud\x85', 'Centro Sud'), ('\x01', 'Struttura %d' % st.id), ('x' * 81, 'x' * 80)):
+        st.nome = nome
+        p = CO.pacchetto_oggi(s, ADESSO)
+        assert CO.controlla_pacchetto(p) == [] and p['strutture'][1]['nome'] == atteso, (nome, p)
     s.close()
 
 
