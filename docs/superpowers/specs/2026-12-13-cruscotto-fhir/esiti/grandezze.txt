@@ -1,0 +1,10 @@
+# grandezze di oggi e storico (compatto, riempito, busta) e stima con 10 e 20 stanze
+# 2026-12-13 07:12 - comando: python -I script/grandezze.py esempi
+
+                                                file  compatto                 riempito     busta
+Bundle-centro-nord-direzione-oggi.json         13919      7120      8192 ( 2 x  4096)     11524
+Bundle-centro-sud-prova-oggi.json              13898      7099      8192 ( 2 x  4096)     11522
+Bundle-centro-nord-direzione-storico.json     634170    274941    327680 ( 5 x 65536)    437453
+  stima con 10 stanze (+288 strati)                -    445405    458752 ( 7 x 65536)    612216
+  stima con 20 stanze (+648 strati)                -    659115    720896 (11 x 65536)    961741
+(byte; «riempito» e «busta» con A11; la busta e' JSON compatto con intestazione, sigillo e firma)

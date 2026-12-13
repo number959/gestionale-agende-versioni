@@ -1,0 +1,376 @@
+{
+  "resourceType": "Bundle",
+  "meta": {"profile": ["https://cruscotto.prova.invalid/fhir/StructureDefinition/pacchetto-cruscotto|1.0.0"]},
+  "identifier": {"system": "urn:ietf:rfc:3986", "value": "urn:uuid:ce6f955a-8923-5b88-b62d-f1b380e5849c"},
+  "type": "collection",
+  "timestamp": "2026-12-11T10:30:00+01:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:265f57a9-24cf-5f73-a4ea-393a5af8ce8c",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [{"system": "https://cruscotto.prova.invalid/fhir/sid/struttura", "value": "centro-nord"}],
+        "active": true,
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                "code": "prov",
+                "display": "Healthcare Provider"
+              }
+            ]
+          }
+        ],
+        "name": "Centro Nord"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:0478233d-d3f5-5db9-bfa2-88022fc99f6a",
+      "resource": {
+        "resourceType": "Location",
+        "identifier": [{"system": "https://cruscotto.prova.invalid/fhir/sid/luogo", "value": "centro-nord"}],
+        "status": "active",
+        "name": "Centro Nord - sede",
+        "mode": "instance",
+        "physicalType": {
+          "coding": [{"system": "http://terminology.hl7.org/CodeSystem/location-physical-type", "code": "si", "display": "Site"}]
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:265f57a9-24cf-5f73-a4ea-393a5af8ce8c",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/struttura", "value": "centro-nord"},
+          "display": "Centro Nord"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55c0e471-1121-5840-8deb-cd68dd65ca7b",
+      "resource": {
+        "resourceType": "MeasureReport",
+        "identifier": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/sid/rapporto",
+            "value": "centro-nord/appuntamenti/giorno/2026-12-11"
+          }
+        ],
+        "status": "pending",
+        "type": "summary",
+        "measure": "https://cruscotto.prova.invalid/fhir/Measure/appuntamenti|1.0.0",
+        "subject": {
+          "reference": "urn:uuid:0478233d-d3f5-5db9-bfa2-88022fc99f6a",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/luogo", "value": "centro-nord"},
+          "display": "Centro Nord - sede"
+        },
+        "date": "2026-12-11T10:30:00+01:00",
+        "reporter": {
+          "reference": "urn:uuid:265f57a9-24cf-5f73-a4ea-393a5af8ce8c",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/struttura", "value": "centro-nord"},
+          "display": "Centro Nord"
+        },
+        "period": {"start": "2026-12-11", "end": "2026-12-11"},
+        "group": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                  "code": "appuntamenti",
+                  "display": "Appuntamenti"
+                }
+              ]
+            },
+            "population": [
+              {
+                "code": {
+                  "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population"}]
+                },
+                "count": 14
+              }
+            ],
+            "measureScore": {"value": 14},
+            "stratifier": [
+              {
+                "id": "per-stato",
+                "stratum": [
+                  {
+                    "component": [
+                      {
+                        "code": {
+                          "coding": [{"system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto", "code": "stato"}]
+                        },
+                        "value": {
+                          "coding": [
+                            {
+                              "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                              "code": "fatto",
+                              "display": "Fatto"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "population": [
+                      {
+                        "code": {
+                          "coding": [
+                            {
+                              "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                              "code": "initial-population"
+                            }
+                          ]
+                        },
+                        "count": 8
+                      }
+                    ]
+                  },
+                  {
+                    "component": [
+                      {
+                        "code": {
+                          "coding": [{"system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto", "code": "stato"}]
+                        },
+                        "value": {
+                          "coding": [
+                            {
+                              "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                              "code": "non-presentato",
+                              "display": "Non presentato"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "population": [
+                      {
+                        "code": {
+                          "coding": [
+                            {
+                              "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                              "code": "initial-population"
+                            }
+                          ]
+                        },
+                        "count": 1
+                      }
+                    ]
+                  },
+                  {
+                    "component": [
+                      {
+                        "code": {
+                          "coding": [{"system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto", "code": "stato"}]
+                        },
+                        "value": {
+                          "coding": [
+                            {
+                              "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                              "code": "disdetto",
+                              "display": "Disdetto"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "population": [
+                      {
+                        "code": {
+                          "coding": [
+                            {
+                              "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                              "code": "initial-population"
+                            }
+                          ]
+                        },
+                        "count": 1
+                      }
+                    ]
+                  },
+                  {
+                    "component": [
+                      {
+                        "code": {
+                          "coding": [{"system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto", "code": "stato"}]
+                        },
+                        "value": {
+                          "coding": [
+                            {
+                              "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                              "code": "da-segnare",
+                              "display": "Da segnare"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "population": [
+                      {
+                        "code": {
+                          "coding": [
+                            {
+                              "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                              "code": "initial-population"
+                            }
+                          ]
+                        },
+                        "count": 0
+                      }
+                    ]
+                  },
+                  {
+                    "component": [
+                      {
+                        "code": {
+                          "coding": [{"system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto", "code": "stato"}]
+                        },
+                        "value": {
+                          "coding": [
+                            {
+                              "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                              "code": "da-fare",
+                              "display": "Da fare"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "population": [
+                      {
+                        "code": {
+                          "coding": [
+                            {
+                              "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                              "code": "initial-population"
+                            }
+                          ]
+                        },
+                        "count": 4
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d725266f-e97a-5547-9960-5ea39f481b38",
+      "resource": {
+        "resourceType": "MeasureReport",
+        "identifier": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/sid/rapporto",
+            "value": "centro-nord/da-confermare/giorno/2026-12-14"
+          }
+        ],
+        "status": "pending",
+        "type": "summary",
+        "measure": "https://cruscotto.prova.invalid/fhir/Measure/da-confermare|1.0.0",
+        "subject": {
+          "reference": "urn:uuid:0478233d-d3f5-5db9-bfa2-88022fc99f6a",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/luogo", "value": "centro-nord"},
+          "display": "Centro Nord - sede"
+        },
+        "date": "2026-12-11T10:30:00+01:00",
+        "reporter": {
+          "reference": "urn:uuid:265f57a9-24cf-5f73-a4ea-393a5af8ce8c",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/struttura", "value": "centro-nord"},
+          "display": "Centro Nord"
+        },
+        "period": {"start": "2026-12-14", "end": "2026-12-14"},
+        "group": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                  "code": "da-confermare",
+                  "display": "Da confermare"
+                }
+              ]
+            },
+            "population": [
+              {
+                "code": {
+                  "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population"}]
+                },
+                "count": 9
+              }
+            ],
+            "measureScore": {"value": 9}
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:ddbc6a48-71cc-5eae-ab42-62f7f93d1f45",
+      "resource": {
+        "resourceType": "MeasureReport",
+        "identifier": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/sid/rapporto",
+            "value": "centro-nord/mezze-prossime/sette-giorni/2026-12-11"
+          }
+        ],
+        "status": "pending",
+        "type": "summary",
+        "measure": "https://cruscotto.prova.invalid/fhir/Measure/mezze-prossime|1.0.0",
+        "subject": {
+          "reference": "urn:uuid:0478233d-d3f5-5db9-bfa2-88022fc99f6a",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/luogo", "value": "centro-nord"},
+          "display": "Centro Nord - sede"
+        },
+        "date": "2026-12-11T10:30:00+01:00",
+        "reporter": {
+          "reference": "urn:uuid:265f57a9-24cf-5f73-a4ea-393a5af8ce8c",
+          "identifier": {"system": "https://cruscotto.prova.invalid/fhir/sid/struttura", "value": "centro-nord"},
+          "display": "Centro Nord"
+        },
+        "period": {"start": "2026-12-11", "end": "2026-12-18"},
+        "group": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                  "code": "mezze-giornate",
+                  "display": "Mezze giornate"
+                }
+              ]
+            },
+            "population": [
+              {
+                "code": {
+                  "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population"}]
+                },
+                "count": 24
+              }
+            ],
+            "measureScore": {"value": 24}
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                  "code": "mezze-libere",
+                  "display": "Mezze giornate libere"
+                }
+              ]
+            },
+            "population": [
+              {
+                "code": {
+                  "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population"}]
+                },
+                "count": 30
+              }
+            ],
+            "measureScore": {"value": 30}
+          }
+        ]
+      }
+    }
+  ]
+}

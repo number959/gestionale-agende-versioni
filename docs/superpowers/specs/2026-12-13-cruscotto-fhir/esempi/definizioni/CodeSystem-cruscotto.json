@@ -1,0 +1,101 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "cruscotto",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+  "version": "1.0.0",
+  "name": "CodiciCruscotto",
+  "title": "Codici del cruscotto",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "I codici dei pacchetti del cruscotto: che cosa si conta (misure e gruppi), per che cosa si divide (stanza, stato, metodo) e i valori degli stati e dei metodi. Solo numeri: nessun codice descrive un paziente. Un codice non cambia mai significato: se cambia il modo di contare, nasce un codice nuovo.",
+  "caseSensitive": true,
+  "hierarchyMeaning": "grouped-by",
+  "content": "complete",
+  "count": 21,
+  "concept": [
+    {
+      "code": "appuntamenti",
+      "display": "Appuntamenti",
+      "definition": "Appuntamenti degli ambulatori (sale operatorie escluse), contati per data dell'appuntamento."
+    },
+    {
+      "code": "minuti-turno",
+      "display": "Minuti di turno",
+      "definition": "Minuti in cui una stanza ha almeno un medico di turno; i turni della stessa stanza si uniscono, mai contati due volte."
+    },
+    {
+      "code": "minuti-occupati",
+      "display": "Minuti occupati",
+      "definition": "La parte dei minuti di turno coperta da appuntamenti che tengono il posto (fatti, non presentati, da segnare, da fare; mai i disdetti)."
+    },
+    {
+      "code": "mezze-giornate",
+      "display": "Mezze giornate",
+      "definition": "Mezze giornate di apertura di una stanza: la mattina finisce alle 14, il pomeriggio comincia alle 14."
+    },
+    {
+      "code": "mezze-libere",
+      "display": "Mezze giornate libere",
+      "definition": "Mezze giornate di apertura senza nessun medico in turno."
+    },
+    {
+      "code": "interventi",
+      "display": "Interventi",
+      "definition": "Interventi delle sale operatorie, contati per data dell'intervento."
+    },
+    {
+      "code": "da-confermare",
+      "display": "Da confermare",
+      "definition": "Appuntamenti non ancora confermati del prossimo giorno con appuntamenti, in tutte le stanze della struttura, sale operatorie comprese."
+    },
+    {
+      "code": "incassi",
+      "display": "Incassi",
+      "definition": "Pagamenti registrati in cassa, per data del pagamento: quanti e la loro somma in euro. Solo i soldi entrati: storni e rimborsi non si sottraggono."
+    },
+    {
+      "code": "stanza",
+      "display": "Stanza",
+      "definition": "Divisione per stanza (ambulatorio). Il valore e' un codice del sistema delle stanze: codice della struttura, un punto, la chiave stabile della stanza; il nome della stanza va in display."
+    },
+    {
+      "code": "stato",
+      "display": "Stato dell'appuntamento",
+      "definition": "Divisione per stato; i valori sono i cinque codici qui sotto e sommano sempre al totale.",
+      "concept": [
+        {
+          "code": "fatto",
+          "display": "Fatto",
+          "definition": "Arrivo del paziente segnato, anche se la visita non e' finita."
+        },
+        {"code": "non-presentato", "display": "Non presentato", "definition": "Segnato come non presentato."},
+        {"code": "disdetto", "display": "Disdetto", "definition": "Disdetto."},
+        {
+          "code": "da-segnare",
+          "display": "Da segnare",
+          "definition": "Orario di fine passato, senza arrivo, non presentato o disdetta segnati."
+        },
+        {
+          "code": "da-fare",
+          "display": "Da fare",
+          "definition": "Orario di fine non ancora passato, senza arrivo, non presentato o disdetta."
+        }
+      ]
+    },
+    {
+      "code": "metodo",
+      "display": "Metodo di pagamento",
+      "definition": "Divisione per metodo di pagamento; i valori sono i codici qui sotto.",
+      "concept": [
+        {"code": "contanti", "display": "Contanti", "definition": "Pagamento in contanti."},
+        {"code": "pos", "display": "POS / carta", "definition": "Pagamento con carta o bancomat."},
+        {"code": "bonifico", "display": "Bonifico", "definition": "Pagamento con bonifico."},
+        {"code": "assegno", "display": "Assegno", "definition": "Pagamento con assegno."},
+        {"code": "altro", "display": "Altro", "definition": "Ogni altro metodo, o metodo non indicato."}
+      ]
+    }
+  ]
+}

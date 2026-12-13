@@ -1,0 +1,41 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "organizzazione-cruscotto",
+  "url": "https://cruscotto.prova.invalid/fhir/StructureDefinition/organizzazione-cruscotto",
+  "version": "1.0.0",
+  "name": "OrganizzazioneCruscotto",
+  "title": "Struttura del cruscotto (Organization)",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "La struttura che manda il pacchetto: solo identificativo, active, tipo (prov) e nome sul cruscotto. Niente indirizzo, telefono, email, contatti, alias o altri campi, anche se il programma li ha: con uno di questi il pacchetto non e' valido.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Organization",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Organization",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {"id": "Organization.id", "path": "Organization.id", "max": "0"},
+      {"id": "Organization.meta", "path": "Organization.meta", "max": "0"},
+      {"id": "Organization.implicitRules", "path": "Organization.implicitRules", "max": "0"},
+      {"id": "Organization.language", "path": "Organization.language", "max": "0"},
+      {"id": "Organization.text", "path": "Organization.text", "max": "0"},
+      {"id": "Organization.contained", "path": "Organization.contained", "max": "0"},
+      {"id": "Organization.extension", "path": "Organization.extension", "max": "0"},
+      {"id": "Organization.modifierExtension", "path": "Organization.modifierExtension", "max": "0"},
+      {"id": "Organization.identifier", "path": "Organization.identifier", "min": 1, "max": "1"},
+      {"id": "Organization.type", "path": "Organization.type", "max": "1"},
+      {"id": "Organization.type.text", "path": "Organization.type.text", "max": "0"},
+      {"id": "Organization.name", "path": "Organization.name", "min": 1},
+      {"id": "Organization.alias", "path": "Organization.alias", "max": "0"},
+      {"id": "Organization.telecom", "path": "Organization.telecom", "max": "0"},
+      {"id": "Organization.address", "path": "Organization.address", "max": "0"},
+      {"id": "Organization.partOf", "path": "Organization.partOf", "max": "0"},
+      {"id": "Organization.contact", "path": "Organization.contact", "max": "0"},
+      {"id": "Organization.endpoint", "path": "Organization.endpoint", "max": "0"}
+    ]
+  }
+}

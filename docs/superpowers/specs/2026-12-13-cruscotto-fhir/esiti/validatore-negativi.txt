@@ -1,0 +1,130 @@
+# validatore HL7 sui negativi (esempi/negativi, con attesi.json)
+# 2026-12-13 07:11 - comando: sh script/valida_hl7.sh <uscita> esempi/negativi/negativo-*.json
+
+FHIR Validation tool Version 7.0.10 (Git# a483447cc40f). Built 2026-12-09T05:29:31.693Z (4 days old)
+negativo-c1-formato-sconosciuto.json                 errori   0  avvisi   6  note  10
+negativo-c1-ora-senza-fuso.json                      errori   1  avvisi   5  note   9
+negativo-c10-conteggio-decimale.json                 errori   1  avvisi   5  note   9
+negativo-c10-conteggio-negativo.json                 errori   1  avvisi   5  note   9
+negativo-c10-euro-tre-decimali.json                  errori   0  avvisi 198  note 452
+negativo-c10-minuti-oltre-limite.json                errori   0  avvisi 198  note 452
+negativo-c11-da-confermare-nello-storico.json        errori   0  avvisi 199  note 453
+negativo-c11-incassi-a-reparto.json                  errori   0  avvisi 198  note 452
+negativo-c12-email-nel-nome.json                     errori   0  avvisi   5  note   9
+negativo-c12-nome-troppo-lungo.json                  errori   0  avvisi   5  note   9
+negativo-c13-doppione.json                           errori   0  avvisi   6  note  15
+negativo-c3-descrizione-del-luogo.json               errori   1  avvisi   5  note   9
+negativo-c3-meta-con-ora.json                        errori   1  avvisi   5  note   9
+negativo-c3-telefono-della-struttura.json            errori   1  avvisi   5  note   9
+negativo-c4-riferimento-fuori.json                   errori   0  avvisi   6  note   9
+negativo-c5-senza-versione.json                      errori   0  avvisi   5  note   9
+negativo-c6-identificativo-vecchio.json              errori   0  avvisi   5  note   9
+negativo-c6-mese-fino-a-oggi.json                    errori   0  avvisi 198  note 452
+negativo-c6-settimana-dal-martedi.json               errori   0  avvisi 198  note 452
+negativo-c6-settimana-in-corso-complete.json         errori   0  avvisi 198  note 452
+negativo-c6-status.json                              errori   0  avvisi   5  note   9
+negativo-c7-date-diversa.json                        errori   0  avvisi   5  note   9
+negativo-c7-senza-fuso.json                          errori   2  avvisi   5  note   9
+negativo-c8-senza-display.json                       errori   0  avvisi   5  note   8
+negativo-c8-senza-measure-population.json            errori   1  avvisi 198  note 452
+negativo-c8-stanza-di-altri.json                     errori   0  avvisi 198  note 452
+negativo-c8-stato-sconosciuto.json                   errori   1  avvisi   5  note   8
+negativo-c8-strato-a-zero-tolto.json                 errori   0  avvisi   5  note   8
+negativo-c9-da-fare-nel-passato.json                 errori   0  avvisi 198  note 452
+negativo-c9-giorno-non-somma-al-periodo.json         errori   0  avvisi 198  note 452
+negativo-c9-libere-oltre-mezze.json                  errori   0  avvisi   5  note   9
+negativo-c9-occupati-oltre-turno.json                errori   0  avvisi 198  note 452
+negativo-c9-punteggio-cohort.json                    errori   0  avvisi   5  note   9
+negativo-c9-turno-e-mezze.json                       errori   0  avvisi 198  note 452
+negativo-codice-nella-divisione.json                 errori   1  avvisi   5  note   9
+negativo-due-divisioni.json                          errori   3  avvisi   5  note  14
+negativo-paziente.json                               errori   1  avvisi   6  note   9
+negativo-somme.json                                  errori   0  avvisi 198  note 452
+negativo-testo-narrativo.json                        errori   1  avvisi   4  note   9
+TOTALE: 39 file, 16 errori, 2901 avvisi, 6563 note
+--- tipi (gravita', quante volte, messaggio)
+error            1  Not a valid instant format: '…'
+error            1  The value '…' is not a valid integer
+error            1  The value is invalid - it must be greater than or equal to N
+error            1  Location.description: max allowed = N, but found N (from URL
+error            1  Bundle.meta.lastUpdated: max allowed = N, but found N (from URL
+error            1  Organization.telecom: max allowed = N, but found N (from URL
+error            1  If a date has a time, it must have a timezone
+error            1  Element value '…' does not meet dateTime regex '…'
+error            1  The MeasureReport does not include a population for the population with linkId '…' and code '…'
+error            1  Unknown code '…' in the CodeSystem '…' version '…'
+error            1  MeasureReport.group.stratifier.code: max allowed = N, but found N (from URL
+error            1  The linkId '…' for this group stratifier has no match in the measure definition
+error            1  The code for this group stratifier has no match in the measure definition
+error            1  MeasureReport.group.stratifier: max allowed = N, but found N (from URL
+error            1  This element does not match any known slice defined in the profile URL and slicing is CLOSED: Bundle.entry[N]: Does not match slice '…' (discriminator: (resourc
+error            1  MeasureReport.text: max allowed = N, but found N (from URL
+information   5666  There are no valid display names found for the code URL for language(s) '…'. The display is '…' which is a valid display for the default language
+information    896  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+information      1  A definition could not be found for Canonical URL '…'
+warning       1555  Constraint failed: dom-N: '…' (defined in URL (Best Practice Recommendation)
+warning       1008  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+warning        336  Unable to validate code '…' in system '…' because the validator is running without terminology services
+warning          1  Profile reference '…' has not been checked because it could not be found, and fetching it resulted in the error java.io.IOException: Unexpected response code fo
+warning          1  URN reference is not locally contained within the bundle urn:uuid:NfNdN-N-Nbf-abdN-NdNaNbN
+
+--- negativi: li prende il validatore? (almeno un errore)
+C1   negativo-c1-formato-sconosciuto.json           no  errori 0
+C1   negativo-c1-ora-senza-fuso.json                si  errori 1
+        · Not a valid instant format: '2026-12-11T10:30:00'
+C2   negativo-paziente.json                         si  errori 1
+        · This element does not match any known slice defined in the profile https://cruscotto.prova.invalid/fhir/StructureDefinition/pacchetto-cruscotto|1.0.0 and slicing is CLOSED: Bundle.entry[5]: Does not m
+C3   negativo-c3-descrizione-del-luogo.json         si  errori 1
+        · Location.description: max allowed = 0, but found 1 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/luogo-cruscotto|1.0.0)
+C3   negativo-c3-meta-con-ora.json                  si  errori 1
+        · Bundle.meta.lastUpdated: max allowed = 0, but found 1 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/pacchetto-cruscotto|1.0.0)
+C3   negativo-c3-telefono-della-struttura.json      si  errori 1
+        · Organization.telecom: max allowed = 0, but found 1 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/organizzazione-cruscotto|1.0.0)
+C3   negativo-codice-nella-divisione.json           si  errori 1
+        · MeasureReport.group.stratifier.code: max allowed = 0, but found 1 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/rapporto-cruscotto|1.0.0)
+C3   negativo-testo-narrativo.json                  si  errori 1
+        · MeasureReport.text: max allowed = 0, but found 1 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/rapporto-cruscotto|1.0.0)
+C4   negativo-c4-riferimento-fuori.json             no  errori 0
+C5   negativo-c5-senza-versione.json                no  errori 0
+C6   negativo-c6-identificativo-vecchio.json        no  errori 0
+C6   negativo-c6-mese-fino-a-oggi.json              no  errori 0
+C6   negativo-c6-settimana-dal-martedi.json         no  errori 0
+C6   negativo-c6-settimana-in-corso-complete.json   no  errori 0
+C6   negativo-c6-status.json                        no  errori 0
+C7   negativo-c7-date-diversa.json                  no  errori 0
+C7   negativo-c7-senza-fuso.json                    si  errori 2
+        · If a date has a time, it must have a timezone
+        · Element value '2026-12-11T10:30:00' does not meet dateTime regex '([0-9]([0-9]([0-9][1-9]|[1-9]0)|[1-9]00)|[1-9]000)(-(0[1-9]|1[0-2])(-(0[1-9]|[1-2][0-9]|3[0-1])(T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][
+C8   negativo-c8-senza-display.json                 no  errori 0
+C8   negativo-c8-senza-measure-population.json      si  errori 1
+        · The MeasureReport does not include a population for the population with linkId 'null' and code 'Measure Population'
+C8   negativo-c8-stanza-di-altri.json               no  errori 0
+C8   negativo-c8-stato-sconosciuto.json             si  errori 1
+        · Unknown code 'in-corso' in the CodeSystem 'https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto' version '1.0.0'
+C8   negativo-c8-strato-a-zero-tolto.json           no  errori 0
+C8   negativo-due-divisioni.json                    si  errori 3
+        · The linkId 'per-stato-bis' for this group stratifier has no match in the measure definition
+        · The code for this group stratifier has no match in the measure definition
+        · MeasureReport.group.stratifier: max allowed = 1, but found 2 (from https://cruscotto.prova.invalid/fhir/StructureDefinition/rapporto-cruscotto|1.0.0)
+C9   negativo-c9-da-fare-nel-passato.json           no  errori 0
+C9   negativo-c9-giorno-non-somma-al-periodo.json   no  errori 0
+C9   negativo-c9-libere-oltre-mezze.json            no  errori 0
+C9   negativo-c9-occupati-oltre-turno.json          no  errori 0
+C9   negativo-c9-punteggio-cohort.json              no  errori 0
+C9   negativo-c9-turno-e-mezze.json                 no  errori 0
+C9   negativo-somme.json                            no  errori 0
+C10  negativo-c10-conteggio-decimale.json           si  errori 1
+        · The value '9.0' is not a valid integer
+C10  negativo-c10-conteggio-negativo.json           si  errori 1
+        · The value is invalid - it must be greater than or equal to 0
+C10  negativo-c10-euro-tre-decimali.json            no  errori 0
+C10  negativo-c10-minuti-oltre-limite.json          no  errori 0
+C11  negativo-c11-da-confermare-nello-storico.json  no  errori 0
+C11  negativo-c11-incassi-a-reparto.json            no  errori 0
+C12  negativo-c12-email-nel-nome.json               no  errori 0
+C12  negativo-c12-nome-troppo-lungo.json            no  errori 0
+C13  negativo-c13-doppione.json                     no  errori 0
+
+il validatore prende 13 negativi su 39 (16 errori in tutto)
+per regola (presi / negativi): C1 1/2, C2 1/1, C3 5/5, C4 0/1, C5 0/1, C6 0/5, C7 1/2, C8 3/6, C9 0/7, C10 2/4, C11 0/2, C12 0/2, C13 0/1
+non li prende: negativo-c1-formato-sconosciuto.json, negativo-c10-euro-tre-decimali.json, negativo-c10-minuti-oltre-limite.json, negativo-c11-da-confermare-nello-storico.json, negativo-c11-incassi-a-reparto.json, negativo-c12-email-nel-nome.json, negativo-c12-nome-troppo-lungo.json, negativo-c13-doppione.json, negativo-c4-riferimento-fuori.json, negativo-c5-senza-versione.json, negativo-c6-identificativo-vecchio.json, negativo-c6-mese-fino-a-oggi.json, negativo-c6-settimana-dal-martedi.json, negativo-c6-settimana-in-corso-complete.json, negativo-c6-status.json, negativo-c7-date-diversa.json, negativo-c8-senza-display.json, negativo-c8-stanza-di-altri.json, negativo-c8-strato-a-zero-tolto.json, negativo-c9-da-fare-nel-passato.json, negativo-c9-giorno-non-somma-al-periodo.json, negativo-c9-libere-oltre-mezze.json, negativo-c9-occupati-oltre-turno.json, negativo-c9-punteggio-cohort.json, negativo-c9-turno-e-mezze.json, negativo-somme.json

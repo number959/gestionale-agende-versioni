@@ -1,0 +1,85 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "pacchetto-cruscotto",
+  "url": "https://cruscotto.prova.invalid/fhir/StructureDefinition/pacchetto-cruscotto",
+  "version": "1.0.0",
+  "name": "PacchettoCruscotto",
+  "title": "Pacchetto del cruscotto (Bundle)",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Il pacchetto che un gestionale manda al cruscotto: un Bundle di tipo collection con identificativo nuovo a ogni invio e ora, e dentro solo una Organization (la struttura, profilo organizzazione-cruscotto), una Location (la sua sede, profilo luogo-cruscotto) e i MeasureReport (profilo rapporto-cruscotto). In meta solo il profilo. Qualsiasi altra risorsa, per esempio Patient o Appointment, rende il pacchetto non valido.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Bundle",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Bundle",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {"id": "Bundle.id", "path": "Bundle.id", "max": "0"},
+      {"id": "Bundle.meta", "path": "Bundle.meta", "min": 1},
+      {"id": "Bundle.meta.extension", "path": "Bundle.meta.extension", "max": "0"},
+      {"id": "Bundle.meta.versionId", "path": "Bundle.meta.versionId", "max": "0"},
+      {"id": "Bundle.meta.lastUpdated", "path": "Bundle.meta.lastUpdated", "max": "0"},
+      {"id": "Bundle.meta.source", "path": "Bundle.meta.source", "max": "0"},
+      {"id": "Bundle.meta.profile", "path": "Bundle.meta.profile", "min": 1, "max": "1"},
+      {"id": "Bundle.meta.security", "path": "Bundle.meta.security", "max": "0"},
+      {"id": "Bundle.meta.tag", "path": "Bundle.meta.tag", "max": "0"},
+      {"id": "Bundle.implicitRules", "path": "Bundle.implicitRules", "max": "0"},
+      {"id": "Bundle.language", "path": "Bundle.language", "max": "0"},
+      {"id": "Bundle.identifier", "path": "Bundle.identifier", "min": 1},
+      {"id": "Bundle.type", "path": "Bundle.type", "fixedCode": "collection"},
+      {"id": "Bundle.timestamp", "path": "Bundle.timestamp", "min": 1},
+      {"id": "Bundle.link", "path": "Bundle.link", "max": "0"},
+      {
+        "id": "Bundle.entry",
+        "path": "Bundle.entry",
+        "min": 3,
+        "slicing": {
+          "discriminator": [{"type": "type", "path": "resource"}],
+          "rules": "closed",
+          "description": "Per tipo di risorsa: una Organization, una Location, almeno un MeasureReport."
+        }
+      },
+      {"id": "Bundle.entry.link", "path": "Bundle.entry.link", "max": "0"},
+      {"id": "Bundle.entry.fullUrl", "path": "Bundle.entry.fullUrl", "min": 1},
+      {"id": "Bundle.entry.search", "path": "Bundle.entry.search", "max": "0"},
+      {"id": "Bundle.entry.request", "path": "Bundle.entry.request", "max": "0"},
+      {"id": "Bundle.entry.response", "path": "Bundle.entry.response", "max": "0"},
+      {"id": "Bundle.entry:organizzazione", "path": "Bundle.entry", "sliceName": "organizzazione", "min": 1, "max": "1"},
+      {
+        "id": "Bundle.entry:organizzazione.resource",
+        "path": "Bundle.entry.resource",
+        "min": 1,
+        "type": [
+          {
+            "code": "Organization",
+            "profile": ["https://cruscotto.prova.invalid/fhir/StructureDefinition/organizzazione-cruscotto"]
+          }
+        ]
+      },
+      {"id": "Bundle.entry:luogo", "path": "Bundle.entry", "sliceName": "luogo", "min": 1, "max": "1"},
+      {
+        "id": "Bundle.entry:luogo.resource",
+        "path": "Bundle.entry.resource",
+        "min": 1,
+        "type": [{"code": "Location", "profile": ["https://cruscotto.prova.invalid/fhir/StructureDefinition/luogo-cruscotto"]}]
+      },
+      {"id": "Bundle.entry:rapporto", "path": "Bundle.entry", "sliceName": "rapporto", "min": 1},
+      {
+        "id": "Bundle.entry:rapporto.resource",
+        "path": "Bundle.entry.resource",
+        "min": 1,
+        "type": [
+          {
+            "code": "MeasureReport",
+            "profile": ["https://cruscotto.prova.invalid/fhir/StructureDefinition/rapporto-cruscotto"]
+          }
+        ]
+      },
+      {"id": "Bundle.signature", "path": "Bundle.signature", "max": "0"}
+    ]
+  }
+}

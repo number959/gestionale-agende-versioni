@@ -1,0 +1,106 @@
+RIASSUNTO DELLE PROVE SUGLI ESEMPI
+
+Giro del 13/12/2026 con `sh script/prove.sh`. Ogni numero qui sotto viene dai file accanto a questo:
+validatore-buoni.txt, validatore-negativi.txt, controlla.txt, busta.txt, grandezze.txt, fhir-resources.txt.
+Solo nomi inventati (Centro Nord, Centro Sud, «Trappola Fittizia»), numeri finti con seme fisso.
+
+Come si rifà tutto (circa 45 secondi):
+  VALIDATORE=<cartella del validatore 7.0.10> PY=<python con cryptography 51.0.1> PY50=<python con la 50.0.1> \
+  PYFHIR=<python con fhir.resources 6.4.0> CFRG=<test-vectors.json del CFRG> sh script/prove.sh
+prove.sh rifà esempi e negativi (escono uguali byte per byte: provato due volte con sha256) e riscrive i file di
+esiti/, tranne questo riassunto.
+
+
+1. ESEMPI
+- esempi/definizioni: 2 CodeSystem, 9 Measure, 4 StructureDefinition (pacchetto, rapporto, organizzazione, luogo).
+  Le 3 misure continuous-variable (incassi, incassi-metodo, occupazione-stanze) hanno measure-population,
+  measure-observation e rateAggregation «somma delle osservazioni»; CodeSystem e Measure hanno language «it».
+- 3 pacchetti buoni: Centro Nord oggi (alle 10:30, 3 rapporti), Centro Sud oggi (alle 9:30, 3 rapporti), Centro Nord
+  storico (alle 7:30, 100 rapporti: 40 giorni di appuntamenti e 40 di incassi, più 4 periodi, due settimane e due
+  mesi, per ciascuna delle altre 5 misure). Nessun meta.lastUpdated.
+- I numeri di «oggi» sono quelli del progetto (6.3, schizzo 6.7, esempio 8.7): Centro Nord 14 appuntamenti
+  (8 fatti, 4 da fare, 0 da segnare, 1 non presentato, 1 disdetto), da confermare lunedì 14/12: 9, mezze libere 5 su
+  24; Centro Sud 18 (6, 9, 1, 0, 2), sabato 12/12: 5, mezze libere 7 su 36.
+- negativi/: 39 file e attesi.json (per ogni file: regola, messaggio atteso, struttura, livello, file, ora della
+  busta, cosa è sbagliato). Per regola: C1 2, C2 1, C3 5, C4 1, C5 1, C6 5, C7 2, C8 6, C9 7, C10 4, C11 2, C12 2,
+  C13 1. Ci sono i cinque di prima e i due dei profili nuovi (telefono nell'Organization, descrizione nella
+  Location). 14 negativi sono copie dello storico da 634 KB: la cartella pesa circa 9 MB.
+
+
+2. VALIDATORE HL7 7.0.10 SUI BUONI (validatore-buoni.txt)
+18 file: 0 ERRORI, 283 avvisi, 470 note. I profili nuovi, con le fette di Bundle.entry, sono accettati.
+  avvisi  127  dom-6: risorse senza testo narrativo (apposta)
+           72  CodeSystem delle stanze «non trovato» (non ha elenco: content not-present, apposta)
+           29  il tipo text/plain non si confronta con la lista BCP 13 senza server dei termini
+           24  il codice «min» (UCUM) non si controlla senza server dei termini
+           20  le espressioni in text/plain non si controllano
+           11  il codice di lingua «it» (BCP 47) non si controlla senza server          <- nuovo: language «it»
+  note    406  «nessun display per la lingua en»: i display sono in italiano            <- nuovo: language «it»
+           64  urn:iso:std:iso:4217 (EUR) non trovato
+Variante con -language it, sui 3 Bundle: 0 errori, 208 avvisi, 64 note. Le 406 note spariscono; gli avvisi sui
+Bundle sono gli stessi (208 anche senza l'opzione).
+
+
+3. VALIDATORE HL7 SUI NEGATIVI (validatore-negativi.txt)
+Ne prende 13 su 39 (16 errori in tutto). Per regola, presi su negativi:
+  C1 1/2, C2 1/1, C3 5/5, C4 0/1, C5 0/1, C6 0/5, C7 1/2, C8 3/6, C9 0/7, C10 2/4, C11 0/2, C12 0/2, C13 0/1.
+Presi: c1-ora-senza-fuso, paziente (fetta chiusa), c3-descrizione-del-luogo, c3-meta-con-ora,
+c3-telefono-della-struttura, codice-nella-divisione, testo-narrativo, c7-senza-fuso (2 errori),
+c8-senza-measure-population, c8-stato-sconosciuto, due-divisioni (3 errori), c10-conteggio-decimale,
+c10-conteggio-negativo.
+Non presi: nessuna somma (C9), nessun periodo o stato del rapporto (C6), misura senza versione (C5), nomi (C12),
+doppione (C13), C11, e poi c7-date-diversa, c8-senza-display, c8-stanza-di-altri, c8-strato-a-zero-tolto,
+c10-euro-tre-decimali, c10-minuti-oltre-limite.
+Due danno solo un avviso: c4-riferimento-fuori («URN reference is not locally contained within the bundle») e
+c1-formato-sconosciuto (profilo 2.0.0 non trovato: il validatore prova a scaricarlo dalla rete; qui CONNECT 502).
+I cinque negativi di prima: 4 presi su 5 (6 errori); somme no.
+
+
+4. CONTROLLO DI RIFERIMENTO controlla.py (controlla.txt)
+- Vettori: 15 euro (9 buoni, compresi 460, 460.00 e 684.50; 6 scartati: 684.501, -1, 10000000.01, "460", true,
+  null) e 19 testi (7 buoni, compresi «Unità operativa» e 40 caratteri; 12 scartati: vuoto, 41 caratteri, @,
+  telefono, orario, codice fiscale, IBAN, U+202E, a capo, €, accento staccato, ²).
+- Buoni: 3 pacchetti, 0 errori e 0 note.
+- Negativi: 39 su 39 con la regola attesa e il messaggio atteso (ogni errore deve avere la regola attesa).
+- «RISULTATO: tutto torna». Solo libreria standard di Python; esce con 1 se qualcosa non torna.
+
+
+5. BUSTA (busta.txt)
+Chiusa in Python, aperta in Node v22.23.5 con WebCrypto; tutto uguale con cryptography 51.0.1 e 50.0.1.
+- Python: 11 controlli giusti per versione. Node: 28 controlli giusti per versione, «tutte le prove giuste».
+- Vettori CFRG (RFC 9180, test-vectors.json, sha256 61fc662f01996cd06d713dacf5e133167bd309a1f329442d53f1e21a47b3ede6):
+  il vettore base P-256 / HKDF-SHA256 / AES-256-GCM; shared_secret, key_schedule_context, key e base_nonce uguali;
+  257 cifrati su 257 aperti.
+- Riempimento (10.2): oggi 7.120 byte -> 8.192 (2 x 4096); storico 274.941 -> 327.680 (5 x 65.536). Chi apre toglie
+  gli spazi in fondo e ritrova lo stesso pacchetto (oggi 5 voci, storico 102).
+- Da 9 a 10 «da confermare»: pacchetto da 7.120 a 7.122 byte, busta uguale (11.524 byte).
+- Elenco firmato con «file» al posto di «pagina» (10.3): 20 file, 4.591 byte. Rifiutati: elenco cambiato, firmato da
+  altri, con «pagina».
+- Albero dello spazio uguale alla lista «file»; allarme con un file in più (sw.js), una pagina cambiata, un file in
+  meno (provato solo su una cartella del PC, non su GitHub).
+- Rifiutate 9 buste cattive (byte cambiato, carattere cambiato, timbro di un'altra struttura, chiave e lucchetto di un
+  altro pubblico, sigillo cambiato e rifirmato, intestazione cambiata e rifirmata, busta senza riempimento, busta
+  buona con il collegamento Reparto) e 2 prove con la chiave di un altro pubblico. Chiave di lettura non esportabile.
+  In Python: intestazione riscritta come altro JSON -> il sigillo non si apre (InvalidTag). k= di 43 caratteri.
+- Intestazione di «oggi»: 241 byte.
+
+
+6. GRANDEZZE (grandezze.txt), in byte
+                          file    compatto    riempito                 busta
+  Centro Nord oggi      13.919      7.120       8.192  (2 x 4096)      11.524
+  Centro Sud oggi       13.898      7.099       8.192  (2 x 4096)      11.522
+  storico, 2 stanze    634.170    274.941     327.680  (5 x 65.536)   437.453
+  stima con 10 stanze        -    445.405     458.752  (7 x 65.536)   612.216
+  stima con 20 stanze        -    659.115     720.896 (11 x 65.536)   961.741
+La stima copia gli strati della stanza 1 (+288 strati con 10 stanze, +648 con 20). Tutto sotto i 2 MB.
+
+
+7. fhir.resources 6.4.0 (fhir-resources.txt)
+Legge 56 file su 57 (definizioni, buoni, negativi). Scarta solo negativo-c1-ora-senza-fuso (timestamp senza fuso);
+tutti gli altri negativi li legge senza dire niente.
+
+
+NON PROVATO
+- Le regole C1-C13 in JavaScript (c'è solo il controllo Python di riferimento) e i browser (solo Node).
+- Il controllo dell'albero su GitHub (solo su una cartella del PC).
+- Su Windows: tutto è girato solo su Linux.

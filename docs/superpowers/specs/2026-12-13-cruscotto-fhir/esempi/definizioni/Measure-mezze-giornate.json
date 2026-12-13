@@ -1,0 +1,126 @@
+{
+  "resourceType": "Measure",
+  "id": "mezze-giornate",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/mezze-giornate",
+  "version": "1.0.0",
+  "name": "MezzeGiornate",
+  "title": "Mezze giornate delle stanze, e quante senza medico",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Per una settimana o un mese: le mezze giornate di apertura di ogni stanza nei giorni aperti (mattina fino alle 14, pomeriggio dopo) e quante di queste senza nessun medico in turno («libere»). Un giorno di chiusura non conta; in un giorno fuori dall'apertura normale (per esempio una domenica con un turno) contano solo le mezze giornate con un turno. Sale operatorie escluse. Non riguardano pazienti.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "mezze-giornate",
+            "display": "Mezze giornate"
+          }
+        ]
+      },
+      "description": "Le mezze giornate di apertura, per stanza.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Le mezze giornate di apertura delle stanze.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Per ogni giorno aperto del periodo e ogni stanza: la mattina e il pomeriggio."
+          }
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "mezze-per-stanza",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stanza",
+                    "display": "Stanza"
+                  }
+                ]
+              },
+              "description": "La stanza.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "Il codice della stanza nel sistema https://cruscotto.prova.invalid/fhir/CodeSystem/stanza, con il nome sul cruscotto in display (da 1 a 40 caratteri)."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "mezze-libere",
+            "display": "Mezze giornate libere"
+          }
+        ]
+      },
+      "description": "Le mezze giornate senza nessun medico, per stanza.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Le mezze giornate di apertura senza nessun medico in turno.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Le mezze giornate del gruppo mezze-giornate in cui la stanza non ha nessun turno."
+          }
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "libere-per-stanza",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stanza",
+                    "display": "Stanza"
+                  }
+                ]
+              },
+              "description": "La stanza.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "Il codice della stanza nel sistema https://cruscotto.prova.invalid/fhir/CodeSystem/stanza, con il nome sul cruscotto in display (da 1 a 40 caratteri)."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

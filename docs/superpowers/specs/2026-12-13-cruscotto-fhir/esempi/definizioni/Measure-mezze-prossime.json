@@ -1,0 +1,80 @@
+{
+  "resourceType": "Measure",
+  "id": "mezze-prossime",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/mezze-prossime",
+  "version": "1.0.0",
+  "name": "MezzeProssime",
+  "title": "Mezze giornate dei prossimi 8 giorni, e quante senza medico",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Per 8 giorni, oggi e i 7 dopo (MeasureReport.period: da oggi a oggi + 7, fine compresa): le mezze giornate di apertura delle stanze non ancora passate e quante di queste senza nessun medico in turno («libere»), come nella pagina Riepilogo live. Solo il totale della struttura: mai per stanza, mai per giorno. Sale operatorie escluse. Non riguardano pazienti. Status sempre pending.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "mezze-giornate",
+            "display": "Mezze giornate"
+          }
+        ]
+      },
+      "description": "Le mezze giornate di apertura non ancora passate.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Le mezze giornate di apertura del periodo non ancora passate.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Per ogni giorno del periodo e ogni stanza: la mattina e il pomeriggio non chiusi; di oggi solo quelli non ancora finiti."
+          }
+        }
+      ]
+    },
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "mezze-libere",
+            "display": "Mezze giornate libere"
+          }
+        ]
+      },
+      "description": "Di queste, quelle senza nessun medico in turno.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Le mezze giornate del gruppo mezze-giornate senza nessun medico in turno.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Le mezze giornate del gruppo mezze-giornate in cui la stanza non ha nessun turno."
+          }
+        }
+      ]
+    }
+  ]
+}

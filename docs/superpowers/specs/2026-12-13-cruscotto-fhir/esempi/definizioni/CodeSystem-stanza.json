@@ -1,0 +1,16 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "stanza",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/CodeSystem/stanza",
+  "version": "1.0.0",
+  "name": "StanzeCruscotto",
+  "title": "Stanze delle strutture del cruscotto",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Ogni struttura scrive da se' i codici delle sue stanze: il codice della struttura, un punto e una chiave stabile della stanza fatta di lettere minuscole, cifre e trattini (nel Gestionale Agende il numero della stanza nel programma, per esempio centro-nord.3). Il codice non cambia se la stanza cambia nome; il nome sul cruscotto va in display: da 1 a 40 caratteri fra lettere (anche accentate), cifre, spazio e .,'()/- (regola C12).",
+  "caseSensitive": true,
+  "content": "not-present"
+}

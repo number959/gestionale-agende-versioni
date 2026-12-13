@@ -1,0 +1,88 @@
+# controllo di riferimento C1-C13 (controlla.py): vettori, buoni e negativi
+# 2026-12-13 07:12 - comando: python3 -I script/controlla.py --tutti esempi
+
+== vettori di prova (C10 euro, C12 testi)
+  euro  460            buono   
+  euro  460.00         buono   
+  euro  460.0          buono   
+  euro  684.5          buono   
+  euro  684.50         buono   
+  euro  0              buono   
+  euro  0.01           buono   
+  euro  1694.75        buono   
+  euro  10000000       buono   
+  euro  684.501        scartato 
+  euro  -1             scartato 
+  euro  10000000.01    scartato 
+  euro  "460"          scartato 
+  euro  true           scartato 
+  euro  null           scartato 
+  testo 'Unità operativa'              buono 
+  testo 'Ambulatorio 1'                buono 
+  testo "Sala d'attesa (piano 1)"      buono 
+  testo 'Centro Nord - sede'           buono 
+  testo 'POS / carta'                  buono 
+  testo 'Città, sede 2'                buono 
+  testo 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAA buono 
+  testo ''                             scartato: serve da 1 a 40 caratteri 
+  testo 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAA scartato: serve da 1 a 40 caratteri 
+  testo 'trappola@esempio.invalid'     scartato: carattere non ammesso U+0040 
+  testo 'Tel 0000 000000'              scartato: sembra un telefono 
+  testo 'Visita delle 10.30'           scartato: sembra un orario 
+  testo 'TRPFTZ00A00Z000Z'             scartato: sembra un codice fiscale 
+  testo 'IT00X0000000000'              scartato: sembra un telefono 
+  testo 'Nome\u202enascosto'           scartato: carattere non ammesso U+202E 
+  testo 'Riga\nnuova'                  scartato: carattere non ammesso U+000A 
+  testo 'Euro €'                       scartato: carattere non ammesso U+20AC 
+  testo 'à con accento staccato'      scartato: carattere non ammesso U+0300 
+  testo 'Numero ²'                     scartato: carattere non ammesso U+00B2 
+
+== pacchetti buoni: attesi 0 errori e 0 note
+Bundle-centro-nord-direzione-oggi.json: 0 errori, 0 note
+Bundle-centro-nord-direzione-storico.json: 0 errori, 0 note
+Bundle-centro-sud-prova-oggi.json: 0 errori, 0 note
+
+== negativi: ogni errore con la regola attesa, e il messaggio atteso
+ok   negativo-paziente.json                           atteso C2   trovato C2         1 errori · risorse non ammesse: Patient
+ok   negativo-due-divisioni.json                      atteso C8   trovato C8         1 errori · serve una sola divisione, trovate 2
+ok   negativo-codice-nella-divisione.json             atteso C3   trovato C3         1 errori · campi non ammessi: code
+ok   negativo-testo-narrativo.json                    atteso C3   trovato C3         1 errori · campi non ammessi: text
+ok   negativo-somme.json                              atteso C9   trovato C9         2 errori · gli strati sommano 44, il totale è 43
+ok   negativo-c1-ora-senza-fuso.json                  atteso C1   trovato C1         1 errori · manca o senza fuso: '2026-12-11T10:30:00'
+ok   negativo-c1-formato-sconosciuto.json             atteso C1   trovato C1         1 errori · profilo di un formato non conosciuto: ['https://cruscotto.prova.invalid/fhir/StructureDefinition/pacchetto-cruscotto|2.0.0']
+ok   negativo-c3-telefono-della-struttura.json        atteso C3   trovato C3         1 errori · campi non ammessi: telecom
+ok   negativo-c3-descrizione-del-luogo.json           atteso C3   trovato C3         1 errori · campi non ammessi: description
+ok   negativo-c3-meta-con-ora.json                    atteso C3   trovato C3         1 errori · campi non ammessi: lastUpdated
+ok   negativo-c4-riferimento-fuori.json               atteso C4   trovato C4         1 errori · reference 'urn:uuid:6f7542d5-0001-52bf-abd3-4d69382a94b2' non punta alla risorsa del pacchetto
+ok   negativo-c5-senza-versione.json                  atteso C5   trovato C5         1 errori · misura non riconosciuta ('https://cruscotto.prova.invalid/fhir/Measure/appuntamenti'): va in «Altri numeri», fuori dalle somme
+ok   negativo-c6-status.json                          atteso C6   trovato C6         1 errori · status 'complete', deve essere 'pending'
+ok   negativo-c6-identificativo-vecchio.json          atteso C6   trovato C6         1 errori · identificativo 'centro-nord/appuntamenti/giorno/2026-12-11/2026-12-11' non è <struttura>/<misura>/<tipo>/<inizio>
+ok   negativo-c6-settimana-in-corso-complete.json     atteso C6   trovato C6         1 errori · status 'complete', deve essere 'pending'
+ok   negativo-c6-settimana-dal-martedi.json           atteso C6   trovato C6         1 errori · periodo 2026-12-08..2026-12-10: la settimana comincia il lunedì
+ok   negativo-c6-mese-fino-a-oggi.json                atteso C6   trovato C6         1 errori · periodo 2026-12-01..2026-12-11: mese in corso: fino a ieri, e solo se ha giorni finiti
+ok   negativo-c7-date-diversa.json                    atteso C7   trovato C7         2 errori · date 2026-12-11T10:35:00+01:00 diversa dal timestamp del Bundle
+ok   negativo-c7-senza-fuso.json                      atteso C7   trovato C7         1 errori · date senza fuso: '2026-12-11T10:30:00'
+ok   negativo-c8-stato-sconosciuto.json               atteso C8   trovato C8         2 errori · 'in-corso' non è un valore di stato nel CodeSystem
+ok   negativo-c8-stanza-di-altri.json                 atteso C8   trovato C8         5 errori · stanza 'centro-sud.2' non comincia con il codice della struttura
+ok   negativo-c8-senza-display.json                   atteso C8   trovato C8         1 errori · manca il display
+ok   negativo-c8-strato-a-zero-tolto.json             atteso C8   trovato C8         1 errori · strati mancanti (ci sono sempre, anche a zero): [(('stato', 'da-segnare'),)]
+ok   negativo-c8-senza-measure-population.json        atteso C8   trovato C8         1 errori · popolazioni ['initial-population'], la misura vuole initial-population e measure-population
+ok   negativo-c9-punteggio-cohort.json                atteso C9   trovato C9         1 errori · cohort: punteggio 15 diverso dal conteggio 14
+ok   negativo-c9-occupati-oltre-turno.json            atteso C9   trovato C9         1 errori · minuti-occupati oltre minuti-turno nella stanza centro-nord.1
+ok   negativo-c9-libere-oltre-mezze.json              atteso C9   trovato C9         1 errori · mezze-libere (30) oltre mezze-giornate (24)
+ok   negativo-c9-giorno-non-somma-al-periodo.json     atteso C9   trovato C9         2 errori · fatto: i giorni fanno 38, il periodo 37
+ok   negativo-c9-turno-e-mezze.json                   atteso C9   trovato C9         3 errori · conteggio di minuti-occupati 61 diverso da quello di minuti-turno 62
+ok   negativo-c9-da-fare-nel-passato.json             atteso C9   trovato C9         5 errori · 1 «da fare» in giorni già passati: deve essere 0
+ok   negativo-c10-conteggio-negativo.json             atteso C10  trovato C10        1 errori · non è un intero >= 0: -1
+ok   negativo-c10-conteggio-decimale.json             atteso C10  trovato C10        1 errori · non è un intero >= 0: 9.0
+ok   negativo-c10-euro-tre-decimali.json              atteso C10  trovato C10        1 errori · euro non è un numero con al massimo due decimali: 674.751
+ok   negativo-c10-minuti-oltre-limite.json            atteso C10  trovato C10        2 errori · 5761 oltre il massimo 5760
+ok   negativo-c11-incassi-a-reparto.json              atteso C11  trovato C11        44 errori · incassi in un pacchetto di livello Reparto
+ok   negativo-c11-da-confermare-nello-storico.json    atteso C11  trovato C11        1 errori · misura da-confermare (giorno) non va nel file storico
+ok   negativo-c12-email-nel-nome.json                 atteso C12  trovato C12        1 errori · 'Trappola Fittizia t@esempio.invalid': carattere non ammesso U+0040
+ok   negativo-c12-nome-troppo-lungo.json              atteso C12  trovato C12        1 errori · 'Centro Nord Poliambulatorio e Diagnostica': serve da 1 a 40 caratteri
+ok   negativo-c13-doppione.json                       atteso C13  trovato C13        1 errori · identificativi ripetuti: centro-nord/appuntamenti/giorno/2026-12-11
+
+negativi per regola: C1 2, C2 1, C3 5, C4 1, C5 1, C6 5, C7 2, C8 6, C9 7, C10 4, C11 2, C12 2, C13 1
+
+RISULTATO: tutto torna

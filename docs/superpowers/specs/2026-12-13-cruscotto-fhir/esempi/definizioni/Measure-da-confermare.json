@@ -1,0 +1,50 @@
+{
+  "resourceType": "Measure",
+  "id": "da-confermare",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/da-confermare",
+  "version": "1.0.0",
+  "name": "DaConfermare",
+  "title": "Appuntamenti da confermare del prossimo giorno",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Gli appuntamenti non ancora confermati del prossimo giorno con appuntamenti (MeasureReport.period e' quel giorno), in tutte le stanze della struttura, sale operatorie comprese, come il Riepilogo live. Status sempre pending. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "da-confermare",
+            "display": "Da confermare"
+          }
+        ]
+      },
+      "description": "Gli appuntamenti da confermare di quel giorno.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Gli appuntamenti da confermare.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Appuntamenti del giorno prenotati e non ancora confermati dal paziente (nel Gestionale Agende lo stato PRENOTATO; in FHIR di solito pending)."
+          }
+        }
+      ]
+    }
+  ]
+}

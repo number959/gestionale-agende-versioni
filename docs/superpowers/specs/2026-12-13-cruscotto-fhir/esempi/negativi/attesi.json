@@ -1,0 +1,353 @@
+{
+ "negativo-paziente.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C2",
+  "messaggio": "risorse non ammesse: Patient",
+  "cosa": "un Patient (inventato) nel pacchetto"
+ },
+ "negativo-due-divisioni.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C8",
+  "messaggio": "serve una sola divisione, trovate 2",
+  "cosa": "due divisioni nello stesso gruppo"
+ },
+ "negativo-codice-nella-divisione.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C3",
+  "messaggio": "campi non ammessi: code",
+  "cosa": "un code nella divisione del rapporto"
+ },
+ "negativo-testo-narrativo.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C3",
+  "messaggio": "campi non ammessi: text",
+  "cosa": "testo narrativo nel rapporto, un posto dove puo' finire di tutto"
+ },
+ "negativo-somme.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C9",
+  "messaggio": "gli strati sommano 44, il totale è 43",
+  "cosa": "uno strato di centro-nord/appuntamenti-stanze/settimana/2026-12-07 piu' 1: le stanze non sommano al totale"
+ },
+ "negativo-c1-ora-senza-fuso.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C1",
+  "messaggio": "manca o senza fuso",
+  "cosa": "Bundle.timestamp senza fuso orario"
+ },
+ "negativo-c1-formato-sconosciuto.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C1",
+  "messaggio": "profilo di un formato non conosciuto",
+  "cosa": "profilo del pacchetto alla versione 2.0.0, che la pagina 1.x non conosce"
+ },
+ "negativo-c3-telefono-della-struttura.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C3",
+  "messaggio": "campi non ammessi: telecom",
+  "cosa": "un telefono (finto) nella Organization: vietato da organizzazione-cruscotto"
+ },
+ "negativo-c3-descrizione-del-luogo.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C3",
+  "messaggio": "campi non ammessi: description",
+  "cosa": "una descrizione nella Location: vietata da luogo-cruscotto"
+ },
+ "negativo-c3-meta-con-ora.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C3",
+  "messaggio": "campi non ammessi: lastUpdated",
+  "cosa": "meta.lastUpdated: in meta c'e' solo profile"
+ },
+ "negativo-c4-riferimento-fuori.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C4",
+  "messaggio": "non punta alla risorsa del pacchetto",
+  "cosa": "reporter di un rapporto verso una risorsa che non e' nel pacchetto"
+ },
+ "negativo-c5-senza-versione.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C5",
+  "messaggio": "misura non riconosciuta",
+  "cosa": "measure senza |1.0.0: misura non riconosciuta, va in «Altri numeri»"
+ },
+ "negativo-c6-status.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C6",
+  "messaggio": "status 'complete', deve essere 'pending'",
+  "cosa": "oggi con status complete"
+ },
+ "negativo-c6-identificativo-vecchio.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C6",
+  "messaggio": "non è <struttura>/<misura>/<tipo>/<inizio>",
+  "cosa": "identificativo con un pezzo in piu'"
+ },
+ "negativo-c6-settimana-in-corso-complete.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C6",
+  "messaggio": "status 'complete', deve essere 'pending'",
+  "cosa": "settimana in corso con status complete"
+ },
+ "negativo-c6-settimana-dal-martedi.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C6",
+  "messaggio": "la settimana comincia il lunedì",
+  "cosa": "settimana che comincia il martedi'"
+ },
+ "negativo-c6-mese-fino-a-oggi.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C6",
+  "messaggio": "mese in corso: fino a ieri",
+  "cosa": "mese in corso che arriva a oggi invece che a ieri"
+ },
+ "negativo-c7-date-diversa.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C7",
+  "messaggio": "diversa dal timestamp del Bundle",
+  "cosa": "date del rapporto 5 minuti dopo il timestamp (e oltre 2 minuti dal creato)"
+ },
+ "negativo-c7-senza-fuso.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C7",
+  "messaggio": "date senza fuso",
+  "cosa": "date del rapporto senza fuso orario"
+ },
+ "negativo-c8-stato-sconosciuto.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C8",
+  "messaggio": "'in-corso' non è un valore di stato",
+  "cosa": "uno stato che il CodeSystem non ha"
+ },
+ "negativo-c8-stanza-di-altri.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C8",
+  "messaggio": "stanza 'centro-sud.2' non comincia con il codice della struttura",
+  "cosa": "una stanza con il codice di un'altra struttura"
+ },
+ "negativo-c8-senza-display.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C8",
+  "messaggio": "manca il display",
+  "cosa": "codice del gruppo senza display"
+ },
+ "negativo-c8-strato-a-zero-tolto.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C8",
+  "messaggio": "strati mancanti",
+  "cosa": "tolto lo strato «da segnare», che era a zero"
+ },
+ "negativo-c8-senza-measure-population.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C8",
+  "messaggio": "la misura vuole initial-population e measure-population",
+  "cosa": "incassi di un giorno senza la population measure-population"
+ },
+ "negativo-c9-punteggio-cohort.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C9",
+  "messaggio": "cohort: punteggio 15 diverso dal conteggio 14",
+  "cosa": "punteggio diverso dal conteggio in una misura cohort"
+ },
+ "negativo-c9-occupati-oltre-turno.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C9",
+  "messaggio": "minuti-occupati oltre minuti-turno nella stanza centro-nord.1",
+  "cosa": "minuti occupati oltre i minuti di turno in una stanza"
+ },
+ "negativo-c9-libere-oltre-mezze.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C9",
+  "messaggio": "mezze-libere (30) oltre mezze-giornate (24)",
+  "cosa": "piu' mezze giornate libere che mezze giornate"
+ },
+ "negativo-c9-giorno-non-somma-al-periodo.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C9",
+  "messaggio": "fatto: i giorni fanno",
+  "cosa": "un «fatto» in piu' in un giorno, non nella settimana e nel mese"
+ },
+ "negativo-c9-turno-e-mezze.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C9",
+  "messaggio": "diverso da quello di minuti-turno",
+  "cosa": "conteggio di minuti-turno piu' 1 (gruppo e stanza 1): non e' piu' mezze - libere"
+ },
+ "negativo-c9-da-fare-nel-passato.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C9",
+  "messaggio": "«da fare» in giorni già passati",
+  "cosa": "ieri un appuntamento «da fare» al posto di un «fatto»"
+ },
+ "negativo-c10-conteggio-negativo.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C10",
+  "messaggio": "non è un intero >= 0: -1",
+  "cosa": "conteggio negativo"
+ },
+ "negativo-c10-conteggio-decimale.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C10",
+  "messaggio": "non è un intero >= 0: 9.0",
+  "cosa": "conteggio scritto 9.0 invece di 9"
+ },
+ "negativo-c10-euro-tre-decimali.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C10",
+  "messaggio": "euro non è un numero con al massimo due decimali: 674.751",
+  "cosa": "euro con tre decimali (674.751): 684.5 e 460 invece vanno bene"
+ },
+ "negativo-c10-minuti-oltre-limite.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C10",
+  "messaggio": "5761 oltre il massimo 5760",
+  "cosa": "minuti di una stanza oltre 4 giorni x 1440"
+ },
+ "negativo-c11-incassi-a-reparto.json": {
+  "struttura": "centro-nord",
+  "livello": "reparto",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C11",
+  "messaggio": "incassi in un pacchetto di livello Reparto",
+  "cosa": "lo storico buono, ma mandato a un pubblico di livello Reparto (il file e' uguale a quello buono)"
+ },
+ "negativo-c11-da-confermare-nello-storico.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "storico",
+  "creato": "2026-12-11T07:30:05+01:00",
+  "regola": "C11",
+  "messaggio": "misura da-confermare (giorno) non va nel file storico",
+  "cosa": "«da confermare» nel file storico"
+ },
+ "negativo-c12-email-nel-nome.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C12",
+  "messaggio": "carattere non ammesso U+0040",
+  "cosa": "un'email (finta) nel nome della struttura"
+ },
+ "negativo-c12-nome-troppo-lungo.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C12",
+  "messaggio": "serve da 1 a 40 caratteri",
+  "cosa": "nome della struttura di 41 caratteri"
+ },
+ "negativo-c13-doppione.json": {
+  "struttura": "centro-nord",
+  "livello": "direzione",
+  "file": "oggi",
+  "creato": "2026-12-11T10:30:40+01:00",
+  "regola": "C13",
+  "messaggio": "identificativi ripetuti",
+  "cosa": "lo stesso rapporto due volte"
+ }
+}
