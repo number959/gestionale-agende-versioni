@@ -1,5 +1,12 @@
 # Cruscotto online del Gestionale Agende — progetto
 
+> **13/12/2026, sera: Giovanni restringe la prima versione.** «Pubblichiamo solo la dashboard coi dati attuali del
+> mio programma, poi pensiamo a quello degli altri.» Si fanno solo i numeri del nostro programma, in un formato JSON
+> nostro, cifrati con una chiave per pubblico (Direzione, Reparto) e caricati su GitHub. Restano valide le sezioni 6
+> (cosa si vede) e 7 (il catalogo dei numeri). Per ora non si fanno FHIR, il kit per gli altri gestionali, Centro Sud
+> finta, il pubblico Prova, le buste a chiave pubblica con i timbri, l'elenco firmato e lo strumento del gruppo:
+> tornano quando si penserà agli altri gestionali. I piani sono in `docs/superpowers/plans/`.
+
 Progetto del 13/12/2026, da approvare. Lo legge e lo approva Giovanni; deve bastare anche a chi costruisce (FHIR,
 pagine web, Python e Flask su Windows) per organizzare il lavoro senza fare domande. Nel repository andrà in
 `docs/superpowers/specs/2026-12-13-cruscotto-fhir-design.md`, con accanto la cartella `2026-12-13-cruscotto-fhir/`:
