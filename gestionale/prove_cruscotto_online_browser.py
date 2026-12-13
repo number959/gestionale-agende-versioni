@@ -18,7 +18,7 @@ Il browser ha l'ora di un fuso lontano: la pagina deve ragionare in ora italiana
 import json
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,10 @@ PAGINA = B + '/cruscotto-online/'
 VETTORI = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strumenti', 'cruscotto_vettori.json')
 GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 STATI = ('totale', 'fatti', 'non_presentati', 'disdetti', 'da_segnare', 'da_fare')
-OGGI = datetime.now(ZoneInfo('Europe/Rome')).date()
+try:
+    OGGI = datetime.now(ZoneInfo('Europe/Rome')).date()
+except Exception:   # su Windows senza il pacchetto tzdata il fuso di Roma manca: vale la data del PC, in ora italiana
+    OGGI = date.today()
 esiti = []
 
 # i riquadri (o la fascia) come li legge una persona: titolo, ora dei dati, numeri per stato, da confermare, mezze
