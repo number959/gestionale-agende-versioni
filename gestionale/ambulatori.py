@@ -1433,7 +1433,7 @@ def riepilogo_periodo(ses, st, da, a, adesso=None, parte='ambulatori'):
     totale = dict(conti(), mezze=0, libere=0)
     righe_stanze = {r.id: dict(conti(), stanza=r.nome + ('' if r.id in attive else
                                                          ' (non più attiva)' if parte == 'ambulatori' else ' (spenta)'),
-                               medici=[], mezze=0, libere=0) for r in stanze}
+                               id=r.id, medici=[], mezze=0, libere=0) for r in stanze}
     righe_medici = {}
     giorni = []
     per_giorno, code = {}, {}

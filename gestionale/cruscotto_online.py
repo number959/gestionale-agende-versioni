@@ -7,20 +7,22 @@ medici, nomi veri delle stanze, testi liberi, orari di singole visite,
 incassi di oggi: solo i numeri dello schema fisso scritto qui sotto.
 
 I conti sono quelli che il programma fa gia' (ambulatori.riepilogo_periodo,
-live.riepilogo): qui si sceglie soltanto che cosa esce. controlla_pacchetto
-confronta un pacchetto con lo schema e con le regole dei numeri; la pagina
-ripete gli stessi controlli, e le prove li fanno tutti e due sugli stessi
-esempi (strumenti/cruscotto_vettori.json)."""
+live.riepilogo, gli incassi della cassa): qui si sceglie soltanto che cosa
+esce. controlla_pacchetto confronta un pacchetto con lo schema e con le
+regole dei numeri; la pagina ripete gli stessi controlli, e le prove li fanno
+tutti e due sugli stessi esempi (strumenti/cruscotto_vettori.json)."""
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask import Blueprint
 from sqlalchemy import select
 
 import ambulatori
+import calendario
+import cassa
 import live
 import servizi
-from modelli import STATI_ATTIVI, Struttura
+from modelli import METODI_PAGAMENTO, STATI_ATTIVI, Struttura
 
 bp = Blueprint('cruscotto_online', __name__)
 _fornitore = None
@@ -47,13 +49,109 @@ def stati_da(d):
     return {k: int(d[k]) for k in ('totale',) + STATI}
 
 
+def occupazione_da(d):
+    """Minuti di turno e occupati, mezze giornate e quante senza medico, interi, da una riga o dal totale di
+    ambulatori.riepilogo_periodo."""
+    return {k: int(d[k]) for k in _OCCUPAZIONE}
+
+
+def strutture_del_pacchetto(s):
+    """Le strutture attive in ordine di id, ognuna con il suo nome nei pacchetti: [(struttura, nome)]. Il nome del
+    programma senza caratteri di controllo (Configura salva anche un tab) e di al massimo 80 caratteri, come vuole il
+    controllo; fatto solo di quelli diventa «Struttura N». Due nomi uguali la pagina non li distingue: se la pulizia
+    ne fa due uguali, quello rimasto com'era nel programma resta e all'altro si aggiunge l'id, «Centro Nord (3)»."""
+    strutture = s.scalars(select(Struttura).where(Struttura.attiva == True).order_by(Struttura.id)).all()
+    pulito = {st.id: ' '.join(_CONTROLLO.sub(' ', st.nome)[:80].split()) or 'Struttura %d' % st.id for st in strutture}
+    nomi = {}
+    # prima i nomi rimasti come nel programma, che li' sono gia' unici: cosi' un nome giusto non cambia mai
+    for st in sorted(strutture, key=lambda st: (pulito[st.id] != st.nome, st.id)):
+        nome, n = pulito[st.id], 1
+        while nome in nomi.values():
+            coda = ' (%d)' % st.id if n == 1 else ' (%d, %d)' % (st.id, n)
+            nome, n = pulito[st.id][:80 - len(coda)].rstrip() + coda, n + 1
+        nomi[st.id] = nome
+    return [(st, nomi[st.id]) for st in strutture]
+
+
+def nomi_stanze(st):
+    """I nomi delle stanze nei pacchetti, {id: 'Stanza N'}: tutte le stanze della struttura tranne le sale operatorie,
+    attive o no, numerate da 1 in ordine di id. Mai il nome vero, che puo' dire chi ci lavora."""
+    # shortcut: il numero dipende dalle stanze di oggi (togliendone una, o facendola sala, quelle dopo cambiano
+    # numero); se la pagina dovra' seguire una stanza nel tempo, il numero va salvato nella stanza
+    ids = sorted(r.id for r in st.risorse if r.tipo != ambulatori.TIPO_SALA)
+    return {i: 'Stanza %d' % n for n, i in enumerate(ids, 1)}
+
+
+def periodi(oggi):
+    """I periodi dello storico di oggi, {nome: (da, a)} nell'ordine di PERIODI, tutti fino a ieri: la settimana da
+    lunedi, la settimana scorsa, il mese dal primo e il mese scorso. Il lunedi la settimana non c'e', il primo del
+    mese non c'e' il mese: comincerebbero oggi, e oggi non e' finito."""
+    ieri, lunedi, primo = oggi - timedelta(days=1), calendario.lunedi_di(oggi), oggi.replace(day=1)
+    fine_mese_scorso = primo - timedelta(days=1)
+    tutti = {'settimana': (lunedi, ieri), 'settimana_scorsa': (lunedi - timedelta(days=7), lunedi - timedelta(days=1)),
+             'mese': (primo, ieri), 'mese_scorso': (fine_mese_scorso.replace(day=1), fine_mese_scorso)}
+    return {k: (da, a) for k, (da, a) in tutti.items() if da <= a}
+
+
+# i modi di pagamento del programma con le chiavi del pacchetto ('CONTANTI' -> 'contanti'); un modo vuoto o che il
+# pacchetto non conosce va in «altro»
+_METODO = {k: k.lower() for k, _ in METODI_PAGAMENTO if k.lower() in METODI}
+
+
+def pacchetto_storico(s, adesso, pubblico):
+    """Il pacchetto «storico» per pubblico, 'direzione' o 'reparto'. Per ogni struttura attiva, in ordine di id: i
+    giorni dal primo del mese scorso a ieri, con gli appuntamenti nei cinque stati; i periodi di periodi(), ognuno con
+    gli appuntamenti, i minuti e le mezze giornate, le stesse cose per stanza (con i nomi di nomi_stanze, in ordine di
+    numero) e gli interventi delle sale operatorie. Per la Direzione anche gli incassi, per giorno di pagamento: in
+    ogni giorno quanti pagamenti e quanti centesimi, in ogni periodo per modo di pagamento. Oggi mai: non e' finito."""
+    if pubblico not in ('direzione', 'reparto'):
+        raise ValueError('pubblico deve essere «direzione» o «reparto», non %r' % (pubblico,))
+    oggi = adesso.date()
+    ieri = oggi - timedelta(days=1)
+    quali = periodi(oggi)
+    primo = quali['mese_scorso'][0]
+    # al massimo 61 giorni, il 31 del mese dopo un mese di 31: di piu' vorrebbe dire un errore nei periodi
+    if (ieri - primo).days + 1 > 61:
+        raise ValueError('lo storico andrebbe dal %s al %s: più di 61 giorni' % (primo, ieri))
+    strutture = []
+    for st, nome in strutture_del_pacchetto(s):
+        stanze = nomi_stanze(st)
+        pagati = {c['data'].isoformat(): {'numero': c['n'], 'cent': c['totale']}
+                  for c in cassa.riepilogo_mese(s, primo, ieri, st.id)['giorni']}
+        giorni = [{'data': g['data'], 'appuntamenti': stati_da(g), 'incassi': pagati[g['data']]}
+                  for g in ambulatori.riepilogo_periodo(s, st, primo, ieri, adesso)['giorni']]
+        per_periodo = {}
+        for k, (da, a) in quali.items():
+            r = ambulatori.riepilogo_periodo(s, st, da, a, adesso)
+            metodi = {m: {'numero': 0, 'cent': 0} for m in METODI}
+            for x in cassa.incassi(s, da, a, st.id):
+                m = metodi[_METODO.get(x.pagamento, 'altro')]
+                m['numero'] += 1
+                m['cent'] += x.pagato_cent or 0
+            per_periodo[k] = dict(
+                da=da.isoformat(), a=a.isoformat(), appuntamenti=stati_da(r['totale']), **occupazione_da(r['totale']),
+                stanze=[dict(nome=stanze[y['id']], appuntamenti=stati_da(y), **occupazione_da(y))
+                        for y in sorted(r['stanze'], key=lambda y: y['id'])],
+                interventi=stati_da(ambulatori.riepilogo_periodo(s, st, da, a, adesso, parte='sala')['totale']),
+                incassi_metodo=metodi)
+        strutture.append({'nome': nome, 'giorni': giorni, 'periodi': per_periodo})
+    if pubblico == 'reparto':           # il Reparto non vede gli incassi, da nessuna parte
+        for x in strutture:
+            for g in x['giorni']:
+                del g['incassi']
+            for v in x['periodi'].values():
+                del v['incassi_metodo']
+    return {'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': adesso.strftime('%Y-%m-%dT%H:%M'),
+            'strutture': strutture}
+
+
 def pacchetto_oggi(s, adesso):
     """Il pacchetto «oggi», uguale per tutti: per ogni struttura attiva, in ordine di id, gli appuntamenti di oggi
     nei cinque stati, quanti prenotati da confermare nel prossimo giorno con appuntamenti e le mezze giornate da qui a
     live.GIORNI_AVANTI giorni: quante in tutto (senza quelle passate e chiuse) e quante senza medico."""
     oggi = adesso.date()
     strutture = []
-    for st in s.scalars(select(Struttura).where(Struttura.attiva == True).order_by(Struttura.id)).all():
+    for st, nome in strutture_del_pacchetto(s):
         r = live.riepilogo(s, st, adesso)
         celle = [c for g in r['libere_tabella']['giorni'] for riga in g['celle'] for c in riga]
         giorno = r['oggi']['prossimo_giorno']
@@ -62,9 +160,7 @@ def pacchetto_oggi(s, adesso):
         if giorno and not servizi.elenco_giorno(s, date.fromisoformat(giorno), st.id, STATI_ATTIVI):
             giorno = None
         strutture.append({
-            # il nome del programma, ma senza caratteri di controllo (Configura salva anche un tab) e al massimo di 80
-            # caratteri, come vuole il controllo; fatto solo di quelli, diventa «Struttura N»
-            'nome': ' '.join(_CONTROLLO.sub(' ', st.nome)[:80].split()) or 'Struttura %d' % st.id,
+            'nome': nome,
             'giorno': oggi.isoformat(),
             'appuntamenti': stati_da(ambulatori.riepilogo_periodo(s, st, oggi, oggi, adesso)['totale']),
             'da_confermare': {'giorno': giorno, 'numero': r['oggi']['da_confermare'] if giorno else 0},
@@ -76,8 +172,9 @@ def pacchetto_oggi(s, adesso):
 
 # ===================================================================== lo schema fisso
 # Le chiavi permesse a ogni livello e che cosa ci va: un gruppo {...}, un elenco [x] (tanti x) o una foglia (i nomi di
-# _FOGLIE). Ogni chiave e' obbligatoria, tranne i periodi dello storico: il lunedi' manca la settimana, il primo del
-# mese manca il mese.
+# _FOGLIE). Ogni chiave e' obbligatoria, tranne due periodi dello storico: il lunedi manca la settimana, il primo del
+# mese manca il mese (la settimana scorsa e il mese scorso ci sono sempre).
+_POSSONO_MANCARE = ('settimana', 'mese')
 _NUMERI = dict.fromkeys(('totale',) + STATI, 'numero')
 _INCASSO = {'numero': 'numero', 'cent': 'numero'}
 _OCCUPAZIONE = dict.fromkeys(('minuti_turno', 'minuti_occupati', 'mezze', 'libere'), 'numero')
@@ -153,9 +250,24 @@ def controlla_pacchetto(p):
     errori = []
     _forma(p, schema, '', errori)
     if not errori:                      # le regole dei numeri solo su un pacchetto con la forma giusta
+        for nome in _ripetuti(st['nome'] for st in p['strutture']):     # la pagina non le distinguerebbe
+            errori.append('%s: c\'è più di una struttura con questo nome' % nome)
         for st in p['strutture']:
-            (_regole_oggi if p['tipo'] == 'oggi' else _regole_storico)(st, errori)
+            if p['tipo'] == 'oggi':
+                _regole_oggi(st, errori)
+            else:
+                _regole_storico(st, p['creato'][:10], errori)
     return errori
+
+
+def _ripetuti(valori):
+    """I valori che ci sono piu' di una volta, ognuno una volta sola."""
+    visti, doppi = set(), []
+    for v in valori:
+        if v in visti and v not in doppi:
+            doppi.append(v)
+        visti.add(v)
+    return doppi
 
 
 def _dove(prima, pezzo):
@@ -169,28 +281,29 @@ def _nome(x, schema, ripiego):
 
 
 def _forma(v, schema, dove, errori):
-    """Confronta il gruppo v con lo schema: chiavi in piu', chiavi che mancano, foglie sbagliate."""
+    """Confronta il gruppo v con lo schema: chiavi in piu', chiavi che mancano, foglie sbagliate. Nei messaggi le
+    chiavi dello schema con gli spazi, come le legge la segreteria («mezze prossime»); una sconosciuta com'e'."""
     luogo = dove or 'Pacchetto'
     for k in v:
         if k not in schema:     # una chiave che non e' un testo non si scrive: con 5000 cifre str() si fermerebbe
             errori.append('%s: «%s» non è fra i dati permessi' % (luogo, k[:40]) if isinstance(k, str)
                           else '%s: c\'è una chiave che non è un testo' % luogo)
     for k, sotto in schema.items():
-        x = v.get(k)
+        x, chiave = v.get(k), k.replace('_', ' ')
         if k not in v:
-            if k not in PERIODI:
-                errori.append('%s: manca «%s»' % (luogo, k))
+            if k not in _POSSONO_MANCARE:
+                errori.append('%s: manca «%s»' % (luogo, chiave))
         elif isinstance(sotto, str):
             if not _FOGLIE[sotto][0](x):
-                errori.append('%s: «%s» %s' % (luogo, k, _FOGLIE[sotto][1]))
+                errori.append('%s: «%s» %s' % (luogo, chiave, _FOGLIE[sotto][1]))
         elif not isinstance(x, type(sotto)):        # un gruppo dove va un gruppo, un elenco dove va un elenco
-            errori.append('%s: «%s» non è nel formato giusto' % (luogo, k))
+            errori.append('%s: «%s» non è nel formato giusto' % (luogo, chiave))
         elif isinstance(sotto, dict):
             # gli appuntamenti sono il numero principale e i periodi si nominano da soli: non allungano il posto
-            _forma(x, sotto, dove if k in ('appuntamenti', 'periodi') else _dove(dove, k.replace('_', ' ')), errori)
+            _forma(x, sotto, dove if k in ('appuntamenti', 'periodi') else _dove(dove, chiave), errori)
         else:
             for i, y in enumerate(x):
-                qui = _dove(dove, _nome(y, sotto[0], '%s n. %d' % (k, i + 1)))
+                qui = _dove(dove, _nome(y, sotto[0], '%s n. %d' % (chiave, i + 1)))
                 if isinstance(y, dict):
                     _forma(y, sotto[0], qui, errori)
                 else:
@@ -221,11 +334,21 @@ def _regole_oggi(st, errori):
                       % (st['nome'], m['libere'], m['totale']))
 
 
-def _regole_storico(st, errori):
+def _regole_storico(st, oggi, errori):
+    """oggi: il giorno di «creato». Le date AAAA-MM-GG si confrontano anche come testo."""
     for g in st['giorni']:
         _cinque(g['appuntamenti'], _dove(st['nome'], g['data']), errori)
+        if g['data'] >= oggi:
+            errori.append('%s: nello storico ci sono solo i giorni fino a ieri (il pacchetto è del %s)'
+                          % (_dove(st['nome'], g['data']), oggi))
+    for data in _ripetuti(g['data'] for g in st['giorni']):
+        errori.append('%s: il giorno c\'è più di una volta' % _dove(st['nome'], data))
     for chiave, x in st['periodi'].items():
         dove = _dove(st['nome'], chiave.replace('_', ' '))
+        if x['da'] > x['a']:
+            errori.append('%s: comincia il %s, dopo la fine (il %s)' % (dove, x['da'], x['a']))
+        for nome in _ripetuti(r['nome'] for r in x['stanze']):
+            errori.append('%s: c\'è più di una stanza con questo nome' % _dove(dove, nome))
         for qui, d in [(dove, x)] + [(_dove(dove, r['nome']), r) for r in x['stanze']]:
             _cinque(d['appuntamenti'], qui, errori)
             if d['libere'] > d['mezze']:
@@ -235,9 +358,16 @@ def _regole_storico(st, errori):
                               % (qui, d['minuti_occupati'], d['minuti_turno']))
         _cinque(x['interventi'], _dove(dove, 'interventi'), errori)
         _somma(x['appuntamenti'], [r['appuntamenti'] for r in x['stanze']], dove, 'le stanze', errori)
-        # ogni giorno fra da e a deve esserci (le date AAAA-MM-GG si confrontano anche come testo)
+        # ogni giorno fra da e a deve esserci
         nel_periodo = [g for g in st['giorni'] if x['da'] <= g['data'] <= x['a']]
         if len({g['data'] for g in nel_periodo}) < (date.fromisoformat(x['a']) - date.fromisoformat(x['da'])).days + 1:
             errori.append('%s: mancano dei giorni fra il %s e il %s' % (dove, x['da'], x['a']))
-        else:
-            _somma(x['appuntamenti'], [g['appuntamenti'] for g in nel_periodo], dove, 'i giorni', errori)
+            continue
+        _somma(x['appuntamenti'], [g['appuntamenti'] for g in nel_periodo], dove, 'i giorni', errori)
+        if 'incassi_metodo' in x:       # la Direzione: gli stessi pagamenti, per giorno e per modo di pagamento
+            for k, chi in (('numero', 'i pagamenti'), ('cent', 'i centesimi incassati')):
+                giorni = sum(g['incassi'][k] for g in nel_periodo)
+                metodi = sum(m[k] for m in x['incassi_metodo'].values())
+                if giorni != metodi:
+                    errori.append('%s: %s sono %d sommando i giorni e %d sommando i modi di pagamento'
+                                  % (dove, chi, giorni, metodi))
