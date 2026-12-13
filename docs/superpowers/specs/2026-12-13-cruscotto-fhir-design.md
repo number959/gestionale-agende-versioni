@@ -52,18 +52,21 @@ Giovanni può cambiarla (sezione 18). Strutture, stanze e medici hanno nomi inve
   per ogni PC che manda e per lo strumento (lo strumento lo ricorda 30 giorni prima; circa 10 minuti per struttura) e
   chiavi nuove dei tre pubblici (circa 10 minuti nello strumento), con i collegamenti ridati di persona a ognuno,
   schermi in ufficio compresi. Decidi tu chi riceve quale collegamento; il cruscotto resta spento finché non lo accendi,
-  e niente va online senza il tuo via.
+  e niente va online senza il tuo via. Ci dai anche due nomi: quello dell'organizzazione, prima della prova vera
+  (tappa 8), e quello di chi segue la privacy nel gruppo, prima dell'accensione.
 - **Tempi.** Circa 22 giornate di lavoro fino alla prova (fra 19 e 24), più una settimana di prova con la clinica e una
   struttura finta (Centro Sud); poi circa 2 giornate per farne un modulo della 1.13, quando arriva: fra 21 e 26 in
-  tutto. Proponiamo che esca su una 1.12 dopo la 1.12.10 (domanda 2). Quasi tutto può partire subito.
-- **Cosa ti chiediamo** (sezione 19), con la nostra proposta:
-  1. dove stanno pagina e dati: un'organizzazione GitHub nuova, solo per il cruscotto; ci serve il nome;
+  tutto. Esce su una 1.12 dopo la 1.12.10 (**decisa da Giovanni**, domanda 2). Quasi tutto può partire subito.
+- **Le tue risposte** (sezione 19, 13/12/2026): hai scelto tutte le nostre proposte, ora **decise da Giovanni**:
+  1. dove stanno pagina e dati: un'organizzazione GitHub nuova, solo per il cruscotto; il nome lo dai prima della prova
+     vera (tappa 8);
   2. con quale versione esce: su una 1.12, spento finché non lo accendi; la prova con Centro Sud finta sul tuo PC, e
      il confronto di ogni giorno con il Riepilogo (circa 5 minuti) lo fai tu;
   3. se gli incassi vanno online: sì, per Direzione e Prova, per metodo solo settimana e mese;
   4. se «oggi» ogni mezz'ora va bene anche dove c'è un solo medico: sì, per tutte le strutture;
-  5. numeri piccoli: nessuna soglia; e chi segue la privacy nel gruppo, che legge la sezione 9;
-  6. i medici sul cruscotto: no, nella prima versione.
+  5. numeri piccoli: nessuna soglia; chi segue la privacy nel gruppo, che legge la sezione 9, lo dici prima
+     dell'accensione;
+  6. i medici sul cruscotto: no, nella prima versione; dopo, se serve.
 
 ## 1 · Perché e per chi
 
@@ -167,12 +170,12 @@ trasmettitore del kit (**scelta nostra**).
 | B: GitHub, un'organizzazione gratuita solo per il cruscotto, uno spazio (repository) per ogni PC che manda; la pagina legge da `raw.githubusercontent.com` | gratis; ogni PC scrive solo nel suo spazio; `raw` dà tutto come testo semplice (`nosniff`), quindi un file caricato da un ladro non si esegue mai | un'organizzazione e un account delle macchine da proteggere; regole d'uso di GitHub; buste pubbliche (ma chiuse), che chiunque può conservare; l'ora di ogni invio si vede |
 | C: un piccolo servizio online con accesso per persona | tempo reale, accesso e revoca per persona | 8–10 giornate in più, un server da curare |
 
-Scelta: B (**scelta nostra**; nella domanda 1 è la proposta (a)). A1 solo con la conferma scritta di chi gestisce lo
-spazio che lì si servono solo file, o con una prova che `.php` e `.htaccess` non hanno effetto. C più avanti, se
-serviranno tempo reale e accessi per persona. Lo spazio contiene solo l'ultimo invio (11.3), ma le buste vecchie non
-spariscono: copie (fork), archivi pubblici degli eventi di GitHub (che riportano gli id dei commit) e commit non più
-collegati possono restare leggibili per chi li cerca. Chi ha la chiave di una generazione apre tutte le buste di quella
-generazione, anche vecchie (10.6).
+Scelta: B (**decisa da Giovanni**, domanda 1, risposta (a)), con uno spazio per ogni PC e la lettura da `raw`
+(**scelta nostra**, 18). A1 si poteva usare solo con la conferma scritta di chi gestisce lo spazio che lì si servono
+solo file, o con una prova che `.php` e `.htaccess` non hanno effetto. C più avanti, se serviranno tempo reale e accessi
+per persona. Lo spazio contiene solo l'ultimo invio (11.3), ma le buste vecchie non spariscono: copie (fork), archivi
+pubblici degli eventi di GitHub (che riportano gli id dei commit) e commit non più collegati possono restare leggibili
+per chi li cerca. Chi ha la chiave di una generazione apre tutte le buste di quella generazione, anche vecchie (10.6).
 
 **4.3 Come si chiude la busta**
 
@@ -193,8 +196,8 @@ Provata nelle ricerche e nella verifica, nella forma di questo progetto: Python 
 | GitHub Pages del progetto delle versioni | indirizzo già noto | lì scrivono anche le sessioni di sviluppo e i lavori automatici: chi manda un ramo cambia la pagina e ruba le chiavi; lega il cruscotto al canale degli aggiornamenti della clinica |
 | Lo spazio web del gruppo | indirizzo del gruppo | chi gestisce il sito può cambiare la pagina e rubare le chiavi |
 
-Scelta: la prima (**scelta nostra**, domanda 1). L'indirizzo fisso dei formati (la «base canonica», scritta in ogni
-pacchetto) diventa `https://<organizzazione>.github.io/cruscotto/fhir` e si fissa prima della 1.0.0, perché poi gli
+Scelta: la prima (**decisa da Giovanni**, domanda 1). L'indirizzo fisso dei formati (la «base canonica», scritta in ogni
+pacchetto) diventa `https://<org>.github.io/cruscotto/fhir` e si fissa prima della 1.0.0, perché poi gli
 altri gestionali lo useranno per anni. Il progetto delle versioni non si tocca. Nell'organizzazione Pages c'è solo sullo
 spazio `cruscotto` e non c'è uno spazio `<org>.github.io` (servirebbe pagine a tutto l'indirizzo, `/cruscotto/`
 compreso), salvo quello della cura per qualche settimana dopo un attacco (10.7): i PC lo controllano a ogni giro (11.3).
@@ -212,13 +215,13 @@ raccoglie (SMART Backend Services, solo con la strada C). Scelta: nella prima ve
 | Ogni 30 minuti a orari fissi (7:30, 8:00, 8:30…), sempre, solo i numeri della struttura per stato; stanze solo per periodi contati fino a ieri | utile durante il giorno; non dice niente di una singola stanza; l'ora dei caricamenti dice gli orari di apertura e, a mezz'ora, se e da quando il PC è acceso, non il minuto in cui si accende; le riprove dopo un errore di rete escono fuori orario | lo stato delle stanze resta sullo schermo live del PC |
 | Una volta al giorno | il più riservato | per il giorno in corso non serve |
 
-Scelta: la seconda (**scelta nostra**, domanda 4), con un modo solo di contare, quello del riepilogo del periodo, anche
-per oggi: così giorni, settimane e strutture si sommano. I giri partono a orari fissi, dall'inizio della finestra e poi
-ogni 30 minuti, mai «2 minuti dopo l'avvio» (11.3). Così l'ora dei caricamenti, che è pubblica, dice gli orari di
-apertura e, a mezz'ora, se e da quando il PC è acceso, non il minuto in cui si accende; le riprove dopo un errore di
-rete escono fuori orario. Va detto onesto: dove lavora un solo medico, «oggi» ogni 30 minuti mostra a chi ha il
-collegamento come
-procede la sua giornata, e le mezze giornate senza medico sono le sue assenze.
+Scelta: la seconda (**decisa da Giovanni**, domanda 4), con un modo solo di contare, quello del riepilogo del periodo,
+anche per oggi (**scelta nostra**): così giorni, settimane e strutture si sommano. Il ritmo fisso è **scelta nostra**
+(18): si manda sempre, e i giri partono a orari fissi, dall'inizio della finestra e poi ogni 30 minuti, mai
+«2 minuti dopo l'avvio» (11.3). Così l'ora dei caricamenti, che è pubblica, dice gli orari di apertura e, a mezz'ora, se
+e da quando il PC è acceso, non il minuto in cui si accende; le riprove dopo un errore di rete escono fuori orario. Va
+detto onesto: dove lavora un solo medico, «oggi» ogni 30 minuti mostra a chi ha il collegamento come procede la sua
+giornata, e le mezze giornate senza medico sono le sue assenze.
 
 **4.7 Lo strumento di Giovanni.** a) Dentro il gestionale, sul PC di Giovanni, con i segreti protetti da Windows: niente
 da installare in più, carica da solo pagina ed elenco, stesso codice e stesse prove della busta, QR con reportlab che
@@ -245,7 +248,7 @@ dello stesso utente (14). Se Giovanni non vuole il gestionale sul suo PC, b) (+2
    cruscotto/ pagina (GitHub Pages) · elenco.json firmato · fhir/ · kit/    <- scrive solo lo strumento
           |  il browser scarica da raw.githubusercontent.com, controlla elenco e timbri,
           v  apre con la chiave del collegamento (il pezzo dopo # non va al sito)
- PAGINA  https://<organizzazione>.github.io/cruscotto/#p=direzione.1&k=…
+ PAGINA  https://<org>.github.io/cruscotto/#p=direzione.1&k=…
           v
  Direzione, Reparto, Prova: telefono, PC, schermo in ufficio
 
@@ -286,12 +289,12 @@ interventi di sala) per il prossimo giorno con appuntamenti, con la sua data; «
 prossimi 8 giorni: 5 su 24». *Settimana, Settimana scorsa, Mese, Mese scorso* (quelli in corso arrivano fino a ieri, e
 lo dicono): stati; percentuale dei non presentati su fatti + non presentati; visite per giorno con le barre; per
 stanza stati, occupazione (minuti occupati / minuti di turno) e mezze giornate libere; interventi di sala per stato,
-solo in totale; per Direzione e Prova incassi per giorno e per metodo (domanda 3). La vista «Confronto» («questa
-settimana fino a ieri» con gli stessi giorni della settimana scorsa) arriva dopo la prima versione (2). *Come si
-contano*: una nota per numero, per esempio «fatti» = arrivo segnato, anche con la visita in corso; «da segnare» =
-orario finito senza esito; «da confermare» conta anche gli interventi delle sale operatorie, come il Riepilogo live.
-La pagina Statistiche del programma conta in un altro modo (lascia fuori i non presentati): il cruscotto segue il
-Riepilogo del periodo, e lo scrive.
+solo in totale; per Direzione e Prova incassi per giorno e per metodo (**decisa da Giovanni**, domanda 3). La vista
+«Confronto» («questa settimana fino a ieri» con gli stessi giorni della settimana scorsa) arriva dopo la prima versione
+(2). *Come si contano*: una nota per numero, per esempio «fatti» = arrivo segnato, anche con la visita in corso; «da
+segnare» = orario finito senza esito; «da confermare» conta anche gli interventi delle sale operatorie, come il
+Riepilogo live. La pagina Statistiche del programma conta in un altro modo (lascia fuori i non presentati): il cruscotto
+segue il Riepilogo del periodo, e lo scrive.
 
 **6.4 Ogni quanto.** I numeri di oggi arrivano ogni 30 minuti a orari fissi, quelli dei periodi una volta al giorno (e
 al giro dopo un elenco nuovo, 11.3). Ogni busta dice, firmato, quando è stata fatta (`creato`) e quando arriva la
@@ -374,8 +377,8 @@ Funzioni viste nel codice della 1.12.9. Tutte le misure contano solo numeri e pa
 | `mezze-prossime` | 8 giorni, oggi e i 7 dopo: mezze giornate non ancora passate e quante senza medico | numero | nessuna | oggi … oggi + 7 (`pending`, ogni 30 minuti) | `live.riepilogo(s, st, adesso)`: celle `libera` e `occupata` di `libere_tabella`, e `n_libere` | tutti | solo il totale della struttura |
 | `interventi` | interventi di sala operatoria, nei cinque stati | numero | `per-stato` | come `appuntamenti-stanze` | `riepilogo_periodo(..., parte='sala')`, totale | tutti | mai per sala, mai per giorno |
 | `da-confermare` | appuntamenti e interventi ancora «prenotato» del prossimo giorno con appuntamenti attivi, in tutte le stanze della struttura, **sale operatorie comprese** (come il Riepilogo live) | numero | nessuna | quel giorno (`pending`) | come `live.riepilogo`: il giorno da `servizi.prossimo_giorno_con_appuntamenti(s, oggi, st.id)` (il primo entro 14 giorni, se no domani), il numero da `servizi.elenco_giorno(s, giorno, st.id, ('PRENOTATO',))` | tutti | sempre presente, con la sua data |
-| `incassi` | pagamenti del giorno, per data di pagamento: quanti e quanto; solo i soldi entrati (storni e rimborsi non si sottraggono, come nel nostro programma, che non li ha). Un pagamento annullato in Cassa sparisce dal suo giorno: lo storico, rimandato ogni giorno, corregge anche i giorni già `complete` (fra due rapporti uguali vale quello con la `date` più recente, 8.4) | numero; euro | nessuna | ogni giorno dal primo del mese scorso a ieri | `cassa.riepilogo_mese(s, primo, ultimo, st.id)`: `giorni[].n` e `giorni[].totale` (centesimi) | Direzione, Prova (domanda 3) | niente incassi di oggi |
-| `incassi-metodo` | gli stessi, per metodo: contanti, pos, bonifico, assegno, altro | numero; euro | `per-metodo` | come `appuntamenti-stanze` | `cassa.incassi(s, da, a, st.id)` contati per `pagamento`, somme con `cassa.totali` | Direzione, Prova (domanda 3) | metodi solo per settimana e mese |
+| `incassi` | pagamenti del giorno, per data di pagamento: quanti e quanto; solo i soldi entrati (storni e rimborsi non si sottraggono, come nel nostro programma, che non li ha). Un pagamento annullato in Cassa sparisce dal suo giorno: lo storico, rimandato ogni giorno, corregge anche i giorni già `complete` (fra due rapporti uguali vale quello con la `date` più recente, 8.4) | numero; euro | nessuna | ogni giorno dal primo del mese scorso a ieri | `cassa.riepilogo_mese(s, primo, ultimo, st.id)`: `giorni[].n` e `giorni[].totale` (centesimi) | Direzione, Prova (**decisa da Giovanni**, domanda 3) | niente incassi di oggi |
+| `incassi-metodo` | gli stessi, per metodo: contanti, pos, bonifico, assegno, altro | numero; euro | `per-metodo` | come `appuntamenti-stanze` | `cassa.incassi(s, da, a, st.id)` contati per `pagamento`, somme con `cassa.totali` | Direzione, Prova (**decisa da Giovanni**, domanda 3) | metodi solo per settimana e mese |
 
 **I due file per struttura e pubblico.** «Oggi» (`appuntamenti` di oggi, `da-confermare`, `mezze-prossime`) parte ogni
 30 minuti ed è uguale per tutti i pubblici. «Storico» (giorni passati di `appuntamenti` e `incassi`; i quattro periodi
@@ -392,10 +395,10 @@ fuso (sezione 3). `cassa.incassi` senza struttura dà **tutte** le strutture: si
 programma sono quattro; uno vuoto o sconosciuto è «altro».
 
 **Fuori dalla prima versione, e perché.** Stato delle stanze adesso e visite «in corso» per stanza: dicono quando lavora
-ogni medico (domanda 4). Medici: dati di lavoratori (domanda 6). Prestazioni, tipi di visita, specialità: dicono
-qualcosa sulla salute. Singole sale e letti: numeri piccoli con significato clinico. Incassi di oggi: un pagamento
-appena fatto si riconosce. Storia oltre il mese scorso: dopo aver misurato i tempi. Mezze giornate future per stanza o
-per giorno: dicono troppo sugli orari dei medici.
+ogni medico (domanda 4). Medici: dati di lavoratori (**decisa da Giovanni**, domanda 6). Prestazioni, tipi di visita,
+specialità: dicono qualcosa sulla salute. Singole sale e letti: numeri piccoli con significato clinico. Incassi di oggi:
+un pagamento appena fatto si riconosce. Storia oltre il mese scorso: dopo aver misurato i tempi. Mezze giornate future
+per stanza o per giorno: dicono troppo sugli orari dei medici.
 
 **Nomi delle stanze.** Il «nome sul cruscotto» di ogni stanza parte neutro: «Stanza 1», «Stanza 2»…, assegnati una
 volta in ordine di id e salvati. Non parte dal nome nel programma, perché quel nome può dire il tipo di esame (il
@@ -438,17 +441,20 @@ oggi li scarta solo C3 (8.6); chi costruisce li chiude anche nei profili prima d
   C4–C13 prende solo pochi casi (8.10). Un pacchetto è buono quando passa anche il nostro controllo C1–C13 (8.6).
 
 **8.2 Codici e indirizzi canonici.** `{B}` è la base: negli esempi `https://cruscotto.prova.invalid/fhir` (un dominio
-`.invalid` non può esistere); quella vera dipende dalla domanda 1 (proposta `https://<org>.github.io/cruscotto/fhir`),
-è una costante di `cruscotto_formato.py` e non cambia più dopo la 1.0.0. Sotto la base: `{B}/Measure/<codice>` (9
-misure); `{B}/StructureDefinition/` con i quattro profili (`pacchetto-cruscotto`, `organizzazione-cruscotto`,
-`luogo-cruscotto`, `rapporto-cruscotto`); `{B}/CodeSystem/cruscotto` con 21 codici (`appuntamenti`, `minuti-turno`,
-`minuti-occupati`, `mezze-giornate`, `mezze-libere`, `interventi`, `da-confermare`, `incassi`, `stanza`; `stato` con
-`fatto`, `non-presentato`, `disdetto`, `da-segnare`, `da-fare`; `metodo` con `contanti`, `pos`, `bonifico`, `assegno`,
-`altro`); `{B}/CodeSystem/stanza`; i sistemi `{B}/sid/struttura`, `{B}/sid/luogo`, `{B}/sid/rapporto`. Codici
-standard: `initial-population`, `measure-population`, `measure-observation`, `cohort`, `continuous-variable`, `prov`,
-`si`, `min` (UCUM), `EUR` (`urn:iso:std:iso:4217`). Gli indirizzi canonici sono nomi: FHIR non chiede che si aprano.
-Sotto `fhir/` si pubblicano i file con il loro nome e la versione (`Measure-appuntamenti-1.0.0.json`), così più
-versioni della stessa misura stanno insieme (8.5), e un `index.html` che li elenca.
+`.invalid` non può esistere); quella vera è `https://<org>.github.io/cruscotto/fhir` (**decisa da Giovanni**,
+domanda 1), con il nome dell'organizzazione che Giovanni dà prima della prova vera (tappa 8); è una costante di
+`cruscotto_formato.py`, quindi entra già nella versione di prova (tappa 7) e nelle definizioni che lo strumento pubblica
+dal programma installato (12.1): se il nome arriva dopo la tappa 7, quella versione si rifà con il nome prima della
+prova vera. Non cambia più dopo la 1.0.0. Sotto la base: `{B}/Measure/<codice>` (9 misure);
+`{B}/StructureDefinition/` con i quattro profili (`pacchetto-cruscotto`, `organizzazione-cruscotto`, `luogo-cruscotto`,
+`rapporto-cruscotto`); `{B}/CodeSystem/cruscotto` con 21 codici (`appuntamenti`, `minuti-turno`, `minuti-occupati`,
+`mezze-giornate`, `mezze-libere`, `interventi`, `da-confermare`, `incassi`, `stanza`; `stato` con `fatto`,
+`non-presentato`, `disdetto`, `da-segnare`, `da-fare`; `metodo` con `contanti`, `pos`, `bonifico`, `assegno`, `altro`);
+`{B}/CodeSystem/stanza`; i sistemi `{B}/sid/struttura`, `{B}/sid/luogo`, `{B}/sid/rapporto`. Codici standard:
+`initial-population`, `measure-population`, `measure-observation`, `cohort`, `continuous-variable`, `prov`, `si`, `min`
+(UCUM), `EUR` (`urn:iso:std:iso:4217`). Gli indirizzi canonici sono nomi: FHIR non chiede che si aprano. Sotto `fhir/`
+si pubblicano i file con il loro nome e la versione (`Measure-appuntamenti-1.0.0.json`), così più versioni della stessa
+misura stanno insieme (8.5), e un `index.html` che li elenca.
 
 **8.3 Misure e divisioni** (file in `esempi/definizioni/`)
 
@@ -670,17 +676,18 @@ notifiche); lista d'attesa; registro delle modifiche; medici (nella prima versio
 impostazioni e segreti; indirizzo, telefono ed email delle strutture; tariffari; file. Gli appuntamenti pagati dati da
 `cassa.incassi` e `cassa.riepilogo_mese` (`pagati`) servono solo a contare e non escono dalla funzione che conta.
 
-**9.4 Numeri piccoli: proposta e perché** (**scelta nostra**, domanda 5)
+**9.4 Numeri piccoli: la regola e perché** (**decisa da Giovanni**, domanda 5)
 - **Il problema.** Un numero piccolo fa riconoscere una persona se chi guarda sa già qualcosa e il numero aggiunge
   un'informazione delicata: «so che il mio vicino aveva appuntamento lì oggi, e oggi c'è un solo non presentato».
 - **Una soglia qui protegge poco.** Mandiamo giorni, settimane e mesi esatti: una casella nascosta sotto 3 si ricava
   sottraendo (la settimana meno gli altri giorni, o la settimana di oggi meno quella di ieri). E in una clinica con
   poche stanze quasi ogni casella sta sotto 3 o 5: il cruscotto diventerebbe vuoto.
-- **Proposta: togliere quello che fa riconoscere qualcuno, non i numeri.**
+- **La regola: togliere quello che fa riconoscere qualcuno, non i numeri.**
   1. Nessuna riga per persona o appuntamento, nessun orario di singole visite, nessun testo libero, niente «In diretta».
   2. Il giorno è l'unità più piccola; durante la giornata solo i numeri della struttura per stato, da confermare e
      mezze giornate libere degli 8 giorni da oggi (oggi e i 7 dopo) in totale. Dove lavora un solo medico, questi
-     numeri dicono come procede la sua giornata e le mezze giornate libere sono le sue assenze: è la domanda 4.
+     numeri dicono come procede la sua giornata e le mezze giornate libere sono le sue assenze: Giovanni ha deciso che
+     va bene per tutte le strutture (domanda 4).
   3. Stanze solo per settimane e mesi contati fino a ieri, ricalcolati una volta al giorno: la differenza fra due
      giorni dà al massimo i numeri di una stanza in un giorno finito, e lo accettiamo.
   4. Ogni stanza ha un «nome sul cruscotto», perché un nome può rivelare una specialità o un tipo di esame (il
@@ -691,10 +698,10 @@ impostazioni e segreti; indirizzo, telefono ed email delle strutture; tariffari;
   7. Soldi: solo Direzione e Prova; per giorno totale e numero dei pagamenti, per metodo solo settimana e mese, niente
      incassi di oggi. **Il rischio, detto giusto:** chi ha il collegamento della Direzione e sa chi è venuto in un
      giorno con pochi pagamenti può ricavare quanto ha pagato e, dal prezzo, spesso quale prestazione; anche per metodo
-     una settimana può avere un solo pagamento. Se non va bene: incassi solo per settimana e mese (domanda 3).
-- **Alternativa** (se chi segue la privacy la vuole): soglia 3, con i numeri da 1 a 2 di stati, stanze e metodi uniti in
+     una settimana può avere un solo pagamento. Giovanni ha deciso che va bene così (domanda 3).
+- **Alternativa, scartata da Giovanni** (domanda 5): soglia 3, con i numeri da 1 a 2 di stati, stanze e metodi uniti in
   «altri» perché le somme restino giuste; circa una giornata e una versione 1.1 del formato, per poca protezione.
-  Prima dell'accensione, chi segue la privacy nel gruppo legge questa sezione.
+  Prima dell'accensione chi segue la privacy nel gruppo, che Giovanni indica, legge la sezione 9.
 
 **9.5 Cosa si vede da fuori.** Gli spazi su GitHub sono pubblici: si vedono i nomi di organizzazione, spazi e file
 (struttura, pubblico, oggi o storico), l'ora di ogni caricamento (che dice gli orari di apertura e, a mezz'ora, se e
@@ -872,7 +879,7 @@ aperti da una HPKE in JavaScript sopra WebCrypto. Quei testi hanno un AAD, che l
 servono alla pagina, il cui codice HPKE deve quindi accettare un AAD (nella busta resta vuoto). Python si prova con
 i valori fissi nostri, fatti in Python e aperti dalla pagina.
 
-**10.5 Il collegamento.** `https://<organizzazione>.github.io/cruscotto/#p=direzione.1&k=<43 caratteri>`: `p` è il
+**10.5 Il collegamento.** `https://<org>.github.io/cruscotto/#p=direzione.1&k=<43 caratteri>`: `p` è il
 pubblico con la generazione, `k` la chiave (32 byte). WebCrypto non importa i soli 32 byte segreti: la pagina prende la
 metà pubblica (`chiave_pubblica`) dall'elenco firmato e importa la coppia come JWK non esportabile; così collegamento e
 QR restano corti. **Il collegamento è la chiave:** chi lo ha, vede; non si inoltra, e anche la foto di un QR è una
@@ -945,7 +952,7 @@ strumento (14). Mai nel registro permesso, timbro o intestazioni verso GitHub. L
 
 ## 11 · Pubblicazione
 
-**11.1 Dove sta cosa** (strada B, domanda 1)
+**11.1 Dove sta cosa** (strada B, **decisa da Giovanni**, domanda 1)
 
 | Cosa | Dove | Indirizzo |
 |---|---|---|
@@ -1198,13 +1205,14 @@ tornano da soli.
    struttura compare nel collegamento Prova.
 6. Dopo la settimana di prova, se i criteri di 16 tornano, «Metti in servizio»: compare anche per Direzione e Reparto.
 
-**Centro Sud finta** (per la prova, domanda 2) segue gli stessi passi, con il trasmettitore al posto del gestionale:
-gira sul tuo PC, nell'utente dello sviluppo (il tuo utente di tutti i giorni, dove lavora Claude Code; mai in quello
-dello strumento), come operazione pianificata di Windows, con il Python installato per Claude Code, se c'è
-(**INCERTO**: il 1° novembre 2026 sul tuo PC non c'erano né Git né Python; se manca, lo installa chi costruisce nella
-tappa 8, che prepara con te anche le operazioni pianificate, 16), il suo spazio `dati-2`, il suo permesso e il suo
-timbro (13.4): valgono solo per una struttura finta, nel pubblico Prova. Il PC deve restare acceso negli orari di
-apertura; se è spento, il cruscotto la mostra «ferma». In alternativa gira su un altro PC Windows sempre acceso.
+**Centro Sud finta** (per la prova, **decisa da Giovanni**, domanda 2) segue gli stessi passi, con il trasmettitore al
+posto del gestionale (**scelta nostra**, 18): gira sul tuo PC, nell'utente dello sviluppo (il tuo utente di tutti i
+giorni, dove lavora Claude Code; mai in quello dello strumento), come operazione pianificata di Windows, con il Python
+installato per Claude Code, se c'è (**INCERTO**: il 1° novembre 2026 sul tuo PC non c'erano né Git né Python; se manca,
+lo installa chi costruisce nella tappa 8, che prepara con te anche le operazioni pianificate, 16), il suo spazio
+`dati-2`, il suo permesso e il suo timbro (13.4): valgono solo per una struttura finta, nel pubblico Prova. Il PC deve
+restare acceso negli orari di apertura; se è spento, il cruscotto la mostra «ferma». Hai scelto il tuo PC, non un altro
+PC Windows sempre acceso.
 
 **Collegamenti:** li dai di persona, facendo inquadrare il QR sullo schermo dello strumento; mai per email o chat
 (10.5). Il collegamento in testo si può copiare, sapendo che resta negli appunti di Windows: dopo si cancella.
@@ -1223,8 +1231,8 @@ nuove (circa 10 minuti nello strumento), con i collegamenti ridati di persona a 
 
 Il lavoro parte da un ramo nuovo, `lavoro-cruscotto`, dal ramo principale (1.12.9), ed esce in una versione 1.12
 dopo la 1.12.10 (il numero si decide quando si pubblica), con il cruscotto spento finché Giovanni non lo accende
-(**scelta nostra**, domanda 2); quando la 1.13 arriva nel ramo principale, diventa un modulo (12.8). La settimana di
-prova usa quella 1.12: prima un Setup di prova sul PC di Giovanni, poi, con il suo via, la versione arriva alla
+(**decisa da Giovanni**, domanda 2); quando la 1.13 arriva nel ramo principale, diventa un modulo (12.8). La settimana
+di prova usa quella 1.12: prima un Setup di prova sul PC di Giovanni, poi, con il suo via, la versione arriva alla
 clinica. La prima volta va installata a mano, con il Setup scaricato nel browser dalla pagina delle versioni: alla
 clinica c'è la 1.9 animata, il cui controllo degli aggiornamenti non riesce (così nel passaggio di consegne del
 5/12/2026; **INCERTO** se nel frattempo è cambiato). Poi arriva con il solito aggiornamento. Formato, busta, pagina e
@@ -1408,15 +1416,15 @@ centro-sud;2026-12-11;incassi;;;pos;48000
 centro-sud;2026-12-11;pagamenti;;;pos;3
 ```
 
-Niente colonna `medico` (**scelta nostra**): nella prima versione niente medici; torneranno con un formato CSV nuovo
-(domanda 6). Uno stato che manca vale 0. Per i giorni passati il trasmettitore sposta `da-fare` in `da-segnare`, come
-fa il nostro programma. Le righe `minuti-turno` e `minuti-occupati` vogliono anche `mezze-giornate` e `mezze-libere`
-della stessa stanza e dello stesso giorno: da lì viene il conteggio (mezze − libere, 8.3). Allo stesso modo `incassi`
-e `pagamenti` dello stesso giorno e metodo vanno sempre insieme: se ne manca una, il file si rifiuta, dicendo la riga.
-Gli incassi sono solo soldi entrati: storni e rimborsi non si sottraggono, come nel nostro programma. Il file intero si
-rifiuta, dicendo in quale riga e perché, se ha colonne sconosciute, valori non numerici o negativi, misure o dettagli
-sconosciuti, una `chiave_stanza` con altri caratteri, testi oltre 40 caratteri, o celle che sembrano un codice fiscale,
-un'email, un telefono o un orario.
+Niente colonna `medico` (**scelta nostra**): nella prima versione niente medici (**decisa da Giovanni**, domanda 6);
+torneranno, se servono, con un formato CSV nuovo. Uno stato che manca vale 0. Per i giorni passati il trasmettitore
+sposta `da-fare` in `da-segnare`, come fa il nostro programma. Le righe `minuti-turno` e `minuti-occupati` vogliono
+anche `mezze-giornate` e `mezze-libere` della stessa stanza e dello stesso giorno: da lì viene il conteggio (mezze −
+libere, 8.3). Allo stesso modo `incassi` e `pagamenti` dello stesso giorno e metodo vanno sempre insieme: se ne manca
+una, il file si rifiuta, dicendo la riga. Gli incassi sono solo soldi entrati: storni e rimborsi non si sottraggono,
+come nel nostro programma. Il file intero si rifiuta, dicendo in quale riga e perché, se ha colonne sconosciute, valori
+non numerici o negativi, misure o dettagli sconosciuti, una `chiave_stanza` con altri caratteri, testi oltre 40
+caratteri, o celle che sembrano un codice fiscale, un'email, un telefono o un orario.
 
 **13.4 Il trasmettitore e gli stati.** Nella prima versione è uno script (`cruscotto_trasmettitore.py`, stesso codice
 del programma) per Centro Sud finta; l'eseguibile per Windows si fa, e si pesa, con il primo fornitore vero. Accanto
@@ -1581,21 +1589,21 @@ Giornate di lavoro di chi costruisce.
 
 | Tappa | Cosa | Giornate | Si consegna | Serve Giovanni? |
 |---|---|---|---|---|
-| 0 | risposte alla sezione 19 | 1 ora sua | decisioni | sì |
+| 0 | risposte alla sezione 19 (tappa fatta il 13/12/2026) | 1 ora sua | decisioni | sì |
 | 1 | formato: catalogo, definizioni 1.0.0 (dagli esempi di qui, con i profili nuovi), C1–C13 in Python e JavaScript con gli stessi vettori, esempi e un negativo per regola, validatore | 3 | prima parte del kit | no: la base canonica è una costante |
 | 2 | busta (con il riempimento), elenco con la lista dei file, strumento del gruppo (timbro, copia con password creata, pubblici, collegamenti, QR, elenco) e la sua password (14), vettori incrociati (buste fatte in Python e aperte dal browser) | 3,5 | strumento che lavora su una cartella | no |
 | 3 | pagina: dal prototipo, CSP (la regola che dice alla pagina da dove può leggere), stati di 6.5, somme, controllo dei service worker e file della cura di 10.7, prove nel browser | 3,5 | pagina che gira in locale | no |
 | 4 | programma: pacchetti, Configura, invio a orari fissi, controlli dell'albero (l'elenco dei file di uno spazio), degli spazi, della storia dei caricamenti (attività, storia incompleta, ripresa dopo un allarme), della pagina servita da Pages e dello spazio della cura (con il campo `cura` in «Pubblica»), DPAPI rigoroso (i segreti si salvano solo se Windows li protegge), menu, censimento (la lista delle pagine e di chi le può aprire), notifiche, due cartelle | 5 | programma che manda a una cartella o al finto GitHub | no |
 | 5 | kit: trasmettitore (script, con le sue impostazioni, l'attivazione e lo stesso giro del programma), CSV, `controlla.html`, Centro Sud finta | 2 | kit | no |
 | 6 | guida con immagini e video nelle due cartelle, novità, lista di controllo per il confronto di ogni giorno | 1,5 | guida | no |
-| 7 | versione 1.12 di prova: eseguibile e Setup, prove su Windows e con Wine (che fa girare i programmi Windows su Linux), revisione indipendente | 2 | Setup di prova | sì: il via per la versione |
-| 8 | prova vera: organizzazione, account delle macchine, pubblicazione; la versione messa a mano alla clinica la prima volta (12); sul PC di Giovanni Python, se manca, e le operazioni pianificate di Centro Sud finta; attivazione della clinica e di Centro Sud finta «in prova», una settimana di osservazione, correzioni | 1, più 1 settimana | cruscotto acceso | sì: il via per pubblicare; circa un'ora e mezza più 20 minuti per struttura; 5 minuti al giorno per il confronto |
+| 7 | versione 1.12 di prova: eseguibile e Setup, prove su Windows e con Wine (che fa girare i programmi Windows su Linux), revisione indipendente | 2 | Setup di prova | sì: il via per la versione; il nome dell'organizzazione, se c'è già (8.2) |
+| 8 | prova vera: organizzazione, account delle macchine, pubblicazione; la versione messa a mano alla clinica la prima volta (12); sul PC di Giovanni Python, se manca, e le operazioni pianificate di Centro Sud finta; attivazione della clinica e di Centro Sud finta «in prova», una settimana di osservazione, correzioni | 1, più 1 settimana | cruscotto acceso | sì: prima della tappa, il nome dell'organizzazione (8.2); prima dell'accensione, chi segue la privacy nel gruppo; il via per pubblicare; circa un'ora e mezza più 20 minuti per struttura; 5 minuti al giorno per il confronto |
 | dopo | modulo della 1.13, quando arriva nel ramo principale | 2 | cruscotto come modulo | il via per la versione |
 
 In tutto circa **22 giornate** fino alla prova (fra 19 e 24), più la settimana di prova, più circa 2 giornate per il
-modulo della 1.13: fra 21 e 26 in tutto. **Parte subito, senza risposte:** tutto tranne il caricamento vero, su una
-cartella o sul finto GitHub e con un timbro del gruppo finto; gli incassi si costruiscono comunque e, se la risposta è
-no, si tolgono.
+modulo della 1.13: fra 21 e 26 in tutto. **Parte subito, ora che le risposte ci sono:** tutto tranne il caricamento
+vero, su una cartella o sul finto GitHub e con un timbro del gruppo finto; gli incassi si costruiscono e restano
+(domanda 3).
 
 **Criteri della settimana di prova.** Per 5 giorni di apertura di fila: 1) nel collegamento Prova la clinica e Centro
 Sud finta hanno sempre dati di non più di 45 minuti durante la finestra; 2) i numeri sono uguali alle pagine Riepilogo
@@ -1606,13 +1614,14 @@ settimana.
 
 **Dopo la prima versione** (**scelta nostra**): porta 3, controllo del CSV nel browser, pubblici per una sola struttura,
 foglio PDF, vista Confronto (circa 2–3 giornate in tutto); trasmettitore eseguibile e primo fornitore vero 2–4 giornate;
-medici 1–2 (formato 1.1); servizio online (strada C) 8–10. Anche: «Ripara dopo un attacco» nello strumento (10.7), circa
-mezza giornata: legge commit e attività, trova gli indirizzi degli script estranei, ci mette il file della cura e mostra
-a Giovanni cosa ha fatto; nella prima versione questi passi li fa Giovanni con chi costruisce, con il file della cura
-pronto e provato. E il controllo degli `id` degli spazi (uno spazio cancellato e rifatto con lo stesso nome ha un `id`
-nuovo) e degli eventi dell'organizzazione (`GET /orgs/<org>/events`): nella prima versione no, perché la pagina servita
-vede già una pagina diversa, da qualsiasi spazio venga, mentre gli eventi costano una chiamata in più a giro e non si sa
-se mostrano gli spazi cancellati (**INCERTO**).
+medici 1–2 (formato 1.1), se servono (**decisa da Giovanni**, domanda 6); servizio online (strada C) 8–10. Anche:
+«Ripara dopo un attacco» nello strumento (10.7), circa mezza giornata: legge commit e attività, trova gli indirizzi
+degli script estranei, ci mette il file della cura e mostra a Giovanni cosa ha fatto; nella prima versione questi passi
+li fa Giovanni con chi costruisce, con il file della cura pronto e provato. E il controllo degli `id` degli spazi (uno
+spazio cancellato e rifatto con lo stesso nome ha un `id` nuovo) e degli eventi dell'organizzazione
+(`GET /orgs/<org>/events`): nella prima versione no, perché la pagina servita vede già una pagina diversa, da qualsiasi
+spazio venga, mentre gli eventi costano una chiamata in più a giro e non si sa se mostrano gli spazi cancellati
+(**INCERTO**).
 
 ## 17 · Rischi e cose non verificate
 
@@ -1697,17 +1706,17 @@ se mostrano gli spazi cancellati (**INCERTO**).
 
 | Scelta | Perché | Se Giovanni decide diversamente |
 |---|---|---|
-| Dati su GitHub, organizzazione nuova, uno spazio per PC, letti da `raw` | niente file eseguibili; permesso per un solo spazio; gratis | con lo spazio web del gruppo cambiano caricamento (WebDAV o FTPS) e CSP, dopo la prova sui file eseguibili |
-| Pagina, definizioni, kit ed elenco nello spazio `cruscotto`, mai nel progetto delle versioni | lì scrive solo lo strumento | con un dominio del gruppo cambiano base canonica e passi di pubblicazione |
+| Dati su GitHub, organizzazione nuova (**decisa da Giovanni**, domanda 1); uno spazio per PC, letti da `raw` | niente file eseguibili; permesso per un solo spazio; gratis | alternativa scartata da Giovanni: con lo spazio web del gruppo cambiano caricamento (WebDAV o FTPS) e CSP, dopo la prova sui file eseguibili |
+| Pagina, definizioni, kit ed elenco nello spazio `cruscotto`, mai nel progetto delle versioni (**decisa da Giovanni**, domanda 1) | lì scrive solo lo strumento | alternativa scartata da Giovanni: con un dominio del gruppo cambiano base canonica e passi di pubblicazione |
 | Busta a chiave pubblica e timbri; chiavi di lettura mai sui PC che mandano | un PC rubato non legge; nessuno firma al posto di un altro | con una chiave uguale per tutti si risparmia poco e ogni PC legge tutto |
 | Una busta per pubblico | quello che Reparto non deve vedere non c'è nel suo pacchetto | un pacchetto solo, con la pagina che nasconde, sarebbe meno sicuro |
-| Due file: «oggi» ogni 30 minuti, «storico» una volta al giorno | la pagina rilegge solo il file piccolo | un file solo farebbe ricaricare centinaia di KB ogni mezz'ora |
+| Due file: «oggi» ogni 30 minuti (**decisa da Giovanni**, domanda 4), «storico» una volta al giorno | la pagina rilegge solo il file piccolo | un file solo farebbe ricaricare centinaia di KB ogni mezz'ora |
 | Ritmo fisso, si manda sempre | l'ora dei caricamenti non dice quando succede qualcosa | mandare solo quando cambia farebbe meno caricamenti ma direbbe di più |
 | Un modo solo di contare, quello del periodo, anche per oggi | le somme tornano fra giorni, settimane e strutture | con il modo del Riepilogo live «fatti» avrebbe due significati sulla stessa pagina |
 | Niente compressione nella 1.0 | pacchetti sotto il MB; meno lavoro per i fornitori; niente requisiti in più per il browser | si aggiunge con un campo nell'intestazione (busta 2) |
 | Storia fino al primo del mese scorso | al massimo 61 giorni per chiamata; tempo contenuto | una storia lunga si aggiunge dopo aver misurato i tempi |
 | Mezze giornate libere: per stanza su settimane e mesi; prossimi 8 giorni (oggi e i 7 dopo) solo in totale | sono le «stanze libere» promesse, senza orari dei medici | per stanza o per giorno nel futuro direbbero troppo |
-| Niente soglie sui numeri piccoli, ma regole di grana (9.4) | una soglia si aggira sottraendo i periodi e svuota il cruscotto | con la soglia 3: circa una giornata e una versione 1.1 |
+| Niente soglie sui numeri piccoli, ma regole di grana (9.4; **decisa da Giovanni**, domanda 5) | una soglia si aggira sottraendo i periodi e svuota il cruscotto | alternativa scartata da Giovanni (soglia 3): circa una giornata e una versione 1.1 |
 | Strutture «in prova», «in servizio», «spenta», e il pubblico Prova; «Togli» mette `spenta` e lascia la struttura nell'elenco con il suo spazio | numeri finti o nuovi mai nelle somme della Direzione; i PC non si fermano per lo spazio di una struttura tolta | senza, una struttura nuova si vedrebbe subito da tutti |
 | Pubblici iniziali: Direzione, Reparto, Prova, per tutto il gruppo | il caso più semplice | i pubblici per una sola struttura arrivano dopo la prima versione, dallo strumento, senza cambiare il formato |
 | Strumento del gruppo dentro il gestionale sul PC di Giovanni | niente passi tecnici; caricamenti automatici | senza il gestionale sul suo PC: file HTML con password e caricamenti da pagina web (+2 giornate) |
@@ -1722,10 +1731,10 @@ se mostrano gli spazi cancellati (**INCERTO**).
 | DPAPI (la protezione dei segreti di Windows) obbligatorio e rigoroso su Windows: niente ripiego su `chiaro:` (il segreto salvato leggibile) | nessun segreto leggibile salvato, nemmeno per un momento | oggi non conosciamo PC dove DPAPI non va |
 | Impronte di 20 caratteri (100 bit) | si leggono al telefono e bastano per anni | più corte sarebbero deboli |
 | Codici neutri delle strutture, salvati in `impostazioni` | su GitHub non si vedono i nomi delle strutture (nello spazio `cruscotto` si vede l'account di Giovanni); il database non cambia | con nomi parlanti, chiunque vedrebbe quali strutture ci sono |
-| Centro Sud finta dal trasmettitore (script), nel pubblico Prova, sul PC di Giovanni (domanda 2) | prova la strada del kit da capo a fondo | l'eseguibile del trasmettitore arriva con il primo fornitore |
+| Centro Sud finta dal trasmettitore (script), nel pubblico Prova; sul PC di Giovanni (**decisa da Giovanni**, domanda 2) | prova la strada del kit da capo a fondo | l'eseguibile del trasmettitore arriva con il primo fornitore |
 | Codice della pagina e del kit dentro le due cartelle (`cruscotto_pagina/`) | passa da allineamento e prove; lo strumento lo pubblica dal programma installato | fuori dalle cartelle resterebbe senza prove |
 | CSV per chi non ha FHIR, tradotto dal trasmettitore del kit | il fornitore scrive solo un CSV; formato e controlli restano i nostri | senza, entra solo chi sa scrivere FHIR |
-| Esce su una 1.12 dopo la 1.12.10, spento; modulo con la 1.13 | la 1.13 non ha data; l'adattamento serve comunque | con «dopo la 1.13» aspetta anche la prova (domanda 2) |
+| Esce su una 1.12 dopo la 1.12.10, spento; modulo con la 1.13 (**decisa da Giovanni**, domanda 2) | la 1.13 non ha data; l'adattamento serve comunque | alternativa scartata da Giovanni: con «dopo la 1.13» aspetta anche la prova (domanda 2) |
 | Strumento in un utente di Windows a parte | DPAPI non protegge dagli altri programmi dello stesso utente, dove lavorano Claude Code e gh; l'utente a parte protegge i file e DPAPI, non la porta (14) | nello stesso utente un programma potrebbe leggere timbro del gruppo e chiavi |
 | Password propria dello strumento: nel ruolo `gruppo` per tutte le pagine, anche da 127.0.0.1 e Configura compresa; almeno 12 caratteri; sessioni solo in memoria, che finiscono dopo 15 minuti senza attività e uscendo da «Cruscotto»; prima delle azioni delicate non si richiede, basta la sessione; dimenticata, si rifà solo dall'utente «Cruscotto» | 127.0.0.1 è di tutti gli utenti del PC: senza password, un programma dell'altro utente userebbe lo strumento (14; 17, punto 10) | senza, resta solo lo strumento aperto il meno possibile, che accorcia il tempo ma non chiude il buco |
 | Come igiene, strumento aperto solo mentre serve: niente avvio con Windows, si entra dopo «Esci» dall'altro utente e si esce a lavoro finito | meno tempo con lo strumento aperto e l'altro utente acceso (11.6, passo 5) | può restare aperto più a lungo: la porta la chiude la password |
@@ -1757,8 +1766,9 @@ se mostrano gli spazi cancellati (**INCERTO**).
 
 ## 19 · Domande per Giovanni
 
-Solo quelle che cambiano cosa si costruisce e a cui puoi rispondere solo tu, dalla più importante. Ognuna si capisce da
-sola, con la proposta.
+Solo quelle che cambiano cosa si costruisce e a cui potevi rispondere solo tu, dalla più importante. Le risposte ci
+sono: il 13/12/2026 hai scelto tutte le nostre proposte, che ora sono **decise da Giovanni**. Le domande restano come
+erano, perché spiegano le ragioni delle scelte; in fondo a ognuna c'è la risposta.
 
 **1. Dove mettiamo pagina e dati?** Da qui dipende anche l'indirizzo fisso dei formati, che resterà per anni nei
 pacchetti degli altri gestionali. (a) Un'organizzazione GitHub nuova e gratuita, solo per il cruscotto; (b) lo spazio
@@ -1768,6 +1778,9 @@ esegue (4.2); (c) la pagina su un indirizzo del gruppo e i dati su GitHub: cambi
 pubblicazione. In nessun caso il progetto delle versioni. **Proposta: (a)**, e ci serve il nome dell'organizzazione (è
 pubblico: va bene neutro). Con (a) servono anche un secondo account GitHub per gli invii dei PC (10.1) e un utente di
 Windows a parte per lo strumento (14): sono scelte nostre, in 18.
+
+**Risposta di Giovanni (13/12/2026): (a).** Il nome dell'organizzazione lo dà Giovanni prima della prova vera (tappa 8);
+fino ad allora nel documento resta `<org>`.
 
 **2. Con quale versione esce, e dove gira la prova?** (a) Dopo la 1.13, come modulo: la 1.13 non ha ancora una data e
 anche la settimana di prova aspetterebbe; (b) su una 1.12 dopo la 1.12.10, spento finché non lo accendi; quando arriva
@@ -1780,12 +1793,17 @@ collegamento Prova con le pagine Riepilogo del programma (circa 5 minuti, con un
 Va bene? Se no: Centro Sud finta su un altro PC Windows sempre acceso, e il confronto fatto da una persona della
 segreteria con la stessa lista; il lavoro non cambia.
 
+**Risposta di Giovanni (13/12/2026): (b).** Per la settimana di prova, sì: Centro Sud finta sul suo PC, che resta acceso
+negli orari di apertura, e il confronto di ogni giorno lo fa lui.
+
 **3. Gli incassi vanno online?** (a) Per Direzione e Prova: per giorno numero e totale dei pagamenti, per metodo solo
 settimana e mese, mai quelli di oggi; (b) solo settimana e mese, senza i giorni; (c) niente incassi. Il rischio di (a)
 detto giusto: chi ha il collegamento della Direzione e sa chi è venuto in un giorno con pochi pagamenti può ricavare
 quanto ha pagato e, dal prezzo, spesso quale prestazione. Con (b) o (c) cambiano le misure degli incassi, il loro
 riquadro della pagina e il pacchetto della Direzione: con (b) resta solo `incassi-metodo`, per settimana e mese, senza
 costi in più; con (c) un po' meno lavoro. **Proposta: (a)**; se il rischio non va bene, (b).
+
+**Risposta di Giovanni (13/12/2026): (a).**
 
 **4. «Oggi» ogni mezz'ora va bene anche dove c'è un solo medico?** Durante il giorno escono solo i numeri della
 struttura per stato (fatti, da fare, da segnare, non presentati, disdetti), da confermare e le mezze giornate senza
@@ -1796,13 +1814,20 @@ strumento (il programma non decide da solo dove c'è un solo medico), circa mezz
 stanza «adesso» non va online in nessun caso: resta sullo schermo live del PC. **Proposta: (a).** È un tema dell'art. 4
 dello Statuto dei lavoratori, da far vedere a chi segue il personale.
 
+**Risposta di Giovanni (13/12/2026): (a).**
+
 **5. Numeri piccoli e privacy.** (a) Nessuna soglia, con le regole di 9.4; (b) soglia 3, con i numeri piccoli uniti in
 «altri»: circa una giornata, meno utilità in una clinica piccola e poca protezione, perché i numeri nascosti si
 ricavano sottraendo giorni e settimane. **Proposta: (a).** E chi segue la privacy nel gruppo, che deve leggere la
 sezione 9 prima che accendiamo?
 
+**Risposta di Giovanni (13/12/2026): (a).** Chi segue la privacy nel gruppo lo dice Giovanni prima dell'accensione;
+quella persona legge la sezione 9 prima di accendere.
+
 **6. I medici vanno sul cruscotto?** (a) No, nella prima versione; (b) sì, per settimana e mese: una misura e 1–2
 giornate. Sono dati di lavoratori (Statuto dei lavoratori, art. 4). **Proposta: (a)**, poi (b) se serve.
+
+**Risposta di Giovanni (13/12/2026): (a).** Poi (b), se serve.
 
 ## 20 · Cosa resta al costruttore
 
