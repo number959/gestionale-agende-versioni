@@ -17,6 +17,13 @@ dei numeri e i pacchetti «oggi» e «storico».
 - la pagina (static/cruscotto_online/): niente HTML scritto da testo, niente
   indirizzi fuori dal programma, niente titolo del prototipo. Il resto della
   pagina lo provano, nel browser, prove_cruscotto_online_browser.py.
+Dal passo 2:
+- gli orari fissi dei giorni di invio (le chiusure, gli appuntamenti attivi
+  fuori dalle sale operatorie), «prossimo» e «fine giornata» nei pacchetti;
+- i numeri delle stanze salvati in cruscotto_stanze: una stanza tiene il
+  suo, rilette dal database sotto il lucchetto del programma prima di
+  scrivere;
+- pacchetto_controllato: costruito, controllato e rifatto una volta.
 
 Nomi inventati; le date sono fisse (venerdi 11 dicembre 2026, alle 15; lo
 storico di giovedi 10 dicembre, alle 10)."""
@@ -44,9 +51,10 @@ import ambulatori  # noqa: E402
 import cassa  # noqa: E402
 import cruscotto_online as CO  # noqa: E402
 import live  # noqa: E402
+import modelli  # noqa: E402
 from modelli import (crea_sessione, Struttura, Risorsa, Operatore, Paziente, Turno, Appuntamento,  # noqa: E402
-                     METODI_PAGAMENTO)
-from sqlalchemy import select  # noqa: E402
+                     Chiusura, METODI_PAGAMENTO)
+from sqlalchemy import delete, select  # noqa: E402
 
 A.app.config['TESTING'] = True
 esiti, _n = [], [0]
@@ -241,6 +249,14 @@ def prova_vettori_python():
             ['Centro Nord, mese scorso: comincia il 2027-02-28, dopo la fine (il 2027-02-01)'],
         '62 giorni, uno più del massimo: il 30/11/2026 in più, a zero, prima del primo del mese scorso':
             ['Centro Nord: i giorni sono 62, più dei 61 che lo storico può avere (dal primo del mese scorso a ieri)'],
+        # passo 2: «prossimo» e «fine giornata» sono giorno e ora, o null, e ci devono essere
+        'prossimo con lo spazio al posto della «T»: "2026-12-11 10:30"':
+            ['Pacchetto: «prossimo» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+        'prossimo con un\'ora che non esiste: "2026-12-11T25:00"':
+            ['Pacchetto: «prossimo» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+        'fine giornata che non è giorno e ora: "domani"':
+            ['Centro Nord: «fine giornata» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+        'oggi senza prossimo': ['Pacchetto: manca «prossimo»'],
     }
     assert {k: messaggi.get(k) for k in attesi} == attesi, {k: messaggi.get(k) for k in attesi}
     # le chiavi nei messaggi con gli spazi, come le legge la segreteria, anche quelle della lista chiusa dove non vanno;
@@ -390,7 +406,7 @@ def prova_stanze_neutre():
     # in Centro Nord Ambulatorio 1 va in fondo: resta «Stanza 1», e le stanze vanno in ordine di numero
     s.scalars(select(Risorsa).where(Risorsa.nome == 'Ambulatorio 1')).one().ordine = 9
     s.commit()
-    assert CO.nomi_stanze(sud) == {eco.id: 'Stanza 1', trappola.id: 'Stanza 2'}, CO.nomi_stanze(sud)
+    assert CO.nomi_stanze(s, sud) == {eco.id: 'Stanza 1', trappola.id: 'Stanza 2'}, CO.nomi_stanze(s, sud)
     r = ambulatori.riepilogo_periodo(s, sud, date(2026, 12, 7), date(2026, 12, 9), STORICO)
     assert [x['stanza'] for x in r['stanze']] == ['Ecografia', 'Sala Trappola (non più attiva)'], r['stanze']
     r = ambulatori.riepilogo_periodo(s, nord, date(2026, 12, 7), date(2026, 12, 9), STORICO)
@@ -588,6 +604,255 @@ def prova_dati_rifatti_una_volta():
     s.close()
 
 
+# ===================================================================== passo 2: orari, prossimo, stanze salvate
+def ora(g, h, m=0):
+    return datetime.combine(g, time(h, m))
+
+
+def sud_dalle_9_alle_13_15(s):
+    """Centro Sud aperta dalle 9 alle 13:15: la sua finestra va dalle 8:30 alle 13:45 (Centro Nord, 8-20, dalle 7:30
+    alle 20:30)."""
+    sud = struttura(s, 'Centro Sud')
+    sud.ora_apertura, sud.ora_chiusura = time(9), time(13, 15)
+    return sud
+
+
+def prova_orari():
+    s, nord = mondo()
+    sud_dalle_9_alle_13_15(s)
+    o = CO.orari(s, OGGI)
+    # Centro Nord dalle 7:30 alle 20:30 ogni mezz'ora, 27 orari; Centro Sud aggiunge solo la sua fine, le 13:45
+    assert (len(o), len(set(o)), o[0], o[-1]) == (28, 28, ora(OGGI, 7, 30), ora(OGGI, 20, 30)), o
+    assert o == sorted(o) and ora(OGGI, 13, 45) in o, o
+    assert all(t.minute in (0, 30) for t in o if t != ora(OGGI, 13, 45)), o
+    s.close()
+
+
+def prova_orari_chiusura():
+    s, nord = mondo()
+    sud_dalle_9_alle_13_15(s)
+    martedi = date(2026, 12, 15)
+    s.add(Chiusura(struttura_id=nord.id, dal=martedi, al=martedi, motivo='chiusura di prova'))
+    s.flush()
+    # Centro Nord chiusa: restano gli orari di Centro Sud, dalle 8:30 alle 13:30 ogni mezz'ora e la fine alle 13:45
+    attesi = [ora(martedi, 8, 30) + timedelta(minutes=30 * n) for n in range(11)] + [ora(martedi, 13, 45)]
+    assert CO.orari(s, martedi) == attesi, CO.orari(s, martedi)
+    assert len(attesi) == 12
+    s.close()
+
+
+def prova_prossimo_orario():
+    s, nord = mondo()
+    sabato, domenica = OGGI + timedelta(days=1), OGGI + timedelta(days=2)
+    for dopo, atteso in ((ora(OGGI, 15), ora(OGGI, 15, 30)), (ora(OGGI, 15, 10), ora(OGGI, 15, 30)),
+                         (ora(OGGI, 20, 30), ora(sabato, 7, 30)), (ora(sabato, 21), ora(LUNEDI, 7, 30))):
+        assert CO.prossimo_orario(s, dopo) == atteso, (dopo, CO.prossimo_orario(s, dopo), atteso)
+    # la domenica e' chiusa: un appuntamento disdetto, o uno nella sala operatoria, non la fa mandare
+    amb, sala = (s.scalars(select(Risorsa).where(Risorsa.nome == n)).one() for n in ('Ambulatorio 1', 'Sala operatoria'))
+    fintini, fittizi = (s.scalars(select(Operatore).where(Operatore.cognome == n)).one() for n in ('Fintini', 'Fittizi'))
+    visita(s, amb, fintini, domenica, time(10), 'DISDETTO')
+    visita(s, sala, fittizi, domenica, time(9), 'PRENOTATO', durata=120)
+    s.flush()
+    assert CO.prossimo_orario(s, ora(sabato, 21)) == ora(LUNEDI, 7, 30), CO.prossimo_orario(s, ora(sabato, 21))
+    # uno prenotato in Ambulatorio 1 si': quel giorno Centro Nord manda, con la sua finestra
+    visita(s, amb, fintini, domenica, time(11), 'PRENOTATO')
+    s.flush()
+    assert CO.prossimo_orario(s, ora(sabato, 21)) == ora(domenica, 7, 30), CO.prossimo_orario(s, ora(sabato, 21))
+    s.close()
+
+
+def prova_primo_del_giorno_dopo():
+    s, nord = mondo()
+    assert CO.primo_del_giorno_dopo(s, date(2026, 12, 10)) == ora(OGGI, 7, 30)
+    # dopo sabato 12 la domenica, chiusa e senza appuntamenti, si salta
+    assert CO.primo_del_giorno_dopo(s, date(2026, 12, 12)) == ora(LUNEDI, 7, 30)
+    s.close()
+
+
+def prova_nessun_giorno_di_invio():
+    s, nord = mondo()
+    for st in s.scalars(select(Struttura)):
+        st.giorni_apertura = '0000000'
+    s.execute(delete(Appuntamento))
+    s.commit()
+    assert (CO.prossimo_orario(s, ADESSO), CO.primo_del_giorno_dopo(s, OGGI)) == (None, None)
+    pacchetti = [CO.pacchetto_oggi(s, ADESSO)] + [CO.pacchetto_storico(s, ADESSO, x) for x in ('direzione', 'reparto')]
+    for p in pacchetti:
+        assert p['prossimo'] is None and CO.controlla_pacchetto(p) == [], (p['prossimo'], CO.controlla_pacchetto(p))
+    assert [x['fine_giornata'] for x in pacchetti[0]['strutture']] == [None, None], pacchetti[0]['strutture']
+    s.close()
+
+
+def prova_prossimo_nei_pacchetti():
+    s, nord = mondo()
+    sud_dalle_9_alle_13_15(s)
+    adesso = ora(OGGI, 10, 30)
+    p = CO.pacchetto_oggi(s, adesso)
+    assert (p['creato'], p['prossimo']) == ('2026-12-11T10:30', '2026-12-11T11:00'), p
+    assert [(x['nome'], x['fine_giornata']) for x in p['strutture']] == [
+        ('Centro Sud', '2026-12-11T13:45'), ('Centro Nord', '2026-12-11T20:30')], p['strutture']
+    # prossimo dopo creato, fine_giornata dopo nome
+    assert list(p) == ['formato', 'tipo', 'creato', 'prossimo', 'strutture'], list(p)
+    assert all(list(x)[:3] == ['nome', 'fine_giornata', 'giorno'] for x in p['strutture']), p['strutture']
+    assert CO.controlla_pacchetto(p) == [], CO.controlla_pacchetto(p)
+    for pubblico in ('direzione', 'reparto'):
+        q = CO.pacchetto_storico(s, adesso, pubblico)
+        assert q['prossimo'] == '2026-12-12T07:30', (pubblico, q['prossimo'])
+        assert list(q) == ['formato', 'tipo', 'pubblico', 'creato', 'prossimo', 'strutture'], list(q)
+        assert CO.controlla_pacchetto(q) == [], (pubblico, CO.controlla_pacchetto(q))
+    s.close()
+
+
+def prova_fine_giornata_null():
+    s, nord = mondo()
+    s.add(Chiusura(struttura_id=struttura(s, 'Centro Sud').id, dal=OGGI, al=OGGI, motivo='chiusura di prova'))
+    s.flush()
+    p = CO.pacchetto_oggi(s, ADESSO)
+    assert (di(p, 'Centro Sud')['fine_giornata'], di(p, 'Centro Nord')['fine_giornata']) == (None, '2026-12-11T20:30'), \
+        p['strutture']
+    assert CO.controlla_pacchetto(p) == [], CO.controlla_pacchetto(p)
+    s.close()
+
+
+class Lucchetto:
+    """Al posto del lucchetto del programma: dice se e' chiuso e quante volte si e' chiuso."""
+    def __init__(self):
+        self.chiuso, self.volte = False, 0
+
+    def __enter__(self):
+        self.chiuso, self.volte = True, self.volte + 1
+
+    def __exit__(self, *errore):
+        self.chiuso = False
+
+
+def salvate(s):
+    """cruscotto_stanze com'e' nel database."""
+    return json.loads(modelli.leggi_impostazione(s, 'cruscotto_stanze'))
+
+
+def prova_stanze_salvate():
+    s, nord = mondo()
+    sud = struttura(s, 'Centro Sud')
+    a, b = (s.scalars(select(Risorsa).where(Risorsa.nome == n)).one() for n in ('Ambulatorio 1', 'Sala Trappola'))
+
+    def nuova(st, nome):
+        r = Risorsa(nome=nome, struttura_id=st.id)
+        s.add(r)
+        s.commit()
+        return r
+    c = nuova(nord, 'Studio')
+    assert CO.nomi_stanze(s, nord) == {a.id: 'Stanza 1', b.id: 'Stanza 2', c.id: 'Stanza 3'}, CO.nomi_stanze(s, nord)
+    assert salvate(s) == {str(a.id): [nord.id, 1], str(b.id): [nord.id, 2], str(c.id): [nord.id, 3]}, salvate(s)
+    # B diventa una sala operatoria: le altre tengono il loro numero, e il suo non si ridà
+    b.tipo = ambulatori.TIPO_SALA
+    s.commit()
+    assert CO.nomi_stanze(s, nord) == {a.id: 'Stanza 1', c.id: 'Stanza 3'}, CO.nomi_stanze(s, nord)
+    d = nuova(nord, 'Ecografia')
+    assert CO.nomi_stanze(s, nord) == {a.id: 'Stanza 1', c.id: 'Stanza 3', d.id: 'Stanza 4'}, CO.nomi_stanze(s, nord)
+    e, f = nuova(sud, 'Studio'), nuova(sud, 'Ecografia')
+    assert CO.nomi_stanze(s, sud) == {e.id: 'Stanza 1', f.id: 'Stanza 2'}, CO.nomi_stanze(s, sud)
+    # A passa a Centro Sud: li' e' nuova, dopo le sue due; in Centro Nord C resta la 3
+    a.struttura_id = sud.id
+    s.commit()
+    assert CO.nomi_stanze(s, sud) == {e.id: 'Stanza 1', f.id: 'Stanza 2', a.id: 'Stanza 3'}, CO.nomi_stanze(s, sud)
+    assert CO.nomi_stanze(s, nord) == {c.id: 'Stanza 3', d.id: 'Stanza 4'}, CO.nomi_stanze(s, nord)
+    assert salvate(s) == {str(a.id): [sud.id, 3], str(b.id): [nord.id, 2], str(c.id): [nord.id, 3],
+                          str(d.id): [nord.id, 4], str(e.id): [sud.id, 1], str(f.id): [sud.id, 2]}, salvate(s)
+    # nello storico le stanze in ordine di numero, non di id (A ha l'id piu' piccolo e il numero piu' grande)
+    p = CO.pacchetto_storico(s, STORICO, 'reparto')
+    assert [y['nome'] for y in di(p, 'Centro Sud')['periodi']['mese']['stanze']] == ['Stanza 1', 'Stanza 2', 'Stanza 3'], \
+        di(p, 'Centro Sud')['periodi']['mese']['stanze']
+    assert CO.controlla_pacchetto(p) == [], CO.controlla_pacchetto(p)
+    # una seconda chiamata uguale non scrive niente, e non chiude il lucchetto
+    vero, scritte, finto = (modelli.scrivi_impostazione, CO._lucchetto), [], Lucchetto()
+    modelli.scrivi_impostazione, CO._lucchetto = lambda *x: scritte.append(x), finto
+    try:
+        CO.nomi_stanze(s, sud), CO.nomi_stanze(s, nord)
+    finally:
+        modelli.scrivi_impostazione, CO._lucchetto = vero
+    assert (len(scritte), finto.volte) == (0, 0), (scritte, finto.volte)
+    s.close()
+
+
+def prova_stanze_rilette_sotto_il_lucchetto():
+    """Il lucchetto e' quello del programma e si chiude solo per scrivere; sotto, i numeri si rileggono dal database:
+    un'altra sessione puo' averli cambiati dopo che questa li ha letti, e non si perdono."""
+    s, nord = mondo()
+    assert CO._lucchetto is A.LUCCHETTO
+    sud = struttura(s, 'Centro Sud')
+    CO.nomi_stanze(s, nord)                 # salva Ambulatorio 1 e Sala Trappola, e fa commit
+    # s tiene in vita la sua copia (la sessione tiene solo debolmente le righe non cambiate: senza, la rileggerebbe)
+    copia = s.get(modelli.Impostazione, 'cruscotto_stanze')
+    vecchio = copia.valore
+    altra = A.Sessione()                    # un'altra sessione, come il lavoro in sottofondo: salva una stanza nuova
+    studio = Risorsa(nome='Studio', struttura_id=nord.id)
+    altra.add(studio)
+    altra.commit()
+    studio_id = studio.id
+    CO.nomi_stanze(altra, altra.get(Struttura, nord.id))
+    altra.close()
+    nuova = Risorsa(nome='Ecografia', struttura=sud)
+    s.add(nuova)
+    s.flush()
+    assert modelli.leggi_impostazione(s, 'cruscotto_stanze') == vecchio, 'la prova vuole la copia vecchia in memoria'
+    vero, scritte, finto = (modelli.scrivi_impostazione, CO._lucchetto), [], Lucchetto()
+
+    def scrivi(*x):
+        scritte.append(finto.chiuso)
+        vero[0](*x)
+    modelli.scrivi_impostazione, CO._lucchetto = scrivi, finto
+    try:
+        assert CO.nomi_stanze(s, sud) == {nuova.id: 'Stanza 1'}, CO.nomi_stanze(s, sud)
+    finally:
+        modelli.scrivi_impostazione, CO._lucchetto = vero
+    assert (scritte, finto.volte) == ([True], 1), (scritte, finto.volte)
+    # la stanza salvata dall'altra sessione c'e' ancora
+    assert salvate(s)[str(studio_id)] == [nord.id, 3] and salvate(s)[str(nuova.id)] == [sud.id, 1], salvate(s)
+    s.close()
+
+
+def prova_stanze_salvate_rovinate():
+    """Un cruscotto_stanze rovinato non ferma i pacchetti: vale come vuoto, con una riga nel registro senza il valore,
+    e i numeri si rifanno."""
+    s, nord = mondo()
+    amb, trappola = (s.scalars(select(Risorsa).where(Risorsa.nome == n)).one() for n in ('Ambulatorio 1', 'Sala Trappola'))
+    for rovinato in ('non è JSON', '[1, 2]', '{"%d": [%d]}' % (amb.id, nord.id), '{"%d": [%d, "1"]}' % (amb.id, nord.id),
+                     '{"%d": [%d, true]}' % (amb.id, nord.id), '{"uno": [%d, 1]}' % nord.id,
+                     '{"%d": [%d, 1000]}' % (amb.id, nord.id)):
+        modelli.scrivi_impostazione(s, 'cruscotto_stanze', rovinato)
+        s.commit()
+        with unittest.TestCase().assertLogs(level='WARNING') as registro:
+            assert CO.nomi_stanze(s, nord) == {amb.id: 'Stanza 1', trappola.id: 'Stanza 2'}, (rovinato, CO.nomi_stanze(s, nord))
+        assert not any(rovinato in r for r in registro.output), (rovinato, registro.output)
+        assert salvate(s) == {str(amb.id): [nord.id, 1], str(trappola.id): [nord.id, 2]}, (rovinato, salvate(s))
+    s.close()
+
+
+def prova_pacchetto_controllato():
+    s, nord = mondo()
+    veri, costruiti, risposte = (CO.controlla_pacchetto, CO.pacchetto_oggi), [], []
+    CO.pacchetto_oggi = lambda ses, adesso: costruiti.append(adesso) or veri[1](ses, adesso)
+    CO.controlla_pacchetto = lambda p: risposte.pop(0) if risposte else veri[0](p)
+    try:
+        risposte[:] = [['x']]               # sbaglia solo la prima volta: il secondo giro va
+        p, errori = CO.pacchetto_controllato(s, adesso=ADESSO)
+        assert (errori, costruiti, p) == ([], [ADESSO, ADESSO], veri[1](s, ADESSO)), (errori, costruiti)
+        risposte[:], costruiti[:] = [['x'], ['y']], []      # sbaglia sempre: gli errori dell'ultimo giro
+        p, errori = CO.pacchetto_controllato(s, None, ADESSO)
+        assert (errori, len(costruiti), p['tipo']) == (['y'], 2, 'oggi'), (errori, costruiti)
+        # la rotta: 500 con lo stesso JSON del passo 1; senza adesso, ogni giro ha la sua ora
+        risposte[:], costruiti[:] = [['x'], ['x']], []
+        r = A.app.test_client().get('/cruscotto-online/dati/oggi.json')
+        assert (r.status_code, r.get_json()) == (500, {'errore': 'numeri che non tornano', 'dettagli': ['x']}), r.data[:300]
+        assert len(costruiti) == 2 and all(abs(x - datetime.now()) < timedelta(minutes=1) for x in costruiti), costruiti
+    finally:
+        CO.controlla_pacchetto, CO.pacchetto_oggi = veri
+    p, errori = CO.pacchetto_controllato(s, 'direzione', STORICO)
+    assert (errori, p['pubblico'], p['creato']) == ([], 'direzione', '2026-12-10T10:00'), (errori, p['creato'])
+    s.close()
+
+
 def prova_pagina_senza_html_dai_dati():
     """La pagina scrive solo testo (i nomi delle strutture arrivano dai dati), non legge niente fuori dal programma e
     non ha il titolo del prototipo, che ha nomi veri: la prova lo legge dal prototipo, cosi' qui non si scrive mai."""
@@ -621,7 +886,11 @@ if __name__ == '__main__':
               prova_nomi_delle_strutture, prova_riepilogo_ha_id_stanza, prova_periodi, prova_giorni_dal_mese_scorso,
               prova_storico_di_lunedi_e_del_primo, prova_stanze_neutre, prova_somme, prova_incassi_direzione,
               prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_indirizzi,
-              prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_pagina_senza_html_dai_dati):
+              prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
+              prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
+              prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
+              prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
+              prova_pagina_senza_html_dai_dati):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)

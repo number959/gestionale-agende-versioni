@@ -22,10 +22,11 @@ def stati(totale, fatti, non_presentati, disdetti, da_segnare, da_fare):
 ZERO = stati(0, 0, 0, 0, 0, 0)
 METODI = ('contanti', 'pos', 'bonifico', 'assegno', 'altro')
 
-OGGI = {'formato': 1, 'tipo': 'oggi', 'creato': '2026-12-11T10:30', 'strutture': [
-    {'nome': 'Centro Nord', 'giorno': '2026-12-11', 'appuntamenti': stati(14, 8, 1, 1, 0, 4),
-     'da_confermare': {'giorno': '2026-12-14', 'numero': 9}, 'mezze_prossime': {'totale': 24, 'libere': 5}},
-    {'nome': 'Centro Sud', 'giorno': '2026-12-11', 'appuntamenti': stati(0, 0, 0, 0, 0, 0),
+OGGI = {'formato': 1, 'tipo': 'oggi', 'creato': '2026-12-11T10:30', 'prossimo': '2026-12-11T11:00', 'strutture': [
+    {'nome': 'Centro Nord', 'fine_giornata': '2026-12-11T20:30', 'giorno': '2026-12-11',
+     'appuntamenti': stati(14, 8, 1, 1, 0, 4), 'da_confermare': {'giorno': '2026-12-14', 'numero': 9},
+     'mezze_prossime': {'totale': 24, 'libere': 5}},
+    {'nome': 'Centro Sud', 'fine_giornata': None, 'giorno': '2026-12-11', 'appuntamenti': stati(0, 0, 0, 0, 0, 0),
      'da_confermare': {'giorno': None, 'numero': 0}, 'mezze_prossime': {'totale': 0, 'libere': 0}}]}
 
 
@@ -51,8 +52,9 @@ def periodo(da, a, app, turno, occupati, mezze, libere, stanze, interventi, **pa
             'incassi_metodo': {k: dict(zip(('numero', 'cent'), pagati.get(k, (0, 0)))) for k in METODI}}
 
 
-def storico(creato, strutture):
-    return {'formato': 1, 'tipo': 'storico', 'pubblico': 'direzione', 'creato': creato, 'strutture': strutture}
+def storico(creato, strutture, prossimo=None):
+    return {'formato': 1, 'tipo': 'storico', 'pubblico': 'direzione', 'creato': creato, 'prossimo': prossimo,
+            'strutture': strutture}
 
 
 def senza_incassi(p):
@@ -69,7 +71,7 @@ def senza_incassi(p):
 
 # lo storico di mercoledi 16/12/2026: la settimana dal lunedi 14, la settimana scorsa dal 7 al 13, il mese dal 1 al 15,
 # il mese scorso novembre; i giorni dal 1/11 al 15/12. Lavoro solo il 6/11, il 14/12 e il 15/12; la settimana scorsa
-# turni senza appuntamenti
+# turni senza appuntamenti. Il prossimo storico arriva giovedi 17/12 alle 7:30 (gli altri storici non lo sanno: null)
 SETTIMANA = stati(10, 6, 1, 2, 1, 0)
 S1, S2 = stati(7, 4, 1, 1, 1, 0), stati(3, 2, 0, 1, 0, 0)
 NOVEMBRE = stati(3, 2, 0, 1, 0, 0)
@@ -90,7 +92,8 @@ DIREZIONE = storico('2026-12-16T10:30', [{
                         contanti=(2, 7000), pos=(3, 12500)),
         'mese_scorso': periodo('2026-11-01', '2026-11-30', NOVEMBRE, 5760, 60, 32, 16,
                                [stanza(1, NOVEMBRE, 2880, 60, 16, 7), stanza(2, ZERO, 2880, 0, 16, 9)],
-                               stati(1, 1, 0, 0, 0, 0), contanti=(1, 4000), bonifico=(1, 5000))}}])
+                               stati(1, 1, 0, 0, 0, 0), contanti=(1, 4000), bonifico=(1, 5000))}}],
+    prossimo='2026-12-17T07:30')
 REPARTO = senza_incassi(DIREZIONE)
 
 # lunedi 1/3/2027: la settimana e il mese non ci sono (comincerebbero oggi); il mese scorso e' febbraio, di 28 giorni.
@@ -184,7 +187,7 @@ def doppio(p, data):
 
 
 vettori = [
-    ('oggi buono: Centro Nord, e Centro Sud senza un prossimo giorno (null)', True, OGGI),
+    ('oggi buono: Centro Nord, e Centro Sud senza un prossimo giorno né la fine della giornata (null)', True, OGGI),
     ('storico Direzione buono: una struttura, i quattro periodi del 16/12 e ogni giorno dal 1/11 al 15/12', True,
      DIREZIONE),
     ('storico Reparto buono: come la Direzione, senza incassi', True, REPARTO),
@@ -301,6 +304,14 @@ vettori = [
      SESSANTUNO),
     ('62 giorni, uno più del massimo: il 30/11/2026 in più, a zero, prima del primo del mese scorso', False,
      cambia(SESSANTUNO, lambda p: nord(p)['giorni'].insert(0, {'data': '2026-11-30', 'appuntamenti': ZERO}))),
+    # passo 2: «prossimo» e «fine giornata» sono giorno e ora, o null, e ci devono essere
+    ('prossimo con lo spazio al posto della «T»: "2026-12-11 10:30"', False,
+     cambia(OGGI, lambda p: p.update(prossimo='2026-12-11 10:30'))),
+    ('prossimo con un\'ora che non esiste: "2026-12-11T25:00"', False,
+     cambia(OGGI, lambda p: p.update(prossimo='2026-12-11T25:00'))),
+    ('fine giornata che non è giorno e ora: "domani"', False,
+     cambia(OGGI, lambda p: nord(p).update(fine_giornata='domani'))),
+    ('oggi senza prossimo', False, cambia(OGGI, lambda p: p.pop('prossimo'))),
 ]
 
 righe = [json.dumps({'nome': n, 'valido': v, 'pacchetto': p}, ensure_ascii=False) for n, v, p in vettori]

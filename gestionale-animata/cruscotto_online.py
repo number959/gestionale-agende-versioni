@@ -14,11 +14,19 @@ tutti e due sugli stessi esempi (strumenti/cruscotto_vettori.json).
 
 Gli indirizzi sono in fondo: /cruscotto-online/ e' la pagina (i file di
 static/cruscotto_online/), /cruscotto-online/dati/ i tre pacchetti, mandati
-solo se passano il controllo."""
+solo se passano il controllo (pacchetto_controllato).
+
+Dal passo 2 i pacchetti dicono anche quando arriva il prossimo («prossimo»,
+dagli orari fissi: vedi orari) e, nell'«oggi», a che ora finisce la giornata
+di ogni struttura («fine_giornata»). I numeri delle stanze sono salvati
+(cruscotto_stanze, vedi nomi_stanze): una stanza tiene il suo anche quando
+un'altra diventa sala operatoria o cambia struttura."""
+import json
 import logging
 import os
 import re
-from datetime import date, datetime, timedelta
+import threading
+from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, abort, current_app, send_from_directory
 from sqlalchemy import select
@@ -27,12 +35,14 @@ import ambulatori
 import calendario
 import cassa
 import live
+import modelli
 import servizi
 from comune import json_sicuro
-from modelli import METODI_PAGAMENTO, STATI_ATTIVI, Struttura
+from modelli import METODI_PAGAMENTO, STATI_ATTIVI, Appuntamento, Risorsa, Struttura
 
 bp = Blueprint('cruscotto_online', __name__)
 _fornitore = None
+_lucchetto = threading.Lock()       # quello dei salvataggi del programma, da collega(); questo solo senza
 
 # la lista chiusa: i cinque stati degli appuntamenti (i gruppi di ambulatori.GRUPPI_PERIODO, che sommano al totale),
 # i quattro periodi dello storico e i modi di pagamento degli incassi
@@ -42,8 +52,10 @@ METODI = ('contanti', 'pos', 'bonifico', 'assegno', 'altro')
 
 
 def collega(app, fornitore_sessione, lucchetto=None):
-    global _fornitore
+    global _fornitore, _lucchetto
     _fornitore = fornitore_sessione
+    if lucchetto is not None:
+        _lucchetto = lucchetto
     app.register_blueprint(bp)
 
 
@@ -80,13 +92,51 @@ def strutture_del_pacchetto(s):
     return [(st, nomi[st.id]) for st in strutture]
 
 
-def nomi_stanze(st):
-    """I nomi delle stanze nei pacchetti, {id: 'Stanza N'}: tutte le stanze della struttura tranne le sale operatorie,
-    attive o no, numerate da 1 in ordine di id. Mai il nome vero, che puo' dire chi ci lavora."""
-    # shortcut: i nomi si ricalcolano a ogni pacchetto; al passo 2 si salvano e si cambiano in Configura.
-    # Fino ad allora, togliendo una stanza o facendola sala, quelle dopo cambiano numero
+def _stanze_salvate(valore):
+    """I numeri salvati delle stanze, {'<id stanza>': [id struttura, numero]}. Un valore rovinato (non JSON, o non in
+    questa forma) vale come vuoto, con una riga nel registro senza il valore: i numeri si rifanno e i pacchetti
+    partono lo stesso."""
+    try:
+        d = json.loads(valore or '{}')
+    except (ValueError, RecursionError):
+        d = None
+    # al massimo 999: lo schema vuole «Stanza» e tre cifre
+    if isinstance(d, dict) and all(re.fullmatch('[1-9][0-9]*', k) and type(v) is list and len(v) == 2
+                                   and all(type(x) is int for x in v) and 1 <= v[1] <= 999 for k, v in d.items()):
+        return d
+    logging.warning('cruscotto online: i numeri salvati delle stanze non si leggono, li rifaccio')
+    return {}
+
+
+def _numera(salvate, struttura_id, ids):
+    """salvate con un numero per ogni stanza di ids: chi lo ha gia' per questa struttura lo tiene, le altre (nuove o
+    arrivate da un'altra struttura), in ordine di id, prendono il piu' grande salvato per questa struttura + 1. Quelli
+    di una stanza diventata sala operatoria o tolta restano salvati: non si ridanno."""
+    nuove = dict(salvate)
+    for i in ids:
+        if nuove.get(str(i), [None])[0] != struttura_id:
+            nuove[str(i)] = [struttura_id, max([n for sid, n in nuove.values() if sid == struttura_id], default=0) + 1]
+    return nuove
+
+
+def nomi_stanze(s, st):
+    """I nomi delle stanze nei pacchetti, {id: 'Stanza N'} in ordine di numero: tutte le stanze della struttura tranne
+    le sale operatorie, attive o no. Mai il nome vero, che puo' dire chi ci lavora. I numeri sono salvati in
+    cruscotto_stanze (vedi _numera). Se cambia qualcosa, sotto il lucchetto del programma si rileggono dal database (un
+    altro lavoro puo' averli appena scritti), si rifanno su quello letto e si salvano con un commit di s. Per questo
+    non si chiama mai tenendo il lucchetto: chiuso due volte, fermerebbe il programma."""
     ids = sorted(r.id for r in st.risorse if r.tipo != ambulatori.TIPO_SALA)
-    return {i: 'Stanza %d' % n for n, i in enumerate(ids, 1)}
+    salvate = _stanze_salvate(modelli.leggi_impostazione(s, 'cruscotto_stanze'))
+    nuove = _numera(salvate, st.id, ids)
+    if nuove != salvate:
+        with _lucchetto:
+            riga = s.get(modelli.Impostazione, 'cruscotto_stanze', populate_existing=True)
+            salvate = _stanze_salvate(riga.valore if riga is not None else '')
+            nuove = _numera(salvate, st.id, ids)
+            if nuove != salvate:
+                modelli.scrivi_impostazione(s, 'cruscotto_stanze', json.dumps(nuove))
+                s.commit()
+    return {i: 'Stanza %d' % n for n, i in sorted((nuove[str(i)][1], i) for i in ids)}
 
 
 def periodi(oggi):
@@ -100,6 +150,88 @@ def periodi(oggi):
     return {k: (da, a) for k, (da, a) in tutti.items() if da <= a}
 
 
+# ===================================================================== gli orari fissi
+# Una struttura attiva manda in un giorno di apertura senza chiusure (e senza un festivo che la chiude), o in un giorno
+# con almeno un appuntamento attivo in una sua stanza che non e' una sala operatoria. Manda da apertura - MARGINE a
+# chiusura + MARGINE, ogni PASSO e alla fine: gli orari fissi di un giorno sono quelli di tutte le strutture insieme.
+MARGINE = timedelta(minutes=30)
+PASSO = timedelta(minutes=30)
+GIORNI_AVANTI = 62          # quanti giorni si guarda avanti per il prossimo orario: piu' di due mesi
+
+
+def _con_appuntamenti(s, dal, al):
+    """Le coppie (id struttura, giorno) con almeno un appuntamento attivo in una stanza che non e' una sala operatoria,
+    dal giorno dal al giorno al compresi, con una lettura sola."""
+    righe = s.execute(select(Risorsa.struttura_id, Appuntamento.inizio)
+                      .join(Risorsa, Appuntamento.risorsa_id == Risorsa.id)
+                      .where(Appuntamento.stato.in_(STATI_ATTIVI), Risorsa.tipo != ambulatori.TIPO_SALA,
+                             Appuntamento.inizio >= datetime.combine(dal, time(0)),
+                             Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time(0))))
+    return {(struttura_id, inizio.date()) for struttura_id, inizio in righe}
+
+
+def finestra(s, st, g, regole=None, con_appuntamenti=None):
+    """La finestra di invio di st nel giorno g, (inizio, fine), o None se quel giorno st non manda: da apertura -
+    MARGINE a chiusura + MARGINE, dentro il giorno (al piu' dalle 0:00 alle 23:59). regole (servizi.Regole) e
+    con_appuntamenti (di _con_appuntamenti) devono comprendere g; senza, si leggono per g."""
+    if not st.attiva:
+        return None
+    if regole is None:
+        regole = servizi.Regole(s, g, g)
+    if con_appuntamenti is None:
+        con_appuntamenti = _con_appuntamenti(s, g, g)
+    info = regole.giorno(g, st)
+    if not ((info['giorno_di_apertura'] and not info['chiusura'] and not info['chiude_festivo'])
+            or (st.id, g) in con_appuntamenti):
+        return None
+    inizio = max(datetime.combine(g, st.apertura) - MARGINE, datetime.combine(g, time(0)))
+    fine = min(datetime.combine(g, st.chiusura) + MARGINE, datetime.combine(g, time(23, 59)))
+    return (inizio, fine) if inizio < fine else None        # una finestra vuota: quel giorno non manda
+
+
+def orari(s, g, regole=None, con_appuntamenti=None):
+    """Gli orari fissi del giorno g, in ordine: di ogni struttura attiva che manda, l'inizio della sua finestra e poi
+    ogni PASSO, e la fine; tutte le strutture insieme. regole e con_appuntamenti come in finestra."""
+    if regole is None:
+        regole = servizi.Regole(s, g, g)
+    if con_appuntamenti is None:
+        con_appuntamenti = _con_appuntamenti(s, g, g)
+    tutti = set()
+    for st in s.scalars(select(Struttura).where(Struttura.attiva == True)):
+        f = finestra(s, st, g, regole, con_appuntamenti)
+        if f:
+            t, fine = f
+            while t < fine:
+                tutti.add(t)
+                t += PASSO
+            tutti.add(fine)
+    return sorted(tutti)
+
+
+def _orari_da(s, dal):
+    """Gli orari fissi dei GIORNI_AVANTI giorni da dal, un giorno alla volta; regole e appuntamenti letti una volta."""
+    al = dal + timedelta(days=GIORNI_AVANTI - 1)
+    regole, con = servizi.Regole(s, dal, al), _con_appuntamenti(s, dal, al)
+    for n in range(GIORNI_AVANTI):
+        yield orari(s, dal + timedelta(days=n), regole, con)
+
+
+def prossimo_orario(s, dopo):
+    """Il primo orario fisso piu' tardi di dopo (uguale non basta), cercando per GIORNI_AVANTI giorni da quello di
+    dopo, compreso; None se non c'e'."""
+    return next((t for o in _orari_da(s, dopo.date()) for t in o if t > dopo), None)
+
+
+def primo_del_giorno_dopo(s, g):
+    """Il primo orario del primo giorno di invio fra il giorno dopo g e GIORNI_AVANTI giorni dopo g; None se non c'e'."""
+    return next((o[0] for o in _orari_da(s, g + timedelta(days=1)) if o), None)
+
+
+def _ora(t):
+    """Un'ora nei pacchetti, AAAA-MM-GGTHH:MM, o None."""
+    return t.strftime('%Y-%m-%dT%H:%M') if t else None
+
+
 # i modi di pagamento del programma con le chiavi del pacchetto ('CONTANTI' -> 'contanti'); un modo vuoto o che il
 # pacchetto non conosce va in «altro»
 _METODO = {k: k.lower() for k, _ in METODI_PAGAMENTO if k.lower() in METODI}
@@ -110,7 +242,8 @@ def pacchetto_storico(s, adesso, pubblico):
     giorni dal primo del mese scorso a ieri, con gli appuntamenti nei cinque stati; i periodi di periodi(), ognuno con
     gli appuntamenti, i minuti e le mezze giornate, le stesse cose per stanza (con i nomi di nomi_stanze, in ordine di
     numero) e gli interventi delle sale operatorie. Per la Direzione anche gli incassi, per giorno di pagamento: in
-    ogni giorno quanti pagamenti e quanti centesimi, in ogni periodo per modo di pagamento. Oggi mai: non e' finito."""
+    ogni giorno quanti pagamenti e quanti centesimi, in ogni periodo per modo di pagamento. Oggi mai: non e' finito.
+    Con «prossimo», quando arriva il prossimo: il primo orario fisso del primo giorno di invio dopo oggi."""
     if pubblico not in ('direzione', 'reparto'):
         raise ValueError('pubblico deve essere «direzione» o «reparto», non %r' % (pubblico,))
     oggi = adesso.date()
@@ -122,7 +255,8 @@ def pacchetto_storico(s, adesso, pubblico):
         raise ValueError('lo storico andrebbe dal %s al %s: più di 61 giorni' % (primo, ieri))
     strutture = []
     for st, nome in strutture_del_pacchetto(s):
-        stanze = nomi_stanze(st)
+        stanze = nomi_stanze(s, st)
+        posto = {i: n for n, i in enumerate(stanze)}        # nomi_stanze le da' in ordine di numero
         pagati = {c['data'].isoformat(): {'numero': c['n'], 'cent': c['totale']}
                   for c in cassa.riepilogo_mese(s, primo, ieri, st.id)['giorni']}
         giorni = [{'data': g['data'], 'appuntamenti': stati_da(g), 'incassi': pagati[g['data']]}
@@ -138,7 +272,7 @@ def pacchetto_storico(s, adesso, pubblico):
             per_periodo[k] = dict(
                 da=da.isoformat(), a=a.isoformat(), appuntamenti=stati_da(r['totale']), **occupazione_da(r['totale']),
                 stanze=[dict(nome=stanze[y['id']], appuntamenti=stati_da(y), **occupazione_da(y))
-                        for y in sorted(r['stanze'], key=lambda y: y['id'])],
+                        for y in sorted(r['stanze'], key=lambda y: posto[y['id']])],
                 interventi=stati_da(ambulatori.riepilogo_periodo(s, st, da, a, adesso, parte='sala')['totale']),
                 incassi_metodo=metodi)
         strutture.append({'nome': nome, 'giorni': giorni, 'periodi': per_periodo})
@@ -149,14 +283,17 @@ def pacchetto_storico(s, adesso, pubblico):
             for v in x['periodi'].values():
                 del v['incassi_metodo']
     return {'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': adesso.strftime('%Y-%m-%dT%H:%M'),
-            'strutture': strutture}
+            'prossimo': _ora(primo_del_giorno_dopo(s, oggi)), 'strutture': strutture}
 
 
 def pacchetto_oggi(s, adesso):
     """Il pacchetto «oggi», uguale per tutti: per ogni struttura attiva, in ordine di id, gli appuntamenti di oggi
     nei cinque stati, quanti prenotati da confermare nel prossimo giorno con appuntamenti e le mezze giornate da qui a
-    live.GIORNI_AVANTI giorni: quante in tutto (senza quelle passate e chiuse) e quante senza medico."""
+    live.GIORNI_AVANTI giorni: quante in tutto (senza quelle passate e chiuse) e quante senza medico. Con «prossimo»,
+    il primo orario fisso dopo «creato» (adesso al minuto), e in ogni struttura «fine_giornata», la fine della sua
+    finestra di oggi (None se oggi non manda)."""
     oggi = adesso.date()
+    regole, con = servizi.Regole(s, oggi, oggi), _con_appuntamenti(s, oggi, oggi)
     strutture = []
     for st, nome in strutture_del_pacchetto(s):
         r = live.riepilogo(s, st, adesso)
@@ -166,15 +303,18 @@ def pacchetto_oggi(s, adesso):
         # numero 0 (live direbbe 0 lo stesso, tranne con una disdetta fra la sua lettura e questa)
         if giorno and not servizi.elenco_giorno(s, date.fromisoformat(giorno), st.id, STATI_ATTIVI):
             giorno = None
+        f = finestra(s, st, oggi, regole, con)
         strutture.append({
             'nome': nome,
+            'fine_giornata': _ora(f[1]) if f else None,
             'giorno': oggi.isoformat(),
             'appuntamenti': stati_da(ambulatori.riepilogo_periodo(s, st, oggi, oggi, adesso)['totale']),
             'da_confermare': {'giorno': giorno, 'numero': r['oggi']['da_confermare'] if giorno else 0},
             'mezze_prossime': {'totale': celle.count('libera') + celle.count('occupata'),
                                'libere': celle.count('libera')},
         })
-    return {'formato': 1, 'tipo': 'oggi', 'creato': adesso.strftime('%Y-%m-%dT%H:%M'), 'strutture': strutture}
+    return {'formato': 1, 'tipo': 'oggi', 'creato': adesso.strftime('%Y-%m-%dT%H:%M'),
+            'prossimo': _ora(prossimo_orario(s, adesso.replace(second=0, microsecond=0))), 'strutture': strutture}
 
 
 # ===================================================================== lo schema fisso
@@ -185,8 +325,8 @@ _POSSONO_MANCARE = ('settimana', 'mese')
 _NUMERI = dict.fromkeys(('totale',) + STATI, 'numero')
 _INCASSO = {'numero': 'numero', 'cent': 'numero'}
 _OCCUPAZIONE = dict.fromkeys(('minuti_turno', 'minuti_occupati', 'mezze', 'libere'), 'numero')
-SCHEMA_OGGI = {'formato': 'visto', 'tipo': 'visto', 'creato': 'creato', 'strutture': [{
-    'nome': 'struttura', 'giorno': 'data', 'appuntamenti': _NUMERI,
+SCHEMA_OGGI = {'formato': 'visto', 'tipo': 'visto', 'creato': 'creato', 'prossimo': 'ora o null', 'strutture': [{
+    'nome': 'struttura', 'fine_giornata': 'ora o null', 'giorno': 'data', 'appuntamenti': _NUMERI,
     'da_confermare': {'giorno': 'data o null', 'numero': 'numero'},
     'mezze_prossime': {'totale': 'numero', 'libere': 'numero'}}]}
 
@@ -199,8 +339,8 @@ def _schema_storico(incassi):
     if incassi:
         giorno['incassi'] = _INCASSO
         periodo['incassi_metodo'] = dict.fromkeys(METODI, _INCASSO)
-    return {'formato': 'visto', 'tipo': 'visto', 'pubblico': 'visto', 'creato': 'creato', 'strutture': [{
-        'nome': 'struttura', 'giorni': [giorno], 'periodi': dict.fromkeys(PERIODI, periodo)}]}
+    return {'formato': 'visto', 'tipo': 'visto', 'pubblico': 'visto', 'creato': 'creato', 'prossimo': 'ora o null',
+            'strutture': [{'nome': 'struttura', 'giorni': [giorno], 'periodi': dict.fromkeys(PERIODI, periodo)}]}
 
 
 SCHEMA_STORICO = {'direzione': _schema_storico(True), 'reparto': _schema_storico(False)}
@@ -240,6 +380,8 @@ _FOGLIE = {
                     'deve essere una data vera, come 2026-12-11, o null'),
     'creato': (lambda v: _vera(v, _DATA + 'T[0-9]{2}:[0-9]{2}', '%Y-%m-%dT%H:%M'),
                'deve essere giorno e ora, come 2026-12-11T10:30'),
+    'ora o null': (lambda v: v is None or _vera(v, _DATA + 'T[0-9]{2}:[0-9]{2}', '%Y-%m-%dT%H:%M'),
+                   'deve essere giorno e ora, come 2026-12-11T10:30, o null'),
     'struttura': (lambda v: isinstance(v, str) and 1 <= len(v) <= 80 and not _CONTROLLO.search(v),
                   'deve avere da 1 a 80 caratteri, senza caratteri di controllo'),
     'stanza': (lambda v: isinstance(v, str) and bool(re.fullmatch('Stanza [0-9]{1,3}', v)),
@@ -426,21 +568,30 @@ def carattere(nome):
     return send_from_directory(os.path.join(current_app.static_folder, 'fonts'), nome)
 
 
-@bp.route('/cruscotto-online/dati/<nome>')
-def dati(nome):
-    """Il pacchetto, solo se passa il suo controllo. Un salvataggio fatto mentre si costruisce (un pagamento annullato
+def pacchetto_controllato(s, pubblico=None, adesso=None):
+    """Il pacchetto «oggi» (pubblico None) o lo storico di pubblico ('direzione' o 'reparto'), fatto e controllato:
+    (pacchetto, errori), errori vuoto se e' buono. Un salvataggio fatto mentre si costruisce (un pagamento annullato
     fra due letture) puo' far tornare male i numeri di un pacchetto giusto: allora si rifa' una volta, rileggendo
-    tutto, e solo se non torna di nuovo si risponde 500, con una riga nel registro."""
-    if nome not in _PACCHETTI:
-        abort(404)
-    s, pubblico = ses(), _PACCHETTI[nome]
+    tutto, e gli errori sono quelli del secondo giro. Senza adesso, ogni giro prende l'ora di quel momento."""
     for _ in range(2):
-        adesso = datetime.now()
-        p = pacchetto_storico(s, adesso, pubblico) if pubblico else pacchetto_oggi(s, adesso)
+        quando = adesso or datetime.now()
+        p = pacchetto_oggi(s, quando) if pubblico is None else pacchetto_storico(s, quando, pubblico)
         errori = controlla_pacchetto(p)
         if not errori:
-            return json_sicuro(p)
+            break
         s.expire_all()          # il secondo giro rilegge dal database anche quello che il primo aveva gia' letto
+    return p, errori
+
+
+@bp.route('/cruscotto-online/dati/<nome>')
+def dati(nome):
+    """Il pacchetto, solo se passa il suo controllo (vedi pacchetto_controllato): se non torna nemmeno al secondo giro
+    si risponde 500, con una riga nel registro."""
+    if nome not in _PACCHETTI:
+        abort(404)
+    p, errori = pacchetto_controllato(ses(), _PACCHETTI[nome])
+    if not errori:
+        return json_sicuro(p)
     logging.error('cruscotto online, %s: numeri che non tornano (%d in tutto): %s', nome, len(errori),
                   '; '.join(errori[:5]))
     return json_sicuro({'errore': 'numeri che non tornano', 'dettagli': errori}), 500

@@ -36,7 +36,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   chiave «incassi» in una struttura il suo riquadro rosso dice solo «dati non validi», senza il motivo; uno storico
   della Direzione dato al Reparto, e uno del Reparto dato alla Direzione: «dati non validi»;
 - come_si_contano: in fondo alla pagina una nota per numero;
-- vettori_js: CruscottoOnline.controlla da' lo stesso verdetto di controlla_pacchetto su ogni vettore;
+- vettori_js: CruscottoOnline.controlla da' lo stesso verdetto di controlla_pacchetto su ogni vettore e, per
+  «prossimo» e «fine giornata» sbagliati (passo 2), le stesse parole;
 - stili: i quattro pulsanti cambiano data-stile su <html>, e ricaricando resta l'ultimo; lo scuro del dispositivo;
 - telefono: a 390 px niente scorrimento laterale, i riquadri uno sotto l'altro, anche in una scheda di periodo;
 - ogni 120 secondi si rilegge oggi.json, e lo storico solo se manca, se non si può mostrare o se è di un altro giorno
@@ -122,17 +123,17 @@ def da_confermare(data, numero):
     return 'da confermare %s: %d' % (giorno(data), numero) if data else 'da confermare: nessun appuntamento nei prossimi giorni'
 
 
-def struttura(nome, stati, confermare, mezze, quando=OGGI):
+def struttura(nome, stati, confermare, mezze, quando=OGGI, fine_giornata=None):
     """Una struttura inventata del pacchetto «oggi». stati: fatti, non presentati, disdetti, da segnare, da fare;
-    confermare: (giorno, numero); mezze: (senza medico, tutte)."""
-    return {'nome': nome, 'giorno': quando.isoformat(),
+    confermare: (giorno, numero); mezze: (senza medico, tutte); fine_giornata: 'AAAA-MM-GGTHH:MM' o None."""
+    return {'nome': nome, 'fine_giornata': fine_giornata, 'giorno': quando.isoformat(),
             'appuntamenti': dict(zip(STATI, (sum(stati),) + tuple(stati))),
             'da_confermare': {'giorno': confermare[0] and confermare[0].isoformat(), 'numero': confermare[1]},
             'mezze_prossime': {'totale': mezze[1], 'libere': mezze[0]}}
 
 
-def pacchetto(*strutture):
-    return {'formato': 1, 'tipo': 'oggi', 'creato': OGGI.isoformat() + 'T10:30', 'strutture': list(strutture)}
+def pacchetto(*strutture, creato='2026-12-11T10:30', prossimo=None):
+    return {'formato': 1, 'tipo': 'oggi', 'creato': creato, 'prossimo': prossimo, 'strutture': list(strutture)}
 
 
 def numeri(st):
@@ -296,7 +297,7 @@ SUD_STORICO = ('Centro Sud', {'2026-12-09': ((3, 3, 0, 0, 0), (0, 0, 'contanti')
                {'minuti_turno': 0, 'minuti_occupati': 0, 'mezze': 4, 'libere': 4}, (1, 0, 1, 0, 0))
 
 
-def inventato(pubblico, *strutture):
+def inventato(pubblico, *strutture, creato='2026-12-10T06:00', prossimo=None):
     """Lo storico inventato per pubblico: i giorni dal 1/11 a ieri (il 9/12), i periodi di QUANDO sommando i giorni."""
     tutti = [(date(2026, 11, 1) + timedelta(days=n)).isoformat() for n in range(39)]
     uscita = []
@@ -325,8 +326,9 @@ def inventato(pubblico, *strutture):
                 del g['incassi']
             for x in st['periodi'].values():
                 del x['incassi_metodo']
-    return json.loads(json.dumps({'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': '2026-12-10T06:00',
-                                  'strutture': uscita}))      # una copia vera: le stanze non dividono i numeri col periodo
+    # una copia vera: le stanze non dividono i numeri col periodo
+    return json.loads(json.dumps({'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': creato,
+                                  'prossimo': prossimo, 'strutture': uscita}))
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
@@ -713,6 +715,18 @@ with sync_playwright() as p:
     diversi = [(v['nome'], j) for v, j in zip(vettori, verdetti) if j is not v['valido']]
     ok('vettori_js: CruscottoOnline.controlla dà lo stesso verdetto di controlla_pacchetto su %d vettori' % len(vettori),
        len(verdetti) == len(vettori) and not diversi, diversi[:5])
+    # «prossimo» e «fine giornata» (passo 2): giorno e ora, o null, con le stesse parole del programma
+    attesi = {'prossimo con lo spazio al posto della «T»: "2026-12-11 10:30"':
+              ['Pacchetto: «prossimo» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+              'prossimo con un\'ora che non esiste: "2026-12-11T25:00"':
+              ['Pacchetto: «prossimo» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+              'fine giornata che non è giorno e ora: "domani"':
+              ['Centro Nord: «fine giornata» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
+              'oggi senza prossimo': ['Pacchetto: manca «prossimo»']}
+    detti = pg.evaluate("""([t, nomi]) => Object.fromEntries(JSON.parse(t).filter(v => nomi.includes(v.nome))
+        .map(v => [v.nome, CruscottoOnline.controlla(v.pacchetto)]))""", [testo, list(attesi)])
+    ok('vettori_js: «prossimo» e «fine giornata» sbagliati, con le stesse parole di controlla_pacchetto', detti == attesi,
+       detti)
 
     # ---------------------------------------------------------------------------------------------------------- stili
     servi(pg, pacchetto(NORD, SUD))

@@ -27,8 +27,8 @@
   const NUMERI = tutti(['totale'].concat(STATI), 'numero');
   const INCASSO = {numero: 'numero', cent: 'numero'};
   const OCCUPAZIONE = tutti(['minuti_turno', 'minuti_occupati', 'mezze', 'libere'], 'numero');
-  const SCHEMA_OGGI = {formato: 'visto', tipo: 'visto', creato: 'creato', strutture: [{
-    nome: 'struttura', giorno: 'data', appuntamenti: NUMERI,
+  const SCHEMA_OGGI = {formato: 'visto', tipo: 'visto', creato: 'creato', prossimo: 'ora o null', strutture: [{
+    nome: 'struttura', fine_giornata: 'ora o null', giorno: 'data', appuntamenti: NUMERI,
     da_confermare: {giorno: 'data o null', numero: 'numero'},
     mezze_prossime: {totale: 'numero', libere: 'numero'}}]};
   function schemaStorico(incassi) {
@@ -39,7 +39,7 @@
       giorno.incassi = INCASSO;
       periodo.incassi_metodo = tutti(METODI, INCASSO);
     }
-    return {formato: 'visto', tipo: 'visto', pubblico: 'visto', creato: 'creato', strutture: [{
+    return {formato: 'visto', tipo: 'visto', pubblico: 'visto', creato: 'creato', prossimo: 'ora o null', strutture: [{
       nome: 'struttura', giorni: [giorno], periodi: tutti(PERIODI, periodo)}]};
   }
   const SCHEMA_STORICO = {direzione: schemaStorico(true), reparto: schemaStorico(false)};
@@ -68,6 +68,10 @@
     return vero ? d.getTime() / 864e5 : null;
   }
 
+  // un testo AAAA-MM-GGTHH:MM scritto proprio cosi', con un giorno e un'ora veri
+  const oraVera = v => typeof v === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(v)
+    && giornoVero(v.slice(0, 10)) !== null && Number(v.slice(11, 13)) < 24 && Number(v.slice(14, 16)) < 60;
+
   // che cosa va bene in ogni foglia dello schema, e come si dice quando non va
   const FOGLIE = {
     visto: [() => true, ''],
@@ -78,9 +82,8 @@
       'deve essere un numero intero da 0 a ' + Number.MAX_SAFE_INTEGER],
     data: [v => giornoVero(v) !== null, 'deve essere una data vera, come 2026-12-11'],
     'data o null': [v => v === null || giornoVero(v) !== null, 'deve essere una data vera, come 2026-12-11, o null'],
-    creato: [v => typeof v === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(v)
-      && giornoVero(v.slice(0, 10)) !== null && Number(v.slice(11, 13)) < 24 && Number(v.slice(14, 16)) < 60,
-    'deve essere giorno e ora, come 2026-12-11T10:30'],
+    creato: [oraVera, 'deve essere giorno e ora, come 2026-12-11T10:30'],
+    'ora o null': [v => v === null || oraVera(v), 'deve essere giorno e ora, come 2026-12-11T10:30, o null'],
     // i caratteri si contano come Python, uno per punto di codice: un'emoji e' uno, non due
     struttura: [v => typeof v === 'string' && [...v].length >= 1 && [...v].length <= 80 && !/[\x00-\x1f\x7f-\x9f]/.test(v),
       'deve avere da 1 a 80 caratteri, senza caratteri di controllo'],
