@@ -232,7 +232,9 @@
   }
 
   // ------------------------------------------------------------------ le somme del gruppo
-  const PUBBLICO = new URLSearchParams(location.search).get('pubblico') === 'reparto' ? 'reparto' : 'direzione';
+  // il pubblico e' chiuso: senza ?pubblico= la Direzione; con, la Direzione solo per «direzione» scritto proprio cosi',
+  // e ogni altra cosa (anche «Reparto» o «reparto ») il Reparto, che non vede gli incassi
+  const PUBBLICO = [null, 'direzione'].includes(new URLSearchParams(location.search).get('pubblico')) ? 'direzione' : 'reparto';
   const ELEMENTO_OGGI = SCHEMA_OGGI.strutture[0];
   const ELEMENTO_STORICO = SCHEMA_STORICO[PUBBLICO].strutture[0];
   // come si chiama una struttura nella pagina: con il suo nome o, se il suo non va, «struttura n. 2» (le stesse parole
@@ -381,7 +383,8 @@
   const conta = (n, uno, tanti) => cifra(n) + ' ' + (n === 1 ? uno : tanti);
   const pagamenti = n => conta(n, 'pagamento', 'pagamenti');
   const EURO = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'});
-  const euro = cent => (Number.isSafeInteger(cent) ? EURO.format(cent / 100) : '—');
+  // oltre 2^46 · 100 centesimi, cent / 100 in virgola mobile puo' sbagliare l'ultimo centesimo: li' «—»
+  const euro = cent => (Number.isSafeInteger(cent) && cent <= 2 ** 46 * 100 ? EURO.format(cent / 100) : '—');
 
   // Una percentuale come il Riepilogo del periodo: round(100 * parte / tutto, 1) di Python, con la virgola. toFixed
   // arrotonda il valore esatto come Python, tranne a meta' esatta (un numero dispari di quarti, come 6,25), dove
@@ -432,12 +435,14 @@
     return el('h2', {}, parti);
   }
 
-  // una struttura con errori: il nome, l'avviso e i motivi (che cominciano con il nome, isolato anche li')
+  // una struttura con errori: il nome, l'avviso e i motivi (che cominciano con il nome, isolato anche li'). Al Reparto
+  // solo l'avviso: un motivo puo' nominare gli incassi
   function riquadroNonValido(r) {
     const motivi = r.errori.flatMap((e, i) => (i ? ['; '] : []).concat(e.startsWith(r.nome)
       ? [el('bdi', {}, r.nome), e.slice(r.nome.length)] : [e]));
     return el('section', {class: 'riquadro non-valida'}, [titoloNome(r.nome),
-      el('p', {class: 'avviso'}, 'dati non validi: non li mostro'), el('p', {class: 'motivo'}, motivi)]);
+      el('p', {class: 'avviso'}, 'dati non validi: non li mostro')]
+      .concat(PUBBLICO === 'reparto' ? [] : [el('p', {class: 'motivo'}, motivi)]));
   }
 
   // ------------------------------------------------------------------ la scheda «Oggi»
@@ -568,29 +573,31 @@
       return el('section', {class: 'fascia'}, [titoloGruppo(fuori, NOMI_PERIODO[chiave]),
         el('p', {class: 'nota'}, valide.length ? APPENA[chiave] : 'nessuna struttura da sommare')]);
     }
+    // shortcut: le date della fascia sono quelle della prima struttura con il periodo, perche' il programma fa i periodi
+    // una volta sola per tutte (pacchetto_storico li calcola con periodi(oggi)); se le strutture arriveranno da
+    // programmi diversi, quelle con altre date andranno lasciate fuori dalla fascia
     return el('section', {class: 'fascia'}, [titoloGruppo(fuori, titoloPeriodo(chiave, con[0].st.periodi[chiave]))]
       .concat(numeriPeriodo(sommaPeriodo(con.map(r => r.st), chiave, giorno), [])));
   }
 
   // ------------------------------------------------------------------ la pagina
   // Un pacchetto che si puo' mostrare: del tipo giusto (lo storico del pubblico della pagina: al Reparto mai gli
-  // incassi), la busta senza errori (tutto tranne le strutture), i nomi mostrati tutti diversi, anche quelli di
-  // ripiego (se no le strutture non si saprebbero distinguere), e nello storico ogni periodo con le stesse date in tutte
-  // le strutture (se no le somme non avrebbero senso). Gli errori di una struttura si mostrano nel suo riquadro.
+  // incassi), la busta senza errori (tutto tranne le strutture) e i nomi mostrati tutti diversi, anche quelli di
+  // ripiego (se no le strutture non si saprebbero distinguere). Gli errori di una struttura si mostrano nel suo riquadro.
   function pacchettoDaMostrare(p, tipo) {
     if (prendi(p, 'tipo') !== tipo || !Array.isArray(prendi(p, 'strutture'))) return false;
     if (tipo === 'storico' && prendi(p, 'pubblico') !== PUBBLICO) return false;
-    const date = k => new Set(p.strutture.map(st => prendi(prendi(st, 'periodi'), k)).filter(gruppo)
-      .map(x => prendi(x, 'da') + ' ' + prendi(x, 'a')));
     // la copia con lo spread: Object.assign farebbe di una chiave «__proto__» il prototipo, e il controllo non la vedrebbe
-    return controlla({...p, strutture: []}).length === 0 && !ripetuti(p.strutture.map(nomeStruttura)).length
-      && (tipo === 'oggi' || PERIODI.every(k => date(k).size <= 1));
+    return controlla({...p, strutture: []}).length === 0 && !ripetuti(p.strutture.map(nomeStruttura)).length;
   }
 
   const SCHEDE = ['oggi'].concat(PERIODI);        // nell'ordine dei pulsanti di #schede
-  const stato = {dati: {oggi: null, storico: null}, rete: {oggi: false, storico: false}, filtro: null, scheda: 'oggi'};
+  const stato = {dati: {oggi: null, storico: null}, rete: {oggi: false, storico: false},
+    inViaggio: {oggi: false, storico: false}, filtro: null, scheda: 'oggi'};
   const fonte = () => (stato.scheda === 'oggi' ? 'oggi' : 'storico');      // il pacchetto della scheda scelta
   let vista, filtri, schede, aggiornaBottone, nomiFiltri = null, inCorso = false;
+  // la vista e' occupata (aria-busy) solo mentre e' in viaggio il pacchetto della scheda scelta
+  const occupata = () => vista.setAttribute('aria-busy', String(stato.inViaggio[fonte()]));
 
   function disegnaFiltri(nomi) {    // [Tutte] e una per struttura; si rifanno solo se cambiano i nomi
     if (stato.filtro !== null && !nomi.includes(stato.filtro)) stato.filtro = null;
@@ -644,6 +651,7 @@
     if (letto) parti.push(...(tipo === 'oggi' ? vistaOggi(letto.pacchetto) : vistaPeriodo(letto.pacchetto, stato.scheda)));
     else if (!stato.rete[tipo]) parti.push(el('p', {class: 'nota'}, 'carico i dati…'));
     vista.replaceChildren(...parti);
+    occupata();
     [...schede.children].forEach((b, i) => b.setAttribute('aria-pressed', String(SCHEDE[i] === stato.scheda)));
   }
 
@@ -652,16 +660,18 @@
   function aggiorna(conStorico) {
     if (inCorso) return;
     inCorso = true;
-    vista.setAttribute('aria-busy', 'true');
+    stato.inViaggio = {oggi: true, storico: conStorico !== false};
+    occupata();
     aggiornaBottone.disabled = true;
     carica(conStorico, (tipo, letto) => {
+      stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
       if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
       if (tipo === fonte()) disegna();
     }).finally(() => {
       inCorso = false;
       aggiornaBottone.disabled = false;
-      vista.setAttribute('aria-busy', 'false');
+      occupata();
     });
   }
 
@@ -727,9 +737,14 @@
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
     // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano
     setInterval(() => {
-      const s = stato.dati.storico;
-      aggiorna(s === null || stato.rete.storico || !pacchettoDaMostrare(s.pacchetto, 'storico')
-        || s.pacchetto.creato.slice(0, 10) !== oggiItaliano());
+      let anche = true;
+      try {
+        const s = stato.dati.storico;
+        anche = s === null || stato.rete.storico || !pacchettoDaMostrare(s.pacchetto, 'storico')
+          || s.pacchetto.creato.slice(0, 10) !== oggiItaliano();
+      } catch (e) {     // qualunque cosa sia arrivata, il giro non si ferma: nel dubbio rilegge anche lo storico
+      }
+      aggiorna(anche);
     }, 120000);
   }
 

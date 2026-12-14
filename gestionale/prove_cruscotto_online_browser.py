@@ -6,8 +6,10 @@ Su Linux il programma di prova si avvia con TZ=Europe/Rome; su Windows senza TZ:
 italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - oggi_come_i_dati: aperta /cruscotto-online/, ogni struttura di dati/oggi.json (come l'ha letto la pagina) ha il suo
   riquadro con il nome, l'ora dei dati e gli stessi numeri, e la fascia «Gruppo» le somme; la pagina legge solo
-  oggi.json e lo storico del suo pubblico (Direzione, o Reparto con ?pubblico=reparto); con un pacchetto inventato le
-  somme, «da confermare» nella fascia solo con lo stesso giorno, i filtri, «Aggiorna» e la rilettura ogni 120 secondi;
+  oggi.json e lo storico del suo pubblico (Direzione, o Reparto con ?pubblico=reparto); il pubblico e' chiuso: con
+  ?pubblico= solo «direzione» scritto proprio cosi' e' la Direzione, ogni altra cosa («Reparto», «reparto ») il
+  Reparto; con un pacchetto inventato le somme, «da confermare» nella fascia solo con lo stesso giorno, i filtri,
+  «Aggiorna» e la rilettura ogni 120 secondi;
 - i nomi: una struttura senza un nome valido si chiama «struttura n. 2», con le stesse parole nel titolo e nel
   motivo; un nome valido uguale a quello di ripiego di un'altra da' «dati non validi»; un nome che comincia con un
   carattere di direzione (U+202E) sta dentro <bdi>; «1 appuntamento» al singolare; «da confermare» senza giorno nel
@@ -17,25 +19,30 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   «Gruppo (senza Centro Sud: dati non validi)»; un pacchetto rovinato non mostra nessun numero; poi «nessun dato di
   oggi» e l'errore di rete;
 - Oggi non aspetta lo storico: i riquadri ci sono mentre lo storico e' ancora in viaggio, e la scheda di un periodo
-  dice «carico i dati…» finche' non arriva;
+  dice «carico i dati…» finche' non arriva; la vista e' occupata (aria-busy) solo mentre e' in viaggio il pacchetto
+  della scheda scelta;
 - periodi_come_i_dati: in ogni scheda (Settimana, Sett. scorsa, Mese, Mese scorso), per ogni struttura, i numeri sono
   quelli di dati/storico-direzione.json (come l'ha letto la pagina): il titolo con le date, gli appuntamenti nei
   cinque stati, i non presentati in percentuale, l'occupazione, le mezze giornate, le visite per giorno, le stanze,
   gli interventi di sala e gli incassi; la fascia «Gruppo» le somme, con le percentuali calcolate dalle somme; con
   uno storico inventato anche i numeri scritti qui (6,2%, 50%, 18,2%, «120,00 €», «1 intervento», «1 visita») e
-  CruscottoOnline.sommaPeriodo;
+  CruscottoOnline.sommaPeriodo; gli euro: 123456789 centesimi sono «1.234.567,89 €», oltre 2^46 · 100 centesimi «—»;
 - occupazione_zero: una struttura e una stanza con 0 minuti di turno hanno l'occupazione «—», mai NaN o 0%;
 - periodo_mancante: uno storico senza settimana e mese: «La settimana è appena cominciata: …» e «Il mese è appena
   cominciato: …», senza errori JavaScript;
-- reparto_senza_incassi: con ?pubblico=reparto la pagina chiede storico-reparto.json e ne mostra i numeri, e da
-  nessuna parte ci sono «Incassi» o «€»; uno storico della Direzione dato al Reparto: «dati non validi»;
+- reparto_senza_incassi: con ?pubblico=reparto la pagina chiede storico-reparto.json e ne mostra i numeri, e in
+  nessuna scheda, nemmeno nel codice della pagina, nel titolo o nei <details> aperti, ci sono «incass» o «€»; con una
+  chiave «incassi» in una struttura il suo riquadro rosso dice solo «dati non validi», senza il motivo; uno storico
+  della Direzione dato al Reparto, e uno del Reparto dato alla Direzione: «dati non validi»;
 - come_si_contano: in fondo alla pagina una nota per numero;
 - vettori_js: CruscottoOnline.controlla da' lo stesso verdetto di controlla_pacchetto su ogni vettore;
 - stili: i quattro pulsanti cambiano data-stile su <html>, e ricaricando resta l'ultimo; lo scuro del dispositivo;
 - telefono: a 390 px niente scorrimento laterale, i riquadri uno sotto l'altro, anche in una scheda di periodo;
 - ogni 120 secondi si rilegge oggi.json, e lo storico solo se manca, se non si può mostrare o se è di un altro giorno
   (passata la mezzanotte italiana); una lettura che non risponde si lascia dopo 30 secondi («non riesco a leggere i
-  dati: riprovo tra poco») e quella dopo legge di nuovo;
+  dati: riprovo tra poco») e quella dopo legge di nuovo; una data che non e' un testo ({"toString": 0}) in una
+  struttura: lei in rosso, nessun errore JavaScript, e il giro dei 120 secondi rilegge lo stesso oggi.json; se
+  decidere se rileggere lo storico si rompe, il giro non si ferma e li rilegge tutti e due;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
 Il browser ha l'ora di un fuso lontano: la pagina deve ragionare in ora italiana lo stesso. Non cambia i dati di prova."""
 import json
@@ -91,6 +98,12 @@ LEGGI_PERIODO = """sel => [...document.querySelectorAll(sel)].map(r => {
                 x => [x.dataset.metodo, x.textContent])),
             colonne: [...r.querySelectorAll('[data-serie="visite"] [title]')].map(x => x.title)};
 })"""
+# il Reparto non vede gli incassi da nessuna parte: con ogni <details> aperto, nel codice della pagina e nel titolo
+SENZA_INCASSI = """() => {
+    document.querySelectorAll('details').forEach(d => { d.open = true; });
+    const tutto = document.documentElement.outerHTML + document.title;
+    return !/incass/i.test(tutto) && !tutto.includes('€');
+}"""
 
 
 def ok(n, c, d=''):
@@ -132,9 +145,15 @@ def servi(pg, dati, nome='oggi.json'):
     pg.route('**/dati/' + nome, lambda r: r.fulfill(status=200, content_type='application/json', body=corpo))
 
 
+def finito(pg):
+    """Aspetta la fine della lettura: «Aggiorna» torna cliccabile quando sono arrivati tutti e due i pacchetti
+    (aria-busy dice solo di quello della scheda scelta)."""
+    pg.wait_for_selector('#aggiorna:enabled')
+
+
 def apri(pg, indirizzo=PAGINA):
     pg.goto(indirizzo)
-    pg.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg)
 
 
 def testo_di(pg, sel):
@@ -320,7 +339,7 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- oggi_come_i_dati: i dati del programma di prova
     with pg.expect_response(lambda r: r.url.endswith('/cruscotto-online/dati/oggi.json')) as risposta:
         pg.goto(PAGINA)
-    pg.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg)
     dati = risposta.value.json()
     strutture = dati['strutture']
     ok('in cima «Cruscotto del gruppo · Direzione»; la pagina legge solo oggi.json e lo storico della Direzione',
@@ -359,7 +378,7 @@ with sync_playwright() as p:
     prima = len(letti)
     pg.click('#aggiorna')
     pg.wait_for_selector('#vista .fascia:not([data-vecchia])')
-    pg.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg)
     ok('«Aggiorna» rilegge oggi e lo storico e rifà la vista, senza riquadri in più',
        sorted(letti[prima:]) == ['oggi.json', 'storico-direzione.json']
        and pg.locator('#vista .riquadro').count() == len(strutture) and pg.locator('#vista .fascia').count() == 1,
@@ -369,6 +388,13 @@ with sync_playwright() as p:
     ok('con ?pubblico=reparto: «Cruscotto del gruppo · Reparto» e lo storico del Reparto',
        pg.text_content('#titolo') == 'Cruscotto del gruppo · Reparto'
        and sorted(set(letti)) == ['oggi.json', 'storico-reparto.json'], (pg.text_content('#titolo'), letti))
+    # il pubblico e' chiuso: un ?pubblico= scritto male da' il Reparto, che non vede gli incassi, mai la Direzione
+    for scritto, chi in (('direzione', 'direzione'), ('Reparto', 'reparto'), ('reparto%20', 'reparto')):
+        letti.clear()
+        apri(pg, PAGINA + '?pubblico=' + scritto)
+        ok('con ?pubblico=%s: «Cruscotto del gruppo · %s» e storico-%s.json' % (scritto, chi.capitalize(), chi),
+           pg.text_content('#titolo') == 'Cruscotto del gruppo · ' + chi.capitalize()
+           and sorted(set(letti)) == ['oggi.json', 'storico-%s.json' % chi], (pg.text_content('#titolo'), letti))
 
     # ------------------------------------------------------- le somme e i filtri, con un pacchetto inventato
     servi(pg, pacchetto(NORD, SUD))
@@ -491,7 +517,7 @@ with sync_playwright() as p:
     pg.route('**/dati/oggi.json', lambda r: r.abort())
     pg.click('#aggiorna')
     pg.wait_for_selector('#vista .avviso.rete')
-    pg.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg)
     fascia = (pg.evaluate(LEGGI, '#vista .fascia') or [{'numeri': {}}])[0]
     ok('errore di rete a pagina aperta: l\'avviso, e restano i numeri dell\'ultima lettura',
        fascia['numeri'].get('totale') == '32', pg.text_content('#vista'))
@@ -503,12 +529,14 @@ with sync_playwright() as p:
     pg.route('**/dati/storico-direzione.json', lambda r: fermi.append(r))
     pg.goto(PAGINA)
     pg.wait_for_selector('#vista .riquadro')
-    ok('Oggi non aspetta lo storico: i riquadri ci sono mentre lo storico è ancora in viaggio',
-       pg.get_attribute('#vista', 'aria-busy') == 'true' and pg.locator('#vista .riquadro').count() == len(strutture),
-       pg.get_attribute('#vista', 'aria-busy'))
+    ok('Oggi non aspetta lo storico: i riquadri ci sono mentre lo storico è ancora in viaggio, e la vista di Oggi non è '
+       'più occupata (aria-busy false, «Aggiorna» ancora spento)',
+       pg.get_attribute('#vista', 'aria-busy') == 'false' and pg.locator('#aggiorna').is_disabled()
+       and pg.locator('#vista .riquadro').count() == len(strutture), pg.get_attribute('#vista', 'aria-busy'))
     scheda(pg, 1)
-    ok('la scheda di un periodo, con lo storico in viaggio: «carico i dati…»', testo_di(pg, '#vista') == 'carico i dati…',
-       testo_di(pg, '#vista'))
+    ok('la scheda di un periodo, con lo storico in viaggio: «carico i dati…», e la vista è occupata (aria-busy true)',
+       testo_di(pg, '#vista') == 'carico i dati…' and pg.get_attribute('#vista', 'aria-busy') == 'true',
+       (testo_di(pg, '#vista'), pg.get_attribute('#vista', 'aria-busy')))
     for _ in range(100):
         if fermi:
             break
@@ -573,6 +601,21 @@ with sync_playwright() as p:
     g = gruppo(inv['strutture'], 'mese')
     ok('CruscottoOnline.sommaPeriodo: due strutture, il mese: conteggi, minuti, centesimi e giorni per data',
        {c: s.get(c) for c in g} == g and s['escluse'] == [], {c: (s.get(c), g[c]) for c in g if s.get(c) != g[c]})
+    # gli euro: oltre 2^46 · 100 centesimi cent / 100 puo' sbagliare l'ultimo centesimo, e la pagina scrive «—»
+    grandi = inventato('direzione', ('Centro Nord', {'2026-11-20': ((1, 0, 0, 0, 0), (1, 7036874417766401, 'pos')),
+                                                     '2026-11-23': ((1, 0, 0, 0, 0), (1, 123456789, 'contanti'))},
+                                     {'minuti_turno': 60, 'minuti_occupati': 30, 'mezze': 2, 'libere': 0}, (0,) * 5))
+    servi(pg, grandi, 'storico-direzione.json')
+    apri(pg)
+    scheda(pg, 4)
+    nord = pg.evaluate(LEGGI_PERIODO, '#vista .riquadro')[0]
+    incassati = {r[0]: r[2] for r in nord['incassi']}
+    ok('euro: 7036874417766401 centesimi (più di 2^46 · 100) sono «—», anche nel modo di pagamento e nel totale; '
+       '123456789 centesimi «1.234.567,89 €»',
+       incassati.get('venerdì 20/11') == '—' and nord['metodi'].get('pos') == 'POS / carta: — (1 pagamento)'
+       and nord['incassato'] == '— in 2 pagamenti'
+       and re.fullmatch(r'1\.234\.567,89\s€', incassati.get('lunedì 23/11', '')) is not None,
+       (incassati.get('venerdì 20/11'), incassati.get('lunedì 23/11'), nord['metodi'].get('pos'), nord['incassato']))
 
     # ------------------------------------------------------------------- periodo_mancante: senza settimana e mese
     senza = inventato('direzione', NORD_STORICO, SUD_STORICO)
@@ -594,12 +637,13 @@ with sync_playwright() as p:
     reparto = risposta.value.json()
     ok('reparto_senza_incassi: la pagina chiede solo oggi.json e storico-reparto.json',
        sorted(set(letti)) == ['oggi.json', 'storico-reparto.json'], letti)
-    pulito = 'incass' not in pg.text_content('body').lower() and '€' not in pg.text_content('body')
+    pulito = pg.evaluate(SENZA_INCASSI)
     for i, k in enumerate(PERIODI):
         scheda(pg, i + 1)
         controlla_periodo(pg, reparto, k, 'reparto_senza_incassi')
-        pulito = pulito and 'incass' not in pg.text_content('body').lower() and '€' not in pg.text_content('body')
-    ok('reparto_senza_incassi: in nessuna scheda, nemmeno in «Come si contano», «Incassi» o «€»', pulito)
+        pulito = pulito and pg.evaluate(SENZA_INCASSI)
+    ok('reparto_senza_incassi: in nessuna scheda, nemmeno nel codice della pagina, nel titolo o nei <details> aperti '
+       '(«Come si contano», i numeri giorno per giorno), «incass» o «€»', pulito)
     ok('reparto_senza_incassi: CruscottoOnline.sommaPeriodo dà incassi_metodo null',
        pg.evaluate('([s, k]) => CruscottoOnline.sommaPeriodo(s, k).incassi_metodo',
                    [reparto['strutture'], 'mese_scorso']) is None)
@@ -609,7 +653,28 @@ with sync_playwright() as p:
     ok('uno storico della Direzione al Reparto: «dati non validi: non li mostro», nessun numero e nessun «€»',
        'dati non validi: non li mostro' in testo_di(pg, '#vista .avviso.grave') and '€' not in pg.text_content('body')
        and pg.locator('#vista [data-stato]').count() == 0, testo_di(pg, '#vista'))
+    # una chiave «incassi» in un giorno di Centro Sud: il suo riquadro rosso dice solo «dati non validi», mai il motivo,
+    # che nominerebbe gli incassi
+    con_incassi = inventato('reparto', NORD_STORICO, SUD_STORICO)
+    con_incassi['strutture'][1]['giorni'][0]['incassi'] = {'numero': 1, 'cent': 2500}
+    servi(pg, con_incassi, 'storico-reparto.json')
+    apri(pg, PAGINA + '?pubblico=reparto')
+    pulito, rossi = pg.evaluate(SENZA_INCASSI), []
+    for i in range(1, 5):
+        scheda(pg, i)
+        rossi.append([(r['titolo'], r['testo']) for r in pg.evaluate(LEGGI, '#vista .riquadro.non-valida')])
+        pulito = pulito and pg.evaluate(SENZA_INCASSI)
+    ok('reparto_senza_incassi: con una chiave «incassi» in Centro Sud, in ogni scheda il suo riquadro rosso dice solo '
+       '«dati non validi», senza il motivo; nella pagina né «incass» né «€»',
+       pulito and rossi == [[('Centro Sud', 'Centro Sud' + 'dati non validi: non li mostro')]] * 4, rossi)
     pg.unroute('**/dati/storico-reparto.json')
+    servi(pg, inventato('reparto', NORD_STORICO, SUD_STORICO), 'storico-direzione.json')
+    apri(pg)
+    scheda(pg, 1)
+    ok('uno storico del Reparto alla Direzione: «dati non validi: non li mostro», nessun numero',
+       'dati non validi: non li mostro' in testo_di(pg, '#vista .avviso.grave')
+       and pg.locator('#vista [data-stato]').count() == 0, testo_di(pg, '#vista'))
+    pg.unroute('**/dati/storico-direzione.json')
 
     # ---------------------------------------------------------------------------------------------- come_si_contano
     apri(pg)
@@ -691,7 +756,7 @@ with sync_playwright() as p:
     n = len(letti2)
     with pg2.expect_request('**/dati/storico-direzione.json'):
         pg2.clock.run_for(121000)
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     ok('dopo 120 secondi la pagina rilegge anche lo storico che manca, e la scheda mostra il periodo',
        sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#vista .fascia').count() == 1
        and RETE not in testo_di(pg2, '#vista'), (letti2[n:], testo_di(pg2, '#vista')[:200]))
@@ -699,12 +764,12 @@ with sync_playwright() as p:
     servi(pg2, 'questo non è un pacchetto', 'storico-direzione.json')
     pg2.click('#aggiorna')
     pg2.wait_for_selector('#vista .avviso.grave')
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     pg2.unroute('**/dati/storico-direzione.json')
     n = len(letti2)
     with pg2.expect_request('**/dati/oggi.json'):
         pg2.clock.run_for(121000)
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     ok('uno storico che non si può mostrare: dopo 120 secondi la pagina lo rilegge, e la scheda mostra il periodo',
        sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#vista .fascia').count() == 1,
        (letti2[n:], testo_di(pg2, '#vista')[:200]))
@@ -712,7 +777,7 @@ with sync_playwright() as p:
     prima_letti = len(letti2)
     with pg2.expect_request('**/dati/oggi.json'):
         pg2.clock.run_for(121000)
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     ok('ogni 120 secondi la pagina rilegge oggi.json (lo storico, che ora c\'è, no) e rifà la vista senza crescere',
        letti2[prima_letti:] == ['oggi.json'] and pg2.locator('#vista .riquadro').count() == len(strutture),
        (letti2[prima_letti:], pg2.locator('#vista .riquadro').count()))
@@ -725,7 +790,7 @@ with sync_playwright() as p:
             break
         pg2.wait_for_timeout(50)
     pg2.clock.run_for(30001)
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     ok('una lettura che non risponde: dopo 30 secondi «%s», con i numeri di prima' % RETE,
        len(fermi) == 1 and RETE in testo_di(pg2, '#vista') and pg2.locator('#vista .riquadro').count() == len(strutture),
        (len(fermi), testo_di(pg2, '#vista')[:200]))
@@ -734,7 +799,7 @@ with sync_playwright() as p:
     pg2.unroute('**/dati/oggi.json')
     pg2.click('#aggiorna')
     pg2.wait_for_selector('#vista .avviso.rete', state='detached')
-    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    finito(pg2)
     ok('dopo, «Aggiorna» legge di nuovo: niente avviso, i riquadri di oggi',
        RETE not in testo_di(pg2, '#vista') and pg2.locator('#vista .riquadro').count() == len(strutture),
        testo_di(pg2, '#vista')[:200])
@@ -748,8 +813,50 @@ with sync_playwright() as p:
         pg2.clock.set_system_time(quando)       # l'ora del muro; i 120 secondi li conta run_for
         with pg2.expect_request('**/dati/oggi.json'):
             pg2.clock.run_for(121000)
-        pg2.wait_for_selector('#vista[aria-busy="false"]')
+        finito(pg2)
         ok(detto, sorted(letti2[n:]) == attese, letti2[n:])
+    # una data che non e' un testo ({"toString": 0}, che non si puo' nemmeno scrivere come testo) in Centro Sud: solo
+    # lei in rosso, nessun errore JavaScript, e il giro dei 120 secondi va avanti
+    strana = inventato('direzione', NORD_STORICO, SUD_STORICO)
+    strana['strutture'][1]['periodi']['settimana']['da'] = {'toString': 0}
+    servi(pg2, strana, 'storico-direzione.json')
+    errori_prima = len(err)
+    pg2.click('#aggiorna')
+    finito(pg2)
+    scheda(pg2, 1)
+    rossi = [r['titolo'] for r in pg2.evaluate(LEGGI, '#vista .riquadro.non-valida')]
+    n = len(letti2)
+    with pg2.expect_request('**/dati/oggi.json'):
+        pg2.clock.run_for(121000)
+    finito(pg2)
+    ok('una data {"toString": 0} in Centro Sud: nella scheda Settimana solo Centro Sud in rosso, nessun errore '
+       'JavaScript, e dopo 120 secondi la pagina rilegge oggi.json',
+       rossi == ['Centro Sud'] and 'oggi.json' in letti2[n:] and len(err) == errori_prima,
+       (rossi, letti2[n:], err[errori_prima:]))
+    pg2.unroute('**/dati/storico-direzione.json')
+    # se decidere se rileggere lo storico si rompe (qui l'ora italiana: Object.fromEntries rotto apposta), il giro
+    # rilegge tutti e due; le letture restano ferme finche' Object.fromEntries non e' rimesso, che serve al disegno.
+    # Prima una lettura che va: con la rete giu' il giro deciderebbe senza guardare l'ora. fast_forward e non run_for:
+    # il giro scatta una volta alla fine, e i 30 secondi delle letture ferme non passano
+    pg2.click('#aggiorna')
+    finito(pg2)
+    fermi = []
+    pg2.route('**/dati/*.json', lambda r: fermi.append(r))
+    pg2.evaluate("""() => { window.veroFromEntries = Object.fromEntries;
+        Object.fromEntries = () => { throw new Error('rotto apposta'); }; }""")
+    pg2.clock.fast_forward(121000)
+    pg2.evaluate('() => { Object.fromEntries = window.veroFromEntries; }')
+    for _ in range(100):
+        if len(fermi) >= 2:
+            break
+        pg2.wait_for_timeout(50)
+    for r in fermi:
+        r.continue_()
+    pg2.unroute('**/dati/*.json')
+    finito(pg2)
+    ok('con l\'ora italiana rotta il giro dei 120 secondi non si ferma: rilegge oggi.json e lo storico',
+       sorted(r.request.url.rsplit('/', 1)[1] for r in fermi) == ['oggi.json', 'storico-direzione.json']
+       and len(err) == errori_prima, ([r.request.url for r in fermi], err[errori_prima:]))
     err[prima:] = [e for e in err[prima:] if 'Failed to load resource' not in e]     # le richieste fallite: volute
     ok('nessun errore JavaScript e nessuna violazione della CSP', not err, err[:3])
     br.close()
