@@ -109,6 +109,21 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **Il cruscotto online, passo 1 (14 dicembre 2026): fatto nel ramo `lavoro-cruscotto`, non unito al principale e non
+  pubblicato.** Il cruscotto del gruppo, da aprire un giorno anche fuori dalla clinica; nella prima versione solo i
+  numeri del nostro programma (il progetto in `docs/superpowers/specs/2026-12-13-cruscotto-fhir-design.md`, con la
+  nota in cima sulla prima versione, e il piano del passo 1 in
+  `docs/superpowers/plans/2026-12-13-cruscotto-online-passo-1.md`).
+  Il passo 1: `cruscotto_online.py` prepara tre pacchetti JSON con i soli numeri di una lista chiusa («oggi», uguale per
+  tutti, e lo storico della Direzione, con gli incassi, e del Reparto, senza), controllati prima di uscire; la pagina
+  `/cruscotto-online/` (`static/cruscotto_online/`) li mostra, con la scheda Oggi e le quattro dei periodi, e con
+  `?pubblico=reparto` è la pagina del Reparto. Risponde solo sul PC del programma e niente va su internet. È nelle due
+  cartelle, con `prove_cruscotto_online.py`, `prove_cruscotto_online_browser.py` e i vettori di
+  `strumenti/cruscotto_vettori.json`; i dettagli nei LEGGIMI (*Cruscotto online (in costruzione)*). Tutte le prove
+  nelle due cartelle il 14/12/2026: senza browser 29 raccolte su 29 in tutte e due; nel browser 12 su 14 nella normale
+  e 14 su 16 nell'animata, perché `prove_110_browser.py` e `prove_112_browser.py` cadono anche senza questo ramo, per
+  la data e per le notifiche del gestionale di prova. Cosa manca, cosa non è stato provato e i controlli che cadono:
+  vedi *Cose aperte*.
 - **Versione 1.12.9 (5 dicembre 2026): la pianificazione delle sale anche del giorno e della settimana.** Giovanni: «Il
   report appena aggiunto deve essere, settimanale e giornaliero». Lo stesso report della 1.12.8 per un giorno o per una
   settimana dal lunedì alla domenica, in Excel e in PDF, dalla pagina Esportazioni (la parte si chiama ora
@@ -1247,6 +1262,36 @@ accetta circa 3 MB per volta: cartella e documento ci sono, l'archivio aspetta l
 piccoli, o il file nella conversazione).
 
 ## Cose aperte
+
+- **Il cruscotto online, dopo il passo 1** (14 dicembre 2026, ramo `lavoro-cruscotto`). Il passo 1 (i numeri e la pagina
+  in locale, vedi *Stato alla consegna*) non è unito al principale e non è pubblicato. Mancano:
+  1. *il passo 2*: la cifratura dei pacchetti, l'invio su GitHub e la parte del cruscotto in *Configura*;
+  2. *il passo 3*: la versione, il Setup e la pubblicazione, solo con il via del committente.
+  Non è stato provato: su Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» parte da sola
+  solo sui rami `ccr-*`, ma si può lanciare a mano sul ramo), su Safari e Firefox (solo Chromium), e quanto ci mette lo
+  storico sul database della clinica (si fa a ogni richiesta, con i giorni dal primo del mese scorso a ieri). Quando
+  `lavoro-accessi` (l'accesso dagli altri PC) e `lavoro-cruscotto` si uniscono, le rotte `/cruscotto-online/` vanno nel
+  censimento degli accessi (`accessi.CENSIMENTO`), con gli incassi (`dati/storico-direzione.json`) solo a chi ha la
+  cassa.
+
+- **Tre controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
+  cruscotto, sul principale con la correzione della data di `prove_112.py` (b260faa), con un gestionale di prova appena
+  avviato, nelle due cartelle. Sono difetti delle prove, non del programma:
+  1. `prove_110_browser.py`, «agenda del medico: fasce da 15' il martedi»: la prova prende «il martedi di questa
+     settimana» come `strumenti/demo.py` (`OGGI - (OGGI.weekday() - 1) % 7`), che di lunedì è il martedì della settimana
+     prima. Dall'8 al 14 dicembre è l'8/12, festivo (Immacolata Concezione), e l'agenda di quel giorno non ha il turno
+     con le fasce da 15';
+  2. sempre `prove_110_browser.py`, solo nell'animata, «"libero" accanto all'ora solo al passaggio del mouse»: dipende
+     da quante notifiche ha il gestionale di prova quel giorno. Il 14/12 sono quattro, in basso a destra (una è quella
+     dei posti letto di una notte dei prossimi giorni), e arrivano fino alla prima fascia libera della sala.
+     Nell'animata le notifiche entrano con un'animazione dopo che il mouse è già sulla fascia: il mouse finisce sopra
+     una notifica e «libero» non compare. Nella normale la prova passa;
+  3. `prove_112_browser.py`, «… in Ambulatorio 1 tutte le mattine» e «i pomeriggi di Ambulatorio 1 liberi»: la prova
+     guarda la settimana prossima, e `strumenti/demo.py` chiude la struttura il 24 dicembre («Vigilia di Natale»).
+     Dal 14 al 20 dicembre la settimana prossima è quella del 24: quel giorno la mattina è senza il medico dei dati di
+     prova e il pomeriggio è «chiusa».
+  Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure, e niente notifiche sopra la griglia
+  prima del passaggio del mouse. Non sono state toccate in questo ramo.
 
 - **Altri PC e «Statistiche e report»** (21 novembre 2026, Giovanni: «voglio pure che il modulo agenda sala operatoria
   sia accessibile da altri PC così come gli altri moduli, le esportazioni devono risiedere nel modulo statistiche che

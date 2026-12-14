@@ -89,7 +89,9 @@ Chromium): `prove_guida_browser.py`, `prove_sicurezza_browser.py`, `prove_tendin
 `prove_191_browser.py` (salva le impostazioni email della prova e poi rimette quelle di
 partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
 `prove_112_browser.py` (la pianificazione degli ambulatori: mette e toglie un turno, scarica i due Excel),
-`prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario), nell'animata
+`prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario),
+`prove_cruscotto_online_browser.py` (la pagina del cruscotto online sui pacchetti del gestionale di prova e su pacchetti
+inventati; non cambia i dati), nell'animata
 `prove_animazioni.py` e `prove_icone_animate.py`, e per ultima `prove_16_browser.py`, che
 cambia l'indirizzo degli aggiornamenti. Le prove nel browser salvano dati: sempre su un
 gestionale di prova, mai su quello vero.
@@ -113,7 +115,9 @@ anche lo svuotamento dei file rovinati messi da parte), `prove_112.py` (dalla 1.
 ambulatori: matrice della settimana contro un oracolo minuto per minuto, programmazione del mese, i due Excel,
 Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.12.8: la
 pianificazione delle sale operatorie contro un oracolo minuto per minuto, dalla 1.12.9 anche ogni giorno e ogni
-settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono) e
+settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono),
+`prove_cruscotto_online.py` (il cruscotto online, passo 1: i pacchetti contro il riepilogo del periodo e la cassa,
+nessun dato personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli indirizzi) e
 `campagna.py` (casi generati con oracoli e
 invarianti). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`.
@@ -262,6 +266,14 @@ temporanea.
   usano nomi e prezzi inventati. Il prezzo proposto nella prenotazione: convenzione, poi tariffario del medico
   (`prezzi_dei_medici`, chiave `medico:<id>` in `cassa.mappa_tariffe`), poi listino; un pacchetto non vale come prezzo
   della seduta. Un medico o una prestazione usati da un tariffario non si eliminano. `prove_tariffari.py`.
+- Cruscotto online (in costruzione, ramo `lavoro-cruscotto`, passo 1 fatto): i numeri in `cruscotto_online.py`, la
+  pagina in `static/cruscotto_online/`. Nei pacchetti solo i numeri della lista chiusa (lo schema fisso di
+  `controlla_pacchetto`), mai nomi o dati di pazienti, nomi di medici, nomi veri delle stanze, testi liberi; lo storico
+  del Reparto senza nessun incasso. La pagina rifà gli stessi controlli (`CruscottoOnline.controlla`) e disegna solo con
+  `createElement` e `textContent`: mai `innerHTML` e simili, niente da internet, la regola CSP nel `<meta>`. Un numero
+  nuovo si aggiunge nello schema, nella pagina e nei vettori (`strumenti/genera_cruscotto_vettori.py`, poi rilanciato:
+  `strumenti/cruscotto_vettori.json` non si cambia a mano). `prove_cruscotto_online.py` e
+  `prove_cruscotto_online_browser.py`; vedi *Cruscotto online (in costruzione)* nel `LEGGIMI.md`.
 - Popup dell'aggiornamento (dalla 1.12.6): `aggiornamenti.popup_aggiornamento` decide, `_popup_aggiornamento.html` lo
   mostra (incluso nei due `base.html`); solo con `installato()`, mai nella dashboard (`live.*`), nelle stampe, nella
   guida e nella pagina degli aggiornamenti. Il pulsante è il POST di «Aggiorna adesso», nient'altro.

@@ -1839,6 +1839,46 @@ in Excel (un foglio di riepilogo e uno per medico) o, se il medico ha l'email, s
 con il messaggio già scritto. Si può scegliere un medico solo e, con più sedi, la
 struttura.
 
+## Cruscotto online (in costruzione)
+
+Il cruscotto del gruppo: i numeri di ogni struttura in una pagina che un giorno si potrà aprire anche fuori dalla
+clinica. Si fa in tre passi. Il **passo 1** è fatto, nel ramo `lavoro-cruscotto`, e non è ancora in una versione: il
+programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente è pubblicato e niente va su internet.
+
+- **I numeri** (`cruscotto_online.py`): tre pacchetti JSON con i soli numeri di una lista chiusa, presi dai conti che il
+  programma fa già (riepilogo del periodo, riepilogo live, cassa). «Oggi», uguale per tutti: per ogni struttura gli
+  appuntamenti di oggi nei cinque stati (fatti, non presentati, disdetti, da segnare, da fare), quanti sono da
+  confermare nel prossimo giorno con appuntamenti e le mezze giornate dei prossimi giorni (quante e quante senza
+  medico). Lo «storico» della Direzione: i giorni dal primo del mese scorso a ieri e quattro periodi (questa settimana,
+  la settimana scorsa, questo mese, il mese scorso) con gli appuntamenti, l'occupazione dei turni, le mezze giornate,
+  le stanze (chiamate «Stanza 1», «Stanza 2»…), gli interventi di sala e gli incassi per modo di pagamento; quello del
+  Reparto è uguale ma senza nessun incasso. Mai nomi o dati di pazienti, nomi di medici, nomi veri delle stanze, testi
+  liberi, orari delle singole visite, incassi di oggi. Ogni pacchetto si fa a ogni richiesta ed esce solo se passa
+  `controlla_pacchetto` (lo schema fisso e le regole dei numeri, per esempio i cinque stati che sommano al totale); se
+  un salvataggio lo prende a metà si rifà una volta, poi la risposta è un errore, con una riga nel registro.
+- **La pagina** (`static/cruscotto_online/`: `index.html`, `cruscotto.css`, `cruscotto.js`; niente librerie e niente da
+  internet): la scheda Oggi, con un riquadro per struttura e la fascia «Gruppo» con le somme, e le schede Settimana,
+  Sett. scorsa, Mese e Mese scorso; i filtri per struttura, «Aggiorna», quattro stili (Clinica, Notturno, Carta,
+  Contrasto) e in fondo «Come si contano». Rilegge oggi ogni 2 minuti, e lo storico quando manca, quando non si può
+  mostrare o quando è di un altro giorno. Rifà gli stessi controlli del programma: una struttura con dati che non vanno
+  è in rosso, senza numeri, e resta fuori dalle somme.
+- **Gli indirizzi**: `http://127.0.0.1:5000/cruscotto-online/` (la Direzione) e `/cruscotto-online/?pubblico=reparto`
+  (il Reparto, senza incassi: ogni `pubblico` che non sia proprio `direzione` dà il Reparto); i pacchetti sono
+  `/cruscotto-online/dati/oggi.json`, `dati/storico-direzione.json` e `dati/storico-reparto.json`. Rispondono solo su
+  questo PC, perché il programma ascolta solo su 127.0.0.1.
+- **Le prove**: `prove_cruscotto_online.py` (21 prove: i numeri contro il riepilogo del periodo e la cassa, il Reparto
+  senza incassi, nessun dato personale con una paziente, medici e stanze «trappola», i controlli, gli indirizzi, la
+  pagina senza HTML scritto dai dati) e, nel browser sul gestionale di prova, `prove_cruscotto_online_browser.py` (135
+  controlli: i numeri della pagina uguali a quelli dei pacchetti, le somme, i quattro periodi, i nomi strani, il
+  Reparto senza «incass» né «€» nemmeno nel codice della pagina, la rilettura ogni 2 minuti, il telefono, nessun
+  errore JavaScript e nessuna violazione della CSP). Il controllo del programma e quello della pagina devono dire la
+  stessa cosa sugli stessi esempi: i 63 vettori di `strumenti/cruscotto_vettori.json`, scritti da
+  `strumenti/genera_cruscotto_vettori.py`. Il file non si cambia a mano: si cambia il generatore, lo si rilancia
+  (`python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`) e si rifanno le prove.
+
+Mancano il passo 2 (i pacchetti cifrati e mandati su GitHub, e la parte del cruscotto in *Configura*) e il passo 3 (la
+versione, il Setup e la pubblicazione): vedi *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`.
+
 ## Cose da fare, notifiche e tasti
 
 - **Da fare** (menu, e "Ricordami di…" nella scheda paziente e nell'appuntamento):
