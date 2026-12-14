@@ -33,15 +33,16 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - vettori_js: CruscottoOnline.controlla da' lo stesso verdetto di controlla_pacchetto su ogni vettore;
 - stili: i quattro pulsanti cambiano data-stile su <html>, e ricaricando resta l'ultimo; lo scuro del dispositivo;
 - telefono: a 390 px niente scorrimento laterale, i riquadri uno sotto l'altro, anche in una scheda di periodo;
-- ogni 120 secondi si rilegge oggi.json, e lo storico solo se manca; una lettura che non risponde si lascia dopo 30
-  secondi («non riesco a leggere i dati: riprovo tra poco») e quella dopo legge di nuovo;
+- ogni 120 secondi si rilegge oggi.json, e lo storico solo se manca, se non si può mostrare o se è di un altro giorno
+  (passata la mezzanotte italiana); una lettura che non risponde si lascia dopo 30 secondi («non riesco a leggere i
+  dati: riprovo tra poco») e quella dopo legge di nuovo;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
 Il browser ha l'ora di un fuso lontano: la pagina deve ragionare in ora italiana lo stesso. Non cambia i dati di prova."""
 import json
 import os
 import re
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
@@ -60,9 +61,10 @@ APPENA = {'settimana': 'La settimana è appena cominciata: i primi numeri arriva
 METODI = {'contanti': 'contanti', 'pos': 'POS / carta', 'bonifico': 'bonifico', 'assegno': 'assegno', 'altro': 'altro'}
 RETE = 'non riesco a leggere i dati: riprovo tra poco'
 try:
-    OGGI = datetime.now(ZoneInfo('Europe/Rome')).date()
-except Exception:   # su Windows senza il pacchetto tzdata il fuso di Roma manca: vale la data del PC, in ora italiana
-    OGGI = date.today()
+    ROMA = ZoneInfo('Europe/Rome')
+except Exception:   # su Windows senza il pacchetto tzdata il fuso di Roma manca: vale l'ora del PC, che è italiana
+    ROMA = None
+OGGI = datetime.now(ROMA).date()
 esiti = []
 EURO = {}
 
@@ -669,7 +671,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 1366, 'height': 820})
     pg.unroute('**/dati/oggi.json')
 
-    # ------------------- ogni 120 secondi si rilegge oggi.json, lo storico solo se manca; una lettura che non risponde
+    # ----- ogni 120 secondi si rilegge oggi.json, lo storico se manca, non va o è di ieri; una lettura che non risponde
     # con il fuso opposto (UTC-11): fra i due, a ogni ora del giorno uno ha la data diversa da quella italiana
     ctx2 = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT', timezone_id='Pacific/Pago_Pago')
     pg2 = ctx2.new_page()
@@ -693,6 +695,19 @@ with sync_playwright() as p:
     ok('dopo 120 secondi la pagina rilegge anche lo storico che manca, e la scheda mostra il periodo',
        sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#vista .fascia').count() == 1
        and RETE not in testo_di(pg2, '#vista'), (letti2[n:], testo_di(pg2, '#vista')[:200]))
+    # uno storico che arriva ma non si può mostrare (qui un testo che non è JSON) si rilegge anche lui dopo 120 secondi
+    servi(pg2, 'questo non è un pacchetto', 'storico-direzione.json')
+    pg2.click('#aggiorna')
+    pg2.wait_for_selector('#vista .avviso.grave')
+    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    pg2.unroute('**/dati/storico-direzione.json')
+    n = len(letti2)
+    with pg2.expect_request('**/dati/oggi.json'):
+        pg2.clock.run_for(121000)
+    pg2.wait_for_selector('#vista[aria-busy="false"]')
+    ok('uno storico che non si può mostrare: dopo 120 secondi la pagina lo rilegge, e la scheda mostra il periodo',
+       sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#vista .fascia').count() == 1,
+       (letti2[n:], testo_di(pg2, '#vista')[:200]))
     scheda(pg2, 0)
     prima_letti = len(letti2)
     with pg2.expect_request('**/dati/oggi.json'):
@@ -723,6 +738,18 @@ with sync_playwright() as p:
     ok('dopo, «Aggiorna» legge di nuovo: niente avviso, i riquadri di oggi',
        RETE not in testo_di(pg2, '#vista') and pg2.locator('#vista .riquadro').count() == len(strutture),
        testo_di(pg2, '#vista')[:200])
+    # passata la mezzanotte italiana lo storico, che è del giorno prima, si rilegge: se no le schede dei periodi
+    # resterebbero a ieri. Alle 23:55 e alle 0:01 italiane a Pago Pago (e in UTC) è lo stesso giorno: conta l'italiano
+    for quando, attese, detto in (
+            (datetime.combine(OGGI, time(23, 55), ROMA), ['oggi.json'], 'alle 23:55 italiane lo storico di oggi resta'),
+            (datetime.combine(DOMANI, time(0, 1), ROMA), ['oggi.json', 'storico-direzione.json'],
+             'passata la mezzanotte italiana, ogni 120 secondi si rilegge anche lo storico, che è del giorno prima')):
+        n = len(letti2)
+        pg2.clock.set_system_time(quando)       # l'ora del muro; i 120 secondi li conta run_for
+        with pg2.expect_request('**/dati/oggi.json'):
+            pg2.clock.run_for(121000)
+        pg2.wait_for_selector('#vista[aria-busy="false"]')
+        ok(detto, sorted(letti2[n:]) == attese, letti2[n:])
     err[prima:] = [e for e in err[prima:] if 'Failed to load resource' not in e]     # le richieste fallite: volute
     ok('nessun errore JavaScript e nessuna violazione della CSP', not err, err[:3])
     br.close()

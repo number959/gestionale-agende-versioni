@@ -724,8 +724,13 @@
     aggiornaBottone.addEventListener('click', () => aggiorna(true));
     disegna();          // «carico i dati…» finche' non arriva oggi
     aggiorna(true);
-    // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui solo se manca o l'ultima lettura non e' andata
-    setInterval(() => aggiorna(stato.dati.storico === null || stato.rete.storico), 120000);
+    // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
+    // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano
+    setInterval(() => {
+      const s = stato.dati.storico;
+      aggiorna(s === null || stato.rete.storico || !pacchettoDaMostrare(s.pacchetto, 'storico')
+        || s.pacchetto.creato.slice(0, 10) !== oggiItaliano());
+    }, 120000);
   }
 
   document.addEventListener('DOMContentLoaded', avvia);
