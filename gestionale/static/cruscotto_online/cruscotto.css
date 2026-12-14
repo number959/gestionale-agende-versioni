@@ -160,10 +160,55 @@ button:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
 .fascia { background: var(--primario-tenue); }
 h2 { margin: 0 0 2px; overflow-wrap: anywhere; font: 700 17px/1.3 var(--titoli); }
 .ora, .motivo, .nota { margin: 0; color: var(--muto); font-size: 13px; }
-.appuntamenti { margin: 8px 0 0; }
-.appuntamenti .numero { font: var(--peso-titoli) var(--kpi)/1.1 var(--titoli); overflow-wrap: anywhere; }
-.appuntamenti .etichetta { color: var(--muto); }
-.da-confermare, .mezze { margin: 6px 0 0; }
+.totale { margin: 8px 0 0; }
+.totale .numero { font: var(--peso-titoli) var(--kpi)/1.1 var(--titoli); overflow-wrap: anywhere; }
+.totale .etichetta { color: var(--muto); }
+.da-confermare, .mezze, .quota, .occupazione, .libere, .incassato { margin: 6px 0 0; }
+.quota .numero, .occupazione .numero, .libere .numero, .incassato .numero, .metodi .numero {
+  font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+h3 { margin: 16px 0 0; font: 700 15px/1.3 var(--titoli); }
+[data-blocco="interventi"] .totale .numero { font-size: 24px; }
+.metodi { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
+.metodi .etichetta { color: var(--muto); }
+
+/* i grafici dei periodi: una colonna per giorno su tutta la larghezza, alta in proporzione al giorno piu' alto, al
+   piu' 24 px di larghezza (in mezzo al suo posto), almeno 2 px di stacco, 4 px di angolo in cima, sulla riga di base;
+   il numero al passaggio del mouse (su tutto il posto del giorno, non solo sulla colonna) e nella tabella sotto.
+   Un grafico ha una serie sola, senza legenda (la dice il titolo): le visite nel colore dei fatti, gli incassi
+   nell'accento. Provati con il controllo dei colori della skill dataviz contro lo sfondo dei riquadri e della fascia:
+   almeno 3:1 in tutti gli stili, chiari e scuri. Il testo resta nei colori del testo. */
+.grafico { min-width: 0; margin: 12px 0 0; }
+.grafico figcaption { color: var(--muto); font-size: 13px; }
+.colonne {
+  display: flex; align-items: flex-end; gap: 2px; height: 72px; margin-top: 4px;
+  border-bottom: 1px solid var(--griglia);
+}
+.colonna { display: flex; flex: 1 1 0; justify-content: center; align-items: flex-end; min-width: 0; height: 100%; }
+.colonna:hover { background: var(--griglia); }
+.pieno { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; }
+[data-serie="visite"] .pieno { background: var(--stato-fatti); }
+[data-serie="incassi"] .pieno { background: var(--accento); }
+.asse { display: flex; justify-content: space-between; gap: 8px; color: var(--muto); font-size: 12px; }
+.tabella summary, .come-si-contano summary { cursor: pointer; color: var(--muto); font-size: 13px; }
+
+/* le tabelle: dei giorni (da aprire) e delle stanze; quella delle stanze scorre di lato dentro il riquadro, la pagina no */
+.scorre { overflow-x: auto; margin: 12px 0 0; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 600; }
+th, td { padding: 2px 6px; border-bottom: 1px solid var(--griglia); text-align: right; }
+td, th[scope="row"] { white-space: nowrap; }
+th:first-child { text-align: left; }
+thead th { color: var(--muto); font-weight: 600; vertical-align: bottom; }
+
+/* in fondo, «Come si contano» */
+.come-si-contano { max-width: 1400px; margin: 0 auto; padding: 0 16px 8px; }
+.come-si-contano dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; }
+.come-si-contano dt { font-weight: 600; }
+.come-si-contano dd { margin: 0; color: var(--muto); }
+@media (max-width: 600px) {
+  .come-si-contano dl { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* la barra dei cinque stati: sottile, una parte per stato, 2 px di stacco; i numeri sono nell'elenco sotto */
 .barra { display: flex; gap: 2px; height: 8px; margin: 10px 0; border-radius: 4px; overflow: hidden; }
