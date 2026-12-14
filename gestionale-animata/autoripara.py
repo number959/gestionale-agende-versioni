@@ -89,7 +89,8 @@ MASSIMO_RIAVVII_ORA = 3
 FERME_TANTE = 5 * 60            # tre pagine ferme da piu' di cinque minuti...
 FERMA_UNA = 30 * 60             # ...o una ferma da mezz'ora: il programma e' bloccato
 NOMI_LAVORI = {'backup': 'le copie di sicurezza', 'invii': 'l\'invio di email e WhatsApp',
-               'aggiornamenti': 'il controllo degli aggiornamenti'}
+               'aggiornamenti': 'il controllo degli aggiornamenti',
+               'cruscotto': 'l\'invio dei numeri al cruscotto online'}
 
 _cartella = [None]                     # la cartella dei dati, accanto al database
 _diario = threading.Lock()

@@ -54,6 +54,7 @@ import esportazioni
 import report_sale
 import live
 import cruscotto_online
+import cruscotto_invio
 import dovesifa
 import tariffari
 import autoripara
@@ -959,8 +960,8 @@ def dopo_riparazione():
 
 def avvia_lavori():
     """I lavori in sottofondo (una copia sola del programma li fa): backup,
-    messaggi, aggiornamenti; e il custode, che li tiene vivi e controlla il
-    database (autoripara)."""
+    messaggi, aggiornamenti, l'invio dei numeri al cruscotto online; e il
+    custode, che li tiene vivi e controlla il database (autoripara)."""
     pdb = percorso_db()
     filo_backup = [backup.avvia_automatico(pdb, viste.cartella_backup)]
 
@@ -973,6 +974,9 @@ def avvia_lavori():
     aggiornamenti.avvia(lambda: Sessione())
     autoripara.sorveglia('aggiornamenti', lambda: aggiornamenti._thread,
                          lambda: aggiornamenti.avvia(lambda: Sessione()))
+    cruscotto_invio.avvia(lambda: Sessione(), LUCCHETTO)
+    autoripara.sorveglia('cruscotto', lambda: cruscotto_invio._thread,
+                         lambda: cruscotto_invio.avvia(lambda: Sessione(), LUCCHETTO))
     autoripara.avvia_custode(pdb, Sessione.motore, LUCCHETTO, dopo=dopo_riparazione)
 
 

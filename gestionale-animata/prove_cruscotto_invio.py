@@ -21,7 +21,17 @@ i segreti (cruscotto_busta.py).
   Authorization; ogni risposta sbagliata con il suo testo e il suo «si
   riprova più tardi» (temporaneo) o no; l'orologio del PC confrontato con
   quello di GitHub; la scadenza del permesso; solo https; il permesso mai nel
-  registro né nei testi degli errori.
+  registro né nei testi degli errori;
+- il lavoro in sottofondo (cruscotto_invio.passo, con adesso dato a mano):
+  il primo invio al primo orario fisso, lo storico una volta al giorno, gli
+  orari persi saltati, l'orologio che torna indietro, le riprove a 2 e 10
+  minuti solo per gli errori che passano da soli, «Manda adesso», le buste
+  giuste per ogni pubblico, il lucchetto del programma mai tenuto mentre si
+  costruisce o si carica, una chiave cambiata durante il caricamento, i
+  controlli che fermano tutto, un guasto, la libreria che manca, i segreti
+  che non si leggono, i dati tolti da internet, il registro degli invii, lo
+  stato con i suoi undici testi e l'avviso della scadenza, niente segreti
+  nel registro; il filo 'cruscotto' (per ultima: resta acceso).
 
 Il GitHub e' finto: HTTPS su 127.0.0.1, con un certificato fatto con openssl
 alla prima prova che lo usa (come in prove_16.py). Prima di ogni prova
@@ -30,8 +40,9 @@ vero, neanche per sbaglio.
 
 Le buste si aprono qui con AESGCM, senza passare da cruscotto_busta. Solo
 chiavi e permesso finti fatti qui (bytes(range(32)), bytes(range(32, 64)) e
-'permesso_finto_123'); nomi inventati; le date sono fisse (venerdi 11
-dicembre 2026), tranne la scadenza del permesso, che si conta da oggi."""
+'permesso_finto_123', piu' «_nuovo» quando serve un permesso nuovo); nomi
+inventati; le date sono fisse (venerdi 11 dicembre 2026), tranne la scadenza
+del permesso, che si conta da oggi."""
 import base64
 import email.utils
 import importlib
@@ -48,7 +59,8 @@ import tempfile
 import threading
 import time
 import traceback
-from datetime import date, timedelta
+import unittest
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
@@ -57,14 +69,19 @@ os.environ['LOCALAPPDATA'] = os.path.join(PROVVISORIA, 'localappdata')
 os.environ['NO_PROXY'] = os.environ['no_proxy'] = '127.0.0.1,localhost'
 sys.path.insert(0, CARTELLA)
 logging.getLogger().setLevel(logging.CRITICAL)
+# un gestore c'e' sempre: se no logging.warning(...) ne aggiunge uno che scrive sullo schermo (basicConfig)
+logging.getLogger().addHandler(logging.NullHandler())
 
 import aggiornamenti  # noqa: E402
 import app as A  # noqa: E402
+import autoripara  # noqa: E402
 import comune  # noqa: E402
 import cruscotto_busta  # noqa: E402
 import cruscotto_invio as CI  # noqa: E402
+import cruscotto_online as CO  # noqa: E402
 import invii  # noqa: E402
 import modelli  # noqa: E402
+from sqlalchemy import delete, select  # noqa: E402
 
 A.app.config['TESTING'] = True
 esiti, _n = [], [0]
@@ -337,7 +354,8 @@ def certificato():
 class GestoreGitHub(BaseHTTPRequestHandler):
     """Risponde alle cinque chiamate come GitHub e registra ogni richiesta (nome della chiamata, metodo, percorso,
     intestazioni, corpo). Una chiamata programmata in server.programma cambia lo stato, aggiunge delle intestazioni,
-    cambia il corpo, o aspetta prima della risposta («pausa») o a metà del corpo («pausa_corpo»)."""
+    cambia il corpo, o aspetta prima della risposta («pausa») o a metà del corpo («pausa_corpo»); «prima» e' una
+    funzione che il finto chiama prima di rispondere, mentre chi ha fatto la chiamata aspetta."""
 
     def log_message(self, *a):
         pass
@@ -353,6 +371,7 @@ class GestoreGitHub(BaseHTTPRequestHandler):
         nome, stato, giusta = CHIAMATE.get((self.command, self.path), ('altro', 404, {'message': 'Not Found'}))
         self.server.richieste.append((nome, self.command, self.path, self.headers, ricevuto))
         voluta = self.server.programma.get(nome, {})
+        voluta.get('prima', lambda: None)()
         time.sleep(voluta.get('pausa', 0))
         risposta = voluta.get('corpo', json.dumps(giusta).encode('utf-8'))
         self.send_response(voluta.get('stato', stato))
@@ -569,11 +588,574 @@ def prova_permesso_mai_fuori():
     assert not fuori, fuori
 
 
+# ===================================================================== il lavoro in sottofondo
+SOLO_OGGI = ['README.md', 'direzione-oggi.json', 'reparto-oggi.json']
+CON_STORICO = ['README.md', 'direzione-oggi.json', 'direzione-storico.json', 'reparto-oggi.json',
+               'reparto-storico.json']
+NUOVO = PERMESSO + '_nuovo'                     # un permesso nuovo, finto anche lui
+
+
+def ora(h, m=0, giorno=11):
+    """Un'ora di dicembre 2026: di venerdi 11, se non si dice il giorno."""
+    return datetime(2026, 12, giorno, h, m)
+
+
+def voce(quando, esito='inviati oggi', riuscito=True):
+    """Una voce del registro degli invii."""
+    return {'ora': quando.strftime('%Y-%m-%dT%H:%M'), 'esito': esito, 'riuscito': riuscito}
+
+
+def mondo():
+    """Un database nuovo con il cruscotto acceso; la sua fabbrica di sessioni, come quella del programma. Centro Nord
+    e Centro Sud aperte da lunedi a sabato dalle 8 alle 20: mandano dalle 7:30 alle 20:30, ogni mezz'ora. In Centro
+    Nord l'Ambulatorio 1, con una visita di oggi alle 9 della paziente Trappola Fittizia. L'organizzazione, il
+    permesso e le due chiavi sono quelli finti: la Direzione alla generazione 1, il Reparto alla 2."""
+    _n[0] += 1
+    fabbrica = modelli.crea_sessione('sqlite:///' + os.path.join(PROVVISORIA, 'db_%d.db' % _n[0]))
+    s = fabbrica()
+    nord = modelli.Struttura(nome='Centro Nord')
+    s.add_all([nord, modelli.Struttura(nome='Centro Sud')])
+    s.flush()
+    stanza, medico = modelli.Risorsa(nome='Ambulatorio 1', struttura_id=nord.id), modelli.Operatore(cognome='Fintini')
+    paziente = modelli.Paziente(cognome='Trappola', nome='Fittizia')
+    s.add_all([stanza, medico, paziente])
+    s.flush()
+    s.add(modelli.Appuntamento(risorsa_id=stanza.id, operatore_id=medico.id, paziente_id=paziente.id, inizio=ora(9),
+                               fine=ora(9, 30), stato='ARRIVATO', note='Trappola Fittizia'))
+    for chiave, valore in (('acceso', '1'), ('org', 'organizzazione-finta'),
+                           ('permesso', cruscotto_busta.proteggi(PERMESSO)),
+                           ('chiave_direzione', cruscotto_busta.proteggi(cruscotto_busta.testo_chiave(CHIAVE))),
+                           ('generazione_direzione', '1'),
+                           ('chiave_reparto', cruscotto_busta.proteggi(cruscotto_busta.testo_chiave(ALTRA))),
+                           ('generazione_reparto', '2')):
+        modelli.scrivi_impostazione(s, 'cruscotto_' + chiave, valore)
+    s.commit()
+    s.close()
+    return fabbrica
+
+
+def con_sessione(fabbrica, f, *argomenti):
+    """f(sessione, *argomenti) in una sessione nuova, chiusa dopo."""
+    s = fabbrica()
+    try:
+        return f(s, *argomenti)
+    finally:
+        s.close()
+
+
+def impostazione(fabbrica, chiave):
+    """L'impostazione cruscotto_<chiave>, com'e' nel database."""
+    return con_sessione(fabbrica, modelli.leggi_impostazione, 'cruscotto_' + chiave)
+
+
+def imposta(fabbrica, **valori):
+    """Scrive le impostazioni cruscotto_<chiave>, con un commit."""
+    s = fabbrica()
+    try:
+        for chiave, valore in valori.items():
+            modelli.scrivi_impostazione(s, 'cruscotto_' + chiave, valore)
+        s.commit()
+    finally:
+        s.close()
+
+
+def caricati(finto):
+    """I nomi dei file di ogni caricamento arrivato fino all'albero, in ordine."""
+    return [[f['path'] for f in json.loads(corpo)['tree']] for nome, _, _, _, corpo in finto.richieste
+            if nome == 'POST albero']
+
+
+def giri(finto):
+    """Quanti caricamenti sono cominciati: ognuno comincia leggendo dove sta main."""
+    return finto.chiamate().count('GET ref')
+
+
+def prova_aspetta_il_primo_orario():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    dopo = CI.passo(fabbrica, ora(10, 10))
+    assert ora(10, 10) < dopo <= ora(10, 30) and finto.richieste == [], (dopo, finto.chiamate())
+    assert CI.passo(fabbrica, ora(10, 30)) == ora(11) and caricati(finto) == [CON_STORICO], caricati(finto)
+    CI.passo(fabbrica, ora(10, 31))
+    assert caricati(finto) == [CON_STORICO], caricati(finto)
+    CI.passo(fabbrica, ora(11))
+    assert caricati(finto) == [CON_STORICO, SOLO_OGGI], caricati(finto)
+    assert con_sessione(fabbrica, CI.registro) == [voce(ora(11)), voce(ora(10, 30), 'inviati oggi e storico')]
+    assert (impostazione(fabbrica, 'ultimo_ok'), impostazione(fabbrica, 'storico_del'), impostazione(
+        fabbrica, 'errore')) == ('2026-12-11T11:00', '2026-12-11', '')
+
+
+def prova_orari_persi():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))
+    # il PC spento dalle 10:31 alle 12:05: gli orari delle 11, delle 11:30 e delle 12 non si recuperano
+    assert CI.passo(fabbrica, ora(12, 5)) == ora(12, 30) and giri(finto) == 1, finto.chiamate()
+    CI.passo(fabbrica, ora(12, 30))
+    assert giri(finto) == 2, finto.chiamate()
+    # un orario si fa ancora con 2 minuti di ritardo, non con 3
+    CI.passo(fabbrica, ora(13, 2))
+    assert giri(finto) == 3, finto.chiamate()
+    CI.passo(fabbrica, ora(13, 33))
+    assert giri(finto) == 3, finto.chiamate()
+
+
+def prova_orologio_indietro():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))
+    # l'orologio torna indietro alle 9: si riparte dal primo orario dopo adesso, senza rifare quelli gia' passati
+    assert CI.passo(fabbrica, ora(9)) == ora(9, 30) and giri(finto) == 1, finto.chiamate()
+    CI.passo(fabbrica, ora(9, 30))
+    CI.passo(fabbrica, ora(9, 31))
+    assert giri(finto) == 2, finto.chiamate()
+
+
+def prova_riprova():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    finto.programma['GET ref'] = {'stato': 500}             # GitHub non risponde fino alle 11
+    CI.passo(fabbrica, ora(10, 10))
+    assert CI.passo(fabbrica, ora(10, 30)) == ora(10, 32) and giri(finto) == 1, finto.chiamate()
+    for minuto, attesi in ((31, 1), (32, 2), (33, 2), (39, 2), (40, 3), (41, 3), (50, 3), (59, 3)):
+        CI.passo(fabbrica, ora(10, minuto))
+        assert giri(finto) == attesi, (minuto, finto.chiamate())
+    assert impostazione(fabbrica, 'errore') == '', 'un errore che passa da solo non blocca'
+    finto.programma.clear()
+    CI.passo(fabbrica, ora(11))
+    assert giri(finto) == 4 and caricati(finto) == [CON_STORICO], caricati(finto)
+    # una riprova riuscita toglie quella dopo
+    finto.programma['GET ref'] = {'stato': 500}
+    CI.passo(fabbrica, ora(11, 30))
+    finto.programma.clear()
+    CI.passo(fabbrica, ora(11, 32))
+    CI.passo(fabbrica, ora(11, 40))
+    assert giri(finto) == 6, finto.chiamate()
+    # 401: niente riprove, si riprova all'orario dopo; un giro riuscito toglie l'errore
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    finto.programma['GET ref'] = {'stato': 401}
+    CI.passo(fabbrica, ora(10, 10))
+    assert CI.passo(fabbrica, ora(10, 30)) == ora(11) and giri(finto) == 1, finto.chiamate()
+    assert impostazione(fabbrica, 'errore') == CI.PERMESSO_RIFIUTATO, impostazione(fabbrica, 'errore')
+    CI.passo(fabbrica, ora(10, 32))
+    CI.passo(fabbrica, ora(10, 40))
+    assert giri(finto) == 1, finto.chiamate()
+    finto.programma.clear()
+    CI.passo(fabbrica, ora(11))
+    assert giri(finto) == 2 and caricati(finto) == [CON_STORICO], caricati(finto)
+    assert impostazione(fabbrica, 'errore') == '', impostazione(fabbrica, 'errore')
+
+
+def prova_storico():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))
+    CI.passo(fabbrica, ora(7, giorno=12))
+    CI.passo(fabbrica, ora(7, 30, giorno=12))                # il primo giro di sabato rimanda lo storico
+    CI.passo(fabbrica, ora(8, giorno=12))
+    assert caricati(finto) == [CON_STORICO, CON_STORICO, SOLO_OGGI], caricati(finto)
+    # «Manda adesso»: il passo dopo manda subito «oggi» e lo storico, anche fuori dagli orari
+    assert CI.chiedi_invio(ora(8, 10, giorno=12)) is True
+    CI.passo(fabbrica, ora(8, 10, giorno=12))
+    assert caricati(finto)[3:] == [CON_STORICO], caricati(finto)
+    assert CI.chiedi_invio(ora(8, 11, giorno=12)) is False, 'due richieste in due minuti'
+    CI.passo(fabbrica, ora(8, 11, giorno=12))
+    assert giri(finto) == 4, finto.chiamate()
+    # da spento la richiesta si butta: acceso dopo, nessun giro fino al primo orario
+    imposta(fabbrica, acceso='0')
+    assert CI.chiedi_invio(ora(8, 12, giorno=12)) is True
+    CI.passo(fabbrica, ora(8, 12, giorno=12))
+    imposta(fabbrica, acceso='1')
+    for minuto in (13, 20, 29):
+        CI.passo(fabbrica, ora(8, minuto, giorno=12))
+    assert giri(finto) == 4, finto.chiamate()
+    CI.passo(fabbrica, ora(8, 30, giorno=12))
+    assert caricati(finto)[4:] == [SOLO_OGGI], caricati(finto)
+
+
+def prova_buste_giuste():
+    from cryptography.exceptions import InvalidTag
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))
+    caricato = {f['path']: f['content'] for f in json.loads(finto.richieste[2][4])['tree']}
+    assert sorted(caricato) == CON_STORICO and caricato['README.md'] == CI.README, sorted(caricato)
+    pacchetti = {}
+    for nome in CON_STORICO[1:]:
+        pubblico, tipo = nome[:-len('.json')].split('-')
+        chiave, altra, generazione = (CHIAVE, ALTRA, 1) if pubblico == 'direzione' else (ALTRA, CHIAVE, 2)
+        intestazione, chiaro = apri_busta(caricato[nome], chiave)
+        assert intestazione == ('{"formato":"cruscotto-busta-aes/1","pubblico":"%s","generazione":%d,"file":"%s"}'
+                                % (pubblico, generazione, tipo)).encode('ascii'), (nome, intestazione)
+        assert errore(InvalidTag, apri_busta, caricato[nome], altra) is not None, nome + ': si apre con l\'altra chiave'
+        pacchetti[nome] = json.loads(chiaro)
+        assert pacchetti[nome]['creato'] == '2026-12-11T10:30' and CO.controlla_pacchetto(pacchetti[nome]) == [], nome
+    assert pacchetti['direzione-oggi.json'] == pacchetti['reparto-oggi.json'], 'due pacchetti «oggi» diversi'
+    assert pacchetti['direzione-storico.json']['pubblico'] == 'direzione'
+    assert pacchetti['reparto-storico.json']['pubblico'] == 'reparto'
+    reparto, direzione = (json.dumps(pacchetti[x + '-storico.json']) for x in ('reparto', 'direzione'))
+    assert '"incassi"' not in reparto and '"incassi_metodo"' not in reparto, 'incassi nello storico del Reparto'
+    assert '"incassi"' in direzione and '"incassi_metodo"' in direzione, 'la prova è a vuoto'
+
+
+def prova_lucchetto():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    s = fabbrica()
+    nord = s.scalars(select(modelli.Struttura).where(modelli.Struttura.nome == 'Centro Nord')).one()
+    studio = modelli.Risorsa(nome='Studio', struttura_id=nord.id)    # una stanza nuova: il giro scrive il suo numero
+    s.add(studio)
+    s.commit()
+    studio_id = studio.id
+    s.close()
+    libero = []
+
+    def prova_il_lucchetto():                   # nel filo del GitHub finto, mentre il giro aspetta la risposta
+        preso = A.LUCCHETTO.acquire(blocking=False)
+        if preso:
+            A.LUCCHETTO.release()
+        libero.append(preso)
+    finto.programma['POST albero'] = {'prima': prova_il_lucchetto}
+    vero = CI._lucchetto
+    CI._lucchetto = A.LUCCHETTO
+    try:
+        assert CO._lucchetto is A.LUCCHETTO and CI._lucchetto is A.LUCCHETTO
+        CI.passo(fabbrica, ora(10, 10))
+        filo = threading.Thread(target=CI.passo, args=(fabbrica, ora(10, 30)), daemon=True)
+        filo.start()
+        filo.join(20)
+        assert not filo.is_alive(), 'passo non finisce in 20 secondi: il lucchetto chiuso due volte'
+    finally:
+        CI._lucchetto = vero
+    assert libero == [True], 'il lucchetto del programma è chiuso mentre si carica'
+    assert caricati(finto) == [CON_STORICO], caricati(finto)
+    assert str(studio_id) in json.loads(impostazione(fabbrica, 'stanze')), impostazione(fabbrica, 'stanze')
+
+
+def prova_chiave_cambiata():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    cambiata = []
+
+    def configura():                            # «Cambia la chiave» della Direzione, mentre il giro carica
+        s = fabbrica()
+        try:
+            with A.LUCCHETTO:
+                cambiata.append(cruscotto_busta.cambia_chiave(s, 'direzione'))
+                modelli.scrivi_impostazione(s, 'cruscotto_storico_del', '')
+                s.commit()
+        finally:
+            s.close()
+    finto.programma['PATCH ref'] = {'prima': configura}
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))
+    assert cambiata == [2] and caricati(finto) == [CON_STORICO], (cambiata, caricati(finto))
+    assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), 'inviati oggi e storico')]
+    assert impostazione(fabbrica, 'storico_del') == '', 'lo storico con la chiave vecchia conta come mandato'
+    # il giro dopo rimanda lo storico, con la chiave nuova
+    finto.programma.clear()
+    CI.passo(fabbrica, ora(11))
+    assert caricati(finto)[1:] == [CON_STORICO], caricati(finto)
+    ultimo = {f['path']: f['content'] for f in json.loads([r for r in finto.richieste if r[0] == 'POST albero'][-1][4])
+              ['tree']}
+    assert json.loads(da_b64u(json.loads(ultimo['direzione-storico.json'])['intestazione']))['generazione'] == 2
+
+
+def prova_controlli_niente_parte():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    prima, vero = len(CATTURA.righe), CO.controlla_pacchetto
+    CO.controlla_pacchetto = lambda p: ['Centro Nord, mese: numeri di prova che non tornano'] if p.get(
+        'pubblico') == 'reparto' else vero(p)
+    try:
+        CI.passo(fabbrica, ora(10, 10))
+        CI.passo(fabbrica, ora(10, 30))
+    finally:
+        CO.controlla_pacchetto = vero
+    assert finto.richieste == [], finto.chiamate()
+    assert con_sessione(fabbrica, CI.stato, ora(10, 30)) == ('errore', CI.BLOCCATO % CI.CONTROLLI)
+    assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), CI.CONTROLLI, False)]
+    assert any('numeri di prova che non tornano' in r for r in CATTURA.righe[prima:]), CATTURA.righe[prima:]
+
+
+def prova_guasto():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    prima, vero = len(CATTURA.righe), CO.pacchetto_controllato
+
+    def rotto(*argomenti):
+        raise RuntimeError('guasto di prova')
+    CO.pacchetto_controllato = rotto
+    try:
+        CI.passo(fabbrica, ora(10, 10))
+        assert CI.passo(fabbrica, ora(10, 30)) == ora(11)
+    finally:
+        CO.pacchetto_controllato = vero
+    assert finto.richieste == [], finto.chiamate()
+    assert impostazione(fabbrica, 'errore') == CI.GUASTO, impostazione(fabbrica, 'errore')
+    assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), CI.GUASTO, False)]
+    assert any('cruscotto online: giro non riuscito' in r for r in CATTURA.righe[prima:]), CATTURA.righe[prima:]
+    # un giro che si rompe del tutto (non si scrive nemmeno l'errore): passo finisce, e l'orario non si rifa'
+    rotti, giro = [], CI._giro
+
+    def rotto_del_tutto(fabbrica, adesso, storico):
+        rotti.append(adesso.strftime('%H:%M'))
+        raise RuntimeError('guasto di prova anche nello scrivere')
+    CI._giro = rotto_del_tutto
+    try:
+        assert CI.passo(fabbrica, ora(11)) == ora(11, 1)
+        CI.passo(fabbrica, ora(11, 1))
+    finally:
+        CI._giro = giro
+    assert len(rotti) == 1, rotti
+
+
+def prova_giro_senza_cryptography():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    vero = cruscotto_busta.disponibile
+    cruscotto_busta.disponibile = lambda: False
+    try:
+        CI.passo(fabbrica, ora(10, 10))
+        CI.passo(fabbrica, ora(10, 30))
+    finally:
+        cruscotto_busta.disponibile = vero
+    assert finto.richieste == [], finto.chiamate()
+    assert impostazione(fabbrica, 'acceso') == '0'
+    assert con_sessione(fabbrica, CI.stato, ora(10, 30)) == ('errore', CI.SPENTO_ERRORE % cruscotto_busta.NON_PARTE)
+
+
+def prova_giro_segreti_illeggibili():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    chiave = impostazione(fabbrica, 'chiave_direzione')
+    CI.passo(fabbrica, ora(10, 10))
+    for adesso, valori, testo in (
+            (ora(10, 30), {'chiave_direzione': 'dpapi:AAAA'}, cruscotto_busta.CHIAVI_ILLEGGIBILI),
+            (ora(11), {'chiave_direzione': chiave, 'chiave_reparto': ''}, cruscotto_busta.CHIAVI_ILLEGGIBILI),
+            (ora(11, 30), {'chiave_reparto': cruscotto_busta.proteggi(cruscotto_busta.testo_chiave(ALTRA)),
+                           'permesso': 'dpapi:AAAA'}, cruscotto_busta.PERMESSO_ILLEGGIBILE)):
+        imposta(fabbrica, **valori)
+        assert CI.passo(fabbrica, adesso) > adesso      # nessuna eccezione esce da passo
+        assert con_sessione(fabbrica, CI.registro)[0] == voce(adesso, testo, False), valori
+        assert impostazione(fabbrica, 'errore') == testo, valori
+    # su Windows un permesso «chiaro:» (di un database fatto fuori da Windows) non si legge
+    imposta(fabbrica, permesso='chiaro:' + base64.b64encode(PERMESSO.encode('ascii')).decode('ascii'))
+    piattaforma = sys.platform
+    try:
+        sys.platform = 'win32'
+        assert CI.passo(fabbrica, ora(12)) > ora(12)
+    finally:
+        sys.platform = piattaforma
+    assert con_sessione(fabbrica, CI.registro)[0] == voce(ora(12), cruscotto_busta.PERMESSO_ILLEGGIBILE, False)
+    assert finto.richieste == [], finto.chiamate()
+
+
+def prova_togli():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    stato = lambda adesso: con_sessione(fabbrica, CI.stato, adesso)       # noqa: E731
+    # spento, con il segno: una carica da zero con il solo README
+    imposta(fabbrica, acceso='0', togli='1', storico_del='2026-12-11')
+    assert CI.passo(fabbrica, ora(10, 10)) == ora(10, 11)
+    assert finto.chiamate() == NOMI and json.loads(finto.richieste[2][4]) == {'tree': [
+        {'path': 'README.md', 'mode': '100644', 'type': 'blob', 'content': CI.README}]}, finto.chiamate()
+    assert (impostazione(fabbrica, 'togli'), impostazione(fabbrica, 'storico_del')) == ('', '')
+    assert con_sessione(fabbrica, CI.registro)[0] == voce(ora(10, 10), 'dati tolti da internet')
+    CI.passo(fabbrica, ora(10, 11))
+    assert giri(finto) == 1, 'tolti due volte'
+    # lo spazio dei dati vuoto (409 al primo GET): non c'e' niente da togliere, va bene lo stesso
+    finto.azzera()
+    finto.programma['GET ref'] = {'stato': 409}
+    imposta(fabbrica, togli='1', storico_del='2026-12-11')
+    CI.passo(fabbrica, ora(10, 20))
+    assert finto.chiamate() == ['GET ref'], finto.chiamate()
+    assert (impostazione(fabbrica, 'togli'), impostazione(fabbrica, 'storico_del')) == ('', '')
+    assert con_sessione(fabbrica, CI.registro)[0] == voce(ora(10, 20), 'dati tolti da internet')
+    # 500: il segno resta, si riprova dopo 10 minuti e non prima
+    finto.azzera()
+    finto.programma['GET ref'] = {'stato': 500}
+    imposta(fabbrica, togli='1')
+    CI.passo(fabbrica, ora(11))
+    assert stato(ora(11)) == ('errore', CI.NON_TOLTI % (CI.NON_RISPONDE_ERRORE % 500)), stato(ora(11))
+    CI.passo(fabbrica, ora(11, 9))
+    assert giri(finto) == 1 and impostazione(fabbrica, 'togli') == '1', finto.chiamate()
+    CI.passo(fabbrica, ora(11, 10))
+    assert giri(finto) == 2, finto.chiamate()
+    # 401: il segno resta, nessuna richiesta per un'ora; una subito dopo un permesso nuovo salvato
+    finto.programma['GET ref'] = {'stato': 401}
+    CI.passo(fabbrica, ora(11, 20))
+    assert giri(finto) == 3 and impostazione(fabbrica, 'togli') == '1', finto.chiamate()
+    assert stato(ora(11, 20)) == ('errore', CI.NON_TOLTI % CI.PERMESSO_RIFIUTATO), stato(ora(11, 20))
+    CI.passo(fabbrica, ora(12, 19))
+    assert giri(finto) == 3, finto.chiamate()
+    finto.programma.clear()
+    imposta(fabbrica, permesso=cruscotto_busta.proteggi(NUOVO))
+    CI.passo(fabbrica, ora(12, 19))
+    assert giri(finto) == 4 and finto.richieste[-1][3].get('Authorization') == 'Bearer ' + NUOVO, finto.chiamate()
+    assert impostazione(fabbrica, 'togli') == '' and stato(ora(12, 19)) == ('spento', CI.SPENTO), stato(ora(12, 19))
+    # un permesso che non si legge: l'errore, il segno resta, nessuna richiesta
+    imposta(fabbrica, togli='1', permesso='dpapi:AAAA')
+    CI.passo(fabbrica, ora(12, 30))
+    assert giri(finto) == 4 and impostazione(fabbrica, 'togli') == '1', finto.chiamate()
+    assert stato(ora(12, 30)) == ('errore', CI.NON_TOLTI % cruscotto_busta.PERMESSO_ILLEGGIBILE), stato(ora(12, 30))
+    # senza organizzazione: il segno si toglie, niente da togliere, nessuna richiesta
+    imposta(fabbrica, org='')
+    CI.passo(fabbrica, ora(12, 31))
+    assert giri(finto) == 4 and impostazione(fabbrica, 'togli') == '', finto.chiamate()
+    assert con_sessione(fabbrica, CI.registro)[0] == voce(ora(12, 31), 'niente da togliere')
+
+
+def prova_registro():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    orari = con_sessione(fabbrica, CO.orari, date(2026, 12, 11))
+    CI.passo(fabbrica, ora(7))
+    for t in orari[:25]:
+        CI.passo(fabbrica, t)
+    assert giri(finto) == 25, finto.chiamate()
+    assert con_sessione(fabbrica, CI.registro) == [voce(t) for t in reversed(orari[5:25])], \
+        con_sessione(fabbrica, CI.registro)
+    # un registro rovinato vale come vuoto, con una riga senza il valore; la voce dopo lo riscrive
+    for rotto in ('non è JSON', '{"ora": "2026-12-11T10:30"}', '[{"ora": "2026-12-11T10:30", "esito": "x"}]',
+                  '[{"ora": "ieri", "esito": "x", "riuscito": true}]',
+                  '[{"ora": "2026-12-11T10:30", "esito": "x", "riuscito": 1}]'):
+        imposta(fabbrica, invii=rotto)
+        with unittest.TestCase().assertLogs(level='WARNING') as registro:
+            assert con_sessione(fabbrica, CI.registro) == [], rotto
+        assert not any(rotto in r for r in registro.output), registro.output
+    CI.passo(fabbrica, orari[25])
+    assert con_sessione(fabbrica, CI.registro) == [voce(orari[25])], con_sessione(fabbrica, CI.registro)
+
+
+def prova_stato():
+    fabbrica = mondo()
+    adesso = ora(15)
+    stato = lambda: con_sessione(fabbrica, CI.stato, adesso)         # noqa: E731
+    registro = lambda *voci: imposta(fabbrica, invii=json.dumps(list(voci)))      # noqa: E731
+    fallita = voce(ora(14, 30), CI.NON_RISPONDE, False)
+    # dal fondo della tabella
+    assert stato() == ('bene', CI.PRIMO_INVIO % ('11/12', '15:30')), stato()
+    imposta(fabbrica, ultimo_ok='2026-12-11T10:30')
+    assert stato() == ('bene', CI.TUTTO_BENE % '10:30'), stato()
+    imposta(fabbrica, ultimo_ok='2026-12-10T09:05')
+    assert stato() == ('bene', CI.TUTTO_BENE % '9:05 del 10/12'), stato()
+    registro(fallita, voce(ora(14)))
+    assert stato() == ('attenzione', CI.RIPROVO % '9:05 del 10/12'), stato()
+    imposta(fabbrica, ultimo_ok='')
+    assert stato() == ('attenzione', CI.PRIMO_FALLITO), stato()
+    # le ultime voci fallite: conta la piu' vecchia di loro, e un'ora esatta non e' «piu' di un'ora»
+    registro(fallita, voce(ora(14), CI.NON_RISPONDE, False), voce(ora(13)), voce(ora(12), CI.NON_RISPONDE, False))
+    assert stato() == ('attenzione', CI.PRIMO_FALLITO), stato()
+    registro(fallita, voce(ora(13, 59), CI.NON_RISPONDE, False), voce(ora(13)))
+    assert stato() == ('errore', CI.DA_UN_ORA), stato()
+    imposta(fabbrica, errore=CI.PERMESSO_RIFIUTATO)
+    assert stato() == ('errore', CI.BLOCCATO % CI.PERMESSO_RIFIUTATO), stato()
+    imposta(fabbrica, acceso='0')
+    assert stato() == ('errore', CI.SPENTO_ERRORE % CI.PERMESSO_RIFIUTATO), stato()
+    imposta(fabbrica, errore='')
+    assert stato() == ('spento', CI.SPENTO), stato()
+    imposta(fabbrica, togli='1', errore=CI.PERMESSO_RIFIUTATO)
+    registro(voce(ora(14)))
+    assert stato() == ('attenzione', CI.TOGLIERE), stato()
+    registro(voce(ora(14, 50), CI.RIFIUTA, False), voce(ora(14)))
+    assert stato() == ('errore', CI.NON_TOLTI % CI.RIFIUTA), stato()
+    # acceso, ma nei prossimi due mesi nessun giorno di invio
+    imposta(fabbrica, togli='', errore='', acceso='1', invii='')
+    s = fabbrica()
+    for st in s.scalars(select(modelli.Struttura)):
+        st.giorni_apertura = '0000000'
+    s.execute(delete(modelli.Appuntamento))
+    s.commit()
+    s.close()
+    assert stato() == ('attenzione', CI.NESSUN_GIORNO), stato()
+    # l'avviso della scadenza del permesso: a 30 giorni si', a 31 no
+    for scade, avviso in (('2027-01-10', CI.SCADE % '10/01/2027'), ('2027-01-11', ''), ('2026-12-11',
+                                                                                        CI.SCADE % '11/12/2026'),
+                          ('2026-12-10', ''), ('', ''), ('il 10 gennaio', '')):
+        imposta(fabbrica, permesso_scade=scade)
+        assert con_sessione(fabbrica, CI.avviso_scadenza, adesso) == avviso, (scade, avviso)
+
+
+def prova_niente_segreti():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    logging.getLogger('gestionale').debug('riga di prova')         # il registro si cattura davvero
+    veri = CO.controlla_pacchetto, CO.pacchetto_controllato
+    CI.passo(fabbrica, ora(10, 10))
+    CI.passo(fabbrica, ora(10, 30))                                  # riuscito, con lo storico
+    finto.programma['PATCH ref'] = {'stato': 500}
+    CI.passo(fabbrica, ora(11))                                      # un errore che passa da solo
+    CI.passo(fabbrica, ora(11, 2))                                   # e la sua riprova
+    finto.programma = {'GET ref': {'stato': 401}}
+    CI.passo(fabbrica, ora(11, 30))                                  # un errore che blocca
+    finto.programma = {}
+    try:
+        CO.controlla_pacchetto = lambda p: ['numeri di prova che non tornano']
+        CI.passo(fabbrica, ora(12))                                  # i controlli
+        CO.pacchetto_controllato = lambda *argomenti: 1 / 0
+        CI.passo(fabbrica, ora(12, 30))                              # un guasto
+    finally:
+        CO.controlla_pacchetto, CO.pacchetto_controllato = veri
+    CI.passo(fabbrica, ora(13))                                      # di nuovo riuscito
+    imposta(fabbrica, acceso='0', togli='1')
+    finto.programma = {'GET ref': {'stato': 401}}
+    CI.passo(fabbrica, ora(13, 10))                                  # i dati non si tolgono
+    finto.programma = {}
+    CI.passo(fabbrica, ora(14, 10))                                  # e dopo un'ora si'
+    esiti = [v['riuscito'] for v in con_sessione(fabbrica, CI.registro)]
+    assert esiti == [True, False, True, False, False, False, False, False, True], esiti
+    segreti = [PERMESSO, cruscotto_busta.testo_chiave(CHIAVE), cruscotto_busta.testo_chiave(ALTRA), '"sigillo"']
+    segreti += [impostazione(fabbrica, k).partition(':')[2] for k in ('permesso', 'chiave_direzione', 'chiave_reparto')]
+    testi = CATTURA.righe + [impostazione(fabbrica, 'invii'), impostazione(fabbrica, 'errore')]
+    assert 'riga di prova' in '\n'.join(CATTURA.righe), 'il registro non si cattura'
+    fuori = [(segreto[:12], t[:200]) for t in testi for segreto in segreti if segreto in t]
+    assert not fuori, fuori
+
+
+def prova_lavoro():
+    """L'ultima della raccolta: il filo resta acceso fino alla fine."""
+    assert autoripara.NOMI_LAVORI['cruscotto'] == 'l\'invio dei numeri al cruscotto online'
+    chiamate, vero = [], CI.passo
+
+    def finto(fabbrica, adesso):                # conta, solleva la prima volta, non tocca il database
+        chiamate.append(adesso)
+        if len(chiamate) == 1:
+            raise RuntimeError('guasto di prova')
+        return adesso + timedelta(seconds=60)
+
+    def aspetta(n):
+        fine = time.monotonic() + 10
+        while len(chiamate) < n and time.monotonic() < fine:
+            time.sleep(0.02)
+        return len(chiamate) >= n
+    CI.passo = finto
+    try:
+        filo = CI.avvia(lambda: None, A.LUCCHETTO)
+        assert filo is CI._thread and filo.name == 'cruscotto' and filo.daemon, filo
+        assert CI._lucchetto is A.LUCCHETTO, 'il lucchetto di avvia non sostituisce quello del modulo'
+        assert aspetta(1), 'il filo non chiama passo'
+        CI.sveglia()
+        assert aspetta(2) and filo.is_alive(), 'il filo si ferma dopo un errore'
+        assert CI.avvia(lambda: None) is filo, 'un secondo filo'
+    finally:
+        CI.passo = vero
+
+
 if __name__ == '__main__':
     for f in (prova_busta_si_apre, prova_intestazione_legata, prova_iv_nuovo, prova_busta_limiti,
               prova_chiave_e_collegamento, prova_cambia_chiave, prova_segreti_illeggibili, prova_proteggi_rigido,
               prova_senza_cryptography, prova_un_solo_import, prova_cinque_chiamate, prova_da_zero, prova_errori,
-              prova_orologio, prova_scadenza, prova_solo_https, prova_permesso_mai_fuori):
+              prova_orologio, prova_scadenza, prova_solo_https, prova_permesso_mai_fuori,
+              prova_aspetta_il_primo_orario, prova_orari_persi, prova_orologio_indietro, prova_riprova, prova_storico,
+              prova_buste_giuste, prova_lucchetto, prova_chiave_cambiata, prova_controlli_niente_parte, prova_guasto,
+              prova_giro_senza_cryptography, prova_giro_segreti_illeggibili, prova_togli, prova_registro,
+              prova_stato, prova_niente_segreti, prova_lavoro):                 # prova_lavoro per ultima
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)
