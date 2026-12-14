@@ -870,8 +870,9 @@ def prova_controlli_niente_parte():
     fabbrica, finto = mondo(), github()
     CI._azzera()
     prima, vero = len(CATTURA.righe), CO.controlla_pacchetto
-    CO.controlla_pacchetto = lambda p: ['Centro Nord, mese: numeri di prova che non tornano'] if p.get(
-        'pubblico') == 'reparto' else vero(p)
+    # piu' di cinque messaggi: nel registro ci vanno tutti, e' l'unico posto dove si leggono
+    sbagliati = ['Centro Nord, giorno %d: numeri di prova che non tornano' % n for n in range(1, 8)]
+    CO.controlla_pacchetto = lambda p: sbagliati if p.get('pubblico') == 'reparto' else vero(p)
     try:
         CI.passo(fabbrica, ora(10, 10))
         CI.passo(fabbrica, ora(10, 30))
@@ -880,7 +881,8 @@ def prova_controlli_niente_parte():
     assert finto.richieste == [], finto.chiamate()
     assert con_sessione(fabbrica, CI.stato, ora(10, 30)) == ('errore', CI.BLOCCATO % CI.CONTROLLI)
     assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), CI.CONTROLLI, False)]
-    assert any('numeri di prova che non tornano' in r for r in CATTURA.righe[prima:]), CATTURA.righe[prima:]
+    righe = '\n'.join(CATTURA.righe[prima:])
+    assert [m for m in sbagliati if m not in righe] == [], CATTURA.righe[prima:]
 
 
 def prova_guasto():
@@ -915,6 +917,7 @@ def prova_guasto():
     assert len(rotti) == 1, rotti
 
 
+# nel piano e' prova_senza_cryptography, come quella della busta piu' sopra: con lo stesso nome la sostituirebbe
 def prova_giro_senza_cryptography():
     fabbrica, finto = mondo(), github()
     CI._azzera()
@@ -930,6 +933,7 @@ def prova_giro_senza_cryptography():
     assert con_sessione(fabbrica, CI.stato, ora(10, 30)) == ('errore', CI.SPENTO_ERRORE % cruscotto_busta.NON_PARTE)
 
 
+# nel piano e' prova_segreti_illeggibili, come quella della busta piu' sopra: con lo stesso nome la sostituirebbe
 def prova_giro_segreti_illeggibili():
     fabbrica, finto = mondo(), github()
     CI._azzera()

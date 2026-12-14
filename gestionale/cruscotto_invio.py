@@ -270,12 +270,13 @@ class _Fermo(Exception):
 
 
 def _pacchetto(s, pubblico, adesso):
-    """Il pacchetto «oggi» (pubblico None) o lo storico del pubblico, controllato. Se non passa i controlli: i loro
-    messaggi nel registro, come fa l'indirizzo dei dati, e _Fermo(CONTROLLI)."""
+    """Il pacchetto «oggi» (pubblico None) o lo storico del pubblico, controllato. Se non passa i controlli: tutti i
+    loro messaggi nel registro, che qui e' l'unico posto dove si leggono (l'indirizzo dei dati ne scrive cinque: gli
+    altri sono nella sua risposta), e _Fermo(CONTROLLI)."""
     p, errori = cruscotto_online.pacchetto_controllato(s, pubblico, adesso)
     if errori:
         logging.error('cruscotto online, %s: numeri che non tornano (%d in tutto): %s',
-                      'storico ' + pubblico if pubblico else 'oggi', len(errori), '; '.join(errori[:5]))
+                      'storico ' + pubblico if pubblico else 'oggi', len(errori), '; '.join(errori))
         raise _Fermo(CONTROLLI)
     return p
 
