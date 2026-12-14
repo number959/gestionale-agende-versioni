@@ -123,7 +123,8 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   nelle due cartelle il 14/12/2026: senza browser 29 raccolte su 29 in tutte e due; nel browser 12 su 14 nella normale
   e 14 su 16 nell'animata, perché `prove_110_browser.py` e `prove_112_browser.py` cadono anche senza questo ramo, per
   la data e per le notifiche del gestionale di prova. Cosa manca, cosa non è stato provato e i controlli che cadono:
-  vedi *Cose aperte*.
+  vedi *Cose aperte*. Il passo 2 (la cifratura e l'invio su GitHub) è fatto a metà, nello stesso ramo: vedi anche lui in
+  *Cose aperte*.
 - **Versione 1.12.9 (5 dicembre 2026): la pianificazione delle sale anche del giorno e della settimana.** Giovanni: «Il
   report appena aggiunto deve essere, settimanale e giornaliero». Lo stesso report della 1.12.8 per un giorno o per una
   settimana dal lunedì alla domenica, in Excel e in PDF, dalla pagina Esportazioni (la parte si chiama ora
@@ -1265,12 +1266,35 @@ piccoli, o il file nella conversazione).
 
 - **Il cruscotto online, dopo il passo 1** (14 dicembre 2026, ramo `lavoro-cruscotto`). Il passo 1 (i numeri e la pagina
   in locale, vedi *Stato alla consegna*) non è unito al principale e non è pubblicato. Mancano:
-  1. *il passo 2*: la cifratura dei pacchetti, l'invio su GitHub e la parte del cruscotto in *Configura*. Con lo storico
-     preso da GitHub la pagina dovrà dire «storico non di oggi», invece di «fino a ieri», se il suo «creato» non è di
+  1. *il passo 2*, fatto a metà (14 dicembre 2026; il piano:
+     `docs/superpowers/plans/2026-12-14-cruscotto-online-passo-2.md`). Fatti e mandati sul ramo i Compiti 1-4 (da
+     107ab58 a 4ffe2fc): la busta chiusa con AES-256-GCM e le chiavi
+     protette con DPAPI (`cruscotto_busta.py`), gli orari fissi di invio e i numeri delle stanze salvati, il caricamento
+     su GitHub (`cruscotto_invio.py`, provato solo con un GitHub finto su 127.0.0.1) e il lavoro in sottofondo che manda
+     ogni 30 minuti. Tutte le prove: 30 raccolte su 30 nelle due cartelle. Ci si è fermati qui su richiesta di Giovanni.
+     Finché non c'è la pagina in *Configura* nessuno può accenderlo: il lavoro in sottofondo resta spento e non manda
+     niente. Restano il Compito 5 (*Configura → Cruscotto online* e le notifiche), il 6 (la pagina apre le buste su
+     GitHub Pages), il 7 (ritmo e ritardi nella pagina, documenti) e la revisione finale di tutto il ramo, con queste
+     correzioni piccole trovate dalle revisioni: la busta accetta solo chiavi di 32 byte; nelle prove il DPAPI finto
+     guarda se cifra o decifra, e il controllo dell'import di cryptography guarda davvero «dentro una funzione»; numeri
+     di stanza doppi, scritti a mano nel database, non devono bloccare lo storico; prove per il taglio della finestra a
+     mezzanotte, la finestra vuota e i festivi; le strutture attive lette una volta sola per i 62 giorni; una prova per
+     «il numero più grande + 1» delle stanze; il commento sui numeri delle stanze tolte (SQLite può ridare lo stesso id);
+     un rinvio di GitHub con un indirizzo rotto deve dare «permesso rifiutato»; una `Date` senza fuso va letta come
+     UTC; due prove per il tempo scaduto in connessione e per un corpo tagliato; il commento di `ATTESA_RETE` (vale per
+     ogni attesa, non per tutta la chiamata); nelle prove il risveglio del lavoro in sottofondo e il lucchetto provati
+     davvero; un piccolo lucchetto per «Manda adesso»; l'esito riuscito che ricontrolla anche organizzazione e permesso
+     prima di scrivere; la riprova più recente invece della prima; un errore inatteso nel togliere i dati che si veda
+     nello stato. Gli appunti del lavoro (`.superpowers/`) non sono nel repository: questo elenco li sostituisce.
+     Note di prima, ancora valide: con lo storico preso da GitHub la pagina dovrà dire «storico non di oggi», invece
+     di «fino a ieri», se il suo «creato» non è di
      oggi, e dopo la mezzanotte rileggerlo meno spesso: ora il giro dei 120 secondi lo rilegge finché non arriva quello
      del giorno nuovo, e da GitHub possono volerci fino a 30 minuti. La fascia prende le date dalla prima struttura
      (`cruscotto.js`, il commento `shortcut:` della fascia), ma strutture di programmi diversi possono avere altre date;
-  2. *il passo 3*: la versione, il Setup e la pubblicazione, solo con il via del committente.
+  2. *il passo 3*: la versione, il Setup e la pubblicazione, solo con il via del committente. Prima di pubblicare:
+     `strumenti/prove_installato.py` deve contare 4 lavori in sottofondo, non 3 (c'è quello del cruscotto); in
+     `static/icone/LICENZE.txt` anche le parti in Rust di cryptography; l'eseguibile deve portare dentro cryptography e
+     `_cffi_backend`.
   Non è stato provato: su Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» parte da sola
   solo sui rami `ccr-*`, ma si può lanciare a mano sul ramo: ora, prima del gestionale di prova, mette Windows in ora
   italiana con `tzutil`, come il PC della clinica, perché la prova nel browser del cruscotto la vuole, e questo non è
