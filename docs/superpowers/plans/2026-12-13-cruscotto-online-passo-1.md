@@ -385,3 +385,72 @@ Per ogni periodo (schede Settimana, Sett. scorsa, Mese, Mese scorso), nella fasc
 - Versione, guida, novità, pubblicazione della pagina, installazione in clinica: passo 3, solo con il via di Giovanni.
 - Quando si unirà la 1.12.10 (accesso dagli altri PC): gli indirizzi `/cruscotto-online/` vanno nel censimento, con la
   parte «Statistiche e report».
+
+## Decisioni prese durante il lavoro e cose rimandate
+
+Copiate dal registro di lavoro del passo 1 (che git non tiene), così restano. Ogni decisione dice perché e quanto costa
+se è sbagliata; ogni cosa rimandata dice dove è andata a finire.
+
+- Ruling R1: controlla_pacchetto nel C1 copre i due formati; ogni chiave del formato è obbligatoria, tranne: uno qualsiasi dei quattro periodi può mancare; da_confermare.giorno può essere null (e allora numero 0); Direzione vuole incassi e incassi_metodo, Reparto non li deve avere; per ogni periodo tutti i giorni fra da e a devono esserci nei giorni — perché: i vettori del C1 hanno lo storico e la lista è chiusa — se sbagliato: un pacchetto buono scartato, lo prendono prova_oggi_passa_il_controllo e prova_somme.
+- Ruling R2: le prove nel browser e le immagini usano il programma di prova con TZ=Europe/Rome — perché: la pagina ragiona in ora italiana, e su un PC in UTC fra le 23 e le 24 direbbe «nessun dato di oggi» — se sbagliato: tocca solo il modo di lanciare le prove.
+- Ruling R3: portato nel ramo 96627e1 (prove_112.py, dal ramo lavoro-accessi) come b260faa — perché: dal 7/12/2026 prove_112 cade anche sulla 1.12.9 per la data, e il Compito 2 vuole prove_112 verde — se sbagliato: è solo una prova, la stessa modifica è già nel ramo della 1.12.10.
+- Compito 1: minor (deferred): storico, date non confrontate con creato (giorni da oggi in poi, da dopo a, giorno doppio, due «Stanza 1») → Compito 2 (R4)
+- Compito 1: minor (deferred): nessun vettore con chiavi speciali in JS (constructor, __proto__, toString) → Compito 2 (R4)
+- Compito 1: minor (deferred): nessun vettore buono con nome di 80 punti di codice con un emoji → Compito 2 (R4)
+- Compito 1: minor (deferred): l'ordine per id non è provato (Centro Nord viene prima anche per nome) → Compito 2 (R4)
+- Compito 1: minor (deferred): messaggi «manca» e delle foglie con il trattino basso della chiave → Compito 2 (R4)
+- Compito 1: minor (deferred): periodi {} accettato → settimana_scorsa e mese_scorso obbligatori (R4)
+- Compito 1: minor (deferred): pulizia del nome scritta dentro pacchetto_oggi; i nomi puliti possono coincidere → funzione comune e nomi unici (R4)
+- Compito 1: minor (deferred): Configura salva ancora tab e caratteri di controllo nei nomi (anagrafiche.py) — resta fuori: il pacchetto li pulisce dove li costruisce
+- Compito 1: minor (deferred): 1.0 e 1e2 sono float in Python e interi in JS — nessun vettore deve averli; da dire al Compito 4
+- Compito 1: minor (deferred): la guardia «numero ... if giorno else 0» non ha prova (servirebbe una disdetta fra due letture)
+- Compito 1: minor (deferred): Python/JS: lo specchio usa Number.isSafeInteger(v) && v >= 0 — da dire al Compito 4
+- Ruling R4: le minori del Compito 1 su storico, vettori, mondo di prova e nomi diventano requisiti del Compito 2 (date dei giorni prima del giorno di creato, date uniche, da ≤ a, nomi delle stanze unici nel periodo, settimana_scorsa e mese_scorso sempre, nomi di struttura unici nel pacchetto con una funzione comune, in Direzione gli incassi dei giorni del periodo uguali a quelli per metodo, vettori constructor/__proto__ e nome di 80 punti di codice con emoji, Centro Sud creato prima di Centro Nord, messaggi senza trattino basso) — perché: sono nella parte che il Compito 2 cambia e costano poco prima dello specchio in JS — se sbagliato: qualche riga da togliere.
+- Ruling R5: la suite completa dopo il giro 1 non si rilancia a parte, la rilancia il Compito 2 su C1+C2 — perché: il giro tocca solo cruscotto_online.py, le sue prove e i vettori, e passano prove, prove_112 e prove_cruscotto_online — se sbagliato: un guasto del C1 esce nel Compito 2 e si corregge lì.
+- Nota per dopo (non di questo piano): la 1.12.9 ascolta solo su 127.0.0.1 (app.presa_in_ascolto), quindi /cruscotto-online/ è solo per il PC stesso. Quando lavoro-accessi (altri PC) e lavoro-cruscotto si uniscono, le rotte /cruscotto-online/ vanno nel censimento degli accessi, con gli incassi solo a chi ha la cassa.
+- Compito 2: minor (deferred): chiavi non permesse scritte con il trattino basso (due revisori) → Compito 3 (R6.1)
+- Compito 2: minor (deferred): «da dopo a» dà a cascata altri messaggi → Compito 3 (R6.2)
+- Compito 2: minor (deferred): giorni senza limite di numero → Compito 3 (R6.3, al massimo 61)
+- Compito 2: minor (deferred): nessuna prova del pacchetto storico di lunedì e il primo del mese → Compito 3 (R6.4)
+- Compito 2: minor (deferred): generatore dei vettori non nel repository (è in scratchpad/compito2, rifà il JSON byte per byte, copiato nel workspace) → Compito 3 (R6.5)
+- Compito 2: minor (deferred): commento shortcut: vago → Compito 3 (R6.6)
+- Compito 2: minor (deferred): un salvataggio durante la costruzione fa fallire il controllo del pacchetto (gara.py dell'attacco) → Compito 3 (R6.7, si ricostruisce una volta)
+- Ruling R6: le sette minori del Compito 2 diventano requisiti del Compito 3 (stessi file, e il Compito 4 deve copiare regole e messaggi esatti) — perché: dopo lo specchio in JS ogni cambio di messaggio costa il doppio — se sbagliato: righe in più in un compito già piccolo.
+- Compito 3: minor (deferred): la regola dei 61 giorni conta anche i giorni doppi o di oggi (due messaggi) — resta (R7)
+- Compito 3: minor (deferred): due cascate di messaggi del Compito 2 (stanza che non somma: totale e fatti; giorno mancante in due periodi) — restano (R7)
+- Compito 3: minor (deferred): manca il primo del mese che non è lunedì (1/12/2026) nella prova dello storico → Compito 4 (R7)
+- Compito 3: minor (deferred): prova_indirizzi non prova la lista _FILE_PAGINA → Compito 4 (R7: /cruscotto-online/index.html fra i 404)
+- Compito 3: minor (rifiutato): «Clinica Collina» non sarebbe fra i nomi inventati — invece c'è (gestionale/CLAUDE.md:51, come dice la revisione)
+- Ruling R7: «un difetto, un messaggio» vale solo per «da dopo a» (R6.2); le altre cascate restano — perché: la prova del piano confronta Python e JavaScript solo sul verdetto, e i messaggi si leggono solo nel 500 e nel registro — se sbagliato: messaggi doppi nel registro, mai un numero sbagliato. Le due prove piccole (1/12/2026, index.html fra i 404) entrano nel Compito 4.
+- Compito 4: minor (deferred): fetch senza tempo massimo, una lettura che non risponde blocca la pagina (due revisori) → Compito 5 (R8.1)
+- Compito 4: minor (deferred): il primo disegno di Oggi aspetta lo storico → Compito 5 (R8.2)
+- Compito 4: minor (deferred): «1 appuntamenti» → Compito 5 (R8.3)
+- Compito 4: minor (deferred): nome di riserva «struttura n. N» / «strutture n. N», e doppione con un nome valido → Compito 5 (R8.4)
+- Compito 4: minor (deferred): nessuna prova con da_confermare senza giorno → Compito 5 (R8.5)
+- Compito 4: minor (deferred): aiuto BigInt e somma pubblica con lo stesso nome → Compito 5 (R8.6)
+- Compito 4: minor (deferred): nomi con caratteri di direzione (U+202E) rovesciano la frase intorno → Compito 5 (R8.7: <bdi> nella pagina; i controlli restano come sono)
+- Compito 4: minor (deferred): lo storico non letto all'apertura non si rilegge col giro dei 120 s → Compito 5 (R8.8)
+- Compito 4: minor (deferred): la docstring della prova nel browser dice TZ=Europe/Rome, che su Windows non vale → Compito 5 (R8.10)
+- Compito 4: minor (deferred): animata senza la nuova prova → Compito 6 (già nel piano)
+- Ruling R8: le minori del Compito 4 diventano requisiti del Compito 5 (stessi tre file e la stessa prova); in più «oggi» in ora italiana con formatToParts invece del testo di en-CA (R8.9) — perché: il Compito 5 riscrive comunque carica/aggiorna e i riquadri, e la pagina andrà sui telefoni (Safari, non provato qui) — se sbagliato: righe in più nel Compito 5.
+- Ruling R9a: approvato il giro 1 del Compito 5, che allarga la regola delle letture del piano (riga 292) e di R8.8 — perché: una pagina lasciata aperta di notte mostrerebbe i periodi sbagliati sotto «fino a ieri» — se sbagliato: una lettura dello storico in più al giorno, e una ogni 120 s finché non si può mostrare; si torna alla riga di prima.
+- Compito 5: minor (deferred): la regola solo della pagina «stesse date in tutte le strutture» (non è in controlla_pacchetto, spegne tutte e quattro le schede, conta anche le strutture con errori, non è provata; con "da": {"toString": 0} si rompe e ferma il giro dei 120 s, anche in vistaPeriodo) → Compito 6 (R9.1-2: si toglie, la fascia prende le date dalla prima struttura; il giro dei 120 s chiama sempre aggiorna)
+- Compito 5: minor (deferred): aria-busy resta vero finché non arriva anche lo storico → Compito 6 (R9.3)
+- Compito 5: minor (deferred): euro() sbaglia l'ultimo centesimo sopra 2^46·100 centesimi → Compito 6 (R9.4)
+- Compito 5: minor (deferred): un ?pubblico= scritto male dà la Direzione con gli incassi → Compito 6 (R9.5)
+- Compito 5: minor (deferred): al Reparto un motivo può dire «incassi» → Compito 6 (R9.6)
+- Compito 5: minor (deferred): reparto_senza_incassi guarda solo il testo del body → Compito 6 (R9.7)
+- Compito 5: minor (deferred): non provato lo storico del Reparto servito alla Direzione → Compito 6 (R9.8)
+- Compito 5: minor (risolto nel giro 1): uno storico con risposta 200 che non si può mostrare non si rileggeva
+- Compito 5: minor (deferred, non si fa): sommaPeriodo ricontrolla le strutture già controllate — solo lavoro in più, con poche strutture
+- Nota per il passo 2: con lo storico da GitHub, la regola «non di oggi» lo riscarica ogni 120 s dalla mezzanotte finché il programma non carica quello nuovo; servono l'avviso «storico non di oggi» e un ritmo più lento.
+- Ruling R9: le minori del Compito 5 entrano nel Compito 6 come passo 0, prima della copia nell'animata — perché: sono nei file che il Compito 6 copia e prova tutti — se sbagliato: un commit in più nel Compito 6.
+- Compito 6: minor (deferred): le prove di R9.5 non fissano la regola chiusa (manca un valore che non è né «direzione» né «reparto», e ?pubblico= vuoto) → correzione dopo la revisione finale
+- Compito 6: minor (deferred): con il parametro doppio ?pubblico=direzione&pubblico=reparto conta il primo e si apre la Direzione, contro la frase del LEGGIMI → correzione dopo la revisione finale
+- Compito 6: minor (deferred): in PASSAGGIO_DI_CONSEGNE mancano (a) per le immagini dal programma di prova le strutture vanno rinominate in una copia del database di prova; (b) nella matrice degli ambulatori il 25 e il 26/12 risultano «libera» e non «chiusa» (linea principale, da capire) → correzione dopo la revisione finale
+- Revisione finale: revisione e attacco «With fixes», 0 Critical, 0 Important, nessun ruling contestato. Minori: F1 (la nota del passo 2 è solo nel registro), F2 (regola del pubblico, = righe 112-113), F3 (prove nel browser del cruscotto su «Prove su Windows», che è in UTC), F4 (LEGGIMI: incassi anche per giorno), A1 (il nome del parametro non è chiuso: ?publico=reparto, ?Pubblico=reparto, #pubblico=reparto danno la Direzione), A2 (8.0 e 1e0: Python no, la pagina sì; riga 45 ora provata)
+- Revisione finale, minori rimandate: non servono, per tutti e due i revisori, i nomi con tab salvati da Configura, la guardia «numero ... if giorno else 0» senza prova, le due cascate di messaggi (R7) e sommaPeriodo; già fatta: Number.isSafeInteger; 1.0 e 1e2 → A2 (un commento shortcut); la nota sull'unione con lavoro-accessi è già in PASSAGGIO_DI_CONSEGNE; la nota del passo 2 → F1 (in PASSAGGIO_DI_CONSEGNE); le tre minori del Compito 6 → correzione unica (la b non è un difetto: «Chiusa nei giorni festivi» è spenta di base, modelli.py:140).
+- Ruling R10: la correzione unica fa F1, F2 con A1 e le righe 112-113 (una sola regola: la Direzione solo con l'indirizzo nudo o proprio «?pubblico=direzione»), F3 (Windows di GitHub in ora italiana in prove.yml e una frase nei documenti), F4, A2 (solo un commento shortcut, niente codice), riga 114 (b scritta come spiegazione) — perché: sono tutte piccole e nei file del passo 1, e A1 chiude anche il parametro doppio — se sbagliato: la riga di prove.yml non è provata su Windows; se tzutil non va cade solo «Prove su Windows» e si toglie la riga.
+- Ruling R11: CLAUDE.md (radice e gestionale/) lascia il comando del programma di prova senza TZ=Europe/Rome — perché: il lavoro ora si fa sul PC di Giovanni, che è in ora italiana, e il capitolo del cruscotto nel LEGGIMI lo dice; le istruzioni del progetto sono fuori da questo passo — se sbagliato: in una sessione Linux in UTC la prova nel browser del cruscotto può cadere nell'ora dopo la mezzanotte italiana; si aggiunge TZ=Europe/Rome alle due righe.
+- Ruling R12: nel piano la riga 269 («da ?pubblico=reparto, altrimenti direzione») resta come storia del lavoro — perché: il piano dice cosa si è deciso allora; la regola di adesso è nel codice, nel suo commento e nel LEGGIMI — se sbagliato: chi legge il piano per il passo 2 trova la regola vecchia, ma il commento shortcut in cruscotto.js gli dice che cambia.
+- Revisione finale: complete (correzione 952c6e9..024d27c, verifica pulita, 2 osservazioni fuori dalla correzione regolate con R11 e R12)
