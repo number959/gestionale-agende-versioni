@@ -831,7 +831,7 @@ def prova_stanze_salvate_rovinate():
 
 def prova_pacchetto_controllato():
     s, nord = mondo()
-    veri, costruiti, risposte = (CO.controlla_pacchetto, CO.pacchetto_oggi), [], []
+    veri, costruiti, risposte = (CO.controlla_pacchetto, CO.pacchetto_oggi, CO.datetime), [], []
     CO.pacchetto_oggi = lambda ses, adesso: costruiti.append(adesso) or veri[1](ses, adesso)
     CO.controlla_pacchetto = lambda p: risposte.pop(0) if risposte else veri[0](p)
     try:
@@ -841,13 +841,19 @@ def prova_pacchetto_controllato():
         risposte[:], costruiti[:] = [['x'], ['y']], []      # sbaglia sempre: gli errori dell'ultimo giro
         p, errori = CO.pacchetto_controllato(s, None, ADESSO)
         assert (errori, len(costruiti), p['tipo']) == (['y'], 2, 'oggi'), (errori, costruiti)
-        # la rotta: 500 con lo stesso JSON del passo 1; senza adesso, ogni giro ha la sua ora
-        risposte[:], costruiti[:] = [['x'], ['x']], []
+        # la rotta: 500 con lo stesso JSON del passo 1; senza adesso, ogni giro chiede l'ora a datetime.now()
+        ore = [ADESSO, ADESSO + timedelta(minutes=1)]
+
+        class Orologio(datetime):           # un'ora diversa a ogni domanda: un'ora sola per i due giri si vede
+            @classmethod
+            def now(cls, tz=None):
+                return ore.pop(0)
+        CO.datetime, risposte[:], costruiti[:] = Orologio, [['x'], ['x']], []
         r = A.app.test_client().get('/cruscotto-online/dati/oggi.json')
         assert (r.status_code, r.get_json()) == (500, {'errore': 'numeri che non tornano', 'dettagli': ['x']}), r.data[:300]
-        assert len(costruiti) == 2 and all(abs(x - datetime.now()) < timedelta(minutes=1) for x in costruiti), costruiti
+        assert costruiti == [ADESSO, ADESSO + timedelta(minutes=1)], costruiti
     finally:
-        CO.controlla_pacchetto, CO.pacchetto_oggi = veri
+        CO.controlla_pacchetto, CO.pacchetto_oggi, CO.datetime = veri
     p, errori = CO.pacchetto_controllato(s, 'direzione', STORICO)
     assert (errori, p['pubblico'], p['creato']) == ([], 'direzione', '2026-12-10T10:00'), (errori, p['creato'])
     s.close()
