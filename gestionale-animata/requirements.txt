@@ -21,3 +21,6 @@ certifi>=2025.1.31
 # «Statistiche e report», reportlab.graphics.charts). Python puro dalla 4.0, funziona senza rete e nell'eseguibile;
 # i caratteri sono quelli del programma, in dati/caratteri
 reportlab>=5.0.1,<6
+# le buste chiuse a chiave del cruscotto online (AES-256-GCM), solo in cruscotto_busta.py e solo dentro le funzioni:
+# senza, il programma parte lo stesso e il cruscotto resta spento
+cryptography>=51.0.1,<52

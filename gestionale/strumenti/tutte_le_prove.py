@@ -34,7 +34,7 @@ SENZA_BROWSER = ['prove.py', 'prove2.py', 'prove100.py', 'prove200.py', 'prove_1
                  'prove_personalizzazione.py', 'prove_15.py', 'prove_16.py', 'prove_17.py', 'prove_18.py',
                  'prove_19.py', 'prove_191.py', 'prove_110.py', 'prove_autoriparazione.py', 'prove_111.py', 'prove_111_importa.py', 'prove_111_turni.py',
                  'prove_112.py', 'prove_112_excel.py', 'prove_report_sale.py', 'prove_tariffari.py',
-                 'prove_cruscotto_online.py', 'campagna.py']
+                 'prove_cruscotto_online.py', 'prove_cruscotto_invio.py', 'campagna.py']
 # in quest'ordine: prima quelle che non cambiano niente, per ultima quella che cambia l'indirizzo degli aggiornamenti
 NEL_BROWSER = ['prove_guida_browser.py', 'prove_sicurezza_browser.py', 'prove_animazioni.py', 'prove_icone_animate.py',
                'prove_tendine_browser.py', 'prove_15_browser.py', 'prove_17_browser.py', 'prove_18_browser.py',
