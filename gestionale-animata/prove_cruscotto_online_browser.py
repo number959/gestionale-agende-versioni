@@ -6,10 +6,11 @@ Su Linux il programma di prova si avvia con TZ=Europe/Rome; su Windows senza TZ:
 italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - oggi_come_i_dati: aperta /cruscotto-online/, ogni struttura di dati/oggi.json (come l'ha letto la pagina) ha il suo
   riquadro con il nome, l'ora dei dati e gli stessi numeri, e la fascia «Gruppo» le somme; la pagina legge solo
-  oggi.json e lo storico del suo pubblico (Direzione, o Reparto con ?pubblico=reparto); il pubblico e' chiuso: con
-  ?pubblico= solo «direzione» scritto proprio cosi' e' la Direzione, ogni altra cosa («Reparto», «reparto ») il
-  Reparto; con un pacchetto inventato le somme, «da confermare» nella fascia solo con lo stesso giorno, i filtri,
-  «Aggiorna» e la rilettura ogni 120 secondi;
+  oggi.json e lo storico del suo pubblico (Direzione, o Reparto con ?pubblico=reparto); il pubblico e' chiuso: la
+  Direzione solo con l'indirizzo nudo o con proprio «?pubblico=direzione», ogni altro indirizzo, anche scritto male
+  («Reparto», «reparto », ?pubblico=tutti, ?publico=reparto, #pubblico=reparto, il parametro due volte…), il Reparto,
+  che chiede solo storico-reparto.json e in nessuna scheda ha «incass» o «€»; con un pacchetto inventato le somme,
+  «da confermare» nella fascia solo con lo stesso giorno, i filtri, «Aggiorna» e la rilettura ogni 120 secondi;
 - i nomi: una struttura senza un nome valido si chiama «struttura n. 2», con le stesse parole nel titolo e nel
   motivo; un nome valido uguale a quello di ripiego di un'altra da' «dati non validi»; un nome che comincia con un
   carattere di direzione (U+202E) sta dentro <bdi>; «1 appuntamento» al singolare; «da confermare» senza giorno nel
@@ -395,6 +396,21 @@ with sync_playwright() as p:
         ok('con ?pubblico=%s: «Cruscotto del gruppo · %s» e storico-%s.json' % (scritto, chi.capitalize(), chi),
            pg.text_content('#titolo') == 'Cruscotto del gruppo · ' + chi.capitalize()
            and sorted(set(letti)) == ['oggi.json', 'storico-%s.json' % chi], (pg.text_content('#titolo'), letti))
+    # la regola vale per tutto quello che segue l'indirizzo: la Direzione solo con l'indirizzo nudo o con proprio
+    # «?pubblico=direzione»; ogni altra cosa, anche scritta male, il Reparto, senza incassi in nessuna scheda
+    for dopo in ('?pubblico=tutti', '?pubblico=', '?pubblico=direzione&pubblico=reparto', '?publico=reparto',
+                 '?Pubblico=reparto', '?reparto', '#pubblico=reparto'):
+        letti.clear()
+        apri(pg, PAGINA + dopo)
+        pulito = [pg.evaluate(SENZA_INCASSI)]
+        for i in range(1, 5):
+            scheda(pg, i)
+            pulito.append(pg.evaluate(SENZA_INCASSI))
+        ok('con %s: «Cruscotto del gruppo · Reparto», storico-reparto.json e mai quello della Direzione; in nessuna '
+           'scheda, con ogni <details> aperto, «incass» o «€»' % dopo,
+           pg.text_content('#titolo') == 'Cruscotto del gruppo · Reparto'
+           and sorted(set(letti)) == ['oggi.json', 'storico-reparto.json'] and all(pulito),
+           (pg.text_content('#titolo'), letti, pulito))
 
     # ------------------------------------------------------- le somme e i filtri, con un pacchetto inventato
     servi(pg, pacchetto(NORD, SUD))

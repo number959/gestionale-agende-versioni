@@ -44,6 +44,11 @@ jobs:
           set "TEMP=%RUNNER_TEMP%" & set "TMP=%RUNNER_TEMP%"
           python strumenti\tutte_le_prove.py
 
+      # Windows in ora italiana, come il PC della clinica: la prova nel browser del cruscotto la vuole
+      - name: Windows in ora italiana
+        shell: cmd
+        run: tzutil /s "W. Europe Standard Time"
+
       - name: Gestionale di prova in sottofondo
         shell: pwsh
         working-directory: ${{ matrix.cartella }}

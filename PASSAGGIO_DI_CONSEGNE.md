@@ -1265,14 +1265,22 @@ piccoli, o il file nella conversazione).
 
 - **Il cruscotto online, dopo il passo 1** (14 dicembre 2026, ramo `lavoro-cruscotto`). Il passo 1 (i numeri e la pagina
   in locale, vedi *Stato alla consegna*) non è unito al principale e non è pubblicato. Mancano:
-  1. *il passo 2*: la cifratura dei pacchetti, l'invio su GitHub e la parte del cruscotto in *Configura*;
+  1. *il passo 2*: la cifratura dei pacchetti, l'invio su GitHub e la parte del cruscotto in *Configura*. Con lo storico
+     preso da GitHub la pagina dovrà dire «storico non di oggi», invece di «fino a ieri», se il suo «creato» non è di
+     oggi, e dopo la mezzanotte rileggerlo meno spesso: ora il giro dei 120 secondi lo rilegge finché non arriva quello
+     del giorno nuovo, e da GitHub possono volerci fino a 30 minuti. La fascia prende le date dalla prima struttura
+     (`cruscotto.js`, il commento `shortcut:` della fascia), ma strutture di programmi diversi possono avere altre date;
   2. *il passo 3*: la versione, il Setup e la pubblicazione, solo con il via del committente.
   Non è stato provato: su Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» parte da sola
-  solo sui rami `ccr-*`, ma si può lanciare a mano sul ramo), su Safari e Firefox (solo Chromium), e quanto ci mette lo
-  storico sul database della clinica (si fa a ogni richiesta, con i giorni dal primo del mese scorso a ieri). Quando
-  `lavoro-accessi` (l'accesso dagli altri PC) e `lavoro-cruscotto` si uniscono, le rotte `/cruscotto-online/` vanno nel
-  censimento degli accessi (`accessi.CENSIMENTO`), con gli incassi (`dati/storico-direzione.json`) solo a chi ha la
-  cassa.
+  solo sui rami `ccr-*`, ma si può lanciare a mano sul ramo: ora, prima del gestionale di prova, mette Windows in ora
+  italiana con `tzutil`, come il PC della clinica, perché la prova nel browser del cruscotto la vuole, e questo non è
+  ancora stato provato), su Safari e Firefox (solo Chromium), e quanto ci mette lo storico sul database della clinica
+  (si fa a ogni richiesta, con i giorni dal primo del mese scorso a ieri). Quando `lavoro-accessi` (l'accesso dagli
+  altri PC) e `lavoro-cruscotto` si uniscono, le rotte `/cruscotto-online/` vanno nel censimento degli accessi
+  (`accessi.CENSIMENTO`), con gli incassi (`dati/storico-direzione.json`) solo a chi ha la cassa.
+  I nomi delle strutture del gestionale di prova (da `seed.py`) non sono inventati: per le immagini del cruscotto prese
+  dal gestionale di prova vanno prima rinominate in una copia del suo database (per il passo 1 sono diventate Centro
+  Nord e Centro Sud). Quei nomi non si scrivono mai.
 
 - **Tre controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
   cruscotto, sul principale con la correzione della data di `prove_112.py` (b260faa), con un gestionale di prova appena
@@ -1292,6 +1300,9 @@ piccoli, o il file nella conversazione).
      prova e il pomeriggio è «chiusa».
   Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure, e niente notifiche sopra la griglia
   prima del passaggio del mouse. Non sono state toccate in questo ramo.
+  Nel gestionale di prova, nella matrice degli ambulatori del punto 3, il 25 e il 26/12 restano «libera» e non «chiusa»:
+  «Chiusa nei giorni festivi» è spenta di base (`modelli.py:140`) e `strumenti/demo.py` chiude solo il 24. È la regola
+  del principale, non un difetto.
 
 - **Altri PC e «Statistiche e report»** (21 novembre 2026, Giovanni: «voglio pure che il modulo agenda sala operatoria
   sia accessibile da altri PC così come gli altri moduli, le esportazioni devono risiedere nel modulo statistiche che

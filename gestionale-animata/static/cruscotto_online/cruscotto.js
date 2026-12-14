@@ -72,6 +72,8 @@
   const FOGLIE = {
     visto: [() => true, ''],
     // true non e' un numero; i numeri arrivano fino al piu' grande che JavaScript tiene esatto
+    // shortcut: 8.0 o 8e0 (e «formato» 1.0) dopo JSON.parse sono interi e qui passano, mentre Python li rifiuta; oggi i
+    // pacchetti li scrive solo il programma, con interi: da rivedere quando li scriveranno altri programmi
     numero: [v => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0,
       'deve essere un numero intero da 0 a ' + Number.MAX_SAFE_INTEGER],
     data: [v => giornoVero(v) !== null, 'deve essere una data vera, come 2026-12-11'],
@@ -232,9 +234,9 @@
   }
 
   // ------------------------------------------------------------------ le somme del gruppo
-  // il pubblico e' chiuso: senza ?pubblico= la Direzione; con, la Direzione solo per «direzione» scritto proprio cosi',
-  // e ogni altra cosa (anche «Reparto» o «reparto ») il Reparto, che non vede gli incassi
-  const PUBBLICO = [null, 'direzione'].includes(new URLSearchParams(location.search).get('pubblico')) ? 'direzione' : 'reparto';
+  // il pubblico e' chiuso: la Direzione solo con l'indirizzo nudo o con proprio «?pubblico=direzione», se no il Reparto
+  // shortcut: al passo 2 il frammento del link portera' la chiave e il pubblico verra' da lei: questa riga cambiera'
+  const PUBBLICO = location.hash === '' && ['', '?pubblico=direzione'].includes(location.search) ? 'direzione' : 'reparto';
   const ELEMENTO_OGGI = SCHEMA_OGGI.strutture[0];
   const ELEMENTO_STORICO = SCHEMA_STORICO[PUBBLICO].strutture[0];
   // come si chiama una struttura nella pagina: con il suo nome o, se il suo non va, «struttura n. 2» (le stesse parole
