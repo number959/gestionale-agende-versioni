@@ -7,7 +7,7 @@ import os
 from datetime import datetime, date, time, timedelta
 from math import gcd
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from modelli import (Struttura, Risorsa, Operatore, Turno, Appuntamento, Modifica,
                      Assenza, Chiusura, Paziente, Prestazione, STATI_ATTIVI,
                      ETICHETTA_TIPO_VISITA, ETICHETTA_STATO, cartella_risorse)
@@ -481,7 +481,9 @@ class Regole:
     chiedono la stessa cosa per decine di giorni."""
 
     def __init__(self, ses, dal, al):
-        self.turni = ses.scalars(select(Turno)).all()
+        # solo quelli che valgono in almeno uno di quei giorni: i turni di un giorno si accumulano per anni
+        self.turni = ses.scalars(select(Turno).where(
+            Turno.valido_da <= al, or_(Turno.valido_a == None, Turno.valido_a >= dal))).all()
         self.assenze = ses.scalars(select(Assenza).where(Assenza.al >= dal, Assenza.dal <= al)).all()
         self.chiusure = ses.scalars(select(Chiusura).where(Chiusura.al >= dal, Chiusura.dal <= al)).all()
         self.struttura_di_stanza = dict(ses.execute(select(Risorsa.id, Risorsa.struttura_id)).all())
