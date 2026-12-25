@@ -22,7 +22,7 @@ script `prove_*.py`, un GitHub finto in HTTPS su 127.0.0.1 e Playwright.
 **Progetto:** `docs/superpowers/specs/2026-12-13-cruscotto-fhir-design.md` con la nota in cima (la prima versione ha
 solo i numeri del nostro programma) e il piano del passo 1 (`2026-12-13-cruscotto-online-passo-1.md`: «Fuori da questo
 passo» e le decisioni R1–R12). La busta, il trasporto e i ritmi sono decisi qui, nelle sezioni Formati e Testi e nelle
-decisioni D1–D22 in fondo. Da quel progetto **non** si fanno: buste a chiave pubblica, timbri, elenco firmato, pubblico
+decisioni D1–D26 in fondo. Da quel progetto **non** si fanno: buste a chiave pubblica, timbri, elenco firmato, pubblico
 Prova, FHIR, kit.
 
 ## Vincoli di tutto il lavoro
@@ -130,7 +130,7 @@ caratteri. Nel frammento ci sono esattamente `p` e `k`.
 | `cruscotto_togli` | `'1'`: al prossimo passo si toglie tutto da GitHub |
 | `cruscotto_invii` | JSON, gli ultimi 20 `{"ora", "esito", "riuscito"}`, il più nuovo prima |
 | `cruscotto_errore` | l'errore che blocca, vuoto se non c'è |
-| `cruscotto_ultimo_ok` | l'ora dell'ultimo invio riuscito, `AAAA-MM-GGTHH:MM` |
+| `cruscotto_ultimo_ok` | l'ora dell'ultimo invio riuscito con l'organizzazione salvata, `AAAA-MM-GGTHH:MM`, o vuoto |
 
 ## Testi
 
@@ -179,16 +179,19 @@ PERMESSO_NON_VALIDO = "Il permesso ha solo lettere, numeri e trattini bassi: cop
 SERVE_TUTTO = "Per accendere servono il nome dell'organizzazione e il permesso."
 TROPPO_PRESTO = "Un invio è appena partito: riprova tra due minuti."
 SENZA_CHIAVI = "Le chiavi si creano quando accendi il cruscotto."
+PRIMA_UN_INVIO = ("Il collegamento si può dare solo dopo il primo invio riuscito: premi «Manda adesso», aspetta un "
+                  "minuto e riprova.")
 CHIAVE_NUOVA = "Chiave nuova per %s: il collegamento di prima non apre più i dati nuovi. Dai quello nuovo di persona."
-TOLTI = "I dati si tolgono da internet adesso, e il cruscotto resta spento."
+TOLTI = ("I dati si tolgono da internet adesso, e il cruscotto resta spento. GitHub può tenerne ancora per un po' una "
+         "copia, sempre chiusa a chiave.")
 AVVISO_COLLEGAMENTO = ("Il collegamento è la chiave: chi lo ha, vede i numeri. Dallo solo di persona, mai per email o "
                        "chat; anche la foto del QR è una chiave.")
 VEDI = "Questo è tutto quello che esce dal PC, prima di essere chiuso nella busta. Non parte nient'altro."
 SALVATO = "Salvato."
 APPUNTI = "Adesso cancellalo dagli appunti di Windows: Win+V → «Cancella tutto»."
-ACCESO = "Cruscotto acceso: il primo invio parte al prossimo orario."
+ACCESO = "Cruscotto acceso: il primo invio parte al prossimo orario, o subito con «Manda adesso»."
 SPENTO_ORA = "Cruscotto spento."
-CHIESTO = "Invio chiesto: parte entro un minuto."
+CHIESTO = "Invio chiesto: parte entro un minuto. Poi riapri questa pagina per vedere com'è andato."
 PRIMA_ACCENDI = "Il cruscotto è spento: accendilo prima."
 ```
 
@@ -520,7 +523,8 @@ Un giro:
 4. in una sessione nuova, `with _lucchetto:` si rileggono le impostazioni, si scrive l'esito e si fa commit:
    - riuscito: `cruscotto_ultimo_ok`, `cruscotto_errore` vuoto, `cruscotto_permesso_scade` (se `carica` ha dato una
      data), con lo storico `cruscotto_storico_del` = oggi (solo se le generazioni delle chiavi sono ancora quelle delle
-     buste), la voce «inviati oggi» o «inviati oggi e storico»;
+     buste), la voce «inviati oggi» o «inviati oggi e storico» (dal Compito 5, con l'organizzazione o il permesso
+     cambiati intanto, solo la voce);
    - `ErroreCaricamento` temporaneo: solo la voce, con il testo;
    - bloccante: la voce con il testo, e `cruscotto_errore` = il testo solo se l'organizzazione e il permesso salvati
      sono ancora quelli usati.
@@ -610,9 +614,10 @@ riga che vale:
 - Modifica: `gestionale/app.py` (`cruscotto_configura.collega(app, ses, LUCCHETTO)` dopo `cruscotto_online.collega`);
   `gestionale/templates/_menu.html` (riga 10: `'cruscotto_online'` in `_configura`; la voce subito dopo «Email e
   WhatsApp»: `<b>Cruscotto online</b><small>numeri chiusi a chiave su GitHub, collegamenti</small>`);
-  `gestionale/cruscotto_invio.py` (`notifiche`); `gestionale/segreteria.py` (`notifiche_di` aggiunge
-  `cruscotto_invio.notifiche(s, adesso)`); `gestionale/LEGGIMI.md` e, a mano, `gestionale-animata/LEGGIMI.md` (la parte
-  di Configura nel capitolo del cruscotto)
+  `gestionale/cruscotto_invio.py` (`notifiche`, `chiedi_invio` con `subito` e le tre correzioni in «Nell'invio»);
+  `gestionale/segreteria.py` (`notifiche_di` aggiunge `cruscotto_invio.notifiche(s, adesso)`); `gestionale/LEGGIMI.md`
+  e, a mano, `gestionale-animata/LEGGIMI.md` (la parte di Configura nel capitolo del cruscotto; anche: prima di cambiare
+  organizzazione «Togli i dati da internet», se no i dati restano in quella di prima, chiusi a chiave)
 - Prova: `gestionale/prove_cruscotto_invio.py`
 
 **Interfacce:**
@@ -621,12 +626,15 @@ riga che vale:
   `chiedi_invio`, `sveglia`).
 - Produce: il Blueprint `'cruscotto_configura'`, rotta `/configura/cruscotto-online` (GET e POST), endpoint
   `cruscotto_configura.pagina`, sezione `'cruscotto_online'`; `cruscotto_invio.notifiche(s, adesso) -> list[dict]`
-  (chiavi `chiave`, `titolo`, `testo`, `link`, `azioni`, `livello` come in `invii.notifiche`).
+  (chiavi `chiave`, `titolo`, `testo`, `link`, `azioni`, `livello` come in `invii.notifiche`);
+  `cruscotto_invio.chiedi_invio(adesso, subito=False) -> bool`.
 
 La pagina, dall'alto: lo stato e l'avviso di scadenza; Accendi, Spegni, Manda adesso; GitHub (organizzazione; permesso in
 un campo password mai riempito, con `autocomplete="new-password"` e «salvato il GG/MM/AAAA, scade il GG/MM/AAAA»
 quando li sa); Collegamenti, per «Direzione (con gli incassi)» e «Reparto (senza incassi)»: «chiave n. N» (da
-`cruscotto_generazione_<pubblico>`: la pagina non chiama mai `chiave()`), «Mostra il collegamento», «Cambia la chiave»,
+`cruscotto_generazione_<pubblico>`: la pagina non chiama mai `chiave()`), «Mostra il collegamento», «Cambia la chiave»
+(con `confirm`: «Cambiare la chiave della Direzione? Il collegamento di adesso non aprirà più i dati nuovi: quello nuovo
+va dato di persona.», o «… del Reparto? …»),
 e `AVVISO_COLLEGAMENTO`; «Vedi cosa viene mandato»: `VEDI`, i link a `/cruscotto-online/` (Direzione) e a
 `/cruscotto-online/?pubblico=reparto`, e i tre `dati/` con `download`; Nomi sul cruscotto, in sola lettura: struttura e
 stanze con il nome del programma accanto a quello del cruscotto; «Togli i dati da internet» con `confirm` come gli
@@ -639,19 +647,37 @@ lucchetto, con commit (nessuna chiama `nomi_stanze` o i `pacchetto_*` tenendolo)
   `ORG_NON_VALIDA`) e permesso (vuoto = non cambia; ogni spazio e a capo tolto, al massimo 255 caratteri,
   `^[A-Za-z0-9_]+$`, se no `PERMESSO_NON_VALIDO`); un permesso nuovo si salva con `proteggi` (`NON_PROTEGGE` → niente
   salvato, resta spento), e solo allora `cruscotto_permesso_del` = oggi e `cruscotto_permesso_scade` e
-  `cruscotto_errore` vuoti; un'organizzazione diversa da quella salvata svuota `cruscotto_storico_del`; `sveglia()`;
-  `SALVATO`, e con un permesso nuovo anche `APPUNTI`.
+  `cruscotto_errore` vuoti; un'organizzazione diversa da quella salvata svuota `cruscotto_storico_del`,
+  `cruscotto_ultimo_ok` e `cruscotto_errore`; `SALVATO`, e con un permesso nuovo anche `APPUNTI`; da acceso, con un
+  permesso nuovo o un'organizzazione diversa, `chiedi_invio(adesso, subito=True)` e `CHIESTO` (D26), se no `sveglia()`.
 - `accendi`: senza organizzazione o permesso `SERVE_TUTTO`; senza `disponibile()` `NON_PARTE`; crea solo le chiavi
-  che non ci sono (`cruscotto_chiave_<pubblico>` vuota); `cruscotto_acceso = '1'`, `cruscotto_togli` tolto;
+  che non ci sono (`cruscotto_chiave_<pubblico>` vuota); poi legge il permesso (`svela`: se non si legge
+  `PERMESSO_ILLEGGIBILE`) e le due chiavi (`chiave`: `CHIAVI_ILLEGGIBILI`), e se uno non si legge resta spento e niente
+  si salva, invece di dire «acceso» e sbagliare al primo orario; `cruscotto_acceso = '1'`, `cruscotto_togli` tolto;
   `sveglia()`; `ACCESO`. `spegni`: `'0'`, `cruscotto_errore` vuoto; `sveglia()`; `SPENTO_ORA`.
 - `manda`: da spento `PRIMA_ACCENDI`; se no `chiedi_invio(adesso)`: `True` → `CHIESTO`, `False` → `TROPPO_PRESTO`.
-- `mostra` + `pubblico`: senza chiave `SENZA_CHIAVI`; se no la pagina con il collegamento in un campo `readonly`,
+- `mostra` + `pubblico`: senza chiave `SENZA_CHIAVI`; con la chiave che si legge ma senza `cruscotto_ultimo_ok`
+  `PRIMA_UN_INVIO` (D23); se no la pagina con il collegamento in un campo `readonly`,
   `APPUNTI` accanto, e il QR in SVG dentro la pagina (reportlab: `QrCodeWidget` e `renderSVG.drawToString`, dal primo
   `<svg` in poi, `svg[svg.index('<svg'):]`, largo circa 240 px), `Cache-Control: no-store`; nel registro
   `logging.info` «mostrato il collegamento» con pubblico e generazione, senza chiave.
 - `cambia` + `pubblico`: `cambia_chiave`, `cruscotto_storico_del` vuoto, `CHIAVE_NUOVA % 'la Direzione' | 'il Reparto'`;
-  da acceso anche `chiedi_invio(adesso)`, perché le buste nuove partano subito.
+  da acceso anche `chiedi_invio(adesso, subito=True)`, perché le buste nuove partano subito: anche entro 2 minuti
+  dall'ultima richiesta, se no, cambiate una dopo l'altra le due chiavi, il secondo collegamento non si aprirebbe fino
+  al prossimo orario.
 - `togli`: `cruscotto_togli = '1'`, `cruscotto_acceso = '0'`, `sveglia()`, `TOLTI`.
+
+Nell'invio (`cruscotto_invio.py`), perché quello che dice la pagina sia vero:
+- `chiedi_invio(adesso, subito=False)`: con `subito` i 2 minuti dall'ultima richiesta non contano; il resto è uguale.
+- Una richiesta non si perde: `_passo` azzera `_stato['chiesto']` solo se era vero, e legge `cruscotto_acceso` dopo
+  averlo azzerato. Oggi si perde una richiesta che arriva fra la lettura e l'azzeramento, e una fatta appena riacceso il
+  cruscotto mentre il passo sta ancora togliendo i dati.
+- Un giro riuscito scrive `cruscotto_ultimo_ok`, `cruscotto_errore`, `cruscotto_permesso_scade` e
+  `cruscotto_storico_del` solo se l'organizzazione e il permesso salvati sono ancora quelli usati, come fa già l'errore
+  che blocca; se no lascia solo la voce nel registro. Se no un invio finito verso l'organizzazione di prima
+  direbbe che quella nuova funziona.
+- Un «togliere» riuscito svuota anche `cruscotto_ultimo_ok`: riacceso, lo stato dice quando parte il primo invio, non
+  «ultimo invio alle 10:30, tutto bene» con i dati già tolti.
 
 `notifiche` non calcola `stato`: livello `'errore'` solo se `cruscotto_errore` non è vuoto, con testo `BLOCCATO %
 errore` (acceso) o `SPENTO_ERRORE % errore` (spento) e chiave `'cruscotto-errore-'` + i primi 8 caratteri esadecimali
@@ -666,21 +692,37 @@ D13); titolo «Cruscotto online», link alla pagina, `azioni` vuote.
     salvato è `permesso_finto_123`, con `SALVATO` e `APPUNTI`; `org_finta`, `-finta` e 40 caratteri →
     `ORG_NON_VALIDA`, niente salvato; un permesso con `-` o di 256 caratteri → `PERMESSO_NON_VALIDO`; con `proteggi`
     che dà `NON_PROTEGGE` → quel testo, niente salvato, spento; un salva con il permesso vuoto non tocca
-    `cruscotto_permesso_del`, `cruscotto_permesso_scade` e `cruscotto_errore`; un'organizzazione diversa svuota
-    `cruscotto_storico_del`.
+    `cruscotto_permesso_del`, `cruscotto_permesso_scade`, `cruscotto_errore` e `cruscotto_ultimo_ok`; un'organizzazione
+    diversa svuota `cruscotto_storico_del`, `cruscotto_ultimo_ok` e `cruscotto_errore`; da acceso un permesso nuovo, o
+    un'organizzazione diversa, chiama `chiedi_invio` (sostituito da uno che conta) una volta con `subito=True` e dice
+    `CHIESTO`; da spento, o senza cambiare niente, no.
   - `prova_accendi`: senza permesso → `SERVE_TUTTO`, spento; con tutto → acceso, `ACCESO`, `cruscotto_togli` tolto,
     chiavi di generazione 1 per i due pubblici, e una seconda accensione non le cambia; con `disponibile()` falso →
-    `NON_PARTE`, spento; `spegni` → spento, `cruscotto_errore` vuoto, `SPENTO_ORA`.
-  - `prova_configura_illeggibili`: chiave della Direzione `dpapi:AAAA` con generazione 1 → GET 200 con «chiave n. 1»;
-    `mostra` → `CHIAVI_ILLEGGIBILI`; `cambia` → generazione 2, e dopo `mostra` dà il collegamento.
-  - `prova_mostra`: POST `mostra` Direzione → 200, `Cache-Control: no-store`, il collegamento esatto in un campo
-    `readonly`, `APPUNTI`, un `<svg` senza `<?xml` né `<!DOCTYPE`; la riga del registro senza la chiave; un GET dopo
-    non ha il collegamento; senza chiavi `SENZA_CHIAVI`.
+    `NON_PARTE`, spento; con il permesso salvato `dpapi:AAAA` → `PERMESSO_ILLEGGIBILE`, spento; con la chiave della
+    Direzione `dpapi:AAAA` e quella del Reparto che non c'è → `CHIAVI_ILLEGGIBILI`, spento, e quella del Reparto non
+    resta salvata; `spegni` → spento, `cruscotto_errore` vuoto, `SPENTO_ORA`.
+  - `prova_configura_illeggibili` (con `cruscotto_ultimo_ok` scritto): chiave della Direzione `dpapi:AAAA` con
+    generazione 1 → GET 200 con «chiave n. 1»; `mostra` → `CHIAVI_ILLEGGIBILI`; `cambia` → generazione 2, e dopo
+    `mostra` dà il collegamento.
+  - `prova_mostra`: senza chiavi `SENZA_CHIAVI`; con le chiavi e senza `cruscotto_ultimo_ok` `PRIMA_UN_INVIO`, e nella
+    risposta né il collegamento né un `<svg` del QR; con `cruscotto_ultimo_ok`, POST `mostra` Direzione → 200,
+    `Cache-Control: no-store`, il collegamento esatto in un campo `readonly`, `APPUNTI`, un `<svg` senza `<?xml` né
+    `<!DOCTYPE`; la riga del registro senza la chiave; un GET dopo non ha il collegamento.
   - `prova_cambia`: generazione 2, `cruscotto_storico_del` vuoto, `CHIAVE_NUOVA`; il collegamento nuovo è diverso; da
-    acceso `chiedi_invio` (sostituito da uno che conta) è chiamato una volta, da spento mai.
+    acceso `chiedi_invio` (sostituito da uno che conta) è chiamato una volta, con `subito=True`, da spento mai.
+  - `prova_due_chiavi_di_fila`, con il GitHub finto e il `chiedi_invio` vero: acceso, `cambia` Direzione, un passo,
+    `cambia` Reparto entro 2 minuti, un passo → due caricamenti, e nel secondo le quattro buste sono tutte di
+    generazione 2.
+  - `prova_richiesta_non_persa`: una richiesta che arriva subito dopo che il passo ha letto che non ce n'era resta, e il
+    passo dopo manda; cruscotto spento con `cruscotto_togli` `'1'`, e mentre il passo toglie i dati arrivano «Accendi» e
+    «Manda adesso» → lo stesso passo, finito di togliere, manda.
+  - `prova_esito_di_prima`: mentre il giro carica cambia l'organizzazione salvata → `cruscotto_ultimo_ok` e
+    `cruscotto_storico_del` restano vuoti, `cruscotto_permesso_scade` e `cruscotto_errore` come prima, e nel registro
+    c'è la voce riuscita; lo stesso se cambia il permesso.
   - `prova_manda_adesso`: da spento → `PRIMA_ACCENDI`; acceso, due POST `manda` di fila → `CHIESTO`, poi
     `TROPPO_PRESTO`.
-  - `prova_togli`: dopo, `cruscotto_togli == '1'` e spento.
+  - `prova_configura_togli`: dopo, `cruscotto_togli == '1'` e spento; `TOLTI`. Nella `prova_togli` che c'è già: dopo un
+    «togliere» riuscito `cruscotto_ultimo_ok` è vuoto, e riacceso lo stato è `PRIMO_INVIO`.
   - `prova_vedi_e_nomi`: i cinque link di «Vedi cosa viene mandato»; nella tabella dei nomi una stanza col suo nome del
     programma accanto a «Stanza N».
   - `prova_altra_origine`: POST con `Origin: https://esempio.invalid` → 403.
@@ -797,10 +839,11 @@ validi…»; poi i controlli del passo 1.
   grigi); `gestionale/LEGGIMI.md` e, a mano, `gestionale-animata/LEGGIMI.md` (la pagina su GitHub Pages: collegamento,
   riquadri, cosa fare); `PASSAGGIO_DI_CONSEGNE.md` (stato e «Cose aperte»: passo 2 fatto, cosa resta per il passo 3,
   le note D1 e D16 per Giovanni)
-- Prova: `gestionale/prove_cruscotto_online_browser.py`
+- Prova: `gestionale/prove_cruscotto_online_browser.py`, `gestionale/prove_cruscotto_online.py` (il contrasto)
 
 **Interfacce:**
-- Usa: i campi del Compito 2 e il modo Pages del Compito 6. Solo in modo Pages; il modo locale resta com'è.
+- Usa: i campi del Compito 2 e il modo Pages del Compito 6. Solo in modo Pages, tranne le voci «Anche in modo locale»:
+  il resto del modo locale resta com'è.
 
 Le regole:
 - Le ore si confrontano come minuti dell'orologio italiano: `creato`, `prossimo`, `fine_giornata` e adesso diventano
@@ -821,8 +864,9 @@ Le regole:
      minuti «nessun dato di oggi · primo invio atteso [lunedì 14/12 ]alle H:MM»; fino a `prossimo` + 120 minuti,
      giallo, «nessun dato di oggi · in ritardo: dati delle H:MM del GG/MM»; dopo, rosso, «ferma dalle H:MM del GG/MM»,
      e sopra i riquadri «<nome> non manda dalle H:MM del GG/MM»;
-  3. `fine_giornata` non `null` e adesso ≥ `fine_giornata`: grigio, «giornata finita · ultimi dati delle H:MM» al
-     posto della riga dell'ora; numeri e somma come al passo 1;
+  3. `fine_giornata` non `null`, adesso ≥ `fine_giornata` e (`prossimo` `null` o `fine_giornata` ≤ `prossimo` + 120
+     minuti): grigio, «giornata finita · ultimi dati delle H:MM» al posto della riga dell'ora; numeri e somma come al
+     passo 1. Una struttura che a fine giornata era già ferma non torna grigia: vale il caso 5 (D24);
   4. `fine_giornata` `null` (oggi la struttura non manda): come al passo 1, mai giallo né rosso;
   5. adesso > `prossimo` + 120 minuti: rosso; «ferma dalle H:MM» al posto della riga dell'ora; i numeri si vedono ma
      la struttura è fuori dalla somma («senza <nome>: ferma» nel titolo del gruppo); sopra i riquadri «<nome> non
@@ -839,7 +883,16 @@ Le regole:
   «settimana e mese fermi a GG/MM».
 - Ritmo, per «oggi» e per lo storico, ognuno con la sua prossima lettura: all'apertura subito; dopo una lettura con un
   pacchetto più nuovo, `prossimo` ? max(`prossimo` + 1 minuto, adesso + 2 minuti) : adesso + 2 minuti; dopo una
-  lettura uguale, più vecchia o fallita, adesso + 2 minuti. Un controllo ogni 30 secondi (`setInterval`).
+  lettura uguale, più vecchia o fallita, adesso + 2 minuti. Un controllo ogni 30 secondi (`setInterval`), e uno subito
+  quando la pagina torna in primo piano (`visibilitychange`, se non è `document.hidden`): sul telefono, a schermo
+  spento, il giro si ferma.
+- Anche in modo locale:
+  - la vista si rifà solo se cambia: `disegna` tiene il testo dell'ultima vista fatta (`XMLSerializer`, prima di
+    metterla nella pagina) e, se quella nuova è uguale, non tocca la pagina; se cambia, le tabelle aperte (riconosciute
+    dalla struttura e dal grafico) restano aperte. Oggi a ogni giro si richiudono (D25);
+  - le righe da aprire (`summary`) sono alte almeno 24 px; `.scorre` ha `tabindex="0"`, `role="region"` e
+    `aria-label="Per stanza"`; `--muto` fa almeno 4,5 di contrasto su `--bg`, `--superficie` e `--primario-tenue` in
+    tutti gli stili, chiari e scuri (oggi Carta chiaro sulla fascia fa 4,46).
 
 - [ ] **Passo 1: le prove che falliscono**, in modo Pages, con `pg.clock` e buste fatte dagli aiuti `pacchetto()` e
   `inventato()` (Centro Nord e Centro Sud; `creato`, `prossimo` e `fine_giornata` scelti; oggi venerdì 11/12):
@@ -855,6 +908,9 @@ Le regole:
   - `giornata_finita`: `creato` 20:30, `prossimo` sabato 07:30, `fine_giornata` 20:30: alle 20:31 grigio «giornata
     finita · ultimi dati delle 20:30», i numeri, nella somma; alle 23:00 lo stesso. `creato` 20:00, `prossimo` 20:30,
     `fine_giornata` 20:30, alle 23:00 → grigio «giornata finita · ultimi dati delle 20:00», niente rosso.
+  - `ferma_dalla_mattina`: `creato` 10:30, `prossimo` 11:00, `fine_giornata` 20:30: alle 13:01 rosso, e alle 20:31 e
+    alle 23:00 ancora rosso «ferma dalle 10:30», fuori dalla somma. Con `creato` 18:00 e `prossimo` 18:30 alle 20:31 è
+    grigio.
   - `nessun_dato_di_oggi`: `creato` ieri 20:30 e `prossimo` oggi 07:30, orologio alle 07:40 → «nessun dato di oggi ·
     primo invio atteso alle 7:30»; con `prossimo` lunedì 14/12 07:30 → «… atteso lunedì 14/12 alle 7:30».
   - `nessun_dato_in_ritardo`: `creato` 10/12 20:30 e `prossimo` 11/12 07:30: alle 7:50 giallo «nessun dato di oggi · in
@@ -870,6 +926,13 @@ Le regole:
   - `settimana_ferma`: storico con `creato` 11/12 06:00 e `prossimo` sabato 12/12 07:30, orologio sabato 12/12 alle
     9:31 → «settimana e mese fermi a 10/12».
   - `senza_localstorage`: con `add_init_script` che fa sollevare `localStorage` → la pagina mostra i dati.
+  - `in_primo_piano`: con l'orologio spostato oltre la prossima lettura senza far scattare il giro, un
+    `visibilitychange` legge subito; con la pagina nascosta no.
+  - `tabelle_aperte`, in modo locale e in modo Pages: una tabella aperta resta aperta dopo una lettura con lo stesso
+    pacchetto (e la vista non si rifà) e dopo una con un pacchetto nuovo, e lì i numeri cambiano.
+  - `righe_da_aprire`: a 375 px ogni `summary` è alto almeno 24 px, e `.scorre` si raggiunge con il tasto Tab.
+  - in `prove_cruscotto_online.py`, `prova_contrasto`: dai colori scritti in `cruscotto.css`, `--muto` contro i tre
+    sfondi in ogni stile, chiaro e scuro, almeno 4,5.
 - [ ] **Passo 2:** le prove nuove falliscono.
 - [ ] **Passo 3:** `cruscotto.js` e `cruscotto.css`.
 - [ ] **Passo 4:** `allinea_animata.py --copia`; in tutte e due le cartelle `python strumenti/tutte_le_prove.py
@@ -924,6 +987,17 @@ Ognuna dice perché e quanto costa se è sbagliata.
 - D22: il `<noscript>` resta «Per vedere il cruscotto serve JavaScript.» anche in modo Pages, e il paragrafo
   `TROPPO_VECCHIO` lo toglie `avvia()`. Perché: senza JavaScript i controlli non partono, e un browser troppo vecchio
   per lo script vede il paragrafo. Se sbagliata: un testo da cambiare.
+- D23 (25/12/2026): il collegamento e il QR si mostrano solo dopo un primo invio riuscito con quell'organizzazione.
+  Perché: con il nome sbagliato il collegamento porterebbe la chiave alla pagina di un altro. Se sbagliata: un passaggio
+  in più la prima volta.
+- D24 (25/12/2026): una struttura già ferma resta rossa e fuori dalla somma anche dopo la fine della giornata; chi
+  spegne il PC meno di due ore e mezza prima della fine non dà nessun allarme. Perché: se no i numeri della mattina
+  tornerebbero la sera nella somma del gruppo. Se sbagliata: qualche rosso di troppo la sera.
+- D25 (25/12/2026): la vista si rifà solo se cambia, e le tabelle aperte restano aperte. Perché: a ogni giro si
+  richiudevano. Se sbagliata: niente, la vista è la stessa.
+- D26 (25/12/2026): da acceso, un permesso nuovo o un'organizzazione diversa fanno partire subito un invio. Perché: se no
+  lo stato direbbe «Acceso: non riesco a mandare da un'ora. C'è internet?» fino al prossimo orario, proprio a chi ha
+  appena sistemato (provato). Se sbagliata: un invio in più.
 
 ## Fuori da questo passo
 
@@ -936,31 +1010,6 @@ Ognuna dice perché e quanto costa se è sbagliata.
 - Cambiare i nomi delle stanze sul cruscotto (C12); immagini della pagina su Pages.
 - Quando si unirà la 1.12.10 (accesso dagli altri PC): `/cruscotto-online/` e `/configura/cruscotto-online` nel
   censimento.
-
-## Da correggere nei Compiti 5-7 (25 dicembre 2026)
-
-Trovate da una seconda revisione del codice, della pagina e di questo piano, e ricontrollate una per una (nel codice,
-nel browser o con una prova). Dove sono diverse valgono più del testo dei compiti qui sopra.
-
-- Prima di riprendere: `prove_112.py` (`d_settimana`) cade nelle settimane con un giorno di festa da oggi in poi (oggi
-  per il 25/12): vuole il «+» in ogni giorno, ma nei giorni chiusi giustamente non c'è. Da correggere è la prova, in
-  tutti i rami.
-- Compito 5, `cambia`: l'invio dopo il cambio di una chiave parte sempre, anche entro 2 minuti dall'ultima richiesta.
-  Oggi `chiedi_invio` dà `False`: cambiate una dopo l'altra le chiavi della Direzione e del Reparto, il secondo
-  collegamento può non aprirsi fino al prossimo orario (provato: alle 10:31 `True`, alle 10:32 `False`).
-- Compito 5, `mostra`: collegamento e QR solo dopo un primo invio riuscito con quell'organizzazione; un'organizzazione
-  diversa svuota anche `cruscotto_ultimo_ok`. Con un nome sbagliato il collegamento porterebbe la chiave alla pagina di
-  un altro.
-- Compito 5, `accendi`: legge subito le chiavi e il permesso salvati; se non si leggono lo dice e resta spento, invece
-  di «acceso» e l'errore al primo orario.
-- Compito 5, `TOLTI`: dire anche che GitHub può tenere per un po' le copie vecchie, sempre chiuse a chiave (D10).
-- Compito 7, «oggi», caso 3: «giornata finita» solo con `fine_giornata` ≤ `prossimo` + 120 minuti. Se no una struttura
-  ferma dalle 10:30, rossa e fuori dalla somma dalle 13:01, alle 20:30 tornerebbe grigia e nella somma con i numeri
-  della mattina.
-- Compito 7, la pagina: quando torna in primo piano rilegge subito (`visibilitychange`), e un pacchetto uguale a quello
-  mostrato non rifà la vista (oggi a ogni giro si richiudono le tabelle aperte: provato, da 6 a 0).
-- Correzione finale: le righe da aprire sono basse per un dito (`summary` 19,5 px: almeno 24); nello stile Carta chiaro
-  le scritte spente della fascia del gruppo hanno un contrasto di 4,46 (serve 4,5); `.scorre` con `tabindex="0"`.
 
 ## Decisioni prese durante il lavoro e cose rimandate
 
