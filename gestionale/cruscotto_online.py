@@ -33,11 +33,10 @@ import logging
 import os
 import re
 import threading
-from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, abort, current_app, send_from_directory
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 import ambulatori
 import calendario
@@ -187,19 +186,23 @@ def confronti(oggi):
 
 
 def _da_quando(date_con):
-    """Il giorno in cui la struttura ha cominciato: il primo del primo mese che ne ha almeno due diversi. Uno da solo
-    (una prova, un anno scritto male) non e' un inizio. None se non c'e'. date_con: senza doppioni."""
-    per_mese = Counter(d[:7] for d in date_con)
-    return next((d for d in sorted(date_con) if per_mese[d[:7]] > 1), None)
+    """Il giorno in cui la struttura ha cominciato, dai suoi giorni con appuntamenti (senza doppioni); None se sono meno
+    di due. Quelli di prova, messi prima dell'inizio vero, non contano: fra i primi sei vuoti (i giorni da uno al
+    successivo), l'ultimo lungo almeno il doppio di ognuno dei sei dopo e' la fine delle prove."""
+    # shortcut: nelle prime settimane, con pochi vuoti dopo, anche un fine settimana o una chiusura sembrano la fine
+    # delle prove, e l'inizio esce piu' avanti di quello vero; se da' fastidio, farlo scrivere nei dati della struttura
+    giorni = sorted(date_con)
+    if len(giorni) < 2:
+        return None
+    vuoti = [_giorni_fra(x, y) for x, y in zip(giorni, giorni[1:])]
+    prove = [n for n, v in enumerate(vuoti[:6]) if vuoti[n + 1:] and v >= 2 * max(vuoti[n + 1:n + 7])]
+    return giorni[prove[-1] + 1 if prove else 0]
 
 
-def _coperto(aperti, date_con, inizio):
-    """Vero se la struttura lavorava gia' per tutto un periodo; aperti: i suoi giorni aperti, in ordine. Aveva
-    cominciato al piu' tardi il primo, e nei 7 giorni da li' c'e' almeno un appuntamento."""
-    if not aperti or inizio is None or inizio > aperti[0]:
-        return False
-    fine = (date.fromisoformat(aperti[0]) + timedelta(days=6)).isoformat()
-    return any(aperti[0] <= d <= fine for d in date_con)
+def _coperto(aperti, inizio):
+    """Vero se la struttura lavorava gia' per tutto un periodo: ha giorni aperti (qui, in ordine) e aveva cominciato al
+    piu' tardi il primo. Da quando ha cominciato, lavora: una settimana senza appuntamenti non e' un altro inizio."""
+    return bool(aperti) and inizio is not None and inizio <= aperti[0]
 
 
 # ===================================================================== gli orari fissi
@@ -341,18 +344,17 @@ def _storico_di(s, st, adesso):
     def aperti(da, a):
         return [g['data'] for g in leggi(da, a)['giorni'] if g['aperto'] and g['chiusa'] is None]
 
-    def visite(da, a):
-        """I giorni con almeno un appuntamento."""
-        return [g['data'] for g in leggi(da, a)['giorni'] if g['totale']]
-
     # i mesi fino a ieri, dal piu' vecchio: il primo e' uno in piu', dice solo se la struttura lavorava gia'
     mesi = [(m, min(mesi_prima(m, -1) - timedelta(days=1), ieri))
             for m in (mesi_prima(oggi.replace(day=1), n) for n in range(MESI, -1, -1)) if m <= ieri]
-    con_visite = {g for m in mesi for g in visite(*m)}
+    # quelli finiti prima del primo appuntamento, di qualunque stato e stanza, sono vuoti: non si leggono
+    primo = s.scalar(select(func.min(Appuntamento.inizio)).join(Risorsa, Appuntamento.risorsa_id == Risorsa.id).where(
+        Risorsa.struttura_id == st.id, Appuntamento.inizio >= datetime.combine(mesi[0][0], time(0))))
+    con_visite = {g['data'] for da, a in mesi if primo and a >= primo.date()
+                  for g in leggi(da, a)['giorni'] if g['totale']}
     pagati = [(x.pagato_il.date().isoformat(), _METODO.get(x.pagamento, 'altro'), x.pagato_cent or 0)
               for x in cassa.incassi(s, mesi[0][0], ieri, st.id)]
-    con_pagamenti = {g for g, _, _ in pagati}
-    inizio, inizio_cassa = _da_quando(con_visite), _da_quando(con_pagamenti)
+    inizio, inizio_cassa = _da_quando(con_visite), _da_quando({g for g, _, _ in pagati})
 
     def incasso(da, a, metodi=METODI):
         """da e a in testo, AAAA-MM-GG."""
@@ -364,7 +366,7 @@ def _storico_di(s, st, adesso):
         r, giorni = leggi(da, a)['totale'], aperti(da, a)
         x = dict(da=da.isoformat(), a=a.isoformat(), giorni_aperti=len(giorni), appuntamenti=stati_da(r),
                  minuti_turno=int(r['minuti_turno']), minuti_occupati=int(r['minuti_occupati']))
-        if _coperto(giorni, con_pagamenti, inizio_cassa):
+        if _coperto(giorni, inizio_cassa):
             x['incassato'] = incasso(x['da'], x['a'])
         return x
 
@@ -381,14 +383,14 @@ def _storico_di(s, st, adesso):
         x.pop('incassato', None)                        # al suo posto gli incassi per modo di pagamento
         x['incassi_metodo'] = {m: incasso(x['da'], x['a'], (m,)) for m in METODI}
         for base, date_base in basi[k].items():
-            if _coperto(aperti(*date_base), con_visite, inizio):
+            if _coperto(aperti(*date_base), inizio):
                 x[base] = confronto(*date_base)
     per_mese = []
     for da, a in mesi[1:]:
         if inizio is None or a.isoformat() < inizio:
             continue
-        if visite(da, a) and not _coperto(aperti(da, a), con_visite, inizio):       # a meta': si conta da li'
-            da = date.fromisoformat(visite(da, a)[0])
+        if aperti(da, a) and not _coperto(aperti(da, a), inizio):       # ha cominciato a meta': si conta da li'
+            da = date.fromisoformat(inizio)
         per_mese.append(totali(da, a))
     lunedi = [calendario.lunedi_di(ieri) - timedelta(days=7 * n) for n in range(SETTIMANE - 1, -1, -1)]
     settimane = [(g, min(g + timedelta(days=6), ieri)) for g in lunedi]

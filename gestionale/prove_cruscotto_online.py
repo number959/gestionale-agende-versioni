@@ -28,8 +28,12 @@ Per la crescita, nello storico:
 - i due periodi con cui si confronta ognuno dei quattro (prima e un anno
   prima), i totali di 26 mesi e quelli di 13 settimane, con i numeri che danno
   il riepilogo del periodo e la cassa con proprio quelle date;
+- da quando lavora una struttura, senza contare gli appuntamenti di prova messi
+  prima dell'inizio vero;
 - quando un confronto, un mese, una settimana o un «incassato» non ci sono: la
-  struttura, o la cassa, non aveva ancora cominciato, o era chiusa.
+  struttura, o la cassa, non aveva ancora cominciato, o era chiusa;
+- il tempo: si leggono solo i turni delle date chieste, e non i mesi prima del
+  primo appuntamento.
 
 Nomi inventati; le date sono fisse (venerdi 11 dicembre 2026, alle 15; lo
 storico di giovedi 10 dicembre, alle 10)."""
@@ -58,6 +62,7 @@ import cassa  # noqa: E402
 import cruscotto_online as CO  # noqa: E402
 import live  # noqa: E402
 import modelli  # noqa: E402
+import servizi  # noqa: E402
 from modelli import (crea_sessione, Struttura, Risorsa, Operatore, Paziente, Turno, Appuntamento,  # noqa: E402
                      Chiusura, METODI_PAGAMENTO)
 from sqlalchemy import delete, event, select  # noqa: E402
@@ -113,7 +118,8 @@ def mondo():
     - lunedi 14, il prossimo giorno con appuntamenti: in Sala Trappola due
       prenotati e un confermato;
     - prima, per lo storico: a novembre in Ambulatorio 1 una visita fatta e
-      una non presentata il 6, una disdetta il 13 e una ancora da segnare il
+      una non presentata il 6, una disdetta il 13, una fatta il 20 (senza, quel
+      vuoto sembrerebbe la fine delle prove) e una ancora da segnare il
       27, in Sala Trappola una fatta lunedi 30; a dicembre una fatta il 4 in
       Ambulatorio 1, lunedi 7 in Sala Trappola una fatta e una non presentata,
       mercoledi 9 in Ambulatorio 1 tre fatte e pagate subito: 50 euro in
@@ -153,6 +159,7 @@ def mondo():
     visita(s, amb, fintini, date(2026, 11, 6), time(9), 'ARRIVATO')
     visita(s, amb, fintini, date(2026, 11, 6), time(9, 30), 'NON_PRESENTATO')
     visita(s, amb, fintini, date(2026, 11, 13), time(9), 'DISDETTO')
+    visita(s, amb, fintini, date(2026, 11, 20), time(9), 'ARRIVATO')
     visita(s, amb, fintini, date(2026, 11, 27), time(10), 'PRENOTATO')
     visita(s, trappola, fittizi, date(2026, 11, 30), time(15), 'ARRIVATO')
     visita(s, amb, fintini, date(2026, 12, 4), time(9), 'ARRIVATO')
@@ -196,6 +203,23 @@ def settimanali(s, dal, pagate_dal=None):
             pagata = g.weekday() == 3 and g >= (pagate_dal or dal)
             visita(s, amb, fintini, g, time(11), 'ARRIVATO', **(dict(
                 pagato_cent=5000, pagamento='POS', pagato_il=datetime.combine(g, time(12))) if pagata else {}))
+    s.commit()
+
+
+def lavorativi(dal, al):
+    """I giorni da dal ad al compresi, tranne le domeniche."""
+    return [g for g in (dal + timedelta(days=n) for n in range((al - dal).days + 1)) if g.weekday() < 6]
+
+
+def solo_visite(s, giorni, ore=(9,), pagate=()):
+    """Centro Nord con queste visite e nessun'altra: in Ambulatorio 1, una fatta a ogni ora di ore di ogni giorno di
+    giorni. Quelle dei giorni in pagate sono pagate subito, 50 euro con il POS."""
+    amb, fintini = stanza_e_medico(s)
+    s.execute(delete(Appuntamento))
+    for g in giorni:
+        pagata = dict(pagato_cent=5000, pagamento='POS', pagato_il=datetime.combine(g, time(12))) if g in pagate else {}
+        for ora_visita in ore:
+            visita(s, amb, fintini, g, time(ora_visita), 'ARRIVATO', **pagata)
     s.commit()
 
 
@@ -401,6 +425,12 @@ def prova_vettori_python():
             ['Centro Nord, settimana dal 2027-03-08: comincia il 2027-03-08, dopo la fine (il 2027-03-01)'],
         'settimana che non comincia di lunedì: da martedì 23/2 a domenica 28/2':
             ['Centro Nord, settimana dal 2027-02-23: non comincia di lunedì'],
+        'tre settimane di sette giorni, ma dal martedì al lunedì: dal 9/2 al 1/3':
+            ['Centro Nord, settimana dal %s: non comincia di lunedì' % g
+             for g in ('2027-02-09', '2027-02-16', '2027-02-23')],
+        'settimana in corso che finisce oggi, non ieri: dal 1/3 al 2/3':
+            ['Centro Nord, settimana dal 2027-03-01: finisce il 2027-03-02, ma deve arrivare alla sua domenica o, se '
+             'è quella in corso, a ieri (il pacchetto è del 2027-03-02)'],
         'settimana chiusa che non arriva alla domenica: quella del 15/2 fino al 20/2':
             ['Centro Nord, settimana dal 2027-02-15: finisce il 2027-02-20, ma deve arrivare alla sua domenica o, se '
              'è quella in corso, a ieri (il pacchetto è del 2027-03-02)'],
@@ -542,7 +572,7 @@ def prova_giorni_dal_mese_scorso():
     assert [g['data'] for g in x['giorni']] == [g['data'] for g in r['giorni']], x['giorni']
     assert (len(x['giorni']), x['giorni'][0]['data'], x['giorni'][-1]['data']) == (39, '2026-11-01', '2026-12-09')
     assert [g['appuntamenti'] for g in x['giorni']] == [CO.stati_da(g) for g in r['giorni']]
-    assert sum(g['appuntamenti']['totale'] for g in x['giorni']) == 11      # la prova non e' a vuoto
+    assert sum(g['appuntamenti']['totale'] for g in x['giorni']) == 12      # la prova non e' a vuoto
     # al massimo 61 giorni (il 31 del mese, dopo un mese di 31): di piu' il pacchetto non si fa
     assert len(di(CO.pacchetto_storico(s, datetime(2027, 1, 31, 10), 'reparto'), 'Centro Nord')['giorni']) == 61
     vero = CO.periodi
@@ -634,7 +664,7 @@ def prova_somme():
                 assert v[c] == r['totale'][c], (k, c, v)
         # la prova non e' a vuoto: le visite del mondo, e un lunedi di turno con un'ora occupata
         assert {k: v['appuntamenti']['totale'] for k, v in x['periodi'].items()} == {
-            'settimana': 5, 'settimana_scorsa': 2, 'mese': 6, 'mese_scorso': 5}, x['periodi']
+            'settimana': 5, 'settimana_scorsa': 2, 'mese': 6, 'mese_scorso': 6}, x['periodi']
         assert (x['periodi']['settimana']['minuti_turno'], x['periodi']['settimana']['minuti_occupati']) == (360, 60)
     s.close()
 
@@ -766,6 +796,8 @@ def prova_crescita_come_il_riepilogo():
     # gli interventi solo per i periodi e i confronti
     quali = {d for k, v in CO.periodi(OGGI).items() for d in [v, *attesi[k].values()]}
     assert {(da, a) for _, da, a, parte in letture if parte == 'sala'} == quali, letture
+    # Centro Sud non ha mai avuto un appuntamento: si leggono solo i periodi e i confronti, nessun mese
+    assert {(da, a) for nome, da, a, _ in letture if nome == 'Centro Sud'} == quali, letture
     # la prova non e' a vuoto: nella settimana del 23/11 Sala Trappola non ha visite, e nella lettura di novembre il suo
     # lunedi si conterebbe
     novembre = ambulatori.riepilogo_periodo(s, nord, date(2026, 11, 1), date(2026, 11, 30), ADESSO)['giorni']
@@ -774,6 +806,62 @@ def prova_crescita_come_il_riepilogo():
     # il primo del mese quello in corso non ha giorni: i 25 chiusi, da novembre 2024
     mesi = centro_nord(s, datetime(2026, 12, 1, 9))['mesi']
     assert (len(mesi), mesi[0]['da'], mesi[-1]['a']) == (25, '2024-11-01', '2026-11-30'), mesi
+    s.close()
+
+
+def prova_inizio():
+    """Le prove messe prima dell'inizio vero non contano; poche visite, ma da sempre, non sono prove."""
+    d = date
+    for prove, inizio in (
+            ((), d(2026, 10, 14)),                                                  # nessuna prova
+            ((d(2026, 10, 1),), d(2026, 10, 14)),
+            ((d(2026, 10, 8),), d(2026, 10, 12)),                  # il vuoto, di 4 giorni, e' giusto il doppio
+            ((d(2026, 9, 3), d(2026, 9, 9), d(2026, 10, 2)), d(2026, 10, 26)),      # sparse in due mesi
+            ((d(2026, 9, 15), d(2026, 9, 16), d(2026, 9, 17)), d(2026, 10, 12)),    # tre giorni di fila
+            (lavorativi(d(2026, 9, 14), d(2026, 9, 19)), d(2026, 10, 12)),          # sei: di piu' sarebbe lavoro
+            ((d(2026, 9, 29), d(2026, 9, 30)), d(2026, 10, 12)),
+            ((d(2025, 10, 14),), d(2026, 10, 14)),                                  # l'anno sbagliato
+            ((d(2025, 10, 14), d(2026, 10, 1)), d(2026, 10, 14))):                  # l'anno sbagliato, e una prova
+        # tre settimane di lavoro, un mese di chiusura e altre visite: conta solo che cosa viene subito dopo le prove
+        lavoro = lavorativi(inizio, inizio + timedelta(days=20)) + lavorativi(inizio + timedelta(days=50),
+                                                                              inizio + timedelta(days=60))
+        trovato = CO._da_quando({g.isoformat() for g in [*prove, *lavoro]})
+        assert trovato == inizio.isoformat(), (prove, inizio, trovato)
+    # quattro visite al mese per due anni: ogni mese ha il suo vuoto di 15 giorni, non e' la fine delle prove
+    assert CO._da_quando({'%d-%02d-%d' % (a, m, g) for a in (2025, 2026) for m in range(1, 13)
+                          for g in (10, 15, 20, 25)}) == '2025-01-10'
+    assert CO._da_quando({'2026-10-14'}) is None
+
+
+def prova_appuntamenti_di_prova():
+    """Un appuntamento di prova giovedi 1 ottobre, l'inizio vero mercoledi 14, poi sempre quattro visite al giorno: non
+    si vede nessuna crescita, perche' ottobre comincia il 14 e non si confronta."""
+    s, nord = mondo()
+    solo_visite(s, [date(2026, 10, 1)] + lavorativi(date(2026, 10, 14), date(2026, 11, 19)), ore=(9, 10, 11, 12))
+    x = centro_nord(s, datetime(2026, 11, 20, 10))
+    assert [(m['da'], m['a']) for m in x['mesi']] == [('2026-10-14', '2026-10-31'), ('2026-11-01', '2026-11-19')], x
+    assert x['settimane'][0]['da'] == '2026-10-19', x['settimane']
+    assert {k: [b for b in ('prima', 'anno') if b in v] for k, v in x['periodi'].items()} == {
+        'settimana': ['prima'], 'settimana_scorsa': ['prima'], 'mese': [], 'mese_scorso': []}, x['periodi']
+    for y in x['mesi'] + x['settimane'] + [x['periodi'][k]['prima'] for k in ('settimana', 'settimana_scorsa')]:
+        assert y['appuntamenti']['totale'] == 4 * y['giorni_aperti'] > 0, y
+    s.close()
+
+
+def prova_poche_visite():
+    """Quattro visite al mese, pagate, da settembre 2025, mai nei primi giorni aperti: una struttura piccola non
+    ricomincia ogni mese."""
+    s, nord = mondo()
+    mesi = [(2025 + n // 12, n % 12 + 1) for n in range(8, 24)]
+    giorni = [date(a, m, g) for a, m in mesi for g in (10, 15, 20, 25)]
+    giorni = [g + timedelta(days=1) if g.weekday() == 6 else g for g in giorni if g < OGGI]
+    solo_visite(s, giorni, pagate=giorni)
+    x = centro_nord(s)
+    assert [m['da'] for m in x['mesi']] == ['2025-09-10'] + ['%d-%02d-01' % am for am in mesi[1:]], x['mesi']
+    for m in x['mesi'][1:]:
+        assert m['giorni_aperti'] == len(lavorativi(date.fromisoformat(m['da']), date.fromisoformat(m['a']))), m
+    confronti = [v.get(b, {}) for v in x['periodi'].values() for b in ('prima', 'anno')]
+    assert len(confronti) == 8 and all('incassato' in y for y in x['mesi'] + confronti), x
     s.close()
 
 
@@ -789,6 +877,12 @@ def prova_mesi_da_quando():
         'settimana': ['prima'], 'settimana_scorsa': ['prima'], 'mese': [], 'mese_scorso': []}, x['periodi']
     # i pagamenti sono cominciati il 9 dicembre: nessun mese e nessun confronto ne ha gia' da prima
     assert '"incassato"' not in json.dumps(x), x
+    # la prima visita l'ultimo giorno di ottobre: ottobre c'e', lungo un giorno
+    visita(s, amb, fintini, date(2026, 10, 31), time(9), 'ARRIVATO')
+    s.commit()
+    x = centro_nord(s)
+    assert [(m['da'], m['a'], m['appuntamenti']['totale']) for m in x['mesi'][:2]] == [
+        ('2026-10-31', '2026-10-31', 1), ('2026-11-01', '2026-11-30', 6)], x['mesi']
     # un giorno solo di marzo, una prova o una data sbagliata, non e' l'inizio, nemmeno con due visite: tutto uguale
     for ora_visita in (time(9), time(10)):
         visita(s, amb, fintini, date(2026, 3, 10), ora_visita, 'ARRIVATO')
@@ -809,17 +903,12 @@ def prova_settimane():
              for g in (date(2026, 11, 9) + timedelta(days=7 * n) for n in range(5))]
     # la prima visita e' di venerdi 6 novembre: quella settimana e' a meta', la prima intera e' quella dopo
     assert [(x['da'], x['a']) for x in centro_nord(s)['settimane']] == quali
-    # tutta chiusa: resta, con 0 giorni aperti
-    senza_visite(s, date(2026, 11, 16), date(2026, 11, 22))
-    x = centro_nord(s)['settimane']
-    assert [(y['da'], y['a']) for y in x] == quali, x
-    assert (x[1]['giorni_aperti'], x[1]['appuntamenti']) == (0, ZERO) and x[2]['giorni_aperti'] == 6, x
     # il lunedi conta solo se e' aperto: chiusa fino a giovedi, la settimana del 2 e' intera anche con la prima visita
     # il 6. Vale lo stesso per novembre, che allora comincia il primo
     senza_visite(s, date(2026, 11, 2), date(2026, 11, 5))
     x = centro_nord(s)
     assert (x['settimane'][0]['da'], x['settimane'][0]['giorni_aperti']) == ('2026-11-02', 2), x['settimane']
-    assert (x['mesi'][0]['da'], x['mesi'][0]['giorni_aperti']) == ('2026-11-01', 2 + 6 + 0 + 6 + 1), x['mesi']
+    assert (x['mesi'][0]['da'], x['mesi'][0]['giorni_aperti']) == ('2026-11-01', 2 + 6 + 6 + 6 + 1), x['mesi']
     s.close()
     s, nord = mondo()
     settimanali(s, date(2024, 10, 1))
@@ -839,6 +928,11 @@ def prova_settimane():
     # di lunedi quella in corso non ha giorni: l'ultima e' la settimana scorsa, intera
     x = centro_nord(s, datetime(2026, 12, 14, 9))['settimane']
     assert (len(x), x[0]['da'], x[-1]['da'], x[-1]['a']) == (13, '2026-09-14', '2026-12-07', '2026-12-13'), x
+    # tutta chiusa: resta, con 0 giorni aperti
+    senza_visite(s, date(2026, 11, 16), date(2026, 11, 22))
+    x = centro_nord(s)['settimane']
+    assert [(y['da'], y['a']) for y in x] == quali and quali[9][0] == '2026-11-16', x
+    assert (x[9]['giorni_aperti'], x[9]['appuntamenti']) == (0, ZERO) and x[10]['giorni_aperti'] == 6, x
     s.close()
 
 
@@ -854,27 +948,35 @@ def prova_confronto_chiuso():
         'settimana': ['prima', 'anno'], 'settimana_scorsa': ['anno'], 'mese': ['prima', 'anno'],
         'mese_scorso': ['prima', 'anno']}, x['periodi']
     assert len(x['mesi']) == 26, x['mesi']
-    assert next(m for m in x['mesi'] if m['da'][:7] == '2026-08') == {
-        'da': '2026-08-01', 'a': '2026-08-31', 'giorni_aperti': 0, 'appuntamenti': ZERO, 'minuti_turno': 0,
-        'minuti_occupati': 0}, x['mesi']
+    agosto = {'da': '2026-08-01', 'a': '2026-08-31', 'giorni_aperti': 0, 'appuntamenti': ZERO, 'minuti_turno': 0,
+              'minuti_occupati': 0}
+    assert next(m for m in x['mesi'] if m['da'][:7] == '2026-08') == agosto, x['mesi']
+    # con tre visite disdette per chiudere e' ancora chiuso, e comincia sempre il primo
+    amb, fintini = stanza_e_medico(s)
+    for g in (4, 11, 18):
+        visita(s, amb, fintini, date(2026, 8, g), time(9), 'DISDETTO')
+    s.commit()
+    x = centro_nord(s)
+    assert next(m for m in x['mesi'] if m['da'][:7] == '2026-08') == dict(
+        agosto, appuntamenti=dict(ZERO, totale=3, disdetti=3)), x['mesi']
     s.close()
 
 
 def prova_confronto_senza_visite():
-    """Aveva gia' cominciato, ma nel periodo prima era ferma: senza una visita nei 7 giorni dal primo aperto il
-    confronto non c'e', se no la crescita partirebbe da zero."""
+    """Da quando ha cominciato, lavora: un mese aperto si confronta con le visite che ha, anche se la prima arriva dopo
+    piu' di una settimana, e anche se non ne ha nessuna."""
     s, nord = mondo()
     amb, fintini = stanza_e_medico(s)
-    for g in (date(2026, 3, 10), date(2026, 3, 12)):        # due giorni di marzo: per il cruscotto comincia li'
+    for g in lavorativi(date(2026, 3, 10), date(2026, 3, 17)):      # sette giorni di marzo: ha cominciato li'
         visita(s, amb, fintini, g, time(9), 'ARRIVATO')
-    # di ottobre il primo giorno aperto e' giovedi 1, i 7 giorni finiscono mercoledi 7: nessuna visita, poi una l'8, poi
-    # una il 7
-    for g, atteso in ((None, False), (date(2026, 10, 8), False), (date(2026, 10, 7), True)):
+    # ottobre: nessuna visita, poi una giovedi 8, poi anche una mercoledi 7
+    for g, visite in ((None, 0), (date(2026, 10, 8), 1), (date(2026, 10, 7), 2)):
         if g:
             visita(s, amb, fintini, g, time(9), 'ARRIVATO')
         s.commit()
         x = centro_nord(s)
-        assert ('prima' in x['periodi']['mese_scorso']) is atteso, (g, x['periodi']['mese_scorso'])
+        ottobre = x['periodi']['mese_scorso'].get('prima')
+        assert ottobre and (ottobre['giorni_aperti'], ottobre['appuntamenti']['totale']) == (27, visite), (g, ottobre)
     # i mesi vuoti in mezzo ci sono tutti, da marzo a dicembre
     assert [m['da'] for m in x['mesi']] == ['2026-03-10'] + ['2026-%02d-01' % n for n in range(4, 13)], x['mesi']
     s.close()
@@ -884,6 +986,11 @@ def prova_incassato():
     """La cassa si usa da meta' novembre 2026: «incassato» c'e' solo dove si usava gia' per tutto il periodo."""
     s, nord = mondo()
     settimanali(s, date(2024, 10, 1), pagate_dal=date(2026, 11, 16))        # la prima pagata e' di giovedi 19
+    # le tre di mercoledi 9 pagate giovedi 10: con due giorni di fila in fondo, il vuoto prima sembrerebbe la fine delle
+    # prove (_da_quando), finche' i pagamenti sono cosi' pochi
+    for a in s.scalars(select(Appuntamento).where(Appuntamento.pagato_il == datetime(2026, 12, 9, 12))):
+        a.pagato_il = datetime(2026, 12, 10, 12)
+    s.commit()
     x = centro_nord(s)
     assert len(x['mesi']) == 26 and [m['da'] for m in x['mesi'] if 'incassato' in m] == ['2026-12-01'], x['mesi']
     # quella del 16 ha il primo pagamento, ma la cassa ha cominciato a meta' settimana
@@ -894,6 +1001,36 @@ def prova_incassato():
         come_il_riepilogo(s, nord, y)
     # le due visite del 3 e del 10, le tre di mercoledi 9 e i 25 euro in contanti di giovedi 10
     assert x['mesi'][-1]['incassato'] == {'numero': 6, 'cent': 10000 + 13000 + 2500}, x['mesi'][-1]
+    s.close()
+
+
+def prova_pagamenti_di_oggi():
+    """I pagamenti di oggi non contano, nemmeno per sapere da quando si usa la cassa: pagate solo le visite di lunedi 14
+    e di oggi, martedi 15, nessun «incassato»."""
+    s, nord = mondo()
+    martedi = LUNEDI + timedelta(days=1)
+    solo_visite(s, lavorativi(date(2026, 11, 2), martedi), pagate=(LUNEDI, martedi))
+    assert len(cassa.incassi(s, LUNEDI, martedi, nord.id)) == 2
+    x = centro_nord(s, datetime.combine(martedi, time(15)))
+    assert x['settimane'][-1]['da'] == '2026-12-14' and '"incassato"' not in json.dumps(x), x['settimane'][-1]
+    s.close()
+
+
+def prova_turni_delle_date_chieste():
+    """servizi.Regole legge solo i turni che valgono in almeno un giorno delle date chieste: quelli di un giorno solo si
+    accumulano per anni, e lo storico chiede le date piu' di trenta volte."""
+    s, nord = mondo()
+    amb, fintini = stanza_e_medico(s)
+    s.execute(delete(Turno))
+    d, dal, al = date, date(2026, 12, 7), date(2026, 12, 13)
+    altri = [(d(2026, 11, 2), d(2026, 12, 6)), (d(2026, 12, 14), None)]             # finito prima, comincia dopo
+    validi = [(d(2026, 11, 2), None), (d(2026, 11, 2), dal), (al, d(2027, 1, 31))]  # senza fine, primo e ultimo giorno
+    for da, a in altri + validi:
+        s.add(Turno(operatore_id=fintini.id, risorsa_id=amb.id, giorno_settimana=0, ora_inizio=time(8),
+                    ora_fine=time(14), valido_da=da, valido_a=a))
+    s.commit()
+    letti = [(t.valido_da, t.valido_a) for t in servizi.Regole(s, dal, al).turni]
+    assert letti == validi, letti
     s.close()
 
 
@@ -1312,8 +1449,9 @@ if __name__ == '__main__':
               prova_confronti, prova_giorni_dal_mese_scorso, prova_storico_di_lunedi_e_del_primo,
               prova_stanze_neutre, prova_somme, prova_incassi_direzione,
               prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_crescita_come_il_riepilogo,
+              prova_inizio, prova_appuntamenti_di_prova, prova_poche_visite,
               prova_mesi_da_quando, prova_settimane, prova_confronto_chiuso, prova_confronto_senza_visite,
-              prova_incassato, prova_indirizzi,
+              prova_incassato, prova_pagamenti_di_oggi, prova_turni_delle_date_chieste, prova_indirizzi,
               prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
               prova_finestra, prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
