@@ -418,8 +418,8 @@
   const PAGES = /^(.+)\.github\.io$/.exec(location.hostname);
   // i testi a pagina intera: ognuno prende il posto di tutta la pagina, che si ferma
   const IFRAME = 'Il cruscotto non si apre dentro un\'altra pagina.';
-  const ESTRANEO = 'In questo browser c\'era un programma estraneo legato al cruscotto: l\'ho tolto. Avvisa Giovanni e '
-    + 'non usare questo collegamento finché non te ne dà uno nuovo.';
+  const ESTRANEO = 'In questo browser c\'è un programma estraneo legato al cruscotto: ho chiesto di toglierlo. Avvisa '
+    + 'Giovanni e non usare questo collegamento finché non te ne dà uno nuovo.';
   const SOLO_HTTPS = 'Il cruscotto si apre solo dal suo collegamento https.';
   const TROPPO_VECCHIO = 'Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, '
     + 'Firefox o Safari aggiornati.';
@@ -933,10 +933,14 @@
     if (window.top !== window.self) return IFRAME;
     if ('serviceWorker' in navigator) {     // il cruscotto non ne ha: uno potrebbe vedere e cambiare tutta la pagina
       let trovati = [], comanda = null;
+      // due prove, una per domanda: il browser puo' negarne una sola (dati dei siti bloccati)
       try {
         comanda = navigator.serviceWorker.controller;
+      } catch (e) {
+      }
+      try {
         trovati = await navigator.serviceWorker.getRegistrations();
-      } catch (e) {               // il browser non li dice (dati dei siti bloccati): vale quello che ha detto fin qui
+      } catch (e) {
       }
       if (trovati.length || comanda) {
         Promise.allSettled(trovati.map(r => r.unregister()));      // si chiede e non si aspetta: uno puo' bloccarsi

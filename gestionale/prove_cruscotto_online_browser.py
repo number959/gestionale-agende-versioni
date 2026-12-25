@@ -97,8 +97,8 @@ CRUSCOTTO = 'https://%s.github.io/cruscotto/' % ORG
 RAW = 'https://raw.githubusercontent.com/%s/dati-1/main/' % ORG
 CHIAVI = {'direzione': bytes(range(32)), 'reparto': bytes(range(32, 64))}
 IFRAME = "Il cruscotto non si apre dentro un'altra pagina."
-ESTRANEO = ("In questo browser c'era un programma estraneo legato al cruscotto: l'ho tolto. Avvisa Giovanni e non usare "
-            "questo collegamento finché non te ne dà uno nuovo.")
+ESTRANEO = ("In questo browser c'è un programma estraneo legato al cruscotto: ho chiesto di toglierlo. Avvisa Giovanni e non "
+            "usare questo collegamento finché non te ne dà uno nuovo.")
 SOLO_HTTPS = 'Il cruscotto si apre solo dal suo collegamento https.'
 TROPPO_VECCHIO = ('Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, Firefox o '
                   'Safari aggiornati.')
@@ -1121,6 +1121,11 @@ with sync_playwright() as p:
             ('pages_service_worker, getRegistrations() che rifiuta e un controller', giusto, """
                 navigator.serviceWorker.getRegistrations = async () => { throw new Error('negato'); };
                 Object.defineProperty(navigator.serviceWorker, 'controller', {get: () => ({})});""", ESTRANEO),
+            ('pages_service_worker, una registrazione e il controller negato', giusto, """
+                navigator.serviceWorker.getRegistrations = async () =>
+                    [{unregister: async () => { window.tolto = true; return true; }}];
+                Object.defineProperty(navigator.serviceWorker, 'controller',
+                                      {get: () => { throw new Error('negato'); }});""", ESTRANEO),
             ('pages_non_https', giusto, "Object.defineProperty(window, 'isSecureContext', {get: () => false});",
              SOLO_HTTPS),
             ('pages_troppo_vecchio, senza crypto.subtle', giusto, 'delete Crypto.prototype.subtle;', TROPPO_VECCHIO),

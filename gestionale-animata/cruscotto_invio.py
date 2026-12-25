@@ -360,6 +360,8 @@ def _giro(fabbrica, adesso, storico):
                 # averli cambiati
                 if not e.temporaneo and [_leggi(s, k) for k in ('acceso', 'org', 'permesso')] == ['1', org, salvato]:
                     _scrivi(s, 'errore', e.testo)
+                if storico:                 # chiesto a mano e non arrivato: la riprova deve rimandare anche quello
+                    _scrivi(s, 'storico_del', '')
                 _voce(s, adesso, e.testo, False)
             return 'temporaneo' if e.temporaneo else 'fallito'
         with _per_scrivere(fabbrica) as s:
@@ -480,7 +482,7 @@ def _passo(fabbrica, adesso):
     nuovo = a_mano or (t and adesso - t <= RITARDO)     # se no una riprova: se non riesce non ne mette altre
     if not a_mano and (nuovo or (r and adesso - r <= RITARDO)):
         esito = _giro(fabbrica, adesso, storico)
-    if nuovo or esito == 'riuscito':
+    if nuovo or esito in ('riuscito', 'fallito'):
         _stato['riprove'] = [adesso + d for d in RIPROVE] if esito == 'temporaneo' else []
     return min(_stato['riprove'] + ([prossimo] if prossimo else []), default=adesso + MINUTO)
 

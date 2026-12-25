@@ -815,6 +815,13 @@ def prova_riprova():
     CI.passo(fabbrica, ora(11))
     assert giri(finto) == 2 and caricati(finto) == [CON_STORICO], caricati(finto)
     assert impostazione(fabbrica, 'errore') == '', impostazione(fabbrica, 'errore')
+    # una riprova che trova un errore che blocca toglie quella dopo
+    finto.programma['GET ref'] = {'stato': 500}
+    CI.passo(fabbrica, ora(11, 30))
+    finto.programma['GET ref'] = {'stato': 401}
+    assert CI.passo(fabbrica, ora(11, 32)) == ora(12) and giri(finto) == 4, finto.chiamate()
+    CI.passo(fabbrica, ora(11, 40))
+    assert giri(finto) == 4, finto.chiamate()
 
 
 def prova_riprove_a_mano():
@@ -844,6 +851,16 @@ def prova_riprove_a_mano():
     prima = giri(finto)
     CI.passo(fabbrica, ora(12, 11))
     assert giri(finto) == prima + 1, finto.chiamate()
+    # chiesto proprio all'ora di uno a orario parte una volta; chiesto di nuovo, le riprove sono solo le sue
+    prima = giri(finto)
+    assert CI.chiedi_invio(ora(14)) is True
+    assert CI.passo(fabbrica, ora(14)) == ora(14, 2) and giri(finto) == prima + 1, finto.chiamate()
+    CI.passo(fabbrica, ora(14, 2))
+    assert CI.chiedi_invio(ora(14, 5)) is True
+    assert CI.passo(fabbrica, ora(14, 5)) == ora(14, 7) and giri(finto) == prima + 3, finto.chiamate()
+    for minuto in range(6, 30):
+        CI.passo(fabbrica, ora(14, minuto))
+    assert giri(finto) == prima + 5, finto.chiamate()
 
 
 def prova_storico():
@@ -872,6 +889,13 @@ def prova_storico():
     assert giri(finto) == 4, finto.chiamate()
     CI.passo(fabbrica, ora(8, 30, giorno=12))
     assert caricati(finto)[4:] == [SOLO_OGGI], caricati(finto)
+    # «Manda adesso» non riuscito: la riprova rimanda anche lo storico, che oggi era gia' partito
+    finto.programma['GET ref'] = {'stato': 500}
+    assert CI.chiedi_invio(ora(8, 40, giorno=12)) is True
+    CI.passo(fabbrica, ora(8, 40, giorno=12))
+    finto.programma.clear()
+    CI.passo(fabbrica, ora(8, 42, giorno=12))
+    assert caricati(finto)[5:] == [CON_STORICO], caricati(finto)
 
 
 def prova_buste_giuste():
