@@ -54,6 +54,7 @@ import esportazioni
 import report_sale
 import live
 import cruscotto_online
+import cruscotto_configura
 import cruscotto_invio
 import dovesifa
 import tariffari
@@ -793,6 +794,7 @@ esportazioni.collega(app, ses, LUCCHETTO)
 report_sale.collega(app, ses, LUCCHETTO)
 live.collega(app, ses, LUCCHETTO)
 cruscotto_online.collega(app, ses, LUCCHETTO)
+cruscotto_configura.collega(app, ses, LUCCHETTO)
 dovesifa.collega(app, ses, LUCCHETTO)
 tariffari.collega(app, ses, LUCCHETTO)
 guida.collega(app)

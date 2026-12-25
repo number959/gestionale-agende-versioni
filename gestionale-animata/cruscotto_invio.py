@@ -21,9 +21,11 @@ uno che blocca resta in cruscotto_errore fino a un giro riuscito. Gli orari
 persi (PC spento, orologio spostato) si saltano: niente raffiche di invii. Il
 lucchetto del programma si prende solo per scrivere l'esito, mai mentre si
 fanno i pacchetti o si carica. Ogni giro lascia una voce nel registro degli
-invii (registro); stato ne fa il testo per Configura."""
+invii (registro); stato ne fa il testo per Configura, notifiche l'avviso per
+le altre pagine."""
 import contextlib
 import email.utils
+import hashlib
 import http.client
 import itertools
 import json
@@ -37,6 +39,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
+
+from flask import url_for
 
 import aggiornamenti
 import comune
@@ -337,13 +341,15 @@ def _giro(fabbrica, adesso, storico):
                 _voce(s, adesso, e.testo, False)
             return 'temporaneo' if e.temporaneo else 'fallito'
         with _per_scrivere(fabbrica) as s:
-            _scrivi(s, 'ultimo_ok', adesso.strftime(_FORMATO))
-            _scrivi(s, 'errore', '')
-            if scade:
-                _scrivi(s, 'permesso_scade', scade.isoformat())
-            # con una chiave cambiata intanto, lo storico mandato non si apre con il collegamento nuovo: si rimanda
-            if storico and all(_leggi(s, 'generazione_' + p) == str(g) for p, g in generazioni.items()):
-                _scrivi(s, 'storico_del', adesso.date().isoformat())
+            # come per l'errore: un invio finito verso l'organizzazione di prima non dice che quella nuova funziona
+            if (_leggi(s, 'org'), _leggi(s, 'permesso')) == (org, salvato):
+                _scrivi(s, 'ultimo_ok', adesso.strftime(_FORMATO))
+                _scrivi(s, 'errore', '')
+                if scade:
+                    _scrivi(s, 'permesso_scade', scade.isoformat())
+                # con una chiave cambiata intanto, lo storico mandato non si apre con il collegamento nuovo: si rimanda
+                if storico and all(_leggi(s, 'generazione_' + p) == str(g) for p, g in generazioni.items()):
+                    _scrivi(s, 'storico_del', adesso.date().isoformat())
             _voce(s, adesso, 'inviati oggi e storico' if storico else 'inviati oggi', True)
         return 'riuscito'
     except Exception:
@@ -377,7 +383,7 @@ def _togli(fabbrica, adesso, org, salvato):
             _voce(s, adesso, e.testo, False)
         return
     with _per_scrivere(fabbrica) as s:
-        for chiave in ('togli', 'storico_del', 'errore'):
+        for chiave in ('togli', 'storico_del', 'ultimo_ok', 'errore'):
             _scrivi(s, chiave, '')
         _voce(s, adesso, 'dati tolti da internet' if org else 'niente da togliere', True)
     _stato['togliere'] = None
@@ -405,7 +411,7 @@ def passo(fabbrica, adesso):
 def _passo(fabbrica, adesso):
     s = fabbrica()
     try:
-        org, salvato, togli, acceso = (_leggi(s, k) for k in ('org', 'permesso', 'togli', 'acceso'))
+        org, salvato, togli = (_leggi(s, k) for k in ('org', 'permesso', 'togli'))
     finally:
         s.close()
     attesa = _stato['togliere']
@@ -413,8 +419,16 @@ def _passo(fabbrica, adesso):
         _stato['togliere'] = None
     elif attesa is None or attesa[2:] != (org, salvato) or not attesa[0] <= adesso < attesa[1]:
         _togli(fabbrica, adesso, org, salvato)
-    a_mano = _stato['chiesto'] and acceso == '1'
-    _stato['chiesto'] = False
+    a_mano = _stato['chiesto']
+    if a_mano:
+        # solo se c'era, e prima di leggere acceso: se no si perde una richiesta arrivata proprio adesso, o fatta
+        # appena riacceso mentre si toglievano i dati
+        _stato['chiesto'] = False
+        s = fabbrica()
+        try:
+            a_mano = _leggi(s, 'acceso') == '1'
+        finally:
+            s.close()
     if a_mano:
         _giro(fabbrica, adesso, True)
     s = fabbrica()
@@ -473,11 +487,11 @@ def avvia(fabbrica, lucchetto=None):
     return _thread
 
 
-def chiedi_invio(adesso):
-    """«Manda adesso»: False se l'ultima richiesta e' di meno di 2 minuti fa; se no la segna per il passo dopo,
-    sveglia il filo e da' True."""
+def chiedi_invio(adesso, subito=False):
+    """«Manda adesso»: False se l'ultima richiesta e' di meno di 2 minuti fa (con subito quei minuti non contano); se
+    no la segna per il passo dopo, sveglia il filo e da' True."""
     prima = _stato['chiesto_alle']
-    if prima is not None and timedelta(0) <= adesso - prima < RITARDO:
+    if not subito and prima is not None and timedelta(0) <= adesso - prima < RITARDO:
         return False
     _stato.update(chiesto=True, chiesto_alle=adesso)
     sveglia()
@@ -552,3 +566,20 @@ def avviso_scadenza(s, adesso):
     if scade and 0 <= (scade.date() - adesso.date()).days <= 30:
         return SCADE % scade.strftime('%d/%m/%Y')
     return ''
+
+
+def notifiche(s, adesso):
+    """Le notifiche per le altre pagine (come invii.notifiche): l'errore che blocca, anche da spento, e, da acceso, il
+    permesso che scade. Un errore che passa da solo non ne da'."""
+    acceso, errore = _leggi(s, 'acceso') == '1', _leggi(s, 'errore')
+    trovate = []
+    if errore:
+        # la chiave viene dal testo: chiusa una volta, la notifica non torna a ogni giro che si ferma per lo stesso
+        trovate.append(('errore', (BLOCCATO if acceso else SPENTO_ERRORE) % errore,
+                        'cruscotto-errore-' + hashlib.sha256(errore.encode('utf-8')).hexdigest()[:8]))
+    scade = avviso_scadenza(s, adesso) if acceso else ''
+    if scade:
+        trovate.append(('normale', scade, 'cruscotto-scade-' + _leggi(s, 'permesso_scade')))
+    return [{'chiave': chiave, 'titolo': 'Cruscotto online', 'testo': testo,
+             'link': url_for('cruscotto_configura.pagina'), 'azioni': [], 'livello': livello}
+            for livello, testo, chiave in trovate]

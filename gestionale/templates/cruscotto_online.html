@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block titolo %}Cruscotto online{% endblock %}
+{% block corpo %}
+<div class="pagina larga">
+  <h1>Cruscotto online</h1>
+  <p class="sotto">I numeri del gruppo anche fuori dalla clinica: vanno su GitHub chiusi a chiave, e li apre solo chi ha il collegamento.</p>
+
+  {% if mostrato %}
+  <div class="riquadro">
+    <div style="display:flex;flex-wrap:wrap;gap:0 20px">
+      <div class="campo" style="flex:1 1 300px">
+        <h3 style="margin-top:6px">Il collegamento {{ mostrato.del }} <small>chiave n. {{ mostrato.generazione }}</small></h3>
+        <p>{{ avviso }}</p>
+        <label for="collegamento">Copialo, o inquadra il QR con il telefono</label>
+        <textarea id="collegamento" rows="3" readonly spellcheck="false" onclick="this.select()" style="word-break:break-all">{{ mostrato.collegamento }}</textarea>
+        <p class="aiuto">{{ appunti }}</p>
+      </div>
+      {# bianco anche nel tema scuro, se no il telefono non lo legge; senza puntatore: reportlab gli dà «...» come titolo #}
+      <div role="img" aria-label="Il QR del collegamento" style="background:#fff;line-height:0;align-self:flex-start;shape-rendering:crispEdges;pointer-events:none">{{ mostrato.qr }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="avviso{{ {'errore': ' errore', 'attenzione': ' avviso-giallo'}.get(livello, '') }}">{{ stato }}</div>
+  {% if scadenza %}<div class="avviso avviso-giallo">{{ scadenza }}</div>{% endif %}
+  <form method="post" style="display:block;margin-top:12px">
+    {% if acceso %}<button class="bottone" type="submit" name="azione" value="spegni">Spegni</button>
+    {% else %}<button class="bottone primario" type="submit" name="azione" value="accendi">Accendi</button>{% endif %}
+    <button class="bottone" type="submit" name="azione" value="manda">Manda adesso</button>
+  </form>
+
+  <h2 class="sezione">GitHub</h2>
+  <form method="post" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <input type="hidden" name="azione" value="salva">
+    <div class="campo meta"><label for="org">Organizzazione</label>
+      <input type="text" id="org" name="org" value="{{ org }}" required autocomplete="off" spellcheck="false">
+      {% if org %}<p class="aiuto">Prima di cambiarla togli i dati da internet (qui sotto) e aspetta che siano tolti: se no restano in quella di prima, chiusi a chiave.</p>{% endif %}</div>
+    <div class="campo meta"><label for="permesso">Permesso</label>
+      <input type="password" id="permesso" name="permesso" autocomplete="new-password" placeholder="{{ '•••• salvato: vuoto per lasciarlo' if permesso_salvato else 'incollato da GitHub' }}">
+      {% if permesso_giorni %}<p class="aiuto">{{ permesso_giorni }}</p>{% endif %}</div>
+    <div class="azioni"><button class="bottone primario" type="submit">Salva</button></div>
+  </form>
+
+  <h2 class="sezione">Collegamenti</h2>
+  {% if not mostrato %}<p>{{ avviso }}</p>{% endif %}
+  {% for p in pubblici %}
+  <div class="riquadro" style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between">
+    <div><b>{{ p.titolo }}</b><div class="nota-riga">{% if p.generazione %}chiave n. {{ p.generazione }}{% else %}{{ senza_chiavi }}{% endif %}</div></div>
+    <form method="post" class="in-linea"><input type="hidden" name="pubblico" value="{{ p.pubblico }}">
+      <button class="bottone piccolo" type="submit" name="azione" value="mostra">Mostra il collegamento</button>
+      <button class="bottone piccolo pericolo" type="submit" name="azione" value="cambia" onclick="return confirm('Cambiare la chiave {{ p.del }}? Il collegamento di adesso non aprirà più i dati nuovi: quello nuovo va dato di persona.')">Cambia la chiave</button></form>
+  </div>
+  {% endfor %}
+
+  <h2 class="sezione">Vedi cosa viene mandato</h2>
+  <p>{{ vedi }}</p>
+  <ul>
+    <li>La pagina: <a href="{{ url_for('cruscotto_online.pagina') }}" target="_blank">Direzione</a>, <a href="{{ url_for('cruscotto_online.pagina', pubblico='reparto') }}" target="_blank">Reparto</a></li>
+    <li>I file: <a href="{{ url_for('cruscotto_online.dati', nome='oggi.json') }}" download>oggi</a>, <a href="{{ url_for('cruscotto_online.dati', nome='storico-direzione.json') }}" download>storico della Direzione</a>, <a href="{{ url_for('cruscotto_online.dati', nome='storico-reparto.json') }}" download>storico del Reparto</a></li>
+  </ul>
+
+  <h2 class="sezione">Nomi sul cruscotto</h2>
+  <p>I nomi veri delle stanze non escono dal PC: sul cruscotto ogni stanza ha un numero.</p>
+  <table class="elenco">
+    <tr><th>Nel programma</th><th>Sul cruscotto</th></tr>
+    {% for nel_programma, sul_cruscotto, stanze in nomi %}
+    <tr><td><b>{{ nel_programma }}</b></td><td><b>{{ sul_cruscotto }}</b></td></tr>
+    {% for stanza, numero in stanze %}
+    <tr><td>{{ stanza }}</td><td>{{ numero }}</td></tr>
+    {% endfor %}
+    {% endfor %}
+  </table>
+
+  <h2 class="sezione">Togli i dati da internet</h2>
+  <p>Toglie i dati da GitHub e spegne il cruscotto: i collegamenti non mostrano più niente finché non lo riaccendi.</p>
+  <form method="post" class="in-linea">
+    <button class="bottone pericolo" type="submit" name="azione" value="togli" onclick="return confirm('Togliere i dati da internet? Il cruscotto si spegne, e i collegamenti non mostrano più niente finché non lo riaccendi.')">Togli i dati da internet</button>
+  </form>
+
+  <h2 class="sezione">Ultimi invii</h2>
+  {% if invii %}
+  <table class="elenco">
+    <tr><th>Quando</th><th>Esito</th></tr>
+    {% for v in invii %}
+    <tr><td style="white-space:nowrap">{{ v.ora[8:10] }}/{{ v.ora[5:7] }}/{{ v.ora[:4] }} {{ v.ora[11:] }}</td><td class="{{ 'testo-ok' if v.riuscito else 'errore-testo' }}">{{ v.esito }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="vuoto">Nessun invio ancora.</p>
+  {% endif %}
+</div>
+{% endblock %}

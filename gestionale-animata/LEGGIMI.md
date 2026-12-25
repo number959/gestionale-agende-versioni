@@ -1843,7 +1843,8 @@ struttura.
 
 Il cruscotto del gruppo: i numeri di ogni struttura in una pagina che un giorno si potrà aprire anche fuori dalla
 clinica. Si fa in tre passi. Il **passo 1** è fatto, nel ramo `lavoro-cruscotto`, e non è ancora in una versione: il
-programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente è pubblicato e niente va su internet.
+programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente è pubblicato, e niente va su internet
+finché il cruscotto resta spento: del passo 2 ci sono già l'invio su GitHub e la sua pagina in *Configura*.
 
 - **I numeri** (`cruscotto_online.py`): tre pacchetti JSON con i soli numeri di una lista chiusa, presi dai conti che il
   programma fa già (riepilogo del periodo, riepilogo live, cassa). «Oggi», uguale per tutti: per ogni struttura gli
@@ -1868,6 +1869,20 @@ programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente
   qualunque altra cosa, anche un indirizzo scritto male, dà il Reparto. I pacchetti sono
   `/cruscotto-online/dati/oggi.json`, `dati/storico-direzione.json` e `dati/storico-reparto.json`. Rispondono solo su
   questo PC, perché il programma ascolta solo su 127.0.0.1.
+- **Configura → Cruscotto online** (`cruscotto_configura.py`; l'invio è in `cruscotto_invio.py`, le chiavi in
+  `cruscotto_busta.py`): si scrivono l'organizzazione GitHub e il permesso, e si preme *Accendi*. Da acceso il programma
+  manda i numeri su GitHub ogni 30 minuti, nelle ore di apertura, chiusi a chiave: una chiave per la Direzione, una per
+  il Reparto. La pagina dice com'è andato l'ultimo invio, elenca gli ultimi 20 e fa vedere tutto quello che esce dal PC,
+  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. *Mostra il collegamento* dà l'indirizzo con
+  la chiave dentro e il suo QR, da dare solo di persona; si può solo dopo il primo invio riuscito, perché con il nome
+  sbagliato la chiave andrebbe alla pagina di un'altra organizzazione. *Cambia la chiave* chiude i dati nuovi con una
+  chiave nuova: il collegamento di prima non li apre più e va dato quello nuovo. *Togli i dati da internet* li toglie da
+  GitHub e spegne. **Prima di cambiare organizzazione** si preme *Togli i dati da internet* e si aspetta che siano
+  tolti: se no i dati restano in quella di prima, chiusi a chiave. Il permesso non si rivede più, e la chiave si vede
+  solo dentro il collegamento: nel database li protegge Windows, e su un altro PC o con un altro utente non si leggono
+  (lì si incolla un permesso nuovo e si cambiano le chiavi). Un errore che ferma gli invii e, da acceso, il permesso che
+  scade entro 30 giorni si vedono anche nelle notifiche delle altre pagine. Le prove: `prove_cruscotto_invio.py`, con un
+  GitHub finto su 127.0.0.1.
 - **Le prove**: `prove_cruscotto_online.py` (21 prove: i numeri contro il riepilogo del periodo e la cassa, il Reparto
   senza incassi, nessun dato personale con una paziente, medici e stanze «trappola», i controlli, gli indirizzi, la
   pagina senza HTML scritto dai dati) e, nel browser sul gestionale di prova, `prove_cruscotto_online_browser.py` (142
@@ -1880,7 +1895,7 @@ programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente
   `strumenti/genera_cruscotto_vettori.py`. Il file non si cambia a mano: si cambia il generatore, lo si rilancia
   (`python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`) e si rifanno le prove.
 
-Mancano il passo 2 (i pacchetti cifrati e mandati su GitHub, e la parte del cruscotto in *Configura*) e il passo 3 (la
+Mancano il resto del passo 2 (la pagina che apre i dati fuori dalla clinica, su GitHub Pages) e il passo 3 (la
 versione, il Setup e la pubblicazione): vedi *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`.
 
 ## Cose da fare, notifiche e tasti

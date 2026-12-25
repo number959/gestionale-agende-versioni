@@ -31,7 +31,15 @@ i segreti (cruscotto_busta.py).
   controlli che fermano tutto, un guasto, la libreria che manca, i segreti
   che non si leggono, i dati tolti da internet, il registro degli invii, lo
   stato con i suoi undici testi e l'avviso della scadenza, niente segreti
-  nel registro; il filo 'cruscotto' (per ultima: resta acceso).
+  nel registro; il filo 'cruscotto' (per ultima: resta acceso);
+- Configura → Cruscotto online (cruscotto_configura.py), con il client di
+  prova di Flask: la pagina e la sua voce nel menu, senza segreti dentro;
+  l'organizzazione e il permesso puliti e controllati; «Accendi» solo se si
+  legge tutto; i salvataggi sotto il lucchetto; il collegamento e il suo QR
+  solo dopo un invio riuscito, e nel registro senza la chiave; le chiavi
+  cambiate; le richieste di invio che non si perdono; l'esito di un invio che
+  vale solo per l'organizzazione e il permesso usati; i nomi sul cruscotto;
+  le richieste rifiutate; le notifiche.
 
 Il GitHub e' finto: HTTPS su 127.0.0.1, con un certificato fatto con openssl
 alla prima prova che lo usa (come in prove_16.py). Prima di ogni prova
@@ -44,7 +52,10 @@ chiavi e permesso finti fatti qui (bytes(range(32)), bytes(range(32, 64)) e
 inventati; le date sono fisse (venerdi 11 dicembre 2026), tranne la scadenza
 del permesso, che si conta da oggi."""
 import base64
+import contextlib
 import email.utils
+import hashlib
+import html
 import importlib
 import json
 import logging
@@ -77,10 +88,12 @@ import app as A  # noqa: E402
 import autoripara  # noqa: E402
 import comune  # noqa: E402
 import cruscotto_busta  # noqa: E402
+import cruscotto_configura as CF  # noqa: E402
 import cruscotto_invio as CI  # noqa: E402
 import cruscotto_online as CO  # noqa: E402
 import invii  # noqa: E402
 import modelli  # noqa: E402
+import segreteria  # noqa: E402
 from sqlalchemy import delete, select  # noqa: E402
 
 A.app.config['TESTING'] = True
@@ -965,12 +978,17 @@ def prova_togli():
     CI._azzera()
     stato = lambda adesso: con_sessione(fabbrica, CI.stato, adesso)       # noqa: E731
     # spento, con il segno: una carica da zero con il solo README
-    imposta(fabbrica, acceso='0', togli='1', storico_del='2026-12-11')
+    imposta(fabbrica, acceso='0', togli='1', storico_del='2026-12-11', ultimo_ok='2026-12-11T10:00')
     assert CI.passo(fabbrica, ora(10, 10)) == ora(10, 11)
     assert finto.chiamate() == NOMI and json.loads(finto.richieste[2][4]) == {'tree': [
         {'path': 'README.md', 'mode': '100644', 'type': 'blob', 'content': CI.README}]}, finto.chiamate()
     assert (impostazione(fabbrica, 'togli'), impostazione(fabbrica, 'storico_del')) == ('', '')
     assert con_sessione(fabbrica, CI.registro)[0] == voce(ora(10, 10), 'dati tolti da internet')
+    # l'ultimo invio riuscito non vale piu': riacceso, lo stato dice quando parte il primo
+    assert impostazione(fabbrica, 'ultimo_ok') == '', impostazione(fabbrica, 'ultimo_ok')
+    imposta(fabbrica, acceso='1')
+    assert stato(ora(10, 11)) == ('bene', CI.PRIMO_INVIO % ('11/12', '10:30')), stato(ora(10, 11))
+    imposta(fabbrica, acceso='0')
     CI.passo(fabbrica, ora(10, 11))
     assert giri(finto) == 1, 'tolti due volte'
     # lo spazio dei dati vuoto (409 al primo GET): non c'e' niente da togliere, va bene lo stesso
@@ -1122,6 +1140,480 @@ def prova_niente_segreti():
     assert not fuori, fuori
 
 
+# ===================================================================== Configura e le notifiche
+PAGINA = '/configura/cruscotto-online'
+
+
+def programma(fabbrica):
+    """Il client di prova del programma, che da qui lavora sul database di fabbrica."""
+    A.Sessione, A._registro = fabbrica, None
+    return A.app.test_client()
+
+
+def pagina(C):
+    """Il testo della pagina di Configura, con le lettere al posto delle entita' (&amp;, &#39;)."""
+    r = C.get(PAGINA)
+    assert r.status_code == 200, r.status_code
+    return html.unescape(r.get_data(as_text=True))
+
+
+def dice(C, azione, **campi):
+    """I messaggi, [(categoria, testo)], di un POST a Configura che finisce con il rinvio alla pagina."""
+    r = C.post(PAGINA, data=dict(campi, azione=azione))
+    assert (r.status_code, r.headers.get('Location')) == (302, PAGINA), (azione, r.status_code)
+    with C.session_transaction() as biscotto:
+        return [tuple(m) for m in biscotto.pop('_flashes', [])]
+
+
+def mostra(C, pubblico):
+    """«Mostra il collegamento» che riesce: (la risposta, il suo testo, il collegamento nel campo da cui si copia)."""
+    r = C.post(PAGINA, data={'azione': 'mostra', 'pubblico': pubblico})
+    t = r.get_data(as_text=True)
+    campo = re.search(r'<textarea\b[^>]*\breadonly\b[^>]*>([^<]*)</textarea>', t)
+    assert r.status_code == 200 and campo, (r.status_code, 'manca il campo readonly con il collegamento')
+    return r, t, html.unescape(campo.group(1))
+
+
+def leggi(fabbrica, *chiavi):
+    """I valori di queste impostazioni del cruscotto, in ordine."""
+    return [impostazione(fabbrica, k) for k in chiavi]
+
+
+def impostazioni(fabbrica):
+    """Tutte le impostazioni salvate, {chiave: valore}."""
+    return con_sessione(fabbrica, lambda s: {r.chiave: r.valore for r in s.scalars(select(modelli.Impostazione))})
+
+
+def generazioni(finto):
+    """{file: generazione della chiave} delle buste dell'ultimo caricamento."""
+    ultimo = [json.loads(corpo)['tree'] for nome, _, _, _, corpo in finto.richieste if nome == 'POST albero'][-1]
+    return {f['path']: json.loads(da_b64u(json.loads(f['content'])['intestazione']))['generazione'] for f in ultimo
+            if f['path'] != 'README.md'}
+
+
+@contextlib.contextmanager
+def windows_non_protegge():
+    def proteggi(testo):
+        raise ValueError(cruscotto_busta.NON_PROTEGGE)
+    vero, cruscotto_busta.proteggi = cruscotto_busta.proteggi, proteggi
+    try:
+        yield
+    finally:
+        cruscotto_busta.proteggi = vero
+
+
+@contextlib.contextmanager
+def conta_richieste():
+    """L'elenco dei «subito» con cui si chiede un invio, al posto di chiederlo davvero."""
+    chieste, vero = [], CI.chiedi_invio
+    CI.chiedi_invio = lambda adesso, subito=False: chieste.append(subito) or True
+    try:
+        yield chieste
+    finally:
+        CI.chiedi_invio = vero
+
+
+def prova_configura_si_apre():
+    fabbrica = mondo()
+    C = programma(fabbrica)
+    r = C.get(PAGINA)
+    t = r.get_data(as_text=True)
+    assert r.status_code == 200, r.status_code
+    tendina = t.split('data-guida="menu-configura"')[1].split('</nav>')[0]
+    voci = re.findall(r'<a href="([^"]*)"( class="attivo")?><b>([^<]*)</b>', tendina)
+    nomi = [nome for _, _, nome in voci]
+    assert nomi[nomi.index('Email e WhatsApp') + 1] == 'Cruscotto online', nomi
+    assert [(indirizzo, nome) for indirizzo, attivo, nome in voci if attivo] == [(PAGINA, 'Cruscotto online')], voci
+    assert re.search(r'class="gruppo[^"]* attivo" data-guida="menu-configura"', t), 'il gruppo Configura non è acceso'
+    # i segreti: il campo del permesso resta vuoto, e nella pagina non ci sono, nemmeno come sono salvati
+    campo = re.search(r'<input\b[^>]*name="permesso"[^>]*>', t).group(0)
+    assert 'type="password"' in campo and 'autocomplete="new-password"' in campo and 'value=' not in campo, campo
+    segreti = [PERMESSO, cruscotto_busta.testo_chiave(CHIAVE), cruscotto_busta.testo_chiave(ALTRA)]
+    segreti += [impostazione(fabbrica, k).partition(':')[2] for k in ('permesso', 'chiave_direzione', 'chiave_reparto')]
+    assert not [x[:12] for x in segreti if x in t], 'un segreto nella pagina'
+    # quello che la pagina dice: lo stato, le chiavi per numero, le date del permesso che sa, le domande prima di fare
+    t = pagina(C)
+    adesso = datetime.now()
+    assert con_sessione(fabbrica, CI.stato, adesso)[1] in t and 'chiave n. 1' in t and 'chiave n. 2' in t
+    assert CF.AVVISO_COLLEGAMENTO in t and 'salvato il' not in t and 'scade il' not in t
+    for di in ('della Direzione', 'del Reparto'):
+        assert ("return confirm('Cambiare la chiave %s? Il collegamento di adesso non aprirà più i dati nuovi: quello "
+                "nuovo va dato di persona.')" % di) in t, di
+    fra_20 = adesso + timedelta(days=20)
+    imposta(fabbrica, permesso_del='2026-12-01', permesso_scade=fra_20.strftime('%Y-%m-%d'),
+            invii=json.dumps([voce(ora(10, 30), 'inviati oggi'), voce(ora(10), CI.NON_RISPONDE, False)]))
+    t = pagina(C)
+    scade = fra_20.strftime('%d/%m/%Y')
+    assert 'salvato il 01/12/2026, scade il ' + scade in t and CI.SCADE % scade in t
+    invii_ = t.split('Ultimi invii')[1]
+    assert re.search(r'11/12/2026 10:30.*inviati oggi.*11/12/2026 10:00.*' + re.escape(CI.NON_RISPONDE), invii_, re.S)
+    # un programma nuovo, senza niente di salvato
+    _n[0] += 1
+    t = pagina(programma(modelli.crea_sessione('sqlite:///' + os.path.join(PROVVISORIA, 'db_%d.db' % _n[0]))))
+    assert CI.SPENTO in t and t.count(CF.SENZA_CHIAVI) == 2 and 'chiave n.' not in t
+
+
+def prova_salva():
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    imposta(fabbrica, acceso='0', org='', permesso='', permesso_scade='2026-12-20', errore=CI.PERMESSO_RIFIUTATO)
+    assert dice(C, 'salva', org='  ORGANIZZAZIONE-FINTA ', permesso=' permesso_finto_123\n') == [
+        ('ok', CF.SALVATO), ('ok', CF.APPUNTI)]
+    salvato = impostazione(fabbrica, 'permesso')
+    assert impostazione(fabbrica, 'org') == 'organizzazione-finta', impostazione(fabbrica, 'org')
+    assert cruscotto_busta.svela(salvato) == PERMESSO and PERMESSO not in salvato, salvato.partition(':')[0]
+    assert leggi(fabbrica, 'permesso_del', 'permesso_scade', 'errore') == [date.today().isoformat(), '', '']
+    # quello che non va bene non salva niente, nemmeno la meta' giusta
+    prima, altra = impostazioni(fabbrica), 'organizzazione-finta-2'
+    for campi, testi in (({'org': 'org_finta', 'permesso': NUOVO}, [CF.ORG_NON_VALIDA]),
+                         ({'org': '-finta'}, [CF.ORG_NON_VALIDA]), ({'org': 'a' * 40}, [CF.ORG_NON_VALIDA]),
+                         ({'org': 'organizzazione finta'}, [CF.ORG_NON_VALIDA]), ({}, [CF.ORG_NON_VALIDA]),
+                         ({'org': altra, 'permesso': 'permesso-finto'}, [CF.PERMESSO_NON_VALIDO]),
+                         ({'org': altra, 'permesso': 'a' * 256}, [CF.PERMESSO_NON_VALIDO]),
+                         ({'org': '-', 'permesso': '-'}, [CF.ORG_NON_VALIDA, CF.PERMESSO_NON_VALIDO])):
+        assert dice(C, 'salva', **campi) == [('errore', testo) for testo in testi], campi
+        assert impostazioni(fabbrica) == prima, campi
+    with windows_non_protegge():
+        assert dice(C, 'salva', org=altra, permesso=NUOVO) == [('errore', cruscotto_busta.NON_PROTEGGE)]
+    assert impostazioni(fabbrica) == prima and prima['cruscotto_acceso'] == '0'
+    # ai bordi va bene: 39 caratteri, e 255 con gli a capo in mezzo
+    assert dice(C, 'salva', org='a' * 39, permesso='\r\n'.join(['a' * 85] * 3)) == [
+        ('ok', CF.SALVATO), ('ok', CF.APPUNTI)]
+    assert cruscotto_busta.svela(impostazione(fabbrica, 'permesso')) == 'a' * 255
+    # il permesso vuoto non cambia; un'organizzazione diversa vuol dire: niente mandato ancora
+    del_permesso = {'permesso_del': '2026-12-01', 'permesso_scade': '2027-02-01'}
+    esito = {'errore': CI.RIFIUTA, 'ultimo_ok': '2026-12-11T10:30', 'storico_del': '2026-12-11'}
+    imposta(fabbrica, org='organizzazione-finta', **del_permesso, **esito)
+    assert dice(C, 'salva', org='organizzazione-finta', permesso=' ') == [('ok', CF.SALVATO)]
+    assert leggi(fabbrica, *del_permesso, *esito) == [*del_permesso.values(), *esito.values()]
+    assert dice(C, 'salva', org=altra, permesso='') == [('ok', CF.SALVATO)]
+    assert leggi(fabbrica, *del_permesso, *esito) == [*del_permesso.values(), '', '', '']
+    assert cruscotto_busta.svela(impostazione(fabbrica, 'permesso')) == 'a' * 255
+    # da acceso un permesso nuovo o un'organizzazione diversa si provano subito
+    with conta_richieste() as chieste:
+        for acceso, org, permesso, testi in (
+                ('0', 'organizzazione-finta', NUOVO, [CF.SALVATO, CF.APPUNTI]),
+                ('1', 'organizzazione-finta', '', [CF.SALVATO]),
+                ('1', 'organizzazione-finta', NUOVO, [CF.SALVATO, CF.APPUNTI, CF.CHIESTO]),
+                ('1', altra, '', [CF.SALVATO, CF.CHIESTO])):
+            imposta(fabbrica, acceso=acceso)
+            chieste.clear()
+            CI._sveglia.clear()
+            assert dice(C, 'salva', org=org, permesso=permesso) == [('ok', testo) for testo in testi], (acceso, org)
+            assert chieste == [True] * (CF.CHIESTO in testi), (acceso, org, chieste)
+            assert chieste or CI._sveglia.is_set(), 'il filo non si sveglia'
+
+
+def prova_accendi():
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    permesso, chiavi = impostazione(fabbrica, 'permesso'), ('chiave_direzione', 'chiave_reparto')
+    imposta(fabbrica, acceso='0', togli='1', permesso='', chiave_direzione='', generazione_direzione='',
+            chiave_reparto='', generazione_reparto='')
+    assert dice(C, 'accendi') == [('errore', CF.SERVE_TUTTO)] and leggi(fabbrica, 'acceso', 'togli') == ['0', '1']
+    imposta(fabbrica, permesso=permesso, org='')
+    assert dice(C, 'accendi') == [('errore', CF.SERVE_TUTTO)] and leggi(fabbrica, 'acceso', 'togli') == ['0', '1']
+    imposta(fabbrica, org='organizzazione-finta')
+    vero, cruscotto_busta.disponibile = cruscotto_busta.disponibile, lambda: False
+    try:
+        assert dice(C, 'accendi') == [('errore', cruscotto_busta.NON_PARTE)]
+    finally:
+        cruscotto_busta.disponibile = vero
+    with windows_non_protegge():
+        assert dice(C, 'accendi') == [('errore', cruscotto_busta.NON_PROTEGGE)]
+    assert leggi(fabbrica, 'acceso', *chiavi) == ['0', '', '']
+    CI._sveglia.clear()
+    assert dice(C, 'accendi') == [('ok', CF.ACCESO)] and CI._sveglia.is_set()
+    assert leggi(fabbrica, 'acceso', 'togli', 'generazione_direzione', 'generazione_reparto') == ['1', '', '1', '1']
+    prime = [con_sessione(fabbrica, cruscotto_busta.chiave, p) for p in cruscotto_busta.PUBBLICI]
+    assert prime[0][0] != prime[1][0] and leggi(fabbrica, *chiavi) != ['', ''], 'la stessa chiave per i due pubblici'
+    salvate = leggi(fabbrica, *chiavi)
+    assert dice(C, 'accendi') == [('ok', CF.ACCESO)] and leggi(fabbrica, *chiavi) == salvate, 'le chiavi sono cambiate'
+    # spegni toglie anche l'errore
+    imposta(fabbrica, errore=CI.RIFIUTA)
+    CI._sveglia.clear()
+    assert dice(C, 'spegni') == [('ok', CF.SPENTO_ORA)] and leggi(fabbrica, 'acceso', 'errore') == ['0', '']
+    assert CI._sveglia.is_set()
+    # un segreto che non si legge: resta spento, e quello che manca non si crea
+    imposta(fabbrica, permesso='dpapi:AAAA')
+    assert dice(C, 'accendi') == [('errore', cruscotto_busta.PERMESSO_ILLEGGIBILE)]
+    assert leggi(fabbrica, 'acceso') == ['0']
+    imposta(fabbrica, permesso=permesso, chiave_direzione='dpapi:AAAA', chiave_reparto='', generazione_reparto='')
+    prima = impostazioni(fabbrica)
+    assert dice(C, 'accendi') == [('errore', cruscotto_busta.CHIAVI_ILLEGGIBILI)]
+    assert impostazioni(fabbrica) == prima and leggi(fabbrica, 'acceso', 'chiave_reparto') == ['0', '']
+
+
+def prova_configura_lucchetto():
+    """Ogni bottone che salva prende una volta sola il lucchetto del programma, e quando lo lascia ha gia' salvato."""
+    fabbrica, viste = mondo(), []
+    CI._azzera()
+    C = programma(fabbrica)
+    assert CF._lucchetto is A.LUCCHETTO
+
+    class Spia:
+        def __enter__(self):
+            A.LUCCHETTO.acquire()
+            viste.append(impostazioni(fabbrica))
+
+        def __exit__(self, *errore):
+            viste.append(impostazioni(fabbrica))
+            A.LUCCHETTO.release()
+    CF._lucchetto = Spia()
+    try:
+        for azione, campi in (('salva', {'org': 'organizzazione-finta-2'}), ('spegni', {}), ('accendi', {}),
+                              ('cambia', {'pubblico': 'reparto'}), ('togli', {})):
+            prima = impostazioni(fabbrica)
+            viste.clear()
+            dice(C, azione, **campi)
+            dopo = impostazioni(fabbrica)
+            assert dopo != prima and viste == [prima, dopo], azione
+    finally:
+        CF._lucchetto = A.LUCCHETTO
+
+
+def prova_configura_illeggibili():
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    imposta(fabbrica, chiave_direzione='dpapi:AAAA', ultimo_ok='2026-12-11T10:30')
+    assert 'chiave n. 1' in pagina(C)               # la pagina non legge le chiavi: si apre, e da qui si ripara
+    assert dice(C, 'mostra', pubblico='direzione') == [('errore', cruscotto_busta.CHIAVI_ILLEGGIBILI)]
+    assert dice(C, 'cambia', pubblico='direzione') == [('ok', CF.CHIAVE_NUOVA % 'la Direzione')]
+    assert impostazione(fabbrica, 'generazione_direzione') == '2', impostazione(fabbrica, 'generazione_direzione')
+    chiave, _ = con_sessione(fabbrica, cruscotto_busta.chiave, 'direzione')
+    assert mostra(C, 'direzione')[2] == cruscotto_busta.collegamento('organizzazione-finta', 'direzione', chiave, 2)
+
+
+def prova_mostra():
+    fabbrica = mondo()
+    C = programma(fabbrica)
+    chiave = impostazione(fabbrica, 'chiave_direzione')
+    imposta(fabbrica, chiave_direzione='')
+    assert dice(C, 'mostra', pubblico='direzione') == [('errore', CF.SENZA_CHIAVI)]
+    # senza un invio riuscito con questa organizzazione niente collegamento: potrebbe portare la chiave a un altro
+    imposta(fabbrica, chiave_direzione=chiave)
+    assert dice(C, 'mostra', pubblico='direzione') == [('errore', CF.PRIMA_UN_INVIO)]
+    r = C.post(PAGINA, data={'azione': 'mostra', 'pubblico': 'direzione'}, follow_redirects=True)
+    t = r.get_data(as_text=True)
+    assert CF.PRIMA_UN_INVIO in html.unescape(t) and b64u(CHIAVE) not in t and '<svg' not in t, 'mostrato lo stesso'
+    # dopo il primo invio riuscito
+    imposta(fabbrica, ultimo_ok='2026-12-11T10:30')
+    with unittest.TestCase().assertLogs(level='DEBUG') as registro:
+        r, t, collegamento = mostra(C, 'direzione')
+    assert collegamento == ('https://organizzazione-finta.github.io/cruscotto/#p=direzione.1&k=' + b64u(CHIAVE))
+    assert r.headers['Cache-Control'] == 'no-store', r.headers['Cache-Control']
+    assert CF.APPUNTI in html.unescape(t), 'manca il consiglio degli appunti'
+    assert t.count('<svg') == 1 and '<?xml' not in t and '<!DOCTYPE' not in t, 'il QR non è solo il suo <svg'
+    assert CF._qr(collegamento) in t and CF._qr(collegamento + 'x') not in t, 'il QR non è quello del collegamento'
+    assert [x for x in registro.output if 'mostrato' in x] == [
+        'INFO:root:cruscotto online: mostrato il collegamento, direzione, chiave n. 1'], registro.output
+    assert not [x for x in registro.output if b64u(CHIAVE) in x], 'la chiave nel registro'
+    t = pagina(C)
+    assert b64u(CHIAVE) not in t and '<svg' not in t, 'il collegamento resta nella pagina'
+    assert mostra(C, 'reparto')[2] == ('https://organizzazione-finta.github.io/cruscotto/#p=reparto.2&k=' + b64u(ALTRA))
+    # senza questi pezzi di reportlab il QR non si farebbe, ma solo nel programma installato
+    spec = open(os.path.join(CARTELLA, 'gestionale.spec'), encoding='utf-8').read()
+    assert "+ collect_submodules('reportlab.graphics.barcode')" in spec, 'il QR non finisce nell\'eseguibile'
+
+
+def prova_cambia():
+    fabbrica = mondo()
+    C = programma(fabbrica)
+    imposta(fabbrica, ultimo_ok='2026-12-11T10:30', storico_del='2026-12-11')
+    collegamento, reparto = mostra(C, 'direzione')[2], impostazione(fabbrica, 'chiave_reparto')
+    with conta_richieste() as chieste:
+        with windows_non_protegge():
+            assert dice(C, 'cambia', pubblico='direzione') == [('errore', cruscotto_busta.NON_PROTEGGE)]
+        assert mostra(C, 'direzione')[2] == collegamento and impostazione(fabbrica, 'storico_del') and not chieste
+        assert dice(C, 'cambia', pubblico='direzione') == [('ok', CF.CHIAVE_NUOVA % 'la Direzione')]
+        assert (impostazione(fabbrica, 'generazione_direzione'), impostazione(fabbrica, 'storico_del')) == ('2', '')
+        assert chieste == [True], chieste
+        nuovo = mostra(C, 'direzione')[2]
+        assert '#p=direzione.2&k=' in nuovo and nuovo.partition('&k=')[2] != collegamento.partition('&k=')[2], nuovo
+        assert impostazione(fabbrica, 'chiave_reparto') == reparto, 'cambiata anche la chiave del Reparto'
+        imposta(fabbrica, acceso='0')               # da spento niente invio
+        assert dice(C, 'cambia', pubblico='reparto') == [('ok', CF.CHIAVE_NUOVA % 'il Reparto')]
+        assert impostazione(fabbrica, 'generazione_reparto') == '3' and chieste == [True], chieste
+
+
+def prova_due_chiavi_di_fila():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+    C = programma(fabbrica)
+    imposta(fabbrica, generazione_reparto='1')      # le due chiavi alla prima generazione
+    dice(C, 'cambia', pubblico='direzione')
+    CI.passo(fabbrica, ora(10, 10))
+    assert caricati(finto) == [CON_STORICO] and generazioni(finto) == {
+        'direzione-oggi.json': 2, 'direzione-storico.json': 2, 'reparto-oggi.json': 1, 'reparto-storico.json': 1}
+    dice(C, 'cambia', pubblico='reparto')           # subito dopo: i 2 minuti fra due richieste non contano
+    CI.passo(fabbrica, ora(10, 11))
+    assert caricati(finto) == [CON_STORICO, CON_STORICO], caricati(finto)
+    assert generazioni(finto) == dict.fromkeys(CON_STORICO[1:], 2), generazioni(finto)
+
+
+def prova_richiesta_non_persa():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+
+    class Memoria(dict):
+        """La memoria del lavoro: appena il passo ha letto che nessuno ha chiesto un invio, arriva la richiesta."""
+        arrivata = False
+
+        def __getitem__(self, chiave):
+            valore = super().__getitem__(chiave)
+            if chiave == 'chiesto' and not valore and not self.arrivata:
+                self.arrivata = True
+                assert CI.chiedi_invio(ora(10, 10)) is True
+            return valore
+    vera, CI._stato = CI._stato, Memoria(CI._stato)
+    try:
+        CI.passo(fabbrica, ora(10, 10))
+        assert CI._stato.arrivata and finto.richieste == [], finto.chiamate()
+        CI.passo(fabbrica, ora(10, 11))
+        assert caricati(finto) == [CON_STORICO], 'la richiesta si è persa'
+    finally:
+        CI._stato = vera
+    # mentre il passo toglie i dati, da Configura arrivano «Accendi» e «Manda adesso»: finito di togliere, manda
+    finto.azzera()
+    CI._azzera()
+    C, detto = programma(fabbrica), []
+    imposta(fabbrica, acceso='0', togli='1')
+
+    def riaccende():                                # nel filo del GitHub finto, mentre il passo aspetta la risposta
+        finto.programma.clear()                     # una volta sola
+        detto.extend(dice(C, 'accendi') + dice(C, 'manda'))
+    finto.programma['PATCH ref'] = {'prima': riaccende}
+    CI.passo(fabbrica, ora(11, 10))
+    assert detto == [('ok', CF.ACCESO), ('ok', CF.CHIESTO)], detto
+    assert caricati(finto) == [['README.md'], CON_STORICO], caricati(finto)
+    assert (impostazione(fabbrica, 'acceso'), impostazione(fabbrica, 'ultimo_ok')) == ('1', '2026-12-11T11:10')
+
+
+def prova_esito_di_prima():
+    scade = date.today() + timedelta(days=80)
+    prima = {'ultimo_ok': '', 'storico_del': '', 'permesso_scade': '2027-01-15', 'errore': CI.RIFIUTA}
+    nuovo = {'ultimo_ok': '2026-12-11T10:30', 'storico_del': '2026-12-11', 'permesso_scade': scade.isoformat(),
+             'errore': ''}
+    for cambia, attese in (({}, nuovo), ({'org': 'organizzazione-finta-2'}, prima),
+                           ({'permesso': cruscotto_busta.proteggi(NUOVO)}, prima)):
+        fabbrica, finto = mondo(), github()
+        CI._azzera()
+        imposta(fabbrica, **prima)
+        finto.programma['GET ref'] = {'intestazioni': {
+            'GitHub-Authentication-Token-Expiration': '%s 10:00:00 UTC' % scade}}
+        finto.programma['PATCH ref'] = {'prima': lambda: imposta(fabbrica, **cambia)}      # mentre il giro carica
+        CI.passo(fabbrica, ora(10, 10))
+        CI.passo(fabbrica, ora(10, 30))
+        assert caricati(finto) == [CON_STORICO], (list(cambia), caricati(finto))
+        esito = leggi(fabbrica, *attese)
+        assert esito == list(attese.values()), (list(cambia), esito)
+        assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), 'inviati oggi e storico')], list(cambia)
+
+
+def prova_manda_adesso():
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    imposta(fabbrica, acceso='0')
+    assert dice(C, 'manda') == [('errore', CF.PRIMA_ACCENDI)] and CI._stato['chiesto'] is False
+    imposta(fabbrica, acceso='1')
+    assert dice(C, 'manda') == [('ok', CF.CHIESTO)] and CI._stato['chiesto'] is True
+    assert dice(C, 'manda') == [('errore', CF.TROPPO_PRESTO)]
+
+
+def prova_configura_togli():
+    fabbrica = mondo()
+    C = programma(fabbrica)
+    CI._sveglia.clear()
+    assert dice(C, 'togli') == [('ok', CF.TOLTI)] and CI._sveglia.is_set()
+    assert (impostazione(fabbrica, 'togli'), impostazione(fabbrica, 'acceso')) == ('1', '0')
+    assert CI.TOGLIERE in pagina(C)
+
+
+def prova_vedi_e_nomi():
+    fabbrica = mondo()
+    s = fabbrica()
+    nord = s.scalars(select(modelli.Struttura).where(modelli.Struttura.nome == 'Centro Nord')).one()
+    s.add(modelli.Risorsa(nome='Studio <b>', struttura_id=nord.id))
+    s.scalars(select(modelli.Struttura).where(modelli.Struttura.nome == 'Centro Sud')).one().nome = 'Centro\tSud'
+    s.commit()
+    s.close()
+    C = programma(fabbrica)
+    t = C.get(PAGINA).get_data(as_text=True)
+    vedi = t.split('Vedi cosa viene mandato')[1].split('<h2')[0]
+    assert CF.VEDI in html.unescape(vedi), vedi
+    link = [(html.unescape(indirizzo), ' download' in resto) for indirizzo, resto in
+            re.findall(r'<a href="([^"]*)"([^>]*)>', vedi)]
+    assert link == [('/cruscotto-online/', False), ('/cruscotto-online/?pubblico=reparto', False),
+                    ('/cruscotto-online/dati/oggi.json', True), ('/cruscotto-online/dati/storico-direzione.json', True),
+                    ('/cruscotto-online/dati/storico-reparto.json', True)], link
+    for indirizzo, _ in link:
+        r = C.get(indirizzo)
+        assert r.status_code == 200, (indirizzo, r.status_code)
+        r.close()
+    righe = re.findall(r'<tr\b[^>]*>(.*?)</tr>', t.split('Nomi sul cruscotto')[1].split('</table>')[0], re.S)
+    nomi = [[html.unescape(re.sub(r'<[^>]*>', '', cella)).strip(' \n') for cella in
+             re.findall(r'<td\b[^>]*>(.*?)</td>', riga, re.S)] for riga in righe]
+    assert [n for n in nomi if n] == [['Centro Nord', 'Centro Nord'], ['Ambulatorio 1', 'Stanza 1'],
+                                      ['Studio <b>', 'Stanza 2'], ['Centro\tSud', 'Centro Sud']], nomi
+
+
+def prova_altra_origine():
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    prima = impostazioni(fabbrica)
+    r = C.post(PAGINA, data={'azione': 'togli'}, headers={'Origin': 'https://esempio.invalid'})
+    assert r.status_code == 403, r.status_code
+    # un'azione o un pubblico che non ci sono
+    for campi in ({}, {'azione': 'cancella'}, {'azione': 'mostra'}, {'azione': 'mostra', 'pubblico': 'prova'},
+                  {'azione': 'cambia'}, {'azione': 'cambia', 'pubblico': 'prova'}):
+        r = C.post(PAGINA, data=campi)
+        assert r.status_code == 400, (campi, r.status_code)
+    assert impostazioni(fabbrica) == prima, 'una richiesta rifiutata ha salvato qualcosa'
+
+
+def prova_notifiche():
+    fabbrica, finto = mondo(), github()
+    CI._azzera()
+
+    def notifiche(adesso, f=CI.notifiche):
+        with A.app.test_request_context():
+            return con_sessione(fabbrica, f, adesso)
+
+    def attesa(livello, testo, chiave):
+        return [{'chiave': chiave, 'titolo': 'Cruscotto online', 'testo': testo, 'link': PAGINA, 'azioni': [],
+                 'livello': livello}]
+    chiave = 'cruscotto-errore-' + hashlib.sha256(CI.PERMESSO_RIFIUTATO.encode('utf-8')).hexdigest()[:8]
+    finto.programma['GET ref'] = {'stato': 401}
+    CI.passo(fabbrica, ora(10, 10))
+    assert notifiche(ora(10, 11)) == [], notifiche(ora(10, 11))
+    CI.passo(fabbrica, ora(10, 30))
+    una = notifiche(ora(10, 31))
+    assert una == attesa('errore', CI.BLOCCATO % CI.PERMESSO_RIFIUTATO, chiave), una
+    CI.passo(fabbrica, ora(11))                     # lo stesso errore all'orario dopo: chiusa una volta, non torna
+    assert giri(finto) == 2 and notifiche(ora(11, 1)) == una, notifiche(ora(11, 1))
+    imposta(fabbrica, acceso='0')
+    assert notifiche(ora(11, 1)) == attesa('errore', CI.SPENTO_ERRORE % CI.PERMESSO_RIFIUTATO, chiave)
+    # un errore che passa da solo non da' notifiche, nemmeno se dura da piu' di un'ora
+    imposta(fabbrica, acceso='1', errore='', invii=json.dumps([voce(ora(11, 30), CI.NON_RISPONDE, False),
+                                                              voce(ora(10), CI.NON_RISPONDE, False)]))
+    assert con_sessione(fabbrica, CI.stato, ora(11, 31))[1] == CI.DA_UN_ORA
+    assert notifiche(ora(11, 31)) == [], notifiche(ora(11, 31))
+    imposta(fabbrica, permesso_scade='2026-12-31')  # fra 20 giorni
+    scade = attesa('normale', CI.SCADE % '31/12/2026', 'cruscotto-scade-2026-12-31')
+    assert notifiche(ora(11, 31)) == scade, notifiche(ora(11, 31))
+    # le notifiche del programma, con quelle delle altre parti
+    imposta(fabbrica, errore=CI.PERMESSO_RIFIUTATO)
+    tutte = notifiche(ora(11, 31), lambda s, adesso: segreteria.notifiche_di(s, None, adesso))
+    assert [n for n in tutte if n['titolo'] == 'Cruscotto online'] == una + scade, tutte
+    imposta(fabbrica, acceso='0', errore='')        # spento senza errori: niente, nemmeno la scadenza
+    assert notifiche(ora(11, 31)) == [], notifiche(ora(11, 31))
+
+
 def prova_lavoro():
     """L'ultima della raccolta: il filo resta acceso fino alla fine."""
     assert autoripara.NOMI_LAVORI['cruscotto'] == 'l\'invio dei numeri al cruscotto online'
@@ -1159,7 +1651,11 @@ if __name__ == '__main__':
               prova_aspetta_il_primo_orario, prova_orari_persi, prova_orologio_indietro, prova_riprova, prova_storico,
               prova_buste_giuste, prova_lucchetto, prova_chiave_cambiata, prova_controlli_niente_parte, prova_guasto,
               prova_giro_senza_cryptography, prova_giro_segreti_illeggibili, prova_togli, prova_registro,
-              prova_stato, prova_niente_segreti, prova_lavoro):                 # prova_lavoro per ultima
+              prova_stato, prova_niente_segreti, prova_configura_si_apre, prova_salva, prova_accendi,
+              prova_configura_lucchetto, prova_configura_illeggibili, prova_mostra, prova_cambia,
+              prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_manda_adesso,
+              prova_configura_togli, prova_vedi_e_nomi, prova_altra_origine, prova_notifiche,
+              prova_lavoro):                 # prova_lavoro per ultima
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)

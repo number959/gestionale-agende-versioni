@@ -6,7 +6,7 @@ Si usa cosi, sul PC dove deve girare:
 Il risultato e' dist/Gestionale.exe (dist/Gestionale su Linux).
 """
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 analisi = Analysis(
     ['app.py'],
@@ -28,7 +28,10 @@ analisi = Analysis(
         # i PDF (report_sale.py, dalla 1.12.8): reportlab si importa dentro le funzioni, qui per sicurezza
         'reportlab', 'reportlab.pdfgen.canvas', 'reportlab.platypus', 'reportlab.pdfbase.ttfonts',
         'reportlab.lib.pagesizes', 'reportlab.lib.styles',
-    ],
+    ]
+    # il QR di Configura → Cruscotto online: reportlab carica gli altri codici a barre da un testo, e PyInstaller non
+    # li vede. Senza, «Mostra il collegamento» darebbe errore solo nel programma installato
+    + collect_submodules('reportlab.graphics.barcode'),
     hookspath=[],
     runtime_hooks=[],
     excludes=['tkinter', 'unittest', 'pydoc', 'doctest', 'test',

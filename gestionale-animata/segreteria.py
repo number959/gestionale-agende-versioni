@@ -911,6 +911,8 @@ def notifiche_di(s, struttura_id, adesso=None):
     uscita += invii.notifiche(s, adesso)
     import aggiornamenti
     uscita += aggiornamenti.notifiche(s, adesso)
+    import cruscotto_invio
+    uscita += cruscotto_invio.notifiche(s, adesso)
     allarme = backup.allarme(adesso)
     if allarme:
         uscita.append({'chiave': 'backup-%s' % oggi.isoformat(), 'titolo': 'Backup', 'testo': allarme,

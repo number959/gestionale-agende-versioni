@@ -7,7 +7,7 @@
     I gruppi si aprono passandoci sopra o con un clic (anche da tastiera). -#}
 {%- set _n_conf = n_da_confermare() if n_da_confermare is defined else 0 %}
 {%- set _segreteria = _sez in ('conferme', 'chiusura', 'confermare', 'cose', 'attesa', 'disponibilita', 'elenco') %}
-{%- set _configura = _sez in ('anagrafiche', 'gruppo', 'impostazioni', 'importa', 'invii', 'aggiornamenti') %}
+{%- set _configura = _sez in ('anagrafiche', 'gruppo', 'impostazioni', 'importa', 'invii', 'cruscotto_online', 'aggiornamenti') %}
 {%- set _ambulatori = _sez in ('ambulatori', 'programmazione', 'live', 'riepilogo-periodo', 'esportazioni') %}
 <nav class="menu" aria-label="Pagine">
   <a href="{{ url_for('cruscotto.oggi', struttura=_sid) }}"{% if _sez == 'oggi' %} class="attivo"{% endif %} data-guida="menu-oggi">Oggi</a>
@@ -66,6 +66,7 @@
       <a href="{{ url_for('anagrafiche.elenco') }}"{% if _sez == 'anagrafiche' %} class="attivo"{% endif %}><b>Anagrafiche</b><small>stanze, medici, turni, prestazioni, strutture</small></a>
       <a href="{{ url_for('dovesifa.strutture') }}"{% if _sez == 'gruppo' %} class="attivo"{% endif %}><b>Strutture del gruppo</b><small>database delle prestazioni e recapiti, per Dove si fa</small></a>
       <a href="{{ url_for('invii.pagina') }}"{% if _sez == 'invii' %} class="attivo"{% endif %}><b>Email e WhatsApp</b><small>email automatiche, promemoria, registro</small></a>
+      <a href="{{ url_for('cruscotto_configura.pagina') }}"{% if _sez == 'cruscotto_online' %} class="attivo"{% endif %}><b>Cruscotto online</b><small>numeri chiusi a chiave su GitHub, collegamenti</small></a>
       <a href="{{ url_for('importa.carica') }}"{% if _sez == 'importa' %} class="attivo"{% endif %}><b>Importa da Excel</b><small>rubrica e agende dei file vecchi</small></a>
       <a href="{{ url_for('viste.impostazioni') }}"{% if _sez == 'impostazioni' %} class="attivo"{% endif %}><b>Impostazioni</b><small>backup, messaggi, stampa, tema</small></a>
       <a href="{{ url_for('aggiornamenti.pagina') }}"{% if _sez == 'aggiornamenti' %} class="attivo"{% endif %}><b>Aggiornamenti</b><small>versione installata, Aggiorna adesso</small></a>
