@@ -1205,14 +1205,15 @@ def d_settimana():
     passato = date(2026, 10, 5)
     t2 = testo(C.get('/ambulatori/settimana/%s' % passato.isoformat()))
     assert '<details class="metti">' not in t2 and 'id="matrice-ambulatori"' in t2
-    # una settimana a cavallo di oggi: il + solo da oggi
+    # una settimana a cavallo di oggi: il + solo da oggi, e mai nei giorni di festa, in cui la struttura è chiusa (il
+    # 25/12/2026 la prova lo voleva anche a Natale)
     lunedi_oggi = calendario.lunedi_di(OGGI)
     t3 = testo(C.get('/ambulatori/settimana/%s' % lunedi_oggi.isoformat()))
     for k in range(6):
         g = lunedi_oggi + timedelta(days=k)
         # il modulo del «+» (stanza e poi giorno); quello della «x» ha prima il turno
         ha = ('name="risorsa" value="%d"><input type="hidden" name="data" value="%s"' % (I['Ambulatorio 2'], g.isoformat())) in t3
-        assert ha == (g >= OGGI), (g, ha)
+        assert ha == (g >= OGGI and not calendario.festivo(g)), (g, ha)
     # il menu: il gruppo Ambulatori e' segnato attivo
     assert 'Ambulatori<span class="freccia"' in t and 'class="gruppo attivo" data-guida="menu-ambulatori"' in t
     # stampa e scarica
