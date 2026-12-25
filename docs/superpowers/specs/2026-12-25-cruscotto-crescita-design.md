@@ -12,11 +12,14 @@ dieci secondi se il gruppo cresce, dove, e rispetto a quando.
 Poi, sulle prime quattro bozze: «Queste grafiche sono in linea col design che abbiamo scelto?». Non lo erano. L'aspetto
 approvato il 21/11 per il programma nuovo vale anche qui, ed è **vincolante**.
 
+E sulla pagina rifatta: «C'è del motion design? I grafici che indicano la crescita quelli con la linea no?». C'erano solo
+colonne e tabelle, ferme: ora ci sono la linea della crescita, una piccola per ogni struttura, e il movimento.
+
 ## Che cosa si vuole
 
 - Una riga per struttura e una per tutte insieme: visite, incassi, non presentati, occupazione, ognuno con quanto è
   cresciuto **sul periodo prima** e **su un anno fa**.
-- L'andamento degli ultimi 13 mesi, con lo stesso confronto.
+- L'andamento degli ultimi 13 mesi, con lo stesso confronto: **una linea che si legge in un secondo**, e la tabella.
 - Lo stesso per ogni stanza.
 - Leggibile su PC e su telefono, da chi non conosce le tabelle.
 
@@ -60,9 +63,10 @@ Si apre su **Mese** (il primo del mese, quando non c'è ancora: Mese scorso). Da
 
 1. Il titolo e una frase che risponde: «178 visite e 17.350 € in più di un anno fa. Crescono Centro Nord e Poliambulatorio
    Mare, cala Centro Sud.» Senza un anno fa si confronta con il periodo prima; senza nessuno dei due la frase non c'è.
-2. La striscia: visite, incassi, non presentati, occupazione, interventi di sala, ognuno con i due confronti.
-3. «La crescita, struttura per struttura».
-4. «Mese per mese»: le colonne delle visite e la tabella degli ultimi 13 mesi, dal più nuovo.
+2. La striscia con quattro numeri (visite, incassi, non presentati, stanze occupate; tre per il Reparto), ognuno con i due
+   confronti, e nella stessa scheda **la linea della crescita**: si preme un numero e la linea diventa la sua.
+3. «La crescita, struttura per struttura», con una linea piccola sotto ogni nome.
+4. «Mese per mese»: la tabella degli ultimi 13 mesi, dal più nuovo.
 5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già; da aprire, i numeri di ogni giorno del
    periodo (per la Direzione anche pagamenti e incassi).
 6. «Altri numeri»: interventi di sala, mezze giornate senza medico, disdetti.
@@ -82,6 +86,35 @@ giornate dei prossimi giorni, che la pagina ha già.
 
 Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte dei non presentati fra fatti e non presentati;
 «occupazione» la parte delle ore di turno piena di visite. Sono le formule di oggi.
+
+## La linea della crescita
+
+- Quest'anno in blu (3 px), un anno prima più chiara (2 px). Lo spazio in mezzo è verde dove va meglio di un anno prima e
+  rosso dove va peggio (nei non presentati al contrario); sotto, un velo azzurro che sfuma. In fondo un punto e i due numeri:
+  «115 adesso», «102 un anno prima».
+- Tredici punti. Visite e incassi sono **al giorno**, in media nei giorni aperti: così un mese a metà si confronta lo stesso;
+  non presentati e stanze occupate sono le percentuali. Il mese in corso si confronta con gli stessi giorni di un anno prima.
+  La linea finisce nel periodo che si guarda.
+- **Si parte sempre da zero.** Una scala tagliata fa sembrare enorme una crescita del 3%.
+- **Un punto per settimana**, senza l'anno prima, in Settimana e Settimana scorsa, e in tutte le viste finché il gruppo ha meno
+  di 6 mesi: è quello che la clinica vedrà all'inizio.
+- Si legge punto per punto con il mouse, con il dito e con la tastiera (frecce, Inizio, Fine, Esc): un cartello dice il mese,
+  i due valori, la crescita e «2.685 visite in 25 giorni aperti». Sul telefono il cartello sta sopra la linea, dove il dito
+  non lo copre, e resta finché non si tocca altrove.
+- La linea piccola di una struttura segue la misura scelta; la sua scala non parte da zero (dal 55% del massimo, o dal
+  minimo): serve a vedere la forma, i numeri sono accanto.
+
+## Il movimento
+
+Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partiti e dove si è arrivati.
+
+- **Alla prima apertura** si disegna da sinistra a destra la linea di un anno prima; da lì sale (o scende) quella di adesso, e
+  insieme salgono i numeri, partendo dai valori di un anno prima. In tutto un secondo e mezzo.
+- **Quando si cambia** misura, struttura o periodo, linee e numeri si muovono da quello che si vedeva a quello nuovo, in sei
+  decimi di secondo. Un cambio fatto mentre qualcosa si muove parte da lì: comunque si prema, si arriva ai numeri giusti.
+- Le frecce della crescita salgono o scendono, le barre crescono, il punto dei dati di Oggi batte tre volte, «Aggiorna» gira.
+- Niente si muove se i dati non sono cambiati, niente si ripete da solo, e chi nel suo dispositivo ha chiesto meno movimento
+  (`prefers-reduced-motion`) vede tutto già al suo posto.
 
 ## Le regole della crescita
 
@@ -118,6 +151,9 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
   `da` è il primo del mese, o il giorno del primo appuntamento se il mese non passa le regole qui sopra: così la pagina
   vede che non è intero. Sono 26 perché ognuno degli ultimi 13 trovi il suo anno prima: con 14 la colonna «su un anno fa»
   avrebbe due righe piene su tredici;
+- `settimane`, dalla più vecchia alla più nuova, al massimo 13, con le stesse chiavi dei mesi: dal lunedì alla domenica,
+  quella in corso fino a ieri. Solo quelle in cui la struttura lavorava già dal primo giorno aperto. Circa 3,4 KB per
+  struttura;
 - `incassato` è `{numero, cent}`: solo il totale, senza i modi di pagamento.
 
 Un giorno è aperto quando `ambulatori.riepilogo_periodo` lo dà aperto e non chiuso. Ogni numero, dei mesi e dei confronti, è
@@ -131,11 +167,12 @@ Gli stessi in Python e nella pagina, sugli stessi esempi (`strumenti/cruscotto_v
   giornate e stanze come nei periodi; `giorni_aperti` non più dei giorni;
 - mesi: al massimo 26, uno dopo l'altro senza salti, ognuno dentro il suo mese e fino alla sua fine, quello in corso fino a
   ieri;
+- settimane: al massimo 13, una dopo l'altra senza salti, ognuna dal lunedì alla domenica, quella in corso fino a ieri;
 - nel Reparto `incassato` non ci può essere.
 
 ## Che cosa esce dal PC in più
 
-Totali di 25 mesi per struttura: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo nella busta
+Totali di 25 mesi e di 13 settimane per struttura: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo nella busta
 della Direzione, quanto è stato incassato e in quanti pagamenti. Mai nomi, mai orari, mai medici. Va scritto nell'elenco
 che legge la persona della privacy (progetto del 13/12, sezione 9).
 
@@ -149,6 +186,6 @@ che legge la persona della privacy (progetto del 13/12, sezione 9).
 ## Da sapere
 
 - Nei primi mesi «su un anno fa» non ci sarà: serve un anno di dati nel programma. La pagina allora mostra solo il
-  confronto con il periodo prima, senza colonne vuote.
+  confronto con il periodo prima, senza colonne vuote, e la linea va per settimane, da sola.
 - Se in un mese solo una parte delle agende era nel programma, il programma non può saperlo: la crescita di quello dopo
   sembrerà più alta del vero.
