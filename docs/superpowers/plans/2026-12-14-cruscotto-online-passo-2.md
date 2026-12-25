@@ -937,6 +937,31 @@ Ognuna dice perché e quanto costa se è sbagliata.
 - Quando si unirà la 1.12.10 (accesso dagli altri PC): `/cruscotto-online/` e `/configura/cruscotto-online` nel
   censimento.
 
+## Da correggere nei Compiti 5-7 (25 dicembre 2026)
+
+Trovate da una seconda revisione del codice, della pagina e di questo piano, e ricontrollate una per una (nel codice,
+nel browser o con una prova). Dove sono diverse valgono più del testo dei compiti qui sopra.
+
+- Prima di riprendere: `prove_112.py` (`d_settimana`) cade nelle settimane con un giorno di festa da oggi in poi (oggi
+  per il 25/12): vuole il «+» in ogni giorno, ma nei giorni chiusi giustamente non c'è. Da correggere è la prova, in
+  tutti i rami.
+- Compito 5, `cambia`: l'invio dopo il cambio di una chiave parte sempre, anche entro 2 minuti dall'ultima richiesta.
+  Oggi `chiedi_invio` dà `False`: cambiate una dopo l'altra le chiavi della Direzione e del Reparto, il secondo
+  collegamento può non aprirsi fino al prossimo orario (provato: alle 10:31 `True`, alle 10:32 `False`).
+- Compito 5, `mostra`: collegamento e QR solo dopo un primo invio riuscito con quell'organizzazione; un'organizzazione
+  diversa svuota anche `cruscotto_ultimo_ok`. Con un nome sbagliato il collegamento porterebbe la chiave alla pagina di
+  un altro.
+- Compito 5, `accendi`: legge subito le chiavi e il permesso salvati; se non si leggono lo dice e resta spento, invece
+  di «acceso» e l'errore al primo orario.
+- Compito 5, `TOLTI`: dire anche che GitHub può tenere per un po' le copie vecchie, sempre chiuse a chiave (D10).
+- Compito 7, «oggi», caso 3: «giornata finita» solo con `fine_giornata` ≤ `prossimo` + 120 minuti. Se no una struttura
+  ferma dalle 10:30, rossa e fuori dalla somma dalle 13:01, alle 20:30 tornerebbe grigia e nella somma con i numeri
+  della mattina.
+- Compito 7, la pagina: quando torna in primo piano rilegge subito (`visibilitychange`), e un pacchetto uguale a quello
+  mostrato non rifà la vista (oggi a ogni giro si richiudono le tabelle aperte: provato, da 6 a 0).
+- Correzione finale: le righe da aprire sono basse per un dito (`summary` 19,5 px: almeno 24); nello stile Carta chiaro
+  le scritte spente della fascia del gruppo hanno un contrasto di 4,46 (serve 4,5); `.scorre` con `tabindex="0"`.
+
 ## Decisioni prese durante il lavoro e cose rimandate
 
 (Si copiano qui dal registro di lavoro alla fine, come nel passo 1.)
