@@ -816,6 +816,29 @@ def prova_buste_giuste():
     assert '"incassi"' in direzione and '"incassi_metodo"' in direzione, 'la prova è a vuoto'
 
 
+def prova_storico_una_volta():
+    """Un giro fa lo storico una volta sola, per la Direzione: quello del Reparto e' lo stesso senza gli incassi."""
+    fabbrica, finto = mondo(), github()
+    fatti, vero = [], CO.pacchetto_storico
+
+    def conta(s, adesso, pubblico):
+        fatti.append(pubblico)
+        return vero(s, adesso, pubblico)
+    CO.pacchetto_storico = conta
+    CI._azzera()
+    try:
+        CI.passo(fabbrica, ora(10, 10))
+        CI.passo(fabbrica, ora(10, 30))
+    finally:
+        CO.pacchetto_storico = vero
+    assert caricati(finto) == [CON_STORICO] and fatti == ['direzione'], (caricati(finto), fatti)
+    caricato = {f['path']: f['content'] for f in json.loads(finto.richieste[2][4])['tree']}
+    direzione, reparto = (json.loads(apri_busta(caricato[pubblico + '-storico.json'], chiave)[1])
+                          for pubblico, chiave in (('direzione', CHIAVE), ('reparto', ALTRA)))
+    assert reparto['pubblico'] == 'reparto' and 'incass' not in json.dumps(reparto), 'incassi nello storico del Reparto'
+    assert 'incass' in json.dumps(direzione) and reparto == CO.per_reparto(direzione), 'due storici diversi'
+
+
 def prova_lucchetto():
     fabbrica, finto = mondo(), github()
     CI._azzera()
@@ -896,6 +919,7 @@ def prova_controlli_niente_parte():
     assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), CI.CONTROLLI, False)]
     righe = '\n'.join(CATTURA.righe[prima:])
     assert [m for m in sbagliati if m not in righe] == [], CATTURA.righe[prima:]
+    assert 'cruscotto online, storico reparto: numeri che non tornano (7 in tutto): ' in righe, CATTURA.righe[prima:]
 
 
 def prova_guasto():
@@ -1682,8 +1706,9 @@ if __name__ == '__main__':
               prova_senza_cryptography, prova_un_solo_import, prova_cinque_chiamate, prova_da_zero, prova_errori,
               prova_orologio, prova_scadenza, prova_solo_https, prova_permesso_mai_fuori,
               prova_aspetta_il_primo_orario, prova_orari_persi, prova_orologio_indietro, prova_riprova, prova_storico,
-              prova_buste_giuste, prova_lucchetto, prova_chiave_cambiata, prova_controlli_niente_parte, prova_guasto,
-              prova_giro_senza_cryptography, prova_giro_segreti_illeggibili, prova_togli, prova_registro,
+              prova_buste_giuste, prova_storico_una_volta, prova_lucchetto, prova_chiave_cambiata,
+              prova_controlli_niente_parte, prova_guasto, prova_giro_senza_cryptography,
+              prova_giro_segreti_illeggibili, prova_togli, prova_registro,
               prova_stato, prova_niente_segreti, prova_configura_si_apre, prova_salva, prova_accendi,
               prova_configura_lucchetto, prova_configura_illeggibili, prova_mostra, prova_cambia,
               prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_errori_di_prima,

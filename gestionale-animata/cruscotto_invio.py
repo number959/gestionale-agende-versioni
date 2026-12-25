@@ -275,13 +275,18 @@ class _Fermo(Exception):
 
 
 def _pacchetto(s, pubblico, adesso):
-    """Il pacchetto «oggi» (pubblico None) o lo storico del pubblico, controllato. Se non passa i controlli: tutti i
-    loro messaggi nel registro, che qui e' l'unico posto dove si leggono (l'indirizzo dei dati ne scrive cinque: gli
-    altri sono nella sua risposta), e _Fermo(CONTROLLI)."""
+    """Il pacchetto «oggi» (pubblico None) o lo storico del pubblico, controllato (vedi _controllato)."""
     p, errori = cruscotto_online.pacchetto_controllato(s, pubblico, adesso)
+    return _controllato(p, errori, 'storico ' + pubblico if pubblico else 'oggi')
+
+
+def _controllato(p, errori, che_cosa):
+    """Il pacchetto p, se passa i controlli (errori vuoto). Se no: tutti i loro messaggi nel registro, che qui e'
+    l'unico posto dove si leggono (l'indirizzo dei dati ne scrive cinque: gli altri sono nella sua risposta), e
+    _Fermo(CONTROLLI)."""
     if errori:
-        logging.error('cruscotto online, %s: numeri che non tornano (%d in tutto): %s',
-                      'storico ' + pubblico if pubblico else 'oggi', len(errori), '; '.join(errori))
+        logging.error('cruscotto online, %s: numeri che non tornano (%d in tutto): %s', che_cosa, len(errori),
+                      '; '.join(errori))
         raise _Fermo(CONTROLLI)
     return p
 
@@ -304,7 +309,12 @@ def _buste(fabbrica, adesso, storico):
         except ValueError:
             raise _Fermo(cruscotto_busta.CHIAVI_ILLEGGIBILI)
         oggi = _pacchetto(s, None, adesso)
-        storici = {p: _pacchetto(s, p, adesso) for p in chiavi} if storico else {}
+        storici = {}
+        if storico:                 # si fa una volta sola: quello del Reparto e' lo stesso, senza gli incassi
+            storici['direzione'] = _pacchetto(s, 'direzione', adesso)
+            reparto = cruscotto_online.per_reparto(storici['direzione'])
+            errori = cruscotto_online.controlla_pacchetto(reparto)
+            storici['reparto'] = _controllato(reparto, errori, 'storico reparto')
         file = {'README.md': README}
         try:
             for pubblico, (chiave, generazione) in chiavi.items():

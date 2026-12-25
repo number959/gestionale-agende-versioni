@@ -20,12 +20,20 @@ Dal passo 2 i pacchetti dicono anche quando arriva il prossimo («prossimo»,
 dagli orari fissi: vedi orari) e, nell'«oggi», a che ora finisce la giornata
 di ogni struttura («fine_giornata»). I numeri delle stanze sono salvati
 (cruscotto_stanze, vedi nomi_stanze): una stanza tiene il suo anche quando
-un'altra diventa sala operatoria o cambia struttura."""
+un'altra diventa sala operatoria o cambia struttura.
+
+Lo storico ha anche i numeri della crescita: ogni periodo con i due con cui si
+confronta (confronti: quello prima e quello di un anno prima), i totali degli
+ultimi 26 mesi e quelli delle ultime 13 settimane. Un confronto c'e' solo se la
+struttura lavorava gia' per tutto quel periodo (_coperto)."""
+import calendar
+import functools
 import json
 import logging
 import os
 import re
 import threading
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, abort, current_app, send_from_directory
@@ -150,6 +158,48 @@ def periodi(oggi):
     return {k: (da, a) for k, (da, a) in tutti.items() if da <= a}
 
 
+# quanti ne ha lo storico, al massimo. I mesi: quello in corso e i 25 prima, cosi' ognuno degli ultimi 13 trova anche lo
+# stesso mese di un anno prima
+MESI = 26
+SETTIMANE = 13
+
+
+def mesi_prima(g, n):
+    """Lo stesso giorno n mesi prima, o l'ultimo del mese se quel giorno non c'e'. Con n negativo, dopo."""
+    anno, mese = divmod(g.year * 12 + g.month - 1 - n, 12)
+    return date(anno, mese + 1, min(g.day, calendar.monthrange(anno, mese + 1)[1]))
+
+
+def confronti(oggi):
+    """I due periodi con cui si confronta ognuno di periodi(oggi), {nome: {'prima': (da, a), 'anno': (da, a)}}: quello
+    prima e quello di un anno prima. Le settimane 7 e 364 giorni prima, dallo stesso giorno della settimana; il mese,
+    gli stessi giorni di 1 e di 12 mesi prima; il mese scorso, sempre un mese intero."""
+    def indietro(k, da, a, mesi, giorni):
+        if k == 'mese':
+            return mesi_prima(da, mesi), mesi_prima(a, mesi)
+        if k == 'mese_scorso':
+            return mesi_prima(da, mesi), mesi_prima(da, mesi - 1) - timedelta(days=1)
+        return da - timedelta(days=giorni), a - timedelta(days=giorni)
+    return {k: {'prima': indietro(k, da, a, 1, 7), 'anno': indietro(k, da, a, 12, 364)}
+            for k, (da, a) in periodi(oggi).items()}
+
+
+def _da_quando(date_con):
+    """Il giorno in cui la struttura ha cominciato: il primo del primo mese che ne ha almeno due diversi. Uno da solo
+    (una prova, un anno scritto male) non e' un inizio. None se non c'e'. date_con: senza doppioni."""
+    per_mese = Counter(d[:7] for d in date_con)
+    return next((d for d in sorted(date_con) if per_mese[d[:7]] > 1), None)
+
+
+def _coperto(aperti, date_con, inizio):
+    """Vero se la struttura lavorava gia' per tutto un periodo; aperti: i suoi giorni aperti, in ordine. Aveva
+    cominciato al piu' tardi il primo, e nei 7 giorni da li' c'e' almeno un appuntamento."""
+    if not aperti or inizio is None or inizio > aperti[0]:
+        return False
+    fine = (date.fromisoformat(aperti[0]) + timedelta(days=6)).isoformat()
+    return any(aperti[0] <= d <= fine for d in date_con)
+
+
 # ===================================================================== gli orari fissi
 # Una struttura attiva manda in un giorno di apertura senza chiusure (e senza un festivo che la chiude), o in un giorno
 # con almeno un appuntamento attivo in una sua stanza che non e' una sala operatoria. Manda da apertura - MARGINE a
@@ -240,50 +290,109 @@ _METODO = {k: k.lower() for k, _ in METODI_PAGAMENTO if k.lower() in METODI}
 def pacchetto_storico(s, adesso, pubblico):
     """Il pacchetto «storico» per pubblico, 'direzione' o 'reparto'. Per ogni struttura attiva, in ordine di id: i
     giorni dal primo del mese scorso a ieri, con gli appuntamenti nei cinque stati; i periodi di periodi(), ognuno con
-    gli appuntamenti, i minuti e le mezze giornate, le stesse cose per stanza (con i nomi di nomi_stanze, in ordine di
-    numero) e gli interventi delle sale operatorie. Per la Direzione anche gli incassi, per giorno di pagamento: in
-    ogni giorno quanti pagamenti e quanti centesimi, in ogni periodo per modo di pagamento. Oggi mai: non e' finito.
-    Con «prossimo», quando arriva il prossimo: il primo orario fisso del primo giorno di invio dopo oggi."""
+    i giorni aperti, gli appuntamenti, i minuti e le mezze giornate, le stesse cose per stanza (con i nomi di
+    nomi_stanze, in ordine di numero) e gli interventi delle sale operatorie; dentro ogni periodo i suoi confronti
+    («prima» e «anno»), con gli stessi numeri; i totali dei mesi e delle settimane. Per la Direzione anche gli incassi,
+    per giorno di pagamento: in ogni giorno quanti pagamenti e quanti centesimi, in ogni periodo per modo di
+    pagamento, nei confronti, nei mesi e nelle settimane il totale («incassato»). Oggi mai: non e' finito. Con
+    «prossimo», quando arriva il prossimo: il primo orario fisso del primo giorno di invio dopo oggi."""
     if pubblico not in ('direzione', 'reparto'):
         raise ValueError('pubblico deve essere «direzione» o «reparto», non %r' % (pubblico,))
     oggi = adesso.date()
-    ieri = oggi - timedelta(days=1)
-    quali = periodi(oggi)
-    primo = quali['mese_scorso'][0]
+    primo, ieri = periodi(oggi)['mese_scorso'][0], oggi - timedelta(days=1)
     # al massimo 61 giorni, il 31 del mese dopo un mese di 31: di piu' vorrebbe dire un errore nei periodi
     if (ieri - primo).days + 1 > 61:
         raise ValueError('lo storico andrebbe dal %s al %s: più di 61 giorni' % (primo, ieri))
-    strutture = []
-    for st, nome in strutture_del_pacchetto(s):
-        stanze = nomi_stanze(s, st)
-        posto = {i: n for n, i in enumerate(stanze)}        # nomi_stanze le da' in ordine di numero
-        pagati = {c['data'].isoformat(): {'numero': c['n'], 'cent': c['totale']}
-                  for c in cassa.riepilogo_mese(s, primo, ieri, st.id)['giorni']}
-        giorni = [{'data': g['data'], 'appuntamenti': stati_da(g), 'incassi': pagati[g['data']]}
-                  for g in ambulatori.riepilogo_periodo(s, st, primo, ieri, adesso)['giorni']]
-        per_periodo = {}
-        for k, (da, a) in quali.items():
-            r = ambulatori.riepilogo_periodo(s, st, da, a, adesso)
-            metodi = {m: {'numero': 0, 'cent': 0} for m in METODI}
-            for x in cassa.incassi(s, da, a, st.id):
-                m = metodi[_METODO.get(x.pagamento, 'altro')]
-                m['numero'] += 1
-                m['cent'] += x.pagato_cent or 0
-            per_periodo[k] = dict(
-                da=da.isoformat(), a=a.isoformat(), appuntamenti=stati_da(r['totale']), **occupazione_da(r['totale']),
-                stanze=[dict(nome=stanze[y['id']], appuntamenti=stati_da(y), **occupazione_da(y))
-                        for y in sorted(r['stanze'], key=lambda y: posto[y['id']])],
-                interventi=stati_da(ambulatori.riepilogo_periodo(s, st, da, a, adesso, parte='sala')['totale']),
-                incassi_metodo=metodi)
-        strutture.append({'nome': nome, 'giorni': giorni, 'periodi': per_periodo})
-    if pubblico == 'reparto':           # il Reparto non vede gli incassi, da nessuna parte
-        for x in strutture:
-            for g in x['giorni']:
-                del g['incassi']
-            for v in x['periodi'].values():
-                del v['incassi_metodo']
-    return {'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': adesso.strftime('%Y-%m-%dT%H:%M'),
-            'prossimo': _ora(primo_del_giorno_dopo(s, oggi)), 'strutture': strutture}
+    strutture = [dict(nome=nome, **_storico_di(s, st, adesso)) for st, nome in strutture_del_pacchetto(s)]
+    p = {'formato': 1, 'tipo': 'storico', 'pubblico': 'direzione', 'creato': adesso.strftime('%Y-%m-%dT%H:%M'),
+         'prossimo': _ora(primo_del_giorno_dopo(s, oggi)), 'strutture': strutture}
+    return per_reparto(p) if pubblico == 'reparto' else p
+
+
+def per_reparto(p):
+    """Lo storico della Direzione come lo vede il Reparto: una copia senza gli incassi, da nessuna parte."""
+    def senza(x):
+        if isinstance(x, dict):
+            return {k: senza(v) for k, v in x.items() if k not in ('incassi', 'incassi_metodo', 'incassato')}
+        return [senza(y) for y in x] if isinstance(x, list) else x
+    return dict(senza(p), pubblico='reparto')
+
+
+def _storico_di(s, st, adesso):
+    """I numeri di una struttura nello storico della Direzione (vedi pacchetto_storico). Ogni numero viene da
+    riepilogo_periodo con proprio quelle date, mai sommando i giorni di una lettura piu' lunga, che conta in un altro
+    modo i turni di una stanza spenta. Le stesse date si leggono una volta sola, e i pagamenti una volta per tutti."""
+    oggi = adesso.date()
+    ieri, quali, basi = oggi - timedelta(days=1), periodi(oggi), confronti(oggi)
+    stanze = nomi_stanze(s, st)
+    posto = {i: n for n, i in enumerate(stanze)}        # nomi_stanze le da' in ordine di numero
+
+    @functools.lru_cache(maxsize=None)
+    def leggi(da, a, parte='ambulatori'):
+        return ambulatori.riepilogo_periodo(s, st, da, a, adesso, parte)
+
+    def aperti(da, a):
+        return [g['data'] for g in leggi(da, a)['giorni'] if g['aperto'] and g['chiusa'] is None]
+
+    def visite(da, a):
+        """I giorni con almeno un appuntamento."""
+        return [g['data'] for g in leggi(da, a)['giorni'] if g['totale']]
+
+    # i mesi fino a ieri, dal piu' vecchio: il primo e' uno in piu', dice solo se la struttura lavorava gia'
+    mesi = [(m, min(mesi_prima(m, -1) - timedelta(days=1), ieri))
+            for m in (mesi_prima(oggi.replace(day=1), n) for n in range(MESI, -1, -1)) if m <= ieri]
+    con_visite = {g for m in mesi for g in visite(*m)}
+    pagati = [(x.pagato_il.date().isoformat(), _METODO.get(x.pagamento, 'altro'), x.pagato_cent or 0)
+              for x in cassa.incassi(s, mesi[0][0], ieri, st.id)]
+    con_pagamenti = {g for g, _, _ in pagati}
+    inizio, inizio_cassa = _da_quando(con_visite), _da_quando(con_pagamenti)
+
+    def incasso(da, a, metodi=METODI):
+        """da e a in testo, AAAA-MM-GG."""
+        cent = [c for g, m, c in pagati if da <= g <= a and m in metodi]
+        return {'numero': len(cent), 'cent': sum(cent)}
+
+    def totali(da, a):
+        """Un mese o una settimana; «incassato» solo se la cassa si usava gia'."""
+        r, giorni = leggi(da, a)['totale'], aperti(da, a)
+        x = dict(da=da.isoformat(), a=a.isoformat(), giorni_aperti=len(giorni), appuntamenti=stati_da(r),
+                 minuti_turno=int(r['minuti_turno']), minuti_occupati=int(r['minuti_occupati']))
+        if _coperto(giorni, con_pagamenti, inizio_cassa):
+            x['incassato'] = incasso(x['da'], x['a'])
+        return x
+
+    def confronto(da, a):
+        r = leggi(da, a)
+        return dict(totali(da, a), **occupazione_da(r['totale']),
+                    stanze=[dict(nome=stanze[y['id']], appuntamenti=stati_da(y), **occupazione_da(y))
+                            for y in sorted(r['stanze'], key=lambda y: posto[y['id']])],
+                    interventi=stati_da(leggi(da, a, 'sala')['totale']))
+
+    per_periodo = {}
+    for k, date_periodo in quali.items():
+        x = per_periodo[k] = confronto(*date_periodo)
+        x.pop('incassato', None)                        # al suo posto gli incassi per modo di pagamento
+        x['incassi_metodo'] = {m: incasso(x['da'], x['a'], (m,)) for m in METODI}
+        for base, date_base in basi[k].items():
+            if _coperto(aperti(*date_base), con_visite, inizio):
+                x[base] = confronto(*date_base)
+    per_mese = []
+    for da, a in mesi[1:]:
+        if inizio is None or a.isoformat() < inizio:
+            continue
+        if visite(da, a) and not _coperto(aperti(da, a), con_visite, inizio):       # a meta': si conta da li'
+            da = date.fromisoformat(visite(da, a)[0])
+        per_mese.append(totali(da, a))
+    lunedi = [calendario.lunedi_di(ieri) - timedelta(days=7 * n) for n in range(SETTIMANE - 1, -1, -1)]
+    settimane = [(g, min(g + timedelta(days=6), ieri)) for g in lunedi]
+    return {
+        'giorni': [{'data': g['data'], 'appuntamenti': stati_da(g), 'incassi': incasso(g['data'], g['data'])}
+                   for k in ('mese_scorso', 'mese') if k in quali for g in leggi(*quali[k])['giorni']],
+        'periodi': per_periodo,
+        'mesi': per_mese,
+        # mai una settimana a meta': la struttura aveva gia' cominciato il primo giorno aperto
+        'settimane': [totali(da, a) for da, a in settimane
+                      if inizio and inizio <= (aperti(da, a) or [da.isoformat()])[0]]}
 
 
 def pacchetto_oggi(s, adesso):
@@ -319,9 +428,10 @@ def pacchetto_oggi(s, adesso):
 
 # ===================================================================== lo schema fisso
 # Le chiavi permesse a ogni livello e che cosa ci va: un gruppo {...}, un elenco [x] (tanti x) o una foglia (i nomi di
-# _FOGLIE). Ogni chiave e' obbligatoria, tranne due periodi dello storico: il lunedi manca la settimana, il primo del
-# mese manca il mese (la settimana scorsa e il mese scorso ci sono sempre).
-_POSSONO_MANCARE = ('settimana', 'mese')
+# _FOGLIE). Ogni chiave e' obbligatoria, tranne, nello storico: la settimana, che manca il lunedi, e il mese, che manca
+# il primo del mese (la settimana scorsa e il mese scorso ci sono sempre); i confronti di un periodo e «incassato», che
+# mancano quando la struttura, o la cassa, non lavorava gia' per tutto quel tempo (_coperto).
+_POSSONO_MANCARE = ('settimana', 'mese', 'prima', 'anno', 'incassato')
 _NUMERI = dict.fromkeys(('totale',) + STATI, 'numero')
 _INCASSO = {'numero': 'numero', 'cent': 'numero'}
 _OCCUPAZIONE = dict.fromkeys(('minuti_turno', 'minuti_occupati', 'mezze', 'libere'), 'numero')
@@ -334,13 +444,17 @@ SCHEMA_OGGI = {'formato': 'visto', 'tipo': 'visto', 'creato': 'creato', 'prossim
 def _schema_storico(incassi):
     """Lo schema dello storico: per la Direzione con gli incassi, per il Reparto senza (le chiavi non ci devono essere)."""
     giorno = {'data': 'data', 'appuntamenti': _NUMERI}
-    periodo = dict(da='data', a='data', appuntamenti=_NUMERI, **_OCCUPAZIONE,
-                   stanze=[dict(nome='stanza', appuntamenti=_NUMERI, **_OCCUPAZIONE)], interventi=_NUMERI)
+    totali = dict(da='data', a='data', giorni_aperti='numero', appuntamenti=_NUMERI, minuti_turno='numero',
+                  minuti_occupati='numero')             # un mese o una settimana
+    confronto = dict(totali, **_OCCUPAZIONE, stanze=[dict(nome='stanza', appuntamenti=_NUMERI, **_OCCUPAZIONE)],
+                     interventi=_NUMERI)
+    periodo = dict(confronto, prima=confronto, anno=confronto)
     if incassi:
-        giorno['incassi'] = _INCASSO
-        periodo['incassi_metodo'] = dict.fromkeys(METODI, _INCASSO)
+        giorno['incassi'] = totali['incassato'] = confronto['incassato'] = _INCASSO
+        periodo['incassi_metodo'] = dict.fromkeys(METODI, _INCASSO)     # «incassato» no: e' una copia fatta prima
     return {'formato': 'visto', 'tipo': 'visto', 'pubblico': 'visto', 'creato': 'creato', 'prossimo': 'ora o null',
-            'strutture': [{'nome': 'struttura', 'giorni': [giorno], 'periodi': dict.fromkeys(PERIODI, periodo)}]}
+            'strutture': [{'nome': 'struttura', 'giorni': [giorno], 'periodi': dict.fromkeys(PERIODI, periodo),
+                           'mesi': [totali], 'settimane': [totali]}]}
 
 
 SCHEMA_STORICO = {'direzione': _schema_storico(True), 'reparto': _schema_storico(False)}
@@ -435,8 +549,9 @@ def _dove(prima, pezzo):
 
 
 def _nome(x, schema, ripiego):
-    """Come chiamare nei messaggi un elemento di un elenco: il suo nome o la sua data, se vanno bene."""
-    campo = 'nome' if 'nome' in schema else 'data'
+    """Come chiamare nei messaggi un elemento di un elenco: il suo nome, la sua data o, un mese e una settimana, il
+    giorno in cui comincia, se vanno bene."""
+    campo = next(k for k in ('nome', 'data', 'da') if k in schema)
     return x[campo] if isinstance(x, dict) and _FOGLIE[schema[campo]][0](x.get(campo)) else ripiego
 
 
@@ -489,6 +604,95 @@ def _somma(tutto, parti, dove, chi, errori):
             errori.append('%s: sommando %s, «%s» fa %d invece di %d' % (dove, chi, k.replace('_', ' '), fanno, tutto[k]))
 
 
+def _conti(d, dove, errori):
+    """Quello che vale per un periodo, una stanza e un confronto e, senza le mezze giornate, per un mese e una
+    settimana."""
+    _cinque(d['appuntamenti'], dove, errori)
+    if 'mezze' in d and d['libere'] > d['mezze']:
+        errori.append('%s: le mezze giornate senza medico sono %d, più di tutte (%d)' % (dove, d['libere'], d['mezze']))
+    if d['minuti_occupati'] > d['minuti_turno']:
+        errori.append('%s: i minuti occupati sono %d, più dei minuti di turno (%d)'
+                      % (dove, d['minuti_occupati'], d['minuti_turno']))
+
+
+def _giorni_fra(da, a):
+    """Quanti giorni passano fra due date AAAA-MM-GG. Il controllo fa solo differenze: una somma, nell'anno 9999, si
+    fermerebbe con un'eccezione."""
+    return (date.fromisoformat(a) - date.fromisoformat(da)).days
+
+
+def _regole_date(x, dove, errori):
+    """Falso se x comincia dopo la fine: un difetto, un messaggio, gli altri conti non avrebbero senso."""
+    if x['da'] > x['a']:
+        errori.append('%s: comincia il %s, dopo la fine (il %s)' % (dove, x['da'], x['a']))
+        return False
+    giorni = _giorni_fra(x['da'], x['a']) + 1
+    if x['giorni_aperti'] > giorni:
+        errori.append('%s: i giorni aperti sono %d, ma i giorni dal %s al %s sono %d'
+                      % (dove, x['giorni_aperti'], x['da'], x['a'], giorni))
+    return True
+
+
+def _regole_periodo(x, dove, errori):
+    """Un periodo o un suo confronto, senza i giorni dello storico; falso come _regole_date."""
+    if not _regole_date(x, dove, errori):
+        return False
+    for nome in _ripetuti(r['nome'] for r in x['stanze']):
+        errori.append('%s: c\'è più di una stanza con questo nome' % _dove(dove, nome))
+    for qui, d in [(dove, x)] + [(_dove(dove, r['nome']), r) for r in x['stanze']]:
+        _conti(d, qui, errori)
+    _cinque(x['interventi'], _dove(dove, 'interventi'), errori)
+    _somma(x['appuntamenti'], [r['appuntamenti'] for r in x['stanze']], dove, 'le stanze', errori)
+    return True
+
+
+def _regole_mesi(st, oggi, errori):
+    """I mesi uno dopo l'altro, ognuno fino alla sua fine; solo l'ultimo, quello in corso, fino a ieri."""
+    mesi = st['mesi']
+    if len(mesi) > MESI:
+        errori.append('%s: i mesi sono %d, più dei %d che lo storico può avere' % (st['nome'], len(mesi), MESI))
+    for i, x in enumerate(mesi):
+        dove = _dove(st['nome'], 'mese dal ' + x['da'])
+        if not _regole_date(x, dove, errori):
+            continue
+        anno, mese, giorno = map(int, x['a'].split('-'))
+        chiuso = giorno == calendar.monthrange(anno, mese)[1] and x['a'] < oggi
+        in_corso = i == len(mesi) - 1 and _giorni_fra(x['a'], oggi) == 1
+        if x['da'][:7] != x['a'][:7]:
+            errori.append('%s: finisce in un altro mese, il %s' % (dove, x['a']))
+        elif not chiuso and not in_corso:
+            errori.append('%s: finisce il %s, ma deve arrivare alla fine del mese o, se è quello in corso, a ieri (il '
+                          'pacchetto è del %s)' % (dove, x['a'], oggi))
+        if i:
+            prima = mesi[i - 1]['da']
+            if int(x['da'][:4]) * 12 + int(x['da'][5:7]) != int(prima[:4]) * 12 + int(prima[5:7]) + 1:
+                errori.append('%s: non viene subito dopo il mese dal %s' % (dove, prima))
+        _conti(x, dove, errori)
+
+
+def _regole_settimane(st, oggi, errori):
+    """Le settimane una dopo l'altra, dal lunedi alla domenica; solo l'ultima, quella in corso, fino a ieri."""
+    settimane = st['settimane']
+    if len(settimane) > SETTIMANE:
+        errori.append('%s: le settimane sono %d, più delle %d che lo storico può avere'
+                      % (st['nome'], len(settimane), SETTIMANE))
+    for i, x in enumerate(settimane):
+        dove = _dove(st['nome'], 'settimana dal ' + x['da'])
+        if not _regole_date(x, dove, errori):
+            continue
+        giorni = _giorni_fra(x['da'], x['a']) + 1
+        chiusa = giorni == 7 and x['a'] < oggi
+        in_corso = i == len(settimane) - 1 and giorni < 7 and _giorni_fra(x['a'], oggi) == 1
+        if date.fromisoformat(x['da']).weekday():
+            errori.append('%s: non comincia di lunedì' % dove)
+        elif not chiusa and not in_corso:
+            errori.append('%s: finisce il %s, ma deve arrivare alla sua domenica o, se è quella in corso, a ieri (il '
+                          'pacchetto è del %s)' % (dove, x['a'], oggi))
+        if i and _giorni_fra(settimane[i - 1]['da'], x['da']) != 7:
+            errori.append('%s: non viene subito dopo la settimana dal %s' % (dove, settimane[i - 1]['da']))
+        _conti(x, dove, errori)
+
+
 def _regole_oggi(st, errori):
     _cinque(st['appuntamenti'], st['nome'], errori)
     if st['da_confermare']['giorno'] is None and st['da_confermare']['numero']:
@@ -513,23 +717,16 @@ def _regole_storico(st, oggi, errori):
         errori.append('%s: il giorno c\'è più di una volta' % _dove(st['nome'], data))
     for chiave, x in st['periodi'].items():
         dove = _dove(st['nome'], chiave.replace('_', ' '))
-        if x['da'] > x['a']:            # un difetto, un messaggio: gli altri conti del periodo non avrebbero senso
-            errori.append('%s: comincia il %s, dopo la fine (il %s)' % (dove, x['da'], x['a']))
+        if not _regole_periodo(x, dove, errori):
             continue
-        for nome in _ripetuti(r['nome'] for r in x['stanze']):
-            errori.append('%s: c\'è più di una stanza con questo nome' % _dove(dove, nome))
-        for qui, d in [(dove, x)] + [(_dove(dove, r['nome']), r) for r in x['stanze']]:
-            _cinque(d['appuntamenti'], qui, errori)
-            if d['libere'] > d['mezze']:
-                errori.append('%s: le mezze giornate senza medico sono %d, più di tutte (%d)' % (qui, d['libere'], d['mezze']))
-            if d['minuti_occupati'] > d['minuti_turno']:
-                errori.append('%s: i minuti occupati sono %d, più dei minuti di turno (%d)'
-                              % (qui, d['minuti_occupati'], d['minuti_turno']))
-        _cinque(x['interventi'], _dove(dove, 'interventi'), errori)
-        _somma(x['appuntamenti'], [r['appuntamenti'] for r in x['stanze']], dove, 'le stanze', errori)
-        # ogni giorno fra da e a deve esserci
+        for base in ('prima', 'anno'):
+            y, qui = x.get(base), _dove(dove, base)
+            if y and _regole_periodo(y, qui, errori) and y['a'] >= x['da']:
+                errori.append('%s: finisce il %s, ma deve finire prima del periodo, che comincia il %s'
+                              % (qui, y['a'], x['da']))
+        # ogni giorno fra da e a deve esserci (dei confronti lo storico non ha i giorni)
         nel_periodo = [g for g in st['giorni'] if x['da'] <= g['data'] <= x['a']]
-        if len({g['data'] for g in nel_periodo}) < (date.fromisoformat(x['a']) - date.fromisoformat(x['da'])).days + 1:
+        if len({g['data'] for g in nel_periodo}) < _giorni_fra(x['da'], x['a']) + 1:
             errori.append('%s: mancano dei giorni fra il %s e il %s' % (dove, x['da'], x['a']))
             continue
         _somma(x['appuntamenti'], [g['appuntamenti'] for g in nel_periodo], dove, 'i giorni', errori)
@@ -540,6 +737,8 @@ def _regole_storico(st, oggi, errori):
                 if giorni != metodi:
                     errori.append('%s: %s sono %d sommando i giorni e %d sommando i modi di pagamento'
                                   % (dove, chi, giorni, metodi))
+    _regole_mesi(st, oggi, errori)
+    _regole_settimane(st, oggi, errori)
 
 
 # ===================================================================== gli indirizzi

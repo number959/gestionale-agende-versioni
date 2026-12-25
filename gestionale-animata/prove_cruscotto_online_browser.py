@@ -350,10 +350,11 @@ def inventato(pubblico, *strutture, creato='2026-12-10T06:00', prossimo=None):
             for g in nel:
                 for c in ('numero', 'cent'):
                     metodi[modo[g['data']]][c] += g['incassi'][c]
-            periodi[k] = dict(da=da, a=a, appuntamenti=app, stanze=[dict(nome='Stanza 1', appuntamenti=app, **occupazione)],
+            periodi[k] = dict(da=da, a=a, giorni_aperti=len(nel), appuntamenti=app,
+                              stanze=[dict(nome='Stanza 1', appuntamenti=app, **occupazione)],
                               interventi=dict(zip(STATI, (sum(interventi),) + interventi)), incassi_metodo=metodi,
                               **occupazione)
-        uscita.append({'nome': nome, 'giorni': giorni, 'periodi': periodi})
+        uscita.append({'nome': nome, 'giorni': giorni, 'periodi': periodi, 'mesi': [], 'settimane': []})
     if pubblico == 'reparto':
         for st in uscita:
             for g in st['giorni']:

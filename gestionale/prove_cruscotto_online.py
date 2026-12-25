@@ -24,6 +24,12 @@ Dal passo 2:
   suo, rilette dal database sotto il lucchetto del programma prima di
   scrivere;
 - pacchetto_controllato: costruito, controllato e rifatto una volta.
+Per la crescita, nello storico:
+- i due periodi con cui si confronta ognuno dei quattro (prima e un anno
+  prima), i totali di 26 mesi e quelli di 13 settimane, con i numeri che danno
+  il riepilogo del periodo e la cassa con proprio quelle date;
+- quando un confronto, un mese, una settimana o un «incassato» non ci sono: la
+  struttura, o la cassa, non aveva ancora cominciato, o era chiusa.
 
 Nomi inventati; le date sono fisse (venerdi 11 dicembre 2026, alle 15; lo
 storico di giovedi 10 dicembre, alle 10)."""
@@ -171,6 +177,65 @@ def struttura(s, nome):
     return s.scalars(select(Struttura).where(Struttura.nome == nome)).one()
 
 
+def stanza_e_medico(s):
+    """L'Ambulatorio 1 di Centro Nord e Fintini."""
+    return (s.scalars(select(Risorsa).where(Risorsa.nome == 'Ambulatorio 1')).one(),
+            s.scalars(select(Operatore).where(Operatore.cognome == 'Fintini')).one())
+
+
+def settimanali(s, dal, pagate_dal=None):
+    """Centro Nord lavorava gia': dal giorno dal a ieri (giovedi 10/12/2026), ogni martedi e ogni giovedi, una visita
+    fatta alle 11 in Ambulatorio 1, il giovedi nel turno di Fintini. Quelle del giovedi sono pagate subito, 50 euro con
+    il POS, da pagate_dal in poi (tutte, se non si dice)."""
+    amb, fintini = stanza_e_medico(s)
+    s.add(Turno(operatore_id=fintini.id, risorsa_id=amb.id, giorno_settimana=3, ora_inizio=time(8), ora_fine=time(14),
+                valido_da=dal))
+    for n in range((OGGI - dal).days):
+        g = dal + timedelta(days=n)
+        if g.weekday() in (1, 3):
+            pagata = g.weekday() == 3 and g >= (pagate_dal or dal)
+            visita(s, amb, fintini, g, time(11), 'ARRIVATO', **(dict(
+                pagato_cent=5000, pagamento='POS', pagato_il=datetime.combine(g, time(12))) if pagata else {}))
+    s.commit()
+
+
+def senza_visite(s, dal, al):
+    """Centro Nord chiusa da dal ad al compresi, senza le visite di quei giorni (con una visita il giorno resta
+    aperto)."""
+    s.execute(delete(Appuntamento).where(Appuntamento.inizio >= datetime.combine(dal, time()),
+                                         Appuntamento.inizio < datetime.combine(al + timedelta(days=1), time())))
+    s.add(Chiusura(struttura_id=struttura(s, 'Centro Nord').id, dal=dal, al=al, motivo='chiusura di prova'))
+    s.commit()
+
+
+def centro_nord(s, adesso=ADESSO):
+    """Centro Nord nello storico della Direzione, che passa il controllo."""
+    p = CO.pacchetto_storico(s, adesso, 'direzione')
+    assert CO.controlla_pacchetto(p) == [], CO.controlla_pacchetto(p)
+    return di(p, 'Centro Nord')
+
+
+def come_il_riepilogo(s, st, x):
+    """x, un periodo, un confronto, un mese o una settimana di st nello storico, ha gli stessi numeri del riepilogo del
+    periodo e della cassa richiamati qui con le sue date."""
+    da, a = date.fromisoformat(x['da']), date.fromisoformat(x['a'])
+    r = ambulatori.riepilogo_periodo(s, st, da, a, ADESSO)
+    assert x['appuntamenti'] == CO.stati_da(r['totale']), (x, r['totale'])
+    assert x['giorni_aperti'] == sum(1 for g in r['giorni'] if g['aperto'] and g['chiusa'] is None), (x, r['giorni'])
+    occupazione = ('minuti_turno', 'minuti_occupati', 'mezze', 'libere')
+    assert all(x[c] == r['totale'][c] for c in occupazione if c in x), (x, r['totale'])
+    if 'stanze' in x:
+        nomi = CO.nomi_stanze(s, st)
+        assert {y['nome']: y for y in x['stanze']} == {
+            nomi[y['id']]: dict({c: y[c] for c in occupazione}, nome=nomi[y['id']], appuntamenti=CO.stati_da(y))
+            for y in r['stanze']}, (x['stanze'], r['stanze'])
+        sala = ambulatori.riepilogo_periodo(s, st, da, a, ADESSO, parte='sala')
+        assert x['interventi'] == CO.stati_da(sala['totale']), (x, sala['totale'])
+    if 'incassato' in x:
+        pagati = cassa.incassi(s, da, a, st.id)
+        assert x['incassato'] == {'numero': len(pagati), 'cent': sum(y.pagato_cent for y in pagati)}, (x, len(pagati))
+
+
 def prova_oggi_conta_come_il_riepilogo():
     s, nord = mondo()
     attesi = {'totale': 5, 'fatti': 1, 'non_presentati': 1, 'disdetti': 1, 'da_segnare': 1, 'da_fare': 1}
@@ -219,6 +284,15 @@ def prova_vettori_python():
     assert not sbagliati, sbagliati
     # mai un'eccezione anche con quello che il JSON non sa scrivere: una chiave che e' un numero di 5000 cifre
     assert CO.controlla_pacchetto({**vettori[0]['pacchetto'], 10 ** 5000: 0}) != []
+    # nemmeno con i mesi e le settimane ai due capi del calendario, dove il giorno prima o dopo non c'e'
+    crescita = next(v['pacchetto'] for v in vettori if v['nome'].startswith('storico Reparto buono con la crescita'))
+    for da, a in (('9999-12-01', '9999-12-31'), ('0001-01-01', '0001-01-31')):
+        for creato in (da, a):
+            p = copy.deepcopy(crescita)
+            p['creato'] = creato + 'T10:30'
+            for elenco in ('mesi', 'settimane'):
+                p['strutture'][0][elenco] = [dict(x, da=da, a=a) for x in p['strutture'][0][elenco]]
+            assert CO.controlla_pacchetto(p) != [], (creato, da, a)
     # le regole del Compito 2: ogni vettore ha un difetto solo, e il messaggio dice dove
     messaggi = {v['nome']: CO.controlla_pacchetto(v['pacchetto']) for v in vettori}
     attesi = {
@@ -260,6 +334,87 @@ def prova_vettori_python():
         'fine giornata che non è giorno e ora: "domani"':
             ['Centro Nord: «fine giornata» deve essere giorno e ora, come 2026-12-11T10:30, o null'],
         'oggi senza prossimo': ['Pacchetto: manca «prossimo»'],
+        # la crescita: un mese o una settimana si chiama con il giorno in cui comincia
+        'manca l\'elenco dei mesi': ['Centro Nord: manca «mesi»'],
+        'manca l\'elenco delle settimane': ['Centro Nord: manca «settimane»'],
+        'un periodo senza i giorni aperti: la settimana': ['Centro Nord, settimana: manca «giorni aperti»'],
+        'un confronto senza i giorni aperti: il 22/2': ['Centro Nord, settimana, prima: manca «giorni aperti»'],
+        'un mese senza i giorni aperti: febbraio': ['Centro Nord, 2027-02-01: manca «giorni aperti»'],
+        'una settimana senza i giorni aperti: quella del 15/2': ['Centro Nord, 2027-02-15: manca «giorni aperti»'],
+        'Reparto con l\'incassato di un confronto':
+            ['Centro Nord, settimana, prima: «incassato» non è fra i dati permessi'],
+        'Reparto con l\'incassato di un mese': ['Centro Nord, 2027-02-01: «incassato» non è fra i dati permessi'],
+        'Reparto con l\'incassato di una settimana':
+            ['Centro Nord, 2027-02-22: «incassato» non è fra i dati permessi'],
+        'chiave «dopo» accanto ai due confronti': ['Centro Nord, settimana: «dopo» non è fra i dati permessi'],
+        'un mese che non comincia con una data: "febbraio"':
+            ['Centro Nord, mesi n. 2: «da» deve essere una data vera, come 2026-12-11'],
+        'giorni aperti più dei giorni: 2 nella settimana, che ne ha uno':
+            ['Centro Nord, settimana: i giorni aperti sono 2, ma i giorni dal 2027-03-01 al 2027-03-01 sono 1'],
+        'giorni aperti più dei giorni: 2 in un confronto di un giorno':
+            ['Centro Nord, settimana, prima: i giorni aperti sono 2, ma i giorni dal 2027-02-22 al 2027-02-22 sono 1'],
+        'giorni aperti più dei giorni: 29 a febbraio':
+            ['Centro Nord, mese dal 2027-02-01: i giorni aperti sono 29, ma i giorni dal 2027-02-01 al 2027-02-28 '
+             'sono 28'],
+        'giorni aperti più dei giorni: 8 nella settimana del 15/2':
+            ['Centro Nord, settimana dal 2027-02-15: i giorni aperti sono 8, ma i giorni dal 2027-02-15 al 2027-02-21 '
+             'sono 7'],
+        'confronto che comincia dopo la fine: dal 22/2 al 21/2':
+            ['Centro Nord, settimana, prima: comincia il 2027-02-22, dopo la fine (il 2027-02-21)'],
+        'confronto che finisce a periodo già cominciato: gli stessi giorni della settimana':
+            ['Centro Nord, settimana, prima: finisce il 2027-03-01, ma deve finire prima del periodo, che comincia il '
+             '2027-03-01'],
+        'confronto con 3 mezze giornate libere su 2':
+            ['Centro Nord, settimana, prima: le mezze giornate senza medico sono 3, più di tutte (2)'],
+        'confronto con i minuti occupati più dei minuti di turno':
+            ['Centro Nord, settimana, prima: i minuti occupati sono 361, più dei minuti di turno (360)'],
+        'confronto con due stanze con lo stesso nome':
+            ['Centro Nord, settimana, anno, Stanza 1: c\'è più di una stanza con questo nome'],
+        'confronto con le stanze che non sommano: Stanza 2 senza la sua visita':
+            ['Centro Nord, settimana, anno: sommando le stanze, «totale» fa 2 invece di 3',
+             'Centro Nord, settimana, anno: sommando le stanze, «fatti» fa 1 invece di 2'],
+        'confronto con gli interventi che non sommano: totale 1, nei cinque stati 0':
+            ['Centro Nord, settimana, prima, interventi: i cinque stati fanno 0, il totale è 1'],
+        '27 mesi, uno più del massimo: dicembre 2024 in più':
+            ['Centro Nord: i mesi sono 27, più dei 26 che lo storico può avere'],
+        'mese che comincia dopo la fine: marzo dal 15/3 al 1/3, che è ieri':
+            ['Centro Nord, mese dal 2027-03-15: comincia il 2027-03-15, dopo la fine (il 2027-03-01)'],
+        'mese che finisce in un altro mese: gennaio fino al 28/2':
+            ['Centro Nord, mese dal 2027-01-18: finisce in un altro mese, il 2027-02-28'],
+        'mese chiuso che non arriva alla sua fine: febbraio fino al 27/2':
+            ['Centro Nord, mese dal 2027-02-01: finisce il 2027-02-27, ma deve arrivare alla fine del mese o, se è '
+             'quello in corso, a ieri (il pacchetto è del 2027-03-02)'],
+        'mese fino a oggi, che è il suo ultimo giorno: gennaio fino al 31/1':
+            ['Centro Nord, mese dal 2027-01-01: finisce il 2027-01-31, ma deve arrivare alla fine del mese o, se è '
+             'quello in corso, a ieri (il pacchetto è del 2027-01-31)'],
+        'salta un mese: gennaio e marzo, senza febbraio':
+            ['Centro Nord, mese dal 2027-03-01: non viene subito dopo il mese dal 2027-01-18'],
+        'lo stesso mese due volte: febbraio':
+            ['Centro Nord, mese dal 2027-02-01: non viene subito dopo il mese dal 2027-02-01'],
+        'mese con stati che non sommano: febbraio':
+            ['Centro Nord, mese dal 2027-02-01: i cinque stati fanno 1, il totale è 2'],
+        'mese con i minuti occupati più dei minuti di turno: febbraio':
+            ['Centro Nord, mese dal 2027-02-01: i minuti occupati sono 2881, più dei minuti di turno (2880)'],
+        '14 settimane, una più del massimo: quella del 23/11/2026 in più':
+            ['Centro Nord: le settimane sono 14, più delle 13 che lo storico può avere'],
+        'settimana che comincia dopo la fine: da lunedì 8/3 al 1/3, che è ieri':
+            ['Centro Nord, settimana dal 2027-03-08: comincia il 2027-03-08, dopo la fine (il 2027-03-01)'],
+        'settimana che non comincia di lunedì: da martedì 23/2 a domenica 28/2':
+            ['Centro Nord, settimana dal 2027-02-23: non comincia di lunedì'],
+        'settimana chiusa che non arriva alla domenica: quella del 15/2 fino al 20/2':
+            ['Centro Nord, settimana dal 2027-02-15: finisce il 2027-02-20, ma deve arrivare alla sua domenica o, se '
+             'è quella in corso, a ieri (il pacchetto è del 2027-03-02)'],
+        'ultima settimana che arriva a ieri passando la domenica: dal 22/2 al 1/3':
+            ['Centro Nord, settimana dal 2027-02-22: finisce il 2027-03-01, ma deve arrivare alla sua domenica o, se '
+             'è quella in corso, a ieri (il pacchetto è del 2027-03-02)'],
+        'salta una settimana: senza quella del 22/2':
+            ['Centro Nord, settimana dal 2027-03-01: non viene subito dopo la settimana dal 2027-02-15'],
+        'la stessa settimana due volte: quella del 22/2':
+            ['Centro Nord, settimana dal 2027-02-22: non viene subito dopo la settimana dal 2027-02-22'],
+        'settimana con stati che non sommano: quella del 22/2':
+            ['Centro Nord, settimana dal 2027-02-22: i cinque stati fanno 1, il totale è 2'],
+        'settimana con i minuti occupati più dei minuti di turno: quella del 22/2':
+            ['Centro Nord, settimana dal 2027-02-22: i minuti occupati sono 721, più dei minuti di turno (720)'],
     }
     assert {k: messaggi.get(k) for k in attesi} == attesi, {k: messaggi.get(k) for k in attesi}
     # le chiavi nei messaggi con gli spazi, come le legge la segreteria, anche quelle della lista chiusa dove non vanno;
@@ -355,6 +510,31 @@ def prova_periodi():
     assert list(CO.periodi(d(2026, 12, 10))) == list(CO.PERIODI)
 
 
+def prova_mesi_prima():
+    d = date
+    for g, n, atteso in ((d(2027, 3, 31), 1, d(2027, 2, 28)), (d(2028, 2, 29), 12, d(2027, 2, 28)),
+                         (d(2027, 1, 15), 1, d(2026, 12, 15)), (d(2026, 12, 1), 25, d(2024, 11, 1)),
+                         (d(2026, 12, 31), 1, d(2026, 11, 30)), (d(2026, 12, 1), -1, d(2027, 1, 1))):
+        assert CO.mesi_prima(g, n) == atteso, (g, n, CO.mesi_prima(g, n))
+
+
+def prova_confronti():
+    d = date
+    assert CO.confronti(OGGI) == {                      # venerdi 11/12/2026
+        'settimana': {'prima': (d(2026, 11, 30), d(2026, 12, 3)), 'anno': (d(2025, 12, 8), d(2025, 12, 11))},
+        'settimana_scorsa': {'prima': (d(2026, 11, 23), d(2026, 11, 29)), 'anno': (d(2025, 12, 1), d(2025, 12, 7))},
+        'mese': {'prima': (d(2026, 11, 1), d(2026, 11, 10)), 'anno': (d(2025, 12, 1), d(2025, 12, 10))},
+        'mese_scorso': {'prima': (d(2026, 10, 1), d(2026, 10, 31)), 'anno': (d(2025, 11, 1), d(2025, 11, 30))}}
+    # il 31 marzo il mese arriva al 30: quello prima si ferma alla fine di febbraio
+    assert CO.confronti(d(2027, 3, 31))['mese']['prima'] == (d(2027, 2, 1), d(2027, 2, 28))
+    # il primo marzo 2028 il mese non c'e'; il mese scorso, 29 giorni, si confronta con tutto febbraio 2027, di 28
+    x = CO.confronti(d(2028, 3, 1))
+    assert 'mese' not in x and x['mese_scorso'] == {
+        'prima': (d(2028, 1, 1), d(2028, 1, 31)), 'anno': (d(2027, 2, 1), d(2027, 2, 28))}, x
+    for oggi in (OGGI, LUNEDI, d(2026, 12, 1), d(2027, 3, 1)):          # gli stessi periodi, nello stesso ordine
+        assert list(CO.confronti(oggi)) == list(CO.periodi(oggi)), oggi
+
+
 def prova_giorni_dal_mese_scorso():
     s, nord = mondo()
     x = di(CO.pacchetto_storico(s, STORICO, 'direzione'), 'Centro Nord')
@@ -389,6 +569,9 @@ def prova_storico_di_lunedi_e_del_primo():
             p = CO.pacchetto_storico(s, adesso, pubblico)
             assert CO.controlla_pacchetto(p) == [], (adesso, pubblico, CO.controlla_pacchetto(p))
             assert [list(x['periodi']) for x in p['strutture']] == [attesi, attesi], (adesso, pubblico, p['strutture'])
+            # l'ultimo mese e l'ultima settimana sono quelli di ieri: ne' un mese ne' una settimana senza giorni
+            ieri, x = adesso.date() - timedelta(days=1), di(p, 'Centro Nord')
+            assert x['mesi'][-1]['a'] == x['settimane'][-1]['a'] == ieri.isoformat(), (adesso, x)
     s.close()
 
 
@@ -481,15 +664,24 @@ def prova_incassi_direzione():
 
 def prova_reparto_senza_incassi():
     s, nord = mondo()
+    settimanali(s, date(2024, 10, 1))
     reparto = CO.pacchetto_storico(s, STORICO, 'reparto')
-    assert 'incassi' not in json.dumps(reparto), reparto
-    # per il resto e' quello della Direzione
+    assert 'incass' not in json.dumps(reparto), reparto
+    assert CO.controlla_pacchetto(reparto) == [], CO.controlla_pacchetto(reparto)
+    # per il resto e' quello della Direzione, che resta com'era
     direzione = CO.pacchetto_storico(s, STORICO, 'direzione')
+    com_era = copy.deepcopy(direzione)
+    assert CO.per_reparto(direzione) == reparto and direzione == com_era
     for st in direzione['strutture']:
         for g in st['giorni']:
             del g['incassi']
         for v in st['periodi'].values():
             del v['incassi_metodo']
+            for base in ('prima', 'anno'):
+                if st['nome'] == 'Centro Nord':
+                    del v[base]['incassato']        # c'e' in tutti: la prova non e' a vuoto
+        for x in st['mesi'] + st['settimane']:
+            del x['incassato']
     assert reparto == dict(direzione, pubblico='reparto')
     for sbagliato in ('tutti', 'Direzione', None):
         try:
@@ -524,6 +716,184 @@ def prova_struttura_vuota():
             assert (v['appuntamenti'], v['interventi'], v['stanze']) == (ZERO, ZERO, []), v
             assert (v['minuti_turno'], v['minuti_occupati'], v['mezze'], v['libere']) == (0, 0, 0, 0), v
             assert all(y == {'numero': 0, 'cent': 0} for y in v.get('incassi_metodo', {}).values()), v
+            assert 'prima' not in v and 'anno' not in v, v
+        assert (sud['mesi'], sud['settimane']) == ([], []), sud
+    s.close()
+
+
+# ===================================================================== la crescita: confronti, mesi e settimane
+def prova_crescita_come_il_riepilogo():
+    """Due anni di lavoro: ogni periodo ha i suoi due confronti, i mesi sono 26, e i numeri sono quelli del riepilogo e
+    della cassa con proprio quelle date, lette una volta sola."""
+    s, nord = mondo()
+    settimanali(s, date(2024, 10, 1))
+    # Sala Trappola spenta, con il suo turno del lunedi da sempre: il riepilogo la conta solo in un periodo dove ha
+    # delle visite. Chi sommasse i giorni di una lettura piu' lunga conterebbe dei turni in piu'
+    s.scalars(select(Risorsa).where(Risorsa.nome == 'Sala Trappola')).one().attiva = False
+    for t in s.scalars(select(Turno)):
+        t.valido_da = date(2024, 10, 1)
+    s.commit()
+    letture, pagamenti = [], []
+    riepilogo, incassi = ambulatori.riepilogo_periodo, cassa.incassi
+
+    def conta_riepilogo(ses, st, da, a, adesso=None, parte='ambulatori'):
+        letture.append((st.nome, da, a, parte))
+        return riepilogo(ses, st, da, a, adesso, parte)
+
+    def conta_incassi(ses, dal, al, struttura_id=None):
+        pagamenti.append(struttura_id)
+        return incassi(ses, dal, al, struttura_id)
+    ambulatori.riepilogo_periodo, cassa.incassi = conta_riepilogo, conta_incassi
+    try:
+        x = centro_nord(s)
+    finally:
+        ambulatori.riepilogo_periodo, cassa.incassi = riepilogo, incassi
+    assert len(letture) == len(set(letture)), 'le stesse date lette più di una volta'
+    assert sorted(pagamenti) == sorted([nord.id, struttura(s, 'Centro Sud').id]), pagamenti
+    attesi = CO.confronti(OGGI)
+    assert list(x['periodi']) == list(attesi) == list(CO.PERIODI), x['periodi']
+    for k, v in x['periodi'].items():
+        come_il_riepilogo(s, nord, v)
+        for base, (da, a) in attesi[k].items():
+            assert (v[base]['da'], v[base]['a']) == (da.isoformat(), a.isoformat()), (k, base, v[base])
+            assert v[base]['incassato']['numero'] > 0, (k, base, v[base])
+            come_il_riepilogo(s, nord, v[base])
+    assert len(x['mesi']) == 26 and x['mesi'][0]['da'] == '2024-11-01', x['mesi']
+    assert (x['mesi'][-1]['da'], x['mesi'][-1]['a']) == ('2026-12-01', '2026-12-10'), x['mesi']
+    for m in x['mesi']:
+        assert m['incassato']['numero'] > 0 and m['minuti_occupati'] > 0, m
+        come_il_riepilogo(s, nord, m)
+    # gli interventi solo per i periodi e i confronti
+    quali = {d for k, v in CO.periodi(OGGI).items() for d in [v, *attesi[k].values()]}
+    assert {(da, a) for _, da, a, parte in letture if parte == 'sala'} == quali, letture
+    # la prova non e' a vuoto: nella settimana del 23/11 Sala Trappola non ha visite, e nella lettura di novembre il suo
+    # lunedi si conterebbe
+    novembre = ambulatori.riepilogo_periodo(s, nord, date(2026, 11, 1), date(2026, 11, 30), ADESSO)['giorni']
+    somma = sum(g['minuti_turno'] for g in novembre if '2026-11-23' <= g['data'] <= '2026-11-29')
+    assert somma == x['periodi']['settimana_scorsa']['prima']['minuti_turno'] + 360, (somma, x['periodi'])
+    # il primo del mese quello in corso non ha giorni: i 25 chiusi, da novembre 2024
+    mesi = centro_nord(s, datetime(2026, 12, 1, 9))['mesi']
+    assert (len(mesi), mesi[0]['da'], mesi[-1]['a']) == (25, '2024-11-01', '2026-11-30'), mesi
+    s.close()
+
+
+def prova_mesi_da_quando():
+    s, nord = mondo()
+    amb, fintini = stanza_e_medico(s)
+    x = centro_nord(s)
+    # la prima visita e' del 6 novembre: novembre comincia li', con i numeri da li'
+    assert [(m['da'], m['a']) for m in x['mesi']] == [('2026-11-06', '2026-11-30'), ('2026-12-01', '2026-12-10')], x
+    for m in x['mesi']:
+        come_il_riepilogo(s, nord, m)
+    assert {k: [b for b in ('prima', 'anno') if b in v] for k, v in x['periodi'].items()} == {
+        'settimana': ['prima'], 'settimana_scorsa': ['prima'], 'mese': [], 'mese_scorso': []}, x['periodi']
+    # i pagamenti sono cominciati il 9 dicembre: nessun mese e nessun confronto ne ha gia' da prima
+    assert '"incassato"' not in json.dumps(x), x
+    # un giorno solo di marzo, una prova o una data sbagliata, non e' l'inizio, nemmeno con due visite: tutto uguale
+    for ora_visita in (time(9), time(10)):
+        visita(s, amb, fintini, date(2026, 3, 10), ora_visita, 'ARRIVATO')
+        s.commit()
+        assert centro_nord(s) == x, ora_visita
+    # Centro Nord comincia martedi 12/11/2024: il primo mese comincia quel giorno, non il primo del mese
+    settimanali(s, date(2024, 11, 12))
+    mesi = centro_nord(s)['mesi']
+    assert (len(mesi), mesi[0]['da'], mesi[0]['a'], mesi[1]['da']) == (
+        26, '2024-11-12', '2024-11-30', '2024-12-01'), mesi
+    come_il_riepilogo(s, nord, mesi[0])
+    s.close()
+
+
+def prova_settimane():
+    s, nord = mondo()
+    quali = [(g.isoformat(), min(g + timedelta(days=6), date(2026, 12, 10)).isoformat())
+             for g in (date(2026, 11, 9) + timedelta(days=7 * n) for n in range(5))]
+    # la prima visita e' di venerdi 6 novembre: quella settimana e' a meta', la prima intera e' quella dopo
+    assert [(x['da'], x['a']) for x in centro_nord(s)['settimane']] == quali
+    # tutta chiusa: resta, con 0 giorni aperti
+    senza_visite(s, date(2026, 11, 16), date(2026, 11, 22))
+    x = centro_nord(s)['settimane']
+    assert [(y['da'], y['a']) for y in x] == quali, x
+    assert (x[1]['giorni_aperti'], x[1]['appuntamenti']) == (0, ZERO) and x[2]['giorni_aperti'] == 6, x
+    # il lunedi conta solo se e' aperto: chiusa fino a giovedi, la settimana del 2 e' intera anche con la prima visita
+    # il 6. Vale lo stesso per novembre, che allora comincia il primo
+    senza_visite(s, date(2026, 11, 2), date(2026, 11, 5))
+    x = centro_nord(s)
+    assert (x['settimane'][0]['da'], x['settimane'][0]['giorni_aperti']) == ('2026-11-02', 2), x['settimane']
+    assert (x['mesi'][0]['da'], x['mesi'][0]['giorni_aperti']) == ('2026-11-01', 2 + 6 + 0 + 6 + 1), x['mesi']
+    s.close()
+    s, nord = mondo()
+    settimanali(s, date(2024, 10, 1))
+    quali = [(g.isoformat(), min(g + timedelta(days=6), date(2026, 12, 10)).isoformat())
+             for g in (date(2026, 9, 14) + timedelta(days=7 * n) for n in range(13))]
+    x = centro_nord(s)
+    assert [(y['da'], y['a']) for y in x['settimane']] == quali and quali[-1] == ('2026-12-07', '2026-12-10'), x
+    for y in x['settimane']:
+        assert y['incassato']['numero'] > 0, y
+        come_il_riepilogo(s, nord, y)
+    # le ultime due sono la settimana scorsa e la settimana dei periodi
+    for y, k in zip(x['settimane'][-2:], ('settimana_scorsa', 'settimana')):
+        periodo = x['periodi'][k]
+        assert all(y[c] == periodo[c] for c in y if c != 'incassato'), (k, y, periodo)
+        assert y['incassato'] == {c: sum(m[c] for m in periodo['incassi_metodo'].values())
+                                  for c in ('numero', 'cent')}, (k, y)
+    # di lunedi quella in corso non ha giorni: l'ultima e' la settimana scorsa, intera
+    x = centro_nord(s, datetime(2026, 12, 14, 9))['settimane']
+    assert (len(x), x[0]['da'], x[-1]['da'], x[-1]['a']) == (13, '2026-09-14', '2026-12-07', '2026-12-13'), x
+    s.close()
+
+
+def prova_confronto_chiuso():
+    s, nord = mondo()
+    settimanali(s, date(2024, 10, 1))
+    # chiusa tutta la settimana prima della settimana scorsa: quel confronto non c'e', gli altri si'
+    senza_visite(s, date(2026, 11, 23), date(2026, 11, 29))
+    # agosto tutto chiuso: resta nell'elenco dei mesi, a zero
+    senza_visite(s, date(2026, 8, 1), date(2026, 8, 31))
+    x = centro_nord(s)
+    assert {k: [b for b in ('prima', 'anno') if b in v] for k, v in x['periodi'].items()} == {
+        'settimana': ['prima', 'anno'], 'settimana_scorsa': ['anno'], 'mese': ['prima', 'anno'],
+        'mese_scorso': ['prima', 'anno']}, x['periodi']
+    assert len(x['mesi']) == 26, x['mesi']
+    assert next(m for m in x['mesi'] if m['da'][:7] == '2026-08') == {
+        'da': '2026-08-01', 'a': '2026-08-31', 'giorni_aperti': 0, 'appuntamenti': ZERO, 'minuti_turno': 0,
+        'minuti_occupati': 0}, x['mesi']
+    s.close()
+
+
+def prova_confronto_senza_visite():
+    """Aveva gia' cominciato, ma nel periodo prima era ferma: senza una visita nei 7 giorni dal primo aperto il
+    confronto non c'e', se no la crescita partirebbe da zero."""
+    s, nord = mondo()
+    amb, fintini = stanza_e_medico(s)
+    for g in (date(2026, 3, 10), date(2026, 3, 12)):        # due giorni di marzo: per il cruscotto comincia li'
+        visita(s, amb, fintini, g, time(9), 'ARRIVATO')
+    # di ottobre il primo giorno aperto e' giovedi 1, i 7 giorni finiscono mercoledi 7: nessuna visita, poi una l'8, poi
+    # una il 7
+    for g, atteso in ((None, False), (date(2026, 10, 8), False), (date(2026, 10, 7), True)):
+        if g:
+            visita(s, amb, fintini, g, time(9), 'ARRIVATO')
+        s.commit()
+        x = centro_nord(s)
+        assert ('prima' in x['periodi']['mese_scorso']) is atteso, (g, x['periodi']['mese_scorso'])
+    # i mesi vuoti in mezzo ci sono tutti, da marzo a dicembre
+    assert [m['da'] for m in x['mesi']] == ['2026-03-10'] + ['2026-%02d-01' % n for n in range(4, 13)], x['mesi']
+    s.close()
+
+
+def prova_incassato():
+    """La cassa si usa da meta' novembre 2026: «incassato» c'e' solo dove si usava gia' per tutto il periodo."""
+    s, nord = mondo()
+    settimanali(s, date(2024, 10, 1), pagate_dal=date(2026, 11, 16))        # la prima pagata e' di giovedi 19
+    x = centro_nord(s)
+    assert len(x['mesi']) == 26 and [m['da'] for m in x['mesi'] if 'incassato' in m] == ['2026-12-01'], x['mesi']
+    # quella del 16 ha il primo pagamento, ma la cassa ha cominciato a meta' settimana
+    assert [y['da'] for y in x['settimane'] if 'incassato' in y] == ['2026-11-23', '2026-11-30', '2026-12-07'], x
+    assert {(k, b) for k, v in x['periodi'].items() for b in ('prima', 'anno') if 'incassato' in v[b]} == {
+        ('settimana', 'prima'), ('settimana_scorsa', 'prima')}, x['periodi']
+    for y in x['mesi'] + x['settimane'] + [v[b] for v in x['periodi'].values() for b in ('prima', 'anno')]:
+        come_il_riepilogo(s, nord, y)
+    # le due visite del 3 e del 10, le tre di mercoledi 9 e i 25 euro in contanti di giovedi 10
+    assert x['mesi'][-1]['incassato'] == {'numero': 6, 'cent': 10000 + 13000 + 2500}, x['mesi'][-1]
     s.close()
 
 
@@ -906,9 +1276,12 @@ def prova_pagina_prima_dello_script():
 if __name__ == '__main__':
     for f in (prova_oggi_conta_come_il_riepilogo, prova_oggi_da_confermare_e_mezze, prova_niente_dati_personali,
               prova_vettori_python, prova_vettori_dal_generatore, prova_oggi_passa_il_controllo,
-              prova_nomi_delle_strutture, prova_riepilogo_ha_id_stanza, prova_periodi, prova_giorni_dal_mese_scorso,
-              prova_storico_di_lunedi_e_del_primo, prova_stanze_neutre, prova_somme, prova_incassi_direzione,
-              prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_indirizzi,
+              prova_nomi_delle_strutture, prova_riepilogo_ha_id_stanza, prova_periodi, prova_mesi_prima,
+              prova_confronti, prova_giorni_dal_mese_scorso, prova_storico_di_lunedi_e_del_primo,
+              prova_stanze_neutre, prova_somme, prova_incassi_direzione,
+              prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_crescita_come_il_riepilogo,
+              prova_mesi_da_quando, prova_settimane, prova_confronto_chiuso, prova_confronto_senza_visite,
+              prova_incassato, prova_indirizzi,
               prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
               prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,

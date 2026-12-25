@@ -23,7 +23,8 @@
   const STATI = ['fatti', 'non_presentati', 'disdetti', 'da_segnare', 'da_fare'];
   const PERIODI = ['settimana', 'settimana_scorsa', 'mese', 'mese_scorso'];
   const METODI = ['contanti', 'pos', 'bonifico', 'assegno', 'altro'];
-  const POSSONO_MANCARE = ['settimana', 'mese'];
+  const POSSONO_MANCARE = ['settimana', 'mese', 'prima', 'anno', 'incassato'];
+  const MESI = 26, SETTIMANE = 13;        // quanti ne ha lo storico, al massimo
   const tutti = (chiavi, valore) => Object.fromEntries(chiavi.map(k => [k, valore]));
   const NUMERI = tutti(['totale'].concat(STATI), 'numero');
   const INCASSO = {numero: 'numero', cent: 'numero'};
@@ -34,14 +35,17 @@
     mezze_prossime: {totale: 'numero', libere: 'numero'}}]};
   function schemaStorico(incassi) {
     const giorno = {data: 'data', appuntamenti: NUMERI};
-    const periodo = Object.assign({da: 'data', a: 'data', appuntamenti: NUMERI}, OCCUPAZIONE, {
+    const totali = {da: 'data', a: 'data', giorni_aperti: 'numero', appuntamenti: NUMERI, minuti_turno: 'numero',
+      minuti_occupati: 'numero'};         // un mese o una settimana
+    const confronto = Object.assign({}, totali, OCCUPAZIONE, {
       stanze: [Object.assign({nome: 'stanza', appuntamenti: NUMERI}, OCCUPAZIONE)], interventi: NUMERI});
+    const periodo = Object.assign({}, confronto, {prima: confronto, anno: confronto});
     if (incassi) {
-      giorno.incassi = INCASSO;
-      periodo.incassi_metodo = tutti(METODI, INCASSO);
+      giorno.incassi = totali.incassato = confronto.incassato = INCASSO;
+      periodo.incassi_metodo = tutti(METODI, INCASSO);      // «incassato» no: e' una copia fatta prima
     }
     return {formato: 'visto', tipo: 'visto', pubblico: 'visto', creato: 'creato', prossimo: 'ora o null', strutture: [{
-      nome: 'struttura', giorni: [giorno], periodi: tutti(PERIODI, periodo)}]};
+      nome: 'struttura', giorni: [giorno], periodi: tutti(PERIODI, periodo), mesi: [totali], settimane: [totali]}]};
   }
   const SCHEMA_STORICO = {direzione: schemaStorico(true), reparto: schemaStorico(false)};
 
@@ -122,8 +126,10 @@
     return doppi;
   }
 
-  function nomeDi(x, schema, ripiego) {   // come chiamare un elemento di un elenco: il suo nome o la sua data, se vanno
-    const campo = ha(schema, 'nome') ? 'nome' : 'data';
+  // come chiamare un elemento di un elenco: il suo nome, la sua data o, per un mese e una settimana, il giorno in cui
+  // comincia, se vanno bene
+  function nomeDi(x, schema, ripiego) {
+    const campo = ['nome', 'data', 'da'].find(k => ha(schema, k));
     return FOGLIE[schema[campo]][0](prendi(x, campo)) ? x[campo] : ripiego;
   }
 
@@ -174,6 +180,93 @@
     });
   }
 
+  // quello che vale per un periodo, un suo confronto e una stanza e, senza le mezze giornate (undefined > undefined e'
+  // falso), per un mese e una settimana
+  function conti(d, qui, errori) {
+    cinque(d.appuntamenti, qui, errori);
+    if (d.libere > d.mezze) {
+      errori.push(qui + ': le mezze giornate senza medico sono ' + d.libere + ', più di tutte (' + d.mezze + ')');
+    }
+    if (d.minuti_occupati > d.minuti_turno) {
+      errori.push(qui + ': i minuti occupati sono ' + d.minuti_occupati + ', più dei minuti di turno (' + d.minuti_turno
+        + ')');
+    }
+  }
+
+  const giorniFra = (da, a) => giornoVero(a) - giornoVero(da);
+
+  function regoleDate(x, qui, errori) {     // falso se comincia dopo la fine: gli altri conti non avrebbero senso
+    if (x.da > x.a) {
+      errori.push(qui + ': comincia il ' + x.da + ', dopo la fine (il ' + x.a + ')');
+      return false;
+    }
+    const giorni = giorniFra(x.da, x.a) + 1;
+    if (x.giorni_aperti > giorni) {
+      errori.push(qui + ': i giorni aperti sono ' + x.giorni_aperti + ', ma i giorni dal ' + x.da + ' al ' + x.a
+        + ' sono ' + giorni);
+    }
+    return true;
+  }
+
+  function regolePeriodo(x, qui, errori) {      // un periodo o un suo confronto; falso come regoleDate
+    if (!regoleDate(x, qui, errori)) return false;
+    ripetuti(x.stanze.map(r => r.nome)).forEach(n => {
+      errori.push(dove(qui, n) + ': c\'è più di una stanza con questo nome');
+    });
+    [[qui, x]].concat(x.stanze.map(r => [dove(qui, r.nome), r])).forEach(([q, d]) => conti(d, q, errori));
+    cinque(x.interventi, dove(qui, 'interventi'), errori);
+    sommaParti(x.appuntamenti, x.stanze.map(r => r.appuntamenti), qui, 'le stanze', errori);
+    return true;
+  }
+
+  // i mesi uno dopo l'altro, ognuno fino alla sua fine; solo l'ultimo, quello in corso, fino a ieri
+  function regoleMesi(st, oggi, errori) {
+    if (st.mesi.length > MESI) {
+      errori.push(st.nome + ': i mesi sono ' + st.mesi.length + ', più dei ' + MESI + ' che lo storico può avere');
+    }
+    const numero = data => Number(data.slice(0, 4)) * 12 + Number(data.slice(5, 7));
+    st.mesi.forEach((x, i) => {
+      const qui = dove(st.nome, 'mese dal ' + x.da);
+      if (!regoleDate(x, qui, errori)) return;
+      // e' l'ultimo giorno del mese se quello dopo, scritto nello stesso mese, non e' una data vera
+      const fine = giornoVero(x.a.slice(0, 8) + String(Number(x.a.slice(8)) + 1).padStart(2, '0')) === null;
+      const ultimo = i === st.mesi.length - 1;
+      if (x.da.slice(0, 7) !== x.a.slice(0, 7)) {
+        errori.push(qui + ': finisce in un altro mese, il ' + x.a);
+      } else if (!(fine && x.a < oggi) && !(ultimo && giorniFra(x.a, oggi) === 1)) {
+        errori.push(qui + ': finisce il ' + x.a + ', ma deve arrivare alla fine del mese o, se è quello in corso, a'
+          + ' ieri (il pacchetto è del ' + oggi + ')');
+      }
+      if (i && numero(x.da) !== numero(st.mesi[i - 1].da) + 1) {
+        errori.push(qui + ': non viene subito dopo il mese dal ' + st.mesi[i - 1].da);
+      }
+      conti(x, qui, errori);
+    });
+  }
+
+  // le settimane una dopo l'altra, dal lunedi' alla domenica; solo l'ultima, quella in corso, fino a ieri
+  function regoleSettimane(st, oggi, errori) {
+    if (st.settimane.length > SETTIMANE) {
+      errori.push(st.nome + ': le settimane sono ' + st.settimane.length + ', più delle ' + SETTIMANE
+        + ' che lo storico può avere');
+    }
+    st.settimane.forEach((x, i) => {
+      const qui = dove(st.nome, 'settimana dal ' + x.da);
+      if (!regoleDate(x, qui, errori)) return;
+      const giorni = giorniFra(x.da, x.a) + 1, ultima = i === st.settimane.length - 1;
+      if ((giornoVero(x.da) + 3) % 7 !== 0) {           // il giorno 0, il 1/1/1970, era un giovedi'
+        errori.push(qui + ': non comincia di lunedì');
+      } else if (!(giorni === 7 && x.a < oggi) && !(ultima && giorni < 7 && giorniFra(x.a, oggi) === 1)) {
+        errori.push(qui + ': finisce il ' + x.a + ', ma deve arrivare alla sua domenica o, se è quella in corso, a'
+          + ' ieri (il pacchetto è del ' + oggi + ')');
+      }
+      if (i && giorniFra(st.settimane[i - 1].da, x.da) !== 7) {
+        errori.push(qui + ': non viene subito dopo la settimana dal ' + st.settimane[i - 1].da);
+      }
+      conti(x, qui, errori);
+    });
+  }
+
   function regoleOggi(st, errori) {
     cinque(st.appuntamenti, st.nome, errori);
     if (st.da_confermare.giorno === null && st.da_confermare.numero) {
@@ -201,25 +294,16 @@
     ripetuti(st.giorni.map(g => g.data)).forEach(d => errori.push(dove(st.nome, d) + ': il giorno c\'è più di una volta'));
     Object.keys(st.periodi).forEach(chiave => {
       const x = st.periodi[chiave], qui = dove(st.nome, spazi(chiave));
-      if (x.da > x.a) {          // un difetto, un messaggio: gli altri conti del periodo non avrebbero senso
-        errori.push(qui + ': comincia il ' + x.da + ', dopo la fine (il ' + x.a + ')');
-        return;
-      }
-      ripetuti(x.stanze.map(r => r.nome)).forEach(n => errori.push(dove(qui, n) + ': c\'è più di una stanza con questo nome'));
-      [[qui, x]].concat(x.stanze.map(r => [dove(qui, r.nome), r])).forEach(([q, d]) => {
-        cinque(d.appuntamenti, q, errori);
-        if (d.libere > d.mezze) {
-          errori.push(q + ': le mezze giornate senza medico sono ' + d.libere + ', più di tutte (' + d.mezze + ')');
-        }
-        if (d.minuti_occupati > d.minuti_turno) {
-          errori.push(q + ': i minuti occupati sono ' + d.minuti_occupati + ', più dei minuti di turno (' + d.minuti_turno + ')');
+      if (!regolePeriodo(x, qui, errori)) return;
+      ['prima', 'anno'].filter(base => ha(x, base)).forEach(base => {
+        const y = x[base], q = dove(qui, base);
+        if (regolePeriodo(y, q, errori) && y.a >= x.da) {
+          errori.push(q + ': finisce il ' + y.a + ', ma deve finire prima del periodo, che comincia il ' + x.da);
         }
       });
-      cinque(x.interventi, dove(qui, 'interventi'), errori);
-      sommaParti(x.appuntamenti, x.stanze.map(r => r.appuntamenti), qui, 'le stanze', errori);
-      // ogni giorno fra da e a deve esserci
+      // ogni giorno fra da e a deve esserci (dei confronti lo storico non ha i giorni)
       const nelPeriodo = st.giorni.filter(g => x.da <= g.data && g.data <= x.a);
-      if (new Set(nelPeriodo.map(g => g.data)).size < giornoVero(x.a) - giornoVero(x.da) + 1) {
+      if (new Set(nelPeriodo.map(g => g.data)).size < giorniFra(x.da, x.a) + 1) {
         errori.push(qui + ': mancano dei giorni fra il ' + x.da + ' e il ' + x.a);
         return;
       }
@@ -235,6 +319,8 @@
         });
       }
     });
+    regoleMesi(st, oggi, errori);
+    regoleSettimane(st, oggi, errori);
   }
 
   // ------------------------------------------------------------------ le somme del gruppo
