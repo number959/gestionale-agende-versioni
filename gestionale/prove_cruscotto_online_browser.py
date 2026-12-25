@@ -50,7 +50,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   chiave mai in CruscottoOnline o in window; pages_reparto: si leggono solo i file reparto-* e non c'e' «incass», anche
   con «?pubblico=direzione» nell'indirizzo. Fermano tutto, con il loro testo da solo nella pagina: un collegamento
   senza chiave o copiato male, un'altra pagina intorno, un service worker (che si toglie), niente https, un browser
-  troppo vecchio, la chiave sbagliata e quella sostituita, anche a pagina aperta. Restano al posto dei numeri di quel
+  troppo vecchio, la chiave sbagliata e quella sostituita, anche a pagina aperta; il testo «troppo vecchio» di
+  index.html, invece, in un browser che va non si vede nemmeno per un attimo. Restano al posto dei numeri di quel
   file, e la pagina rilegge ogni 120 secondi: la chiave nuova non ancora usata, un formato piu' nuovo, nessun dato, la
   rete che manca; una busta rotta da' «dati non validi» e l'altro file si vede lo stesso. Un collegamento nuovo
   incollato nella stessa scheda ricarica la pagina, anche ferma. Ogni prova finisce guardando gli indirizzi chiesti (la
@@ -1138,13 +1139,34 @@ with sync_playwright() as p:
        p1.frames[-1].url.startswith(CRUSCOTTO) and letto == IFRAME and not visto.raw, (letto[:200], visto.raw))
     pulita(p1, visto, 'pages_iframe', ('esempio.invalid', urlsplit(CRUSCOTTO).hostname))
 
-    # un browser che non sa leggere cruscotto.js (qui JavaScript spento) resta a index.html: il testo, senza i pulsanti
-    p1 = br.new_context(java_script_enabled=False).new_page()
-    visto = pages(p1, {}, giusto)
-    ok('pages_troppo_vecchio, senza lo script: si legge «%s», e i pulsanti non si vedono' % TROPPO_VECCHIO,
-       p1.locator('#troppo-vecchio').is_visible() and p1.locator('#troppo-vecchio').text_content() == TROPPO_VECCHIO
-       and p1.locator('button:visible').count() == 0, p1.locator('button:visible').count())
-    pulita(p1, visto, 'pages_troppo_vecchio, senza lo script')
+    # un browser che non sa leggere cruscotto.js (qui JavaScript spento), o che si ferma a meta' (qui senza Intl), resta
+    # a index.html: il testo, senza i pulsanti
+    for prova, con_js in (('senza lo script', False), ('lo script si ferma a metà', True)):
+        p1 = br.new_context(java_script_enabled=con_js).new_page()
+        p1.add_init_script('delete window.Intl;')
+        visto = pages(p1, {}, giusto)
+        ok('pages_troppo_vecchio, %s: si legge «%s», e i pulsanti non si vedono' % (prova, TROPPO_VECCHIO),
+           p1.locator('#troppo-vecchio').is_visible() and p1.locator('#troppo-vecchio').text_content() == TROPPO_VECCHIO
+           and p1.locator('button:visible').count() == 0 and ['Intl' in e for e in visto.errori] == [True] * con_js,
+           (p1.locator('button:visible').count(), visto.errori))
+        visto.errori.clear()
+        pulita(p1, visto, 'pages_troppo_vecchio, ' + prova)
+    # un browser che va, invece, non deve vedere quel testo nemmeno per un attimo: puo' disegnare la pagina prima che
+    # avvia() lo tolga, percio' conta com'e' appena nasce. La testata si vede da subito, come al passo 1
+    p1 = ctx.new_page()
+    p1.add_init_script("""window.nati = {};
+        new MutationObserver(() => ['#troppo-vecchio', '.testata'].forEach(s => {
+            const nato = document.querySelector(s);
+            if (nato && !nati[s]) nati[s] = getComputedStyle(nato).display;
+        })).observe(document, {childList: true, subtree: true});""")
+    apri(p1)
+    nati = [p1.evaluate('nati')]
+    visto = pages(p1, chiuse(dati, 'direzione'), giusto)
+    aperta(p1)
+    nati.append(p1.evaluate('nati'))
+    ok('pages_troppo_vecchio, un browser che va: nella pagina locale e su Pages quel testo nasce già nascosto, e la '
+       'testata si vede da subito', nati == [{'#troppo-vecchio': 'none', '.testata': 'grid'}] * 2, nati)
+    pulita(p1, visto, 'pages_troppo_vecchio, un browser che va')
 
     # --------------------------------------------- quello che una busta puo' dire a pagina intera, all'apertura o dopo
     p1 = ctx.new_page()

@@ -893,4 +893,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', avvia);
+  // l'ultima riga: cruscotto.css nasconde il testo «troppo vecchio» solo se lo script si e' letto fino in fondo
+  document.documentElement.setAttribute('data-partito', '');
 }());

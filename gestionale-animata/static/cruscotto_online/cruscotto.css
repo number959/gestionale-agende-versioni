@@ -244,8 +244,9 @@ thead th { color: var(--muto); font-weight: 600; vertical-align: bottom; }
   background: var(--superficie); border: var(--spessore) solid var(--bordo); border-radius: var(--raggio);
   box-shadow: var(--ombra); font-size: 17px;
 }
-/* finche' cruscotto.js non parte, i pulsanti non farebbero niente: non si vedono */
-#troppo-vecchio ~ * { display: none; }
+/* se cruscotto.js non parte, i pulsanti non farebbero niente: si vede solo «troppo vecchio». Se parte (data-partito
+   su <html>) quel testo non si vede mai, nemmeno se il browser disegna la pagina prima che avvia() lo tolga */
+:root:not([data-partito]) #troppo-vecchio ~ *, :root[data-partito] #troppo-vecchio { display: none; }
 
 .piede {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 24px; max-width: 1400px;

@@ -894,8 +894,8 @@ def prova_pagina_senza_html_dai_dati():
 
 def prova_pagina_prima_dello_script():
     """Quello che index.html dice da solo (passo 2): nessun indirizzo della pagina agli altri siti (referrer, scritto
-    prima dei file, cosi' vale anche per loro), e il testo per i browser che non sanno leggere cruscotto.js: lui lo
-    toglie appena parte (sta nella testa, senza defer)."""
+    prima dei file, cosi' vale anche per loro), e il testo per i browser che non sanno leggere cruscotto.js: lui sta
+    nella testa, senza defer, e lo nasconde prima che si veda (prove_cruscotto_online_browser.py)."""
     with open(os.path.join(PAGINA, 'index.html'), encoding='utf-8') as f:
         testa, corpo = f.read().split('</head>')
     assert -1 < testa.find('<meta name="referrer" content="no-referrer">') < testa.find('<link '), testa
