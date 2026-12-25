@@ -1,0 +1,315 @@
+# Cruscotto online: le tabelle della crescita — piano
+
+> **Per chi esegue (agenti):** SOTTO-SKILL OBBLIGATORIA: superpowers:subagent-driven-development (consigliata) o
+> superpowers:executing-plans, un compito alla volta. I passi usano le caselle (`- [ ]`).
+
+**Obiettivo:** il cruscotto dice quanto crescono il gruppo, ogni struttura e ogni stanza, sul periodo prima e su un anno
+fa, con l'aspetto che Giovanni ha scelto per il programma nuovo.
+
+**Architettura:** `pacchetto_storico` aggiunge a ogni periodo i suoi due confronti e a ogni struttura i totali dei mesi,
+letti con lo stesso `ambulatori.riepilogo_periodo`; schema e regole cambiano insieme in Python e in `cruscotto.js`, sugli
+stessi esempi. Della pagina restano lettura, buste, controlli e giro delle letture; si riscrive la parte che disegna,
+seguendo la pagina di prova.
+
+**Tecnologie:** quelle del passo 2; niente di nuovo.
+
+**Progetto:** `docs/superpowers/specs/2026-12-25-cruscotto-crescita-design.md`, con la pagina di prova accanto
+(`2026-12-25-cruscotto-crescita/prova.html`, `pc.png`, `telefono.png`). Il suo aspetto è vincolante: colori, misure,
+caratteri, icone e disposizione si copiano da lì.
+
+## Vincoli di tutto il lavoro
+
+- Worktree `/tmp/lc`, ramo `lavoro-cruscotto`. Si scrive in `gestionale/`; alla fine di ogni compito
+  `python strumenti/allinea_animata.py --copia`, lanciato dentro `gestionale/`; i file propri (`LEGGIMI.md` e gli altri che
+  lo script dice diversi) si adattano a mano.
+- Italiano semplice in pagina, messaggi, commenti e documenti: chi usa il programma è la segreteria.
+- Mai dati veri. Solo nomi inventati: strutture Centro Nord, Centro Sud, Poliambulatorio Mare, Clinica Collina,
+  Diagnostica Lago; medici Fintini, Esempietti, Provolo; la paziente «Trappola Fittizia»; `organizzazione-finta`. Dal
+  prototipo e da `seed.py`, che hanno nomi veri, non si copia niente.
+- Nessuna chiamata al GitHub vero né ad altri siti. Chiavi, permesso, collegamenti, QR e buste mai nel registro, in un
+  indirizzo (tranne il frammento `#` del collegamento), in un messaggio d'errore, nel repository o nelle prove; nelle prove
+  solo i valori finti del passo 2.
+- Pagina: mai `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, attributi `on*` o
+  `style` scritti con testo dei dati; nessuna risorsa esterna; solo `createElement` (`createElementNS` per le icone) e
+  `textContent`. I nomi delle strutture dentro `<bdi>`.
+- Nel Reparto mai un incasso: né numeri, né parole («incass», «€»), nemmeno nel codice della pagina che si vede.
+- `formato` dei pacchetti resta 1. I conti sono quelli di oggi: la pagina non cambia che cosa vuol dire un numero.
+- Il programma di prova (`TZ=Europe/Rome python strumenti/demo.py --porta 5811`, 5812 per l'animata) non manda niente. Mai
+  le porte 5000–5002, 5050, 5080, 5085; si spengono solo i programmi avviati da sé.
+- Ogni compito fa girare `python strumenti/tutte_le_prove.py` nelle due cartelle, una dopo l'altra; dal Compito 2 con
+  `--browser http://127.0.0.1:5811` (5812).
+- Commit in italiano, per percorso (`git add -- <percorsi> && git commit -F <messaggio fuori dal repository> --
+  <percorsi>`), con le due righe finali di attribuzione dei commit precedenti del ramo. Niente fusioni nel ramo principale,
+  versioni, pubblicazioni.
+
+## Punti da guardare in revisione
+
+1. Un appuntamento solo con l'anno sbagliato, o una prova di mesi prima: i mesi non devono partire da lì, con righe di zeri
+   (Compito 1, `prova_mesi_da_quando`).
+2. Una struttura aperta da poco insieme a due vecchie: «Tutte insieme» dice «—» e perché, non una crescita falsa (Compito 2,
+   `gruppo_senza_confronto`).
+3. Un mese tutto chiuso, come agosto: niente «−100%» rosso, niente «NaN» o «Infinity» nel mese dopo (Compito 3,
+   `mese_chiuso`).
+4. Un nome di struttura di 80 caratteri senza spazi, otto strutture: niente esce di lato, a 360 come a 1280 px (Compito 2,
+   `nomi_lunghi`).
+5. Lunedì 1° del mese: non ci sono né la settimana né il mese; la pagina si apre su Mese scorso e le due voci dicono perché
+   sono vuote (Compito 2, `primo_di_lunedi`).
+
+---
+
+### Compito 1: i numeri della crescita nello storico
+
+**File:**
+- Modifica: `gestionale/cruscotto_online.py`; `gestionale/cruscotto_invio.py` (`_pacchetto`, `_buste`);
+  `gestionale/static/cruscotto_online/cruscotto.js` (solo lo schema e le regole dello storico, e `nomeDi`);
+  `gestionale/strumenti/genera_cruscotto_vettori.py` e `cruscotto_vettori.json`, rifatto dal generatore
+- Prova: `gestionale/prove_cruscotto_online.py`, `gestionale/prove_cruscotto_invio.py`,
+  `gestionale/prove_cruscotto_online_browser.py` (solo i pacchetti inventati, che prendono le chiavi nuove)
+
+**Interfacce:**
+- Usa: `periodi(oggi)`, `stati_da`, `occupazione_da`, `nomi_stanze`, `ambulatori.riepilogo_periodo(s, st, da, a, adesso,
+  parte)`, `cassa.incassi(s, da, a, struttura_id)`.
+- Produce: `MESI = 26`; `mesi_prima(g, n)` → `date`; `confronti(oggi)` → `{periodo: {'prima': (da, a), 'anno': (da, a)}}`;
+  `per_reparto(p)` → il pacchetto senza incassi; nello storico le chiavi del progetto, sezione «I dati».
+
+Le regole:
+- `mesi_prima(g, n)`: lo stesso giorno n mesi prima, o l'ultimo del mese se quel giorno non c'è (`calendar.monthrange`).
+- `confronti(oggi)`, per i periodi di `periodi(oggi)` e basta: `settimana` e `settimana_scorsa` 7 e 364 giorni prima;
+  `mese` con `mesi_prima` di `da` e di `a`, 1 e 12; `mese_scorso` il mese intero prima e lo stesso mese intero un anno prima.
+- Ogni numero di un periodo, di un confronto e di un mese viene da `riepilogo_periodo` con proprio quelle date: mai sommando
+  i giorni di una lettura più lunga, che conta in un altro modo i turni di una stanza spenta. Le stesse date si leggono una
+  volta sola per struttura (`functools.lru_cache` su una funzione locale). I `giorni` sono quelli delle letture di
+  `mese_scorso` e `mese`. `interventi` (`parte='sala'`) solo per periodi e confronti.
+- I pagamenti di una struttura si leggono una volta, per tutta la storia: da lì gli incassi dei giorni, i modi di pagamento
+  dei periodi e `incassato`.
+- La storia sono i 25 mesi chiusi prima di quello in corso e quello in corso, se ha già un giorno. Si legge anche il mese
+  prima del primo, solo per sapere se la struttura lavorava già: non si manda.
+- Un giorno è aperto se la sua riga ha `aperto` e `chiusa is None`. Quando un periodo si può confrontare lo dicono queste
+  due, con le date in testo AAAA-MM-GG (per gli incassi le stesse, con i giorni dei pagamenti e gli stessi giorni aperti):
+
+```python
+def _da_quando(date_con):
+    """Il giorno in cui la struttura ha cominciato: il primo del primo mese che ne ha almeno due diversi. Uno da solo
+    (una prova, un anno scritto male) non e' un inizio. None se non c'e'. date_con: senza doppioni."""
+    per_mese = Counter(d[:7] for d in date_con)
+    return next((d for d in sorted(date_con) if per_mese[d[:7]] > 1), None)
+
+
+def _coperto(aperti, date_con, inizio):
+    """Vero se la struttura lavorava gia' per tutto un periodo; aperti: i suoi giorni aperti, in ordine. Aveva
+    cominciato al piu' tardi il primo, e nei 7 giorni da li' c'e' almeno un appuntamento."""
+    if not aperti or inizio is None or inizio > aperti[0]:
+        return False
+    fine = (date.fromisoformat(aperti[0]) + timedelta(days=6)).isoformat()
+    return any(aperti[0] <= d <= fine for d in date_con)
+```
+
+- `prima` e `anno` ci sono solo se `_coperto`. In `mesi` c'è ogni mese da quello di `_da_quando` in poi, anche vuoto; `da` è
+  il primo del mese se `_coperto` o se il mese non ha appuntamenti, se no il giorno del suo primo appuntamento, e i numeri
+  sono quelli da lì. Senza `_da_quando`: `mesi` vuoto e nessun confronto. `incassato` manca dove i pagamenti non coprono.
+- `per_reparto(p)`: una copia con `pubblico` «reparto» e senza `incassi`, `incassi_metodo` e `incassato`, da nessuna parte.
+  `pacchetto_storico(…, 'reparto')` la usa. `_buste` fa lo storico una volta sola: la Direzione con `_pacchetto`, il
+  Reparto da quello con `per_reparto`, controllato allo stesso modo (stesse righe nel registro, stesso
+  `_Fermo(CONTROLLI)`).
+- Schema, in Python e in `cruscotto.js`: `mesi` e `giorni_aperti` obbligatori; possono mancare `settimana`, `mese`, `prima`,
+  `anno`, `incassato`; `incassato` solo nella Direzione. Nei messaggi un elemento di `mesi` si chiama con la sua data `da`
+  (`_nome` e `nomeDi`: `nome`, se no `data`, se no `da`).
+- Regole dei numeri nuove, uguali nei due controlli, ognuna con il suo messaggio nello stile di quelli che ci sono:
+  - `giorni_aperti` non più dei giorni da `da` ad `a` (periodi, confronti, mesi);
+  - confronti: `da` non dopo `a`; `a` prima di `da` del periodo; poi le stesse regole dei periodi su stati, mezze giornate,
+    minuti, nomi delle stanze, somma delle stanze e interventi. Non quella dei giorni: lo storico non li ha;
+  - mesi: al massimo 26; `da` e `a` nello stesso mese, `da` non dopo `a`; `a` è l'ultimo del mese o, solo nell'ultimo
+    dell'elenco, il giorno prima di «creato»; ognuno è il mese dopo quello prima; cinque stati e minuti come sopra.
+
+- [ ] **Passo 1: le prove che falliscono.** In `prove_cruscotto_online.py`:
+  - `prova_mesi_prima`: il 31/3/2027 un mese prima è il 28/2/2027; il 29/2/2028 dodici mesi prima il 28/2/2027; il 15/1/2027
+    un mese prima il 15/12/2026; il 1/12/2026 venticinque mesi prima il 1/11/2024.
+  - `prova_confronti`: venerdì 11/12/2026 → settimana (7–10/12): prima 30/11–3/12, anno 8–11/12/2025; settimana scorsa: prima
+    23–29/11, anno 1–7/12/2025; mese (1–10/12): prima 1–10/11, anno 1–10/12/2025; mese scorso: prima 1–31/10/2026, anno
+    1–30/11/2025. Il 31/3/2027: mese prima 1–28/2/2027. Il 1/3/2028: niente `mese`; mese scorso (1–29/2/2028) anno
+    1–28/2/2027.
+  - `prova_crescita_come_il_riepilogo`: `mondo()` con in più due visite alla settimana, alcune pagate, dal 1/10/2024: ogni
+    confronto e ogni mese ha gli stessi numeri di `riepilogo_periodo` e di `cassa.incassi` richiamati dalla prova con le sue
+    date; ci sono tutti gli `anno` e i `prima`; i mesi sono 26, il primo comincia il 1/11/2024, l'ultimo va dal 1 al 10/12.
+  - `prova_mesi_da_quando`: con `mondo()` com'è i mesi sono due, il primo dal 6/11 al 30/11/2026 e il secondo dal 1/12 al
+    10/12; ci sono `prima` in settimana e settimana scorsa e basta, e nessun `anno`, nessun `incassato`. Con in più una
+    visita sola il 10/3/2026 non cambia niente. Se due visite alla settimana cominciano il 12/11/2024 il primo mese comincia
+    il 12/11/2024, non il primo del mese.
+  - `prova_confronto_chiuso`: una chiusura su tutti i giorni di un confronto lo toglie; un mese tutto chiuso resta
+    nell'elenco con 0 giorni aperti.
+  - `prova_incassato`: pagamenti cominciati a metà novembre: `incassato` c'è in dicembre e manca in novembre e prima.
+  - `prova_struttura_vuota` e `prova_reparto_senza_incassi`: `mesi` vuoto; nel testo del Reparto «incass» non c'è.
+  - gli esempi nuovi nel generatore: buoni, la Direzione con `prima`, `anno` e tre mesi, il primo a metà, e la stessa per il
+    Reparto; cattivi, uno per ogni regola qui sopra e per ogni chiave che manca o non è permessa (`incassato` nel Reparto, in
+    un confronto e in un mese; una chiave `dopo`). `prova_vettori_python` e, nel browser, `vettori_js` danno lo stesso
+    verdetto.
+
+  In `prove_cruscotto_invio.py`, `prova_storico_una_volta`: in un giro con lo storico `pacchetto_storico` si chiama una volta
+  sola, le due buste si aprono e in quella del Reparto «incass» non c'è.
+- [ ] **Passo 2:** `python prove_cruscotto_online.py` e `python prove_cruscotto_invio.py`: le prove nuove falliscono per le
+  chiavi e le funzioni che mancano.
+- [ ] **Passo 3:** il codice Python, poi lo schema e le regole in `cruscotto.js`; il generatore rifà il file degli esempi.
+- [ ] **Passo 4:** la copia nell'animata; tutte le prove nelle due cartelle, `prove_cruscotto_online_browser.py` compresa.
+- [ ] **Passo 5:** commit («Cruscotto online: nello storico i confronti e i totali dei mesi»).
+
+### Compito 2: la pagina nell'aspetto scelto: cornice, Oggi, la crescita di ogni struttura
+
+**File:**
+- Modifica: `gestionale/static/cruscotto_online/index.html`, `cruscotto.css` (rifatto), `cruscotto.js` (dal disegno in giù)
+- Prova: `gestionale/prove_cruscotto_online_browser.py`, `gestionale/prove_cruscotto_online.py` (il contrasto)
+
+**Interfacce:**
+- Usa: lo storico del Compito 1; `carica`, `controlla`, `erroriStruttura`, `pacchettoDaMostrare`, `leggiChiave`,
+  `paginaIntera`, `aggiorna` e il giro dei 2 minuti, che restano come sono.
+- Produce, per i Compiti 3 e 4: `numeriDi(blocco)`, che da un periodo, un confronto o un mese fa `{da, a, giorni_aperti,
+  visite, non_presentati, disdetti, da_segnare, non_presentati_perc, occupazione_perc, mezze, mezze_senza_medico,
+  interventi, incasso, pagamenti}`, `null` quello che non c'è; `insieme(blocchi)`, il blocco somma; `crescita(ora, prima,
+  chiave)`, `null` o gli stessi campi della pagina di prova; la vista scelta in `stato.scheda` e la struttura in
+  `stato.filtro`, com'è oggi.
+
+Le regole, oltre al progetto e alla pagina di prova:
+- **Cornice.** Sotto il nome «del gruppo · Direzione» (o Reparto). Il menu si costruisce una volta: un clic cambia
+  `aria-current` e rifà la vista, il fuoco resta sulla voce; si rifà il gruppo Strutture solo se cambiano i nomi. Il nome
+  di una struttura nella tabella porta a quella struttura e mette il fuoco sul titolo (`h1` con `tabindex="-1"`). Con una
+  struttura sola non c'è il gruppo Strutture, né la riga «Tutte insieme», e sul telefono il suo nome sta al posto della
+  scelta.
+- **Aspetto.** `data-aspetto` «chiaro» o «scuro» su `<html>`, messo subito dallo script nella testa; si salva in
+  `cruscotto-aspetto` solo quando si sceglie; senza scelta segue `prefers-color-scheme`, anche se cambia a pagina aperta.
+  Ogni uso di `localStorage` in `try`/`catch`.
+- **Apertura.** Su Mese; se lo storico non ha il mese, su Mese scorso. Una scelta fatta non la cambia una lettura nuova.
+- **In alto a destra:** in Oggi «dati delle 10:31»; nei periodi «dati fino a ieri» o, se lo storico non è di oggi, «dati
+  fino al 16/12» (il giorno prima di `creato`).
+- **Messaggi.** I testi di oggi, tutti, in una scheda; gli errori con il rosso della veste (`#FCE9E7`, `#8A1C16`; scuro
+  `#322523`, `#E8A8A5`). Una struttura con errori resta fuori dalle somme: sopra la striscia la nota rossa con il suo nome,
+  «dati non validi: non li mostro» e, solo per la Direzione, i motivi; nella tabella la sua riga dice «dati non validi».
+- **Numeri.** Percentuali con `percentuale` di oggi (un decimale); i punti sono la differenza fra le due percentuali come si
+  leggono. La crescita è `Math.round((ora / prima - 1) * 1000) / 10`, per gli incassi sui centesimi; da 1000% in su «12
+  volte» (`Math.round(ora / prima)`). Euro interi in striscia e tabelle, con il punto delle migliaia anche a 4 cifre; una
+  somma troppo grande per essere esatta resta «—», com'è oggi. Niente crescita quando `giorni_aperti` è 0 da una parte.
+- **Colore.** Come `crescita()` della pagina di prova: grigio sotto il 2% (o 1 punto) guardando la media per giorno aperto, o
+  se media e numero vanno in versi opposti; se no verde o rosso secondo il verso buono della misura.
+- **Gruppo.** Le somme dei numeri, le percentuali dalle somme. `// shortcut: i giorni aperti del gruppo sono quelli della
+  struttura che ne ha di più, servono solo per il colore e la frase; se le strutture chiudono in giorni diversi, vanno
+  mandati dal programma.` Un confronto c'è solo se ce l'hanno tutte le strutture mostrate. Se manca a qualcuna ma non a
+  tutte, sotto la frase: «Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.»
+- **Frase.** «178 visite e 17.350 € in più di un anno fa.» (Reparto, o senza gli incassi del confronto: solo le visite; con
+  differenza 0 «Le stesse visite di un anno fa.»), poi chi cresce, chi cala, chi resta quasi uguale, poi il confronto con il
+  periodo prima, con i giorni aperti in più o in meno. Senza un anno fa si parte dal periodo prima; senza nessuno dei due
+  niente frase.
+- **Da segnare.** Sotto la frase, nota sabbia (`#F3EEDF`, `#7A5412`; scuro `#3B3729`, `#EAD3AC`) quando `da_segnare` è almeno
+  il 2% di fatti più da segnare: nel periodo «12 appuntamenti passati sono ancora da segnare: qualche visita manca nel
+  conto.»; in un confronto mostrato «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare più
+  alta.»
+- **Tabella della crescita** com'è nella prova; una colonna di confronto c'è se almeno una struttura ce l'ha. Reparto:
+  visite, non presentati, stanze occupate.
+- **Oggi.** Striscia: appuntamenti (con la crescita sullo stesso giorno della settimana prima), fatti, da fare, da segnare,
+  non presentati o disdetti. Tabella «Struttura per struttura»: oggi, su venerdì scorso, venerdì scorso, fatti, da fare, da
+  segnare, non presentati, disdetti; sul telefono solo oggi, crescita, fatti e da fare. Tabella «I prossimi giorni»: da
+  confermare e di che giorno, mezze giornate senza medico «5 su 24» (il totale dei da confermare solo se il giorno è lo
+  stesso per tutte). Il confronto è `appuntamenti.totale` del giorno di 7 giorni prima nei `giorni` dello storico; finché lo
+  storico non c'è, o quel giorno manca, «—», e quando arriva Oggi si ridisegna. Una struttura senza dati di oggi ha la riga
+  «nessun dato di oggi» ed è fuori dalle somme.
+- Dal codice e dagli stili di prima esce tutto quello che non serve più, anche `sommaPeriodo` e i quattro stili. Quello che
+  la pagina di oggi mostra e qui non c'è ancora (mesi, giorni, stanze, altri numeri, modi di pagamento) arriva con il
+  Compito 3; `comeSiContano` resta.
+
+- [ ] **Passo 1: le prove che falliscono.** Le prove di oggi restano, con i nomi e i punti nuovi della pagina: ogni
+  controllo tolto va scritto nel resoconto con il motivo. In più, con pacchetti inventati e l'orologio di `pg.clock`:
+  - `crescita_come_i_dati`: nei quattro periodi, per il gruppo e per ogni struttura, ogni numero e ogni crescita di striscia e
+    tabella è quello che la prova calcola da sé dal pacchetto, in Python con `Decimal`; lo stesso con i dati del programma di
+    prova;
+  - `toni`: visite 100 → 101 grigio; 100 → 110 con 20 e 20 giorni aperti verde; 2.895 contro 3.131 con 25 e 27 giorni grigio;
+    non presentati 6,0% → 4,5% verde con «−1,5 punti»; disdetti 40 → 50 rosso; 1 → 12 «12 volte»; 0 → 5 «—»;
+  - `gruppo_senza_confronto`: tre strutture, una senza `anno`: le due hanno la crescita, «Tutte insieme» e la striscia no, e la
+    riga dice quale manca e da quando;
+  - `da_segnare`: le due note con i loro numeri; sotto il 2% nessuna;
+  - `primo_di_lunedi`: lunedì 1/3/2027 → si apre su Mese scorso; Settimana e Mese dicono «… è appena cominciat…»;
+  - `apertura`: si apre su Mese; scelta Settimana, una lettura nuova non la cambia;
+  - `oggi_contro_la_settimana_prima`: con lo storico, senza, e con lo storico che arriva dopo;
+  - `una_struttura`, `nomi_lunghi` (80 caratteri senza spazi, otto strutture), `struttura_non_valida`;
+  - `larghezze`: 360, 390, 768, 1024, 1200, 1280, 1366, 1440 e 1920 px, nelle cinque viste, Direzione e Reparto: la pagina
+    non scorre di lato e nessuna tabella è tagliata (`scrollWidth` non più di `clientWidth`);
+  - `aspetto`: segue il dispositivo, si sceglie, resta dopo aver ricaricato, funziona senza `localStorage`;
+  - `tastiera`: dopo un clic nel menu il fuoco è ancora lì; dal nome nella tabella va sul titolo;
+  - in `prove_cruscotto_online.py`, `prova_contrasto`: dai colori scritti in `cruscotto.css`, ogni testo contro ogni fondo su
+    cui sta, almeno 4,5, chiaro e scuro.
+- [ ] **Passo 2:** le prove nuove falliscono.
+- [ ] **Passo 3:** `index.html` (la CSP, il `referrer` e il testo «troppo vecchio» restano), `cruscotto.css`,
+  `cruscotto.js`.
+- [ ] **Passo 4:** foto della pagina a 1440, 1280, 768 e 390 px, chiara e scura, Oggi e Mese, guardate accanto a `pc.png` e
+  `telefono.png`: quello che non torna si corregge.
+- [ ] **Passo 5:** copia nell'animata; tutte le prove nelle due cartelle, con il browser.
+- [ ] **Passo 6:** commit («Cruscotto online: la pagina nell'aspetto scelto, con la crescita di ogni struttura»).
+
+### Compito 3: mese per mese, giorno per giorno, le stanze e gli altri numeri
+
+**File:**
+- Modifica: `gestionale/static/cruscotto_online/cruscotto.js`, `cruscotto.css`
+- Prova: `gestionale/prove_cruscotto_online_browser.py`
+
+**Interfacce:**
+- Usa: `numeriDi`, `insieme`, `crescita`, `stato` e i pezzi (scheda, tabella, pastiglia della crescita) del Compito 2.
+
+Le regole, oltre al progetto e alla pagina di prova:
+- **Mese per mese.** Colonne e tabella degli ultimi 13 mesi. Un mese è intero se `da` è il primo e `a` è l'ultimo del mese. Un
+  mese chiuso si confronta con quello prima e con lo stesso di un anno prima, tutti interi; quello in corso con `prima` e
+  `anno` di `periodi.mese`. Per il gruppo un mese è la somma delle strutture che ce l'hanno, e si confronta solo se nei due
+  mesi ci sono le stesse, tutte intere. Un mese con 0 giorni aperti dice «chiuso» al posto dei giorni. La colonna «su un anno
+  fa» c'è se almeno una riga la riempie. Reparto: al posto di Incassi, Stanze occupate. Sotto, la nota della prova sul mese
+  in corso e su quello cominciato a metà. Senza mesi la scheda non c'è.
+- **Giorno per giorno.** Le ultime 7 settimane; la domenica ha la sua colonna solo se in una di quelle ci sono visite. Da
+  aprire (`details`, «I numeri di ogni giorno»): per ogni giorno del periodo scelto visite e non presentati e, per la
+  Direzione, pagamenti e incassato con i centesimi.
+- **Altri numeri** com'è nella prova.
+- **Come hanno pagato**, solo Direzione: per ogni modo con almeno un pagamento quanti pagamenti, quanto (con i centesimi) e la
+  parte del totale con la sua barra; totale in fondo; senza pagamenti «nessun pagamento nel periodo».
+- **Le stanze**, nei quattro periodi: quelle del periodo, in ordine di numero, con visite, stanze occupate e mezze giornate
+  senza medico; una che nel confronto non c'era ha «—». Per il gruppo a blocchi, una struttura dopo l'altra: mai sommate.
+- **Come si contano**: le voci di oggi, più crescita, punti, giorni aperti e «quando non c'è un confronto»; via quelle di
+  numeri che la pagina non mostra più.
+
+- [ ] **Passo 1: le prove che falliscono:** `mesi_come_i_dati`, `giorni_come_i_dati`, `pagati_come_i_dati` e
+  `stanze_come_i_dati`, con i numeri ricalcolati dalla prova come nel Compito 2, su pacchetti inventati e sui dati del
+  programma di prova; `mese_a_meta` (ottobre dal 12: né lui né novembre hanno il confronto, e la nota lo dice);
+  `mese_chiuso` (agosto con 0 giorni aperti: «chiuso», «—» in agosto e in settembre, niente «NaN»);
+  `struttura_nuova_nei_mesi` (una comincia a marzo: per il gruppo «—» solo in marzo e nei mesi il cui confronto è prima di
+  marzo); `domenica`; `stanza_nuova`; `reparto_senza_incassi` su tutta la pagina, `details` aperti compresi; `larghezze` del
+  Compito 2 con la pagina intera.
+- [ ] **Passo 2:** falliscono.
+- [ ] **Passo 3:** il codice.
+- [ ] **Passo 4:** foto come nel Compito 2, della pagina intera.
+- [ ] **Passo 5:** copia nell'animata; tutte le prove nelle due cartelle, con il browser.
+- [ ] **Passo 6:** commit («Cruscotto online: mese per mese, giorno per giorno, le stanze»).
+
+### Compito 4: ritmo, ritardi, giornata finita, ultimo visto; documenti
+
+È il Compito 7 del piano del passo 2 (`2026-12-14-cruscotto-online-passo-2.md`): valgono le sue regole, i suoi testi e le
+sue prove, con queste differenze per la pagina nuova.
+
+- **Dove si vedono.** Quello che lì sta nel riquadro di una struttura qui sta nella sua riga della tabella di Oggi, sotto il
+  nome, in una pastiglia: sabbia «in ritardo: dati delle 10:30», rossa «ferma dalle 10:30», grigia «giornata finita · ultimi
+  dati delle 20:30»; con una struttura scelta, sotto il titolo. Quello che lì sta sopra i riquadri («Centro Nord non manda
+  dalle 10:30», «settimana e mese fermi a 10/12», «in attesa di dati più nuovi…», «l'ora di questi dati è nel futuro…») qui è
+  una nota sopra la striscia, rossa o sabbia come lì. Quello che lì sta nel titolo del gruppo qui sta nella riga piccola
+  sopra il titolo: «Oggi · Tutte le strutture (senza Centro Sud: ferma; Centro Nord in ritardo)».
+- **Il punto in alto a destra:** verde; sabbia con un ritardo; rosso con una struttura ferma; grigio a giornata finita per
+  tutte. Le parole accanto non cambiano: il colore non è mai da solo.
+- **Storico non di oggi:** lo dicono già le parole in alto («dati fino al 16/12»), con il punto sabbia; il finale «, storico
+  non di oggi» nei titoli non serve.
+- **La vista si rifà solo se cambia**, e i `details` aperti restano aperti: qui sono «I numeri di ogni giorno» e «Come si
+  contano». `.scorre` non c'è più: le tabelle non sono mai tagliate. Il contrasto è già del Compito 2.
+- **Documenti:** nei due `LEGGIMI.md` la pagina com'è adesso (viste, crescita e quando non c'è, aspetto, ritardi), al posto
+  degli stili e delle schede di prima; nei due `CLAUDE.md` lo stato vero del cruscotto online e i moduli
+  `cruscotto_busta.py`, `cruscotto_invio.py`, `cruscotto_configura.py` con `prove_cruscotto_invio.py`; in
+  `PASSAGGIO_DI_CONSEGNE.md` lo stato e che cosa manca al passo 3; nel progetto del 13/12, sezione 9, i 25 mesi di totali; nel
+  piano del passo 2 la decisione D27: «Accendi», un permesso nuovo e un'organizzazione nuova scrivono nel registro una riga
+  riuscita, così gli errori di prima non contano più.
+
+- [ ] **Passo 1: le prove che falliscono:** quelle del Compito 7 (tranne il contrasto e `.scorre`), con i posti di qui sopra.
+- [ ] **Passo 2:** falliscono.
+- [ ] **Passo 3:** il codice.
+- [ ] **Passo 4:** copia nell'animata; tutte le prove nelle due cartelle, con il browser.
+- [ ] **Passo 5:** documenti; commit («Cruscotto online: ritmo e ritardi nella pagina, documenti»).
+
+Dopo il Compito 4 la revisione finale di tutto il passo 2, con i minori rimandati del registro di lavoro, e una correzione
+sola.

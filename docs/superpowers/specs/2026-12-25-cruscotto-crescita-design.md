@@ -16,7 +16,7 @@ approvato il 21/11 per il programma nuovo vale anche qui, ed è **vincolante**.
 
 - Una riga per struttura e una per tutte insieme: visite, incassi, non presentati, occupazione, ognuno con quanto è
   cresciuto **sul periodo prima** e **su un anno fa**.
-- L'andamento mese per mese, fino a 13 mesi, con lo stesso confronto.
+- L'andamento degli ultimi 13 mesi, con lo stesso confronto.
 - Lo stesso per ogni stanza.
 - Leggibile su PC e su telefono, da chi non conosce le tabelle.
 
@@ -27,11 +27,11 @@ struttura in meno, un mese in rosso solo perché ha due giorni di apertura in me
 
 ## Strade valutate
 
-1. **Il programma manda già i confronti e i totali dei mesi; la pagina divide e mostra.** Scelta. Il pacchetto cresce di
-   circa 38 KB (75 KB in tutto, due blocchi da 64 KB), i conti restano quelli del programma, le regole si provano in
-   Python.
-2. La pagina riceve tutti i giorni di 14 mesi e fa lei le somme. Scartata: i giorni non bastano per stanze, mezze
-   giornate e interventi; fuori dal PC andrebbero 14 mesi di giorni invece dei totali; i conti si farebbero due volte.
+1. **Il programma manda già i confronti e i totali dei mesi; la pagina divide e mostra.** Scelta. Con tre strutture il
+   pacchetto passa da circa 38 a circa 85 KB (due blocchi da 64 KB), i conti restano quelli del programma, le regole si
+   provano in Python.
+2. La pagina riceve tutti i giorni di due anni e fa lei le somme. Scartata: i giorni non bastano per stanze, mezze
+   giornate e interventi; fuori dal PC andrebbero due anni di giorni invece dei totali; i conti si farebbero due volte.
 3. Il programma manda le percentuali già fatte. Scartata: la somma di più strutture non si può fare dalle percentuali, e
    la pagina la fa quando si sceglie «Tutte le strutture».
 
@@ -50,8 +50,9 @@ le foto `pc.png` e `telefono.png`. Con `prova.html?periodo=…&chi=…&scuro=1` 
   alto. Fino a 1119 px la tabella delle strutture diventa una scheda per struttura. Nessuna tabella esce di lato da 360 px
   in su.
 - Due aspetti, chiaro e scuro, al posto dei quattro stili di oggi (Clinica, Notturno, Carta, Contrasto, che venivano dal
-  prototipo). La prima volta vale quello del dispositivo; poi si ricorda la scelta. Chi aveva scelto Notturno parte dallo
-  scuro. Contrasto almeno 4,5:1 in tutti e due.
+  prototipo; la pagina non è mai uscita, nessuno li ha scelti). La prima volta vale quello del dispositivo; poi si
+  ricorda la scelta. Contrasto del testo almeno 4,5:1 in tutti e due (i colori della prova ci sono già: il più basso è
+  4,84).
 
 ## La pagina
 
@@ -61,15 +62,21 @@ Si apre su **Mese** (il primo del mese, quando non c'è ancora: Mese scorso). Da
    Mare, cala Centro Sud.» Senza un anno fa si confronta con il periodo prima; senza nessuno dei due la frase non c'è.
 2. La striscia: visite, incassi, non presentati, occupazione, interventi di sala, ognuno con i due confronti.
 3. «La crescita, struttura per struttura».
-4. «Mese per mese»: le colonne delle visite e la tabella, dal mese più nuovo.
-5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già.
+4. «Mese per mese»: le colonne delle visite e la tabella degli ultimi 13 mesi, dal più nuovo.
+5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già; da aprire, i numeri di ogni giorno del
+   periodo (per la Direzione anche pagamenti e incassi).
 6. «Altri numeri»: interventi di sala, mezze giornate senza medico, disdetti.
-7. «Le stanze», nelle viste dei mesi e delle settimane.
-8. Una riga che spiega colori e punti, e «Come si contano» da aprire, com'è oggi.
+7. Solo Direzione, «Come hanno pagato»: gli incassi del periodo per modo di pagamento (scelta di Giovanni del 13/12).
+8. «Le stanze», in tutti e quattro i periodi.
+9. Una riga che spiega colori e punti, e «Come si contano» da aprire, com'è oggi.
 
-**Oggi**: appuntamenti, fatti, da fare, disdetti o non presentati; per struttura; il confronto è con lo stesso giorno della
-settimana prima, preso dai giorni dello storico (se quel giorno non c'è: «—»). Restano da confermare e mezze giornate dei
-prossimi giorni, che la pagina ha già.
+Le visite sono gli appuntamenti **segnati** come fatti: se la segreteria lascia molti appuntamenti passati senza esito, le
+visite sembrano calare. Quando nel periodo o nel suo confronto quelli da segnare sono almeno il 2% delle visite, sotto la
+frase una nota lo dice: «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare più alta».
+
+**Oggi**: appuntamenti, fatti, da fare, da segnare, non presentati o disdetti; per struttura; il confronto è con lo stesso
+giorno della settimana prima, preso dai giorni dello storico (se quel giorno non c'è: «—»). Restano da confermare e mezze
+giornate dei prossimi giorni, che la pagina ha già.
 
 **Reparto**: niente incassi, da nessuna parte. Al loro posto, nella tabella dei mesi, l'occupazione.
 
@@ -81,15 +88,18 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
 - **Con che cosa si confronta.** Settimana e settimana scorsa: gli stessi giorni di 7 e di 364 giorni prima (stesso giorno
   della settimana). Mese: gli stessi numeri di giorno del mese prima (fino alla sua fine) e dell'anno prima. Mese scorso: il
   mese intero prima e lo stesso mese intero dell'anno prima.
-- **Quando un confronto c'è.** Solo se la struttura aveva già cominciato: il suo primo appuntamento è al più tardi il primo
-  giorno di apertura del periodo di confronto. Se no il confronto manca e la pagina scrive «—». Gli incassi hanno la loro
-  data d'inizio, quella del primo pagamento.
+- **Quando un confronto c'è.** Solo se la struttura lavorava già con il programma per tutto il periodo di confronto:
+  - ha cominciato al più tardi il primo giorno aperto di quel periodo. Ha cominciato il primo giorno con appuntamenti del
+    primo mese che ne ha in almeno due giorni diversi: una prova o un anno scritto male, da soli, non sono un inizio;
+  - nei 7 giorni dal primo giorno aperto c'è almeno un appuntamento.
+
+  Se no il confronto manca e la pagina scrive «—». Per gli incassi le stesse due regole, con i pagamenti.
 - **Mesi interi con mesi interi.** Un mese cominciato a metà non si confronta con quello dopo. Il mese in corso si
   confronta solo con gli stessi giorni.
-- **Tutte le strutture insieme** solo se ogni struttura mostrata ha quel confronto; se no «—», e una riga dice quale
-  struttura manca e da quando ha cominciato.
+- **Tutte le strutture insieme** si confrontano solo quando nei due periodi ci sono le stesse strutture, tutte intere; se no
+  «—», e una riga dice quale struttura manca e da quando ha numeri.
 - **Percentuali.** I numeri crescono in percento; non presentati e occupazione, che sono già percentuali, in punti. Con zero
-  da cui partire non c'è percentuale: «—», e la differenza in numero si vede.
+  da cui partire non c'è percentuale: «—». Dal 1000% in su «12 volte» invece di «+1.100,0%».
 - **Il colore dice se è una buona notizia**, non se il numero sale: meno non presentati, meno disdetti e meno mezze giornate
   senza medico sono verdi. In più del colore ci sono sempre la freccia e il segno.
 - **Grigio** quello che cambia poco: meno del 2%, o di 1 punto. Si guarda la **media per giorno aperto**, così un mese con
@@ -103,13 +113,15 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
 - in ogni periodo `giorni_aperti`, e due gruppi facoltativi, `prima` e `anno`: `da`, `a`, `giorni_aperti`,
   `appuntamenti`, `minuti_turno`, `minuti_occupati`, `mezze`, `libere`, `stanze`, `interventi` e, solo Direzione e solo se
   c'è, `incassato`;
-- `mesi`, dal più vecchio al più nuovo, al massimo 14 (13 chiusi e quello in corso), solo da quando la struttura ha
+- `mesi`, dal più vecchio al più nuovo, al massimo 26 (25 chiusi e quello in corso), solo da quando la struttura ha
   cominciato: `da`, `a`, `giorni_aperti`, `appuntamenti`, `minuti_turno`, `minuti_occupati` e, come sopra, `incassato`.
-  `da` è il primo del mese, o il giorno del primo appuntamento se è venuto dopo il primo giorno di apertura: così la
-  pagina vede che il mese non è intero;
+  `da` è il primo del mese, o il giorno del primo appuntamento se il mese non passa le regole qui sopra: così la pagina
+  vede che non è intero. Sono 26 perché ognuno degli ultimi 13 trovi il suo anno prima: con 14 la colonna «su un anno fa»
+  avrebbe due righe piene su tredici;
 - `incassato` è `{numero, cent}`: solo il totale, senza i modi di pagamento.
 
-Un giorno è aperto quando `ambulatori.riepilogo_periodo` lo dà aperto e non chiuso.
+Un giorno è aperto quando `ambulatori.riepilogo_periodo` lo dà aperto e non chiuso. Ogni numero, dei mesi e dei confronti, è
+quello che darebbe il Riepilogo del periodo con le stesse date.
 
 ## I controlli
 
@@ -117,13 +129,13 @@ Gli stessi in Python e nella pagina, sugli stessi esempi (`strumenti/cruscotto_v
 
 - periodi di confronto: cominciano prima di finire e finiscono prima che cominci il periodo; cinque stati, minuti, mezze
   giornate e stanze come nei periodi; `giorni_aperti` non più dei giorni;
-- mesi: al massimo 14, uno dopo l'altro senza salti, ognuno dentro il suo mese, l'ultimo fino a ieri;
-- dove un periodo o un confronto ha le stesse date di un mese dell'elenco, i numeri sono gli stessi;
+- mesi: al massimo 26, uno dopo l'altro senza salti, ognuno dentro il suo mese e fino alla sua fine, quello in corso fino a
+  ieri;
 - nel Reparto `incassato` non ci può essere.
 
 ## Che cosa esce dal PC in più
 
-Totali di 13 mesi per struttura: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo nella busta
+Totali di 25 mesi per struttura: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo nella busta
 della Direzione, quanto è stato incassato e in quanti pagamenti. Mai nomi, mai orari, mai medici. Va scritto nell'elenco
 che legge la persona della privacy (progetto del 13/12, sezione 9).
 
@@ -136,5 +148,7 @@ che legge la persona della privacy (progetto del 13/12, sezione 9).
 
 ## Da sapere
 
-Nei primi mesi «su un anno fa» non ci sarà: serve un anno di dati nel programma. La pagina allora mostra solo il confronto
-con il periodo prima, senza colonne vuote.
+- Nei primi mesi «su un anno fa» non ci sarà: serve un anno di dati nel programma. La pagina allora mostra solo il
+  confronto con il periodo prima, senza colonne vuote.
+- Se in un mese solo una parte delle agende era nel programma, il programma non può saperlo: la crescita di quello dopo
+  sembrerà più alta del vero.
