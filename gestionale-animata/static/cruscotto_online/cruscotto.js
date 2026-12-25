@@ -1,23 +1,30 @@
 // Cruscotto online: la pagina. Legge i pacchetti dei numeri (dal programma, in dati/, o su GitHub Pages chiusi a chiave
 // nelle buste di cruscotto_busta.py), li controlla con le stesse regole del programma (controlla_pacchetto in
 // cruscotto_online.py: le prove confrontano i due controlli sui vettori di strumenti/cruscotto_vettori.json) e li
-// disegna. Ogni elemento nasce da el(): solo createElement, setAttribute con nomi scritti qui e testo con textContent,
-// mai HTML preso dai dati.
+// disegna come nella pagina di prova approvata (docs/superpowers/specs/2026-12-25-cruscotto-crescita/prova.html). Ogni
+// elemento nasce da crea(), e le icone da icona(): il testo dei dati resta testo, mai HTML, e non va in un attributo.
 (function () {
   'use strict';
 
-  // ------------------------------------------------------------------ lo stile, subito (lo script e' nella testa)
-  const STILI = ['clinica', 'notturno', 'carta', 'contrasto'];
-  const CHIAVE_STILE = 'cruscotto-stile';
-  function stileSalvato() {
-    try {
-      const s = localStorage.getItem(CHIAVE_STILE);
-      return STILI.includes(s) ? s : 'clinica';
-    } catch (e) {           // senza localStorage (navigazione privata, dati bloccati): lo stile di sempre
-      return 'clinica';
+  // ------------------------------------------------------------------ l'aspetto, subito (lo script e' nella testa)
+  // chiaro o scuro: quello scelto o, finche' non si sceglie, quello del dispositivo, anche se cambia a pagina aperta
+  const SCURO = matchMedia('(prefers-color-scheme: dark)');
+  let aspetto = null, bottoneAspetto = null;
+  try {
+    const a = localStorage.getItem('cruscotto-aspetto');
+    if (a === 'chiaro' || a === 'scuro') aspetto = a;
+  } catch (e) {             // senza localStorage (navigazione privata, dati bloccati): come il dispositivo
+  }
+  function mettiAspetto() {
+    const scuro = aspetto === null ? SCURO.matches : aspetto === 'scuro';
+    document.documentElement.dataset.aspetto = scuro ? 'scuro' : 'chiaro';
+    if (bottoneAspetto) {       // dice quello che si puo' scegliere
+      bottoneAspetto.replaceChildren(icona(scuro ? 'sole' : 'luna'),
+        crea('span', '', scuro ? 'Aspetto chiaro' : 'Aspetto scuro'));
     }
   }
-  document.documentElement.setAttribute('data-stile', stileSalvato());
+  mettiAspetto();
+  SCURO.addEventListener('change', mettiAspetto);
 
   // ------------------------------------------------------------------ lo schema fisso, come in cruscotto_online.py
   const STATI = ['fatti', 'non_presentati', 'disdetti', 'da_segnare', 'da_fare'];
@@ -375,44 +382,6 @@
     return {stati: stati, mezze: mezze, da_confermare: daConfermare, escluse: escluse};
   }
 
-  const zeri = () => tutti(['totale'].concat(STATI), 0);
-  const aggiungi = (a, b) => Object.keys(a).forEach(k => { a[k] += b[k]; });       // b ha le chiavi di a
-
-  // Le somme del periodo «chiave» fra le strutture valide dello storico che lo hanno (quelle con errori restano fuori,
-  // escluse con il motivo): conteggi, minuti e centesimi, e i giorni del periodo sommati per data; le percentuali si
-  // calcolano dopo, dalle somme. giorno: quello del pacchetto, per la regola «nello storico solo i giorni fino a ieri»
-  // (se manca, oggi in ora italiana). incassi_metodo e' null per il Reparto, che non vede gli incassi.
-  function sommaPeriodo(strutture, chiave, giorno) {
-    const quando = giorno === undefined ? oggiItaliano() : giorno, giorni = new Map();
-    const incassi = PUBBLICO === 'direzione';
-    const s = {appuntamenti: zeri(), minuti_turno: 0, minuti_occupati: 0, mezze: 0, libere: 0, interventi: zeri(),
-      giorni: [], incassi_metodo: incassi ? Object.fromEntries(METODI.map(m => [m, {numero: 0, cent: 0}])) : null,
-      escluse: []};
-    (Array.isArray(strutture) ? strutture : []).forEach((st, i) => {
-      const errori = erroriStruttura(st, i, quando);
-      if (errori.length) {
-        s.escluse.push({nome: nomeStruttura(st, i), motivo: errori.join('; ')});
-        return;
-      }
-      if (!ha(st.periodi, chiave)) return;
-      const x = st.periodi[chiave];
-      aggiungi(s.appuntamenti, x.appuntamenti);
-      aggiungi(s.interventi, x.interventi);
-      ['minuti_turno', 'minuti_occupati', 'mezze', 'libere'].forEach(k => { s[k] += x[k]; });
-      if (incassi) METODI.forEach(m => aggiungi(s.incassi_metodo[m], x.incassi_metodo[m]));
-      st.giorni.filter(g => x.da <= g.data && g.data <= x.a).forEach(g => {
-        if (!giorni.has(g.data)) {
-          giorni.set(g.data, Object.assign({data: g.data, appuntamenti: zeri()}, incassi ? {incassi: {numero: 0, cent: 0}} : {}));
-        }
-        const d = giorni.get(g.data);
-        aggiungi(d.appuntamenti, g.appuntamenti);
-        if (incassi) aggiungi(d.incassi, g.incassi);
-      });
-    });
-    s.giorni = [...giorni.keys()].sort().map(d => giorni.get(d));
-    return s;
-  }
-
   // ------------------------------------------------------------------ le buste (solo su GitHub Pages)
   // <organizzazione>.github.io: la pagina legge le buste; a ogni altro indirizzo i pacchetti del programma, in dati/
   const PAGES = /^(.+)\.github\.io$/.exec(location.hostname);
@@ -514,235 +483,519 @@
       .then(([oggi, storico]) => ({oggi: oggi, storico: storico}));
   }
 
-  window.CruscottoOnline = Object.freeze({controlla: controlla, somma: sommaOggi, sommaPeriodo: sommaPeriodo, carica: carica});
+  window.CruscottoOnline = Object.freeze({controlla: controlla, somma: sommaOggi, carica: carica, crescita: crescita});
 
-  // ------------------------------------------------------------------ il disegno
-  // l'unico modo di creare un elemento: i nomi degli attributi sono scritti nel codice, il testo va con textContent
-  function el(tag, attributi, figli) {
+  // ------------------------------------------------------------------ i pezzi della pagina
+  // l'unico modo di creare un elemento: il testo entra con append, che non legge HTML; gli attributi si mettono dopo,
+  // con nomi e valori scritti qui. null, undefined e false si saltano
+  function crea(tag, classe, ...dentro) {
     const e = document.createElement(tag);
-    Object.keys(attributi).forEach(k => e.setAttribute(k, attributi[k]));
-    if (typeof figli === 'string') e.textContent = figli;
-    else (figli || []).forEach(f => e.appendChild(typeof f === 'string' ? document.createTextNode(f) : f));
+    if (classe) e.className = classe;
+    for (const x of dentro) if (x !== null && x !== undefined && x !== false) e.append(x);
     return e;
   }
+  const conId = (id, e) => Object.assign(e, {id: id});
 
-  // nell'ordine della pagina e della barra (fatti, da fare, da segnare, non presentati, disdetti): i colori vicini
-  // sono provati per chi vede male i colori
-  const ORDINE = [['fatti', 'fatti'], ['da_fare', 'da fare'], ['da_segnare', 'da segnare'],
-    ['non_presentati', 'non presentati'], ['disdetti', 'disdetti']];
+  // il nome di una struttura sta sempre dentro <bdi>: scritto da destra a sinistra non gira quello che gli sta accanto
+  const isola = nome => crea('bdi', '', nome);
+
+  function bottone(classe, premi, ...dentro) {
+    const b = crea('button', classe, ...dentro);
+    b.type = 'button';
+    b.addEventListener('click', premi);
+    return b;
+  }
+
+  const SVG = 'http://www.w3.org/2000/svg';
+  const ICONE = {       // Lucide, le stesse di templates/_icone.html: c un cerchio, r un rettangolo, il resto linee
+    sole: ['c12 12 4', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2',
+      'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'],
+    settimana: ['r3 3 18 18 2', 'M16 2v3', 'M3 9h18', 'M8 2v3', 'M17 13h-6', 'M13 17H7', 'M7 13h.01', 'M17 17h.01'],
+    mese: ['M8 2v3', 'M16 2v3', 'r3 3 18 18 2', 'M3 9h18', 'M8 13h.01', 'M12 13h.01', 'M16 13h.01', 'M8 17h.01',
+      'M12 17h.01', 'M16 17h.01'],
+    prima: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5', 'M12 7v5l4 2'],
+    casa: ['M10 12h4', 'M10 8h4', 'M14 21v-3a2 2 0 0 0-4 0v3',
+      'M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2',
+      'M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16'],
+    tutte: ['r3 3 7 7 1', 'r14 3 7 7 1', 'r3 14 7 7 1', 'r14 14 7 7 1'],
+    luna: [
+      'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'],
+    aggiorna: ['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8', 'M21 3v5h-5',
+      'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16', 'M8 16H3v5'],
+    giu: ['m6 9 6 6 6-6'],
+  };
+  function icona(nome) {
+    const s = document.createElementNS(SVG, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('class', 'icona');
+    s.setAttribute('aria-hidden', 'true');
+    for (const d of ICONE[nome]) {
+      const n = d.slice(1).split(' ');
+      const [tag, attributi] = d[0] === 'c' ? ['circle', {cx: n[0], cy: n[1], r: n[2]}]
+        : d[0] === 'r' ? ['rect', {x: n[0], y: n[1], width: n[2], height: n[3], rx: n[4]}] : ['path', {d: d}];
+      const e = document.createElementNS(SVG, tag);
+      for (const k in attributi) e.setAttribute(k, attributi[k]);
+      s.append(e);
+    }
+    return s;
+  }
+
+  // ------------------------------------------------------------------ numeri e parole
+  // «—» quello che manca, che non e' uno zero, e una somma troppo grande per essere esatta
+  const esatto = n => (Number.isSafeInteger(n) ? n : null);
+  const cifre = d => new Intl.NumberFormat('it-IT',
+    {useGrouping: 'always', minimumFractionDigits: d, maximumFractionDigits: d});
+  const INTERO = cifre(0), UNO = cifre(1);
+  const num = n => (Number.isSafeInteger(n) ? INTERO.format(n) : '—');
+  const alEuro = cent => Math.sign(cent) * Math.round(Math.abs(cent) / 100);
+  const euro = cent => (cent === null ? '—' : num(alEuro(cent)) + ' €');
+  const perc = n => (n === null ? '—' : UNO.format(n) + '%');
+  const conSegno = (n, scrivi) => (n > 0 ? '+' : n < 0 ? '−' : '') + scrivi(Math.abs(n));
+  const visite = n => num(n) + (n === 1 ? ' visita' : ' visite');
+  const aperti = n => num(n) + (n === 1 ? ' giorno aperto' : ' giorni aperti');
+  const piuMeno = n => (n > 0 ? 'in più' : 'in meno');
+
+  const NOMI_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre',
+    'ottobre', 'novembre', 'dicembre'];
   const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const data = iso => ({a: +iso.slice(0, 4), m: NOMI_MESI[+iso.slice(5, 7) - 1], g: +iso.slice(8)});
+  const dataIntera = iso => data(iso).g + ' ' + data(iso).m + ' ' + data(iso).a;             // «18 dicembre 2026»
+  const dataCorta = iso => data(iso).g + '/' + +iso.slice(5, 7);                             // «18/12»
+  // i giorni sono date senza ora: si contano in UTC
+  const nomeGiorno = iso => GIORNI[new Date(iso + 'T00:00Z').getUTCDay()];
+  const spostato = (iso, giorni) => new Date(Date.parse(iso + 'T00:00Z') + giorni * 864e5).toISOString().slice(0, 10);
+  const maiuscola = t => t[0].toUpperCase() + t.slice(1);
+  function tratto(p) {          // «1–17 dicembre», «30 novembre – 6 dicembre», «14 dicembre»
+    const da = data(p.da), a = data(p.a), fine = a.g + ' ' + a.m;
+    return p.da === p.a ? fine : da.m === a.m ? da.g + '–' + fine : da.g + ' ' + da.m + ' – ' + fine;
+  }
+  // «A, B e C», a pezzi per crea()
+  const elenco = v => v.flatMap((n, i) => [i > 0 && (i === v.length - 1 ? ' e ' : ', '), isola(n)]);
 
-  function giornoDetto(t) {     // «venerdì 11/12» da «2026-12-11»: un giorno senza ora, letto in UTC
-    const [a, m, g] = t.split('-').map(Number);
-    return GIORNI[new Date(Date.UTC(a, m - 1, g)).getUTCDay()] + ' ' + g + '/' + m;
+  const MISURE = {              // verso: 1 se e' meglio salire, -1 se e' meglio scendere
+    visite: {nome: 'Visite', scrivi: num, verso: 1},
+    incasso: {nome: 'Incassi', scrivi: euro, verso: 1, cent: true},
+    non_presentati_perc: {nome: 'Non presentati', scrivi: perc, verso: -1, punti: true},
+    occupazione_perc: {nome: 'Stanze occupate', scrivi: perc, verso: 1, punti: true},
+    disdetti: {nome: 'Disdetti', scrivi: num, verso: -1},
+  };
+  const POCO = {perc: 2, punti: 1};     // sotto, la crescita resta in grigio: e' quasi uguale
+
+  // La crescita di una misura fra due numeriDi(); null se non c'e' con che cosa confrontare: manca uno dei due numeri,
+  // si partirebbe da zero, o in uno dei due non c'era nessun giorno aperto
+  function crescita(ora, prima, chiave) {
+    const m = MISURE[chiave], a = ora && ora[chiave], b = prima && prima[chiave];
+    if (typeof a !== 'number' || typeof b !== 'number' || ora.giorni_aperti === 0 || prima.giorni_aperti === 0
+        || (!m.punti && !b)) return null;
+    // la differenza prima di dividere: (a / b - 1) * 1000, quando il conto e' giusto a meta', puo' perdere un decimo
+    // (da 80 a 81 e' +1,3%)
+    const d = a - b, n = m.punti ? Math.round(d * 10) / 10 : Math.round(1000 * d / b) / 10;
+    // il colore guarda la media per giorno aperto: un mese con due giorni aperti in meno non e' per questo un mese che
+    // cala
+    const gOra = ora.giorni_aperti || 1, gPrima = prima.giorni_aperti || 1;
+    const peso = m.punti ? n : 100 * (a * gPrima - b * gOra) / (b * gOra);
+    const volte = !m.punti && n >= 1000 && num(Math.round(a / b)) + ' volte', detto = conSegno(n, UNO.format);
+    return {n: n, diff: m.punti ? n : d, testo: volte || detto + (m.punti ? ' punti' : '%'),
+      corto: volte || detto + (m.punti ? '' : '%'),
+      diffTesto: m.punti ? 'punti' : m.cent ? conSegno(alEuro(d), num) + ' €' : conSegno(d, num),
+      segno: n > 0 ? '▲' : n < 0 ? '▼' : '=',
+      tono: Math.abs(peso) < (m.punti ? POCO.punti : POCO.perc) || peso * n <= 0 ? 'poco'
+        : n * m.verso > 0 ? 'bene' : 'male'};
   }
 
-  // i numeri come si leggono: una somma troppo grande per essere esatta e' «—», come una percentuale senza divisore
-  const cifra = n => (Number.isSafeInteger(n) ? String(n) : '—');
-  const conta = (n, uno, tanti) => cifra(n) + ' ' + (n === 1 ? uno : tanti);
-  const pagamenti = n => conta(n, 'pagamento', 'pagamenti');
-  const EURO = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'});
-  // oltre 2^46 · 100 centesimi, cent / 100 in virgola mobile puo' sbagliare l'ultimo centesimo: li' «—»
-  const euro = cent => (Number.isSafeInteger(cent) && cent <= 2 ** 46 * 100 ? EURO.format(cent / 100) : '—');
+  function pillola(c, piena, corto) {       // corto: senza «punti», che si scrive sotto
+    if (!c) return crea('span', 'manca', '—');
+    const freccia = crea('i', '', c.segno);
+    freccia.setAttribute('aria-hidden', 'true');
+    return crea('span', 'c ' + c.tono + (piena ? ' piena' : ''), freccia, corto ? c.corto : c.testo);
+  }
 
-  // Una percentuale come il Riepilogo del periodo: round(100 * parte / tutto, 1) di Python, con la virgola. toFixed
-  // arrotonda il valore esatto come Python, tranne a meta' esatta (un numero dispari di quarti, come 6,25), dove
-  // Python va al decimo pari: 6,2.
+  // ------------------------------------------------------------------ i numeri di un blocco
+  // un blocco e' un periodo dello storico, un suo confronto, un mese, una settimana, o la loro somma
+
+  // Una percentuale come il Riepilogo del periodo: round(100 * parte / tutto, 1) di Python, o null se non si puo'
+  // calcolare. toFixed arrotonda il valore esatto come Python, tranne a meta' esatta (un numero dispari di quarti, come
+  // 6,25), dove Python va al decimo pari: 6,2.
   function percentuale(parte, tutto) {
-    if (!tutto || !Number.isSafeInteger(parte) || !Number.isSafeInteger(tutto)) return '—';
+    if (!tutto || !Number.isSafeInteger(parte) || !Number.isSafeInteger(tutto)) return null;
     const v = 100 * parte / tutto, quarti = 4 * v;
-    const tondo = Number.isInteger(quarti) && quarti % 2 === 1 ? 2 * Math.round(5 * v) / 10 : Number(v.toFixed(1));
-    return String(tondo).replace('.', ',') + '%';
+    return Number.isInteger(quarti) && quarti % 2 === 1 ? 2 * Math.round(5 * v) / 10 : Number(v.toFixed(1));
   }
 
-  function testoConfermare(giorno, numero) {
-    return giorno === null ? 'da confermare: nessun appuntamento nei prossimi giorni'
-      : 'da confermare ' + giornoDetto(giorno) + ': ' + cifra(numero);
+  // Il blocco somma di piu' strutture: i numeri che ci sono in tutte, e cosi' i confronti. Le stanze no: ognuna ha le
+  // sue
+  function insieme(blocchi) {
+    const uno = blocchi[0], s = {};
+    for (const k of Object.keys(uno)) {
+      if (k === 'stanze' || !blocchi.every(b => ha(b, k))) continue;
+      const v = blocchi.map(b => b[k]);
+      if (k === 'da' || k === 'a') s[k] = uno[k];
+      // shortcut: i giorni aperti del gruppo sono quelli della struttura che ne ha di più, servono solo per il colore e
+      // la frase; se le strutture chiudono in giorni diversi, vanno mandati dal programma.
+      else if (k === 'giorni_aperti') s[k] = Math.max(...v);
+      else s[k] = typeof uno[k] === 'number' ? v.reduce((t, n) => t + n, 0) : insieme(v);
+    }
+    return s;
   }
 
-  // la barra dei cinque stati: una parte per stato in proporzione (una a zero non c'e'); senza testo, i numeri sono
-  // nell'elenco accanto
-  function barra(n) {
-    return el('div', {class: 'barra', 'aria-hidden': 'true'}, ORDINE.filter(([k]) => n[k] > 0).map(([k, detto]) => {
-      const parte = el('span', {'data-parte': k, title: detto + ': ' + cifra(n[k])});
-      parte.style.flexGrow = String(n[k]);        // dal codice (CSSOM): la CSP vieta solo l'attributo style
-      return parte;
-    }));
+  // I numeri di un blocco come li usa la pagina, gli incassi in centesimi; null quello che non c'e', che non si puo'
+  // calcolare o che e' troppo grande per essere esatto
+  function numeriDi(b) {
+    const a = b.appuntamenti, soldi = b.incassi_metodo ? insieme(Object.values(b.incassi_metodo)) : b.incassato || {};
+    return {da: b.da, a: b.a, giorni_aperti: b.giorni_aperti,
+      visite: esatto(a.fatti), non_presentati: esatto(a.non_presentati), disdetti: esatto(a.disdetti),
+      da_segnare: esatto(a.da_segnare), non_presentati_perc: percentuale(a.non_presentati, a.fatti + a.non_presentati),
+      occupazione_perc: percentuale(b.minuti_occupati, b.minuti_turno), mezze: esatto(b.mezze),
+      mezze_senza_medico: esatto(b.libere), interventi: b.interventi ? esatto(b.interventi.fatti) : null,
+      // oltre 2^46 · 100 centesimi, cent / 100 in virgola mobile puo' sbagliare
+      incasso: soldi.cent <= 2 ** 46 * 100 ? esatto(soldi.cent) : null, pagamenti: esatto(soldi.numero)};
   }
 
-  // il totale grande (uno/tanti: come si chiama, al singolare e al plurale), la barra e i cinque stati
-  function numeri(n, uno = 'appuntamento', tanti = 'appuntamenti') {
-    return [
-      el('p', {class: 'totale', 'data-stato': 'totale'},
-        [el('span', {class: 'numero'}, cifra(n.totale)), el('span', {class: 'etichetta'}, ' ' + (n.totale === 1 ? uno : tanti))]),
-      barra(n),
-      el('ul', {class: 'stati'}, ORDINE.map(([k, detto]) => el('li', {'data-stato': k}, [
-        el('span', {class: 'campione', 'aria-hidden': 'true'}), el('span', {class: 'etichetta'}, detto), ' ',
-        el('span', {class: 'numero'}, cifra(n[k]))]))),
-    ];
+  // un periodo e i suoi due confronti, in numeri; null il confronto che non c'e'
+  const conConfronti = b => ({ora: numeriDi(b), prima: b.prima ? numeriDi(b.prima) : null,
+    anno: b.anno ? numeriDi(b.anno) : null});
+
+  // ------------------------------------------------------------------ che cosa si guarda
+  // le viste: la chiave, il nome, l'icona e il nome corto per la barra del telefono
+  const VISTE = [['oggi', 'Oggi', 'sole'], ['settimana', 'Settimana', 'settimana'],
+    ['settimana_scorsa', 'Settimana scorsa', 'prima', 'Sett. scorsa'], ['mese', 'Mese', 'mese'],
+    ['mese_scorso', 'Mese scorso', 'prima']];
+  const NOMI_VISTE = Object.fromEntries(VISTE);
+  // filtro: il nome della struttura scelta, null tutte. scelto: chi guarda ha gia' scelto qualcosa, e la vista non
+  // cambia piu' da sola
+  const stato = {dati: {oggi: null, storico: null}, rete: {oggi: false, storico: false},
+    inViaggio: {oggi: false, storico: false}, filtro: null, scheda: 'mese', scelto: false};
+  const fonte = () => (stato.scheda === 'oggi' ? 'oggi' : 'storico');      // il pacchetto della vista scelta
+  const telefono = matchMedia('(max-width: 819px)');
+  let vista, cornice, nomi = null, dopo = [], inCorso = false, giro = 0;
+
+  const nomeChi = () => (stato.filtro !== null ? isola(stato.filtro)
+    : nomi.length === 1 ? isola(nomi[0]) : 'Tutte le strutture');
+  const aMesi = () => stato.scheda.startsWith('mese');
+
+  function parole(p) {          // «su novembre» per i mesi, «sulla settimana prima» per le settimane
+    const mese = p.prima && aMesi() && data(p.prima.da).m;
+    return {ora: tratto(p.ora), prima: mese ? 'su ' + mese : 'sulla settimana prima',
+      breve: mese ? 'su ' + mese : 'sulla sett. prima', di: mese ? 'di ' + mese : 'della settimana prima',
+      anno: 'su un anno\u00a0fa'};
   }
 
-  const riga = (classe, detto, valore) => el('p', {class: classe}, [detto + ': ', el('span', {class: 'numero'}, valore)]);
-
-  // i nomi delle strutture e delle stanze dentro <bdi>: un nome scritto da destra a sinistra non gira il resto
-  const titoloNome = nome => el('h2', {}, [el('bdi', {}, nome)]);
-
-  function titoloGruppo(fuori, dopo) {    // «Gruppo (senza Centro Sud: dati non validi) · …»; fuori: [[nome, perche']]
-    const parti = ['Gruppo'];
-    fuori.forEach(([nome, perche], i) => parti.push(i ? ', ' : ' (senza ', el('bdi', {}, nome), ': ' + perche));
-    parti.push((fuori.length ? ')' : '') + ' · ' + dopo);
-    return el('h2', {}, parti);
+  // «25 giorni aperti: 2 in meno di ottobre, 1 in più di un anno fa»; '' se sono gli stessi
+  function giorniDiversi(p) {
+    const g = p.ora.giorni_aperti;
+    const v = [[p.prima, parole(p).di], [p.anno, 'di un anno fa']].filter(([b]) => b && b.giorni_aperti !== g)
+      .map(([b, di]) => num(Math.abs(g - b.giorni_aperti)) + ' ' + piuMeno(g - b.giorni_aperti) + ' ' + di);
+    return v.length ? aperti(g) + ': ' + v.join(', ') : '';
   }
+
+  // «Dicembre 2026, dal 1° al 17», «Novembre 2026», «Settimana dal 14 al 17 dicembre 2026»; il primo giorno, «solo»
+  function titoloPeriodo(p) {
+    const da = data(p.da), a = data(p.a), solo = p.da === p.a;
+    if (stato.scheda === 'mese_scorso') return maiuscola(a.m) + ' ' + a.a;
+    if (stato.scheda === 'mese') return maiuscola(a.m) + ' ' + a.a + (solo ? ', solo il 1°' : ', dal 1° al ' + a.g);
+    if (solo) return 'Settimana, solo ' + nomeGiorno(p.a) + ' ' + dataIntera(p.a);
+    return 'Settimana ' + (da.m === a.m ? 'dal ' + da.g + ' al ' + a.g + ' ' + a.m : tratto(p)) + ' ' + a.a;
+  }
+
+  // ------------------------------------------------------------------ le parti della pagina
+  function testata(titolo, laFrase, manca) {        // senza numeri il titolo e' il nome della vista
+    const nome = NOMI_VISTE[stato.scheda], h = conId('titolo', crea('h1', '', titolo || nome));
+    h.tabIndex = -1;
+    return crea('div', 'testata', crea('p', 'sopra', nome + ' · ', nomeChi()), h,
+      laFrase && conId('frase', crea('p', 'sotto', ...laFrase)),
+      manca && manca.length > 0 && conId('manca', crea('p', 'sopra', ...manca)));
+  }
+
+  let schede = 0;
+  function scheda(titolo, sotto, ...dentro) {
+    const h = conId('scheda-' + (schede += 1), crea('h2', '', titolo));
+    const s = crea('section', 'scheda', crea('div', 'testa', h, sotto && crea('p', '', sotto)), ...dentro);
+    s.setAttribute('aria-labelledby', h.id);        // non aria-label: il titolo puo' essere il nome di una struttura
+    return s;
+  }
+
+  function tabella(classe, didascalia, righeTesta, righe) {
+    const t = crea('table', classe, crea('caption', 'nascosto', ...[].concat(didascalia)),
+      crea('thead', '', ...righeTesta), crea('tbody', '', ...righe));
+    for (const e of t.querySelectorAll('thead th')) e.scope = e.colSpan > 1 ? 'colgroup' : 'col';
+    for (const e of t.querySelectorAll('tbody th')) e.scope = 'row';
+    return t;
+  }
+  const th = (testo, classe, larga = 1) => Object.assign(crea('th', classe, testo), {colSpan: larga});
+  const td = (classe, ...dentro) => crea('td', classe, ...dentro);
+  const tr = (classe, ...celle) => crea('tr', classe, ...celle);
+  // una struttura senza numeri: il perche', e la sua riga nelle tabelle
+  const perche = (r, quando) => (r.errori.length ? 'dati non validi' : 'nessun dato ' + quando);
+  const rigaSenza = (classe, nome, testo, celle) => tr(classe, th(nome),
+    Object.assign(td('manca', testo), {colSpan: celle}));
+
+  const nota = (classe, testo) => crea('p', 'scheda avviso ' + classe, testo);
 
   // una struttura con errori: il nome, l'avviso e i motivi (che cominciano con il nome, isolato anche li'). Al Reparto
   // solo l'avviso: un motivo puo' nominare gli incassi
-  function riquadroNonValido(r) {
-    const motivi = r.errori.flatMap((e, i) => (i ? ['; '] : []).concat(e.startsWith(r.nome)
-      ? [el('bdi', {}, r.nome), e.slice(r.nome.length)] : [e]));
-    return el('section', {class: 'riquadro non-valida'}, [titoloNome(r.nome),
-      el('p', {class: 'avviso'}, 'dati non validi: non li mostro')]
-      .concat(PUBBLICO === 'reparto' ? [] : [el('p', {class: 'motivo'}, motivi)]));
+  function notaNonValida(r) {
+    const motivi = r.errori.flatMap((e, i) => [i > 0 && '; '].concat(e.startsWith(r.nome)
+      ? [isola(r.nome), e.slice(r.nome.length)] : e));
+    return crea('div', 'scheda avviso grave non-valida',
+      crea('p', '', crea('b', '', isola(r.nome)), ' · dati non validi: non li mostro'),
+      PUBBLICO === 'direzione' && crea('p', 'motivo', ...motivi));
   }
 
-  // ------------------------------------------------------------------ la scheda «Oggi»
-  function riquadro(r, ora) {
-    if (r.errori.length) return riquadroNonValido(r);
-    if (!r.diOggi) {
-      return el('section', {class: 'riquadro senza-dati'}, [titoloNome(r.nome), el('p', {class: 'avviso'}, 'nessun dato di oggi')]);
-    }
-    const st = r.st;
-    return el('section', {class: 'riquadro'}, [titoloNome(r.nome), el('p', {class: 'ora'}, ora)].concat(
-      numeri(st.appuntamenti),
-      [el('p', {class: 'da-confermare'}, testoConfermare(st.da_confermare.giorno, st.da_confermare.numero)),
-        el('p', {class: 'mezze'}, 'mezze giornate senza medico, 8 giorni: ' + st.mezze_prossime.libere + ' su '
-          + st.mezze_prossime.totale)]));
+  // un numero della striscia: quant'e', che cos'e' e, sotto, le crescite che si possono calcolare: [crescita, su che]
+  function numero(classe, misura, quanto, cosa, ...crescite) {
+    const e = crea('div', classe, crea('span', 'grande', quanto), crea('span', 'cosa', cosa),
+      ...crescite.filter(([c]) => c).map(([c, su], i) => crea('span', 'riga-crescita', pillola(c, i === 0),
+        crea('span', '', su))));
+    e.dataset.misura = misura;
+    return e;
   }
 
-  function fascia(righe, oggi) {
-    const fuori = righe.filter(r => !r.diOggi)
-      .map(r => [r.nome, r.errori.length ? 'dati non validi' : 'nessun dato di oggi']);
-    const titolo = titoloGruppo(fuori, 'oggi ' + giornoDetto(oggi));
-    const diOggi = righe.filter(r => r.diOggi).map(r => r.st);
-    if (!diOggi.length) {
-      return el('section', {class: 'fascia'}, [titolo, el('p', {class: 'nota'}, 'nessuna struttura da sommare')]);
+  // I confronti di cui parla la frase, e dal primo comincia: con un periodo tutto chiuso non c'e' confronto
+  const confronti = p => ['anno', 'prima'].filter(k => p.ora.giorni_aperti && p[k] && p[k].giorni_aperti);
+
+  // La risposta in due righe: si cresce? dove? rispetto a quando? A pezzi per crea(), o null senza niente con cui
+  // confrontare. sommate: le strutture che p somma, null se e' una sola
+  function frase(p, sommate) {
+    const [b] = confronti(p);
+    if (!b || p.ora.visite === null || p[b].visite === null) return null;
+    const w = parole(p), v = p.ora.visite - p[b].visite;
+    const soldi = p.ora.incasso === null || p[b].incasso === null ? 0 : alEuro(p.ora.incasso - p[b].incasso);
+    // «178 visite e 17.350 € in più»; se vanno in versi opposti, «30 visite in più e 3.000 € in meno»
+    const quante = v ? visite(Math.abs(v)) + (v * soldi > 0 ? '' : ' ' + piuMeno(v)) : 'Le stesse visite';
+    const pezzi = [crea('b', '', quante + (soldi ? ' e ' + euro(100 * Math.abs(soldi)) + ' ' + piuMeno(soldi) : '')
+      + (b === 'anno' ? ' di un anno fa.' : (stato.scheda === 'mese' ? ' degli stessi giorni ' : ' ') + w.di + '.'))];
+    if (sommate) {
+      const per = {bene: [], male: [], poco: []};
+      for (const r of sommate) {
+        const c = crescita(r.p.ora, r.p[b], 'visite');
+        if (c) per[c.tono].push(r.nome);
+      }
+      const gruppi = [[per.bene, 'cresce', 'crescono'], [per.male, 'cala', 'calano'],
+        [per.poco, 'resta quasi uguale', 'restano quasi uguali']].filter(([quali]) => quali.length);
+      gruppi.forEach(([quali, uno, tanti], i) => {
+        const verbo = quali.length > 1 ? tanti : uno;
+        pezzi.push(i ? ', ' + verbo + ' ' : ' ' + maiuscola(verbo) + ' ', ...elenco(quali));
+      });
+      if (gruppi.length) pezzi.push('.');
     }
-    const s = sommaOggi(diOggi);
-    const parti = [titolo].concat(numeri(s.stati),
-      [el('p', {class: 'mezze'}, 'mezze giornate senza medico nei prossimi 8 giorni: ' + cifra(s.mezze.libere) + ' su '
-        + cifra(s.mezze.totale))]);
-    if (s.da_confermare) {
-      parti.push(el('p', {class: 'da-confermare'}, testoConfermare(s.da_confermare.giorno, s.da_confermare.numero)));
+    const c = b === 'anno' && crescita(p.ora, p.prima, 'visite');
+    if (c) {
+      const g = p.ora.giorni_aperti - p.prima.giorni_aperti;
+      pezzi.push(' ' + maiuscola(w.prima)
+        + (g ? '' : c.tono === 'poco' ? ' cambia poco' : c.n > 0 ? ' cresce' : ' cala') + ': '
+        + (c.diff ? conSegno(c.diff, visite) + ' (' + c.testo + ')' : 'le stesse visite')
+        + (g ? ', con ' + aperti(Math.abs(g)) + ' ' + piuMeno(g) : '') + '.');
     }
-    return el('section', {class: 'fascia'}, parti);
+    return pezzi;
   }
 
-  // ------------------------------------------------------------------ le schede dei periodi
-  const NOMI_PERIODO = {settimana: 'Settimana', settimana_scorsa: 'Settimana scorsa', mese: 'Mese',
-    mese_scorso: 'Mese scorso'};
+  // «Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.»: perche' tutte insieme non hanno un
+  // confronto che alcune hanno. A pezzi per crea()
+  function chiManca(sommate) {
+    const pezzi = [];
+    for (const k of ['anno', 'prima']) {
+      const senza = sommate.filter(r => !r.p[k]), con = sommate.find(r => r.p[k]);
+      if (!senza.length || !con) continue;
+      pezzi.push(pezzi.length > 0 && ' ', k === 'anno' ? 'Su un anno fa' : maiuscola(parole(con.p).prima),
+        senza.length > 1 ? ' mancano ' : ' manca ', ...senza.flatMap((r, i) => {
+          const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
+          return [i > 0 && (i === senza.length - 1 ? ', e ' : ', '), isola(r.nome),
+            dal > con.p[k].da ? ', che ha numeri dal ' + dataIntera(dal) : ', che in quei giorni non ha numeri'];
+        }), '.');
+    }
+    return pezzi;
+  }
+
+  // Gli appuntamenti passati e mai segnati, dal 2% in su: nel periodo mancano delle visite, e nel confronto di cui
+  // parla la frase la crescita sembra piu' alta
+  function daSegnare(p) {
+    const troppi = x => x.da_segnare > 0 && 50 * x.da_segnare >= x.visite + x.da_segnare;
+    const n = p.ora.da_segnare, k = confronti(p).find(x => troppi(p[x])), m = k && p[k].da_segnare;
+    return [
+      troppi(p.ora) && nota('sabbia', n === 1
+        ? '1 appuntamento passato è ancora da segnare: una visita può mancare nel conto.'
+        : num(n) + ' appuntamenti passati sono ancora da segnare: qualche visita manca nel conto.'),
+      k && nota('sabbia', num(m) + (m === 1 ? ' appuntamento ' : ' appuntamenti ')
+        + (k === 'anno' ? 'di un anno fa' : parole(p).di)
+        + (m === 1 ? ' non è mai stato segnato' : ' non sono mai stati segnati')
+        + ': la crescita può sembrare più alta.')];
+  }
+
+  // fai(false) e' la versione larga, fai(true) quella stretta: la larga si misura, e se non ci sta si cambia
+  function cheCiSta(fai) {
+    const larga = fai(false);
+    dopo.push(() => {
+      const taglia = [...larga.querySelectorAll('.gira')].some(g => g.scrollWidth > g.clientWidth + 1);
+      if (taglia) larga.replaceWith(fai(true));
+    });
+    return larga;
+  }
+
+  const misure = () => ['visite', 'incasso', 'non_presentati_perc', 'occupazione_perc']
+    .filter(k => k !== 'incasso' || PUBBLICO === 'direzione');      // il Reparto non vede gli incassi
+
+  function numeri(p) {          // i numeri del periodo, con la crescita su un anno fa e sul periodo prima
+    const w = parole(p), cosa = {visite: p.ora.visite === 1 ? 'visita fatta' : 'visite fatte', incasso: 'incassati'};
+    return conId('striscia', crea('section', 'scheda', crea('div', 'numeri', ...misure().map(k => numero('numero', k,
+      MISURE[k].scrivi(p.ora[k]), cosa[k] || MISURE[k].nome.toLowerCase(),
+      [crescita(p.ora, p.anno, k), w.anno], [crescita(p.ora, p.prima, k), w.breve])))));
+  }
+
+  // La crescita di ogni struttura e, nella versione larga, di tutte insieme. righe: [{nome, errori, p}], p null se la
+  // struttura e' fuori dalle somme; tutte: p di tutte insieme
+  function tabellaCrescita(righe, tutte, stretto) {
+    const righeTutte = righe.length < 2 ? righe
+      : righe.concat({nome: 'Tutte insieme', errori: [], p: tutte, totale: true});
+    const con = righeTutte.filter(r => r.p), prima = con.find(r => r.p.prima), haAnno = con.some(r => r.p.anno);
+    const w = parole((prima || con[0]).p), colonne = 1 + Boolean(prima) + haAnno;       // se almeno una ce l'ha
+    const testa = taglio => [th('adesso', taglio), prima && th(w.prima), haAnno && th(w.anno)];
+    const celle = (p, k, taglio) => {
+      const suPrima = crescita(p.ora, p.prima, k), suAnno = crescita(p.ora, p.anno, k);
+      return [td('v' + taglio, MISURE[k].scrivi(p.ora[k])),
+        prima && td('', pillola(suPrima, !haAnno, true), suPrima && crea('small', '', suPrima.diffTesto)),
+        haAnno && td('', pillola(suAnno, true, true), suAnno && crea('small', '', suAnno.diffTesto))];
+    };
+    if (stretto) {
+      return conId('crescita', crea('div', 'schede-strutture', ...righe.map(r => (r.p
+        ? scheda(isola(r.nome), giorniDiversi(r.p) || aperti(r.p.ora.giorni_aperti),
+          tabella('', [isola(r.nome), ': la crescita'], [tr('', td(''), ...testa(''))],
+            misure().map(k => tr('', th(MISURE[k].nome), ...celle(r.p, k, '')))))
+        : scheda(isola(r.nome), perche(r, 'del periodo'))))));
+    }
+    const diversi = con.map(r => giorniDiversi(r.p)), uguali = new Set(diversi).size === 1;
+    // un nome porta a quella struttura, con il fuoco sul titolo
+    const nome = r => (r.totale ? r.nome : righe.length < 2 ? isola(r.nome) : bottone('apri', () => {
+      scegli('filtro', r.nome);
+      document.getElementById('titolo').focus({preventScroll: true});
+    }, isola(r.nome)));
+    const classe = r => (r.totale ? 'totale' : r.nome === stato.filtro ? 'scelta' : '');
+    const riga = r => (!r.p ? rigaSenza(classe(r), nome(r), perche(r, 'del periodo'), colonne * misure().length)
+      : tr(classe(r), crea('th', '', nome(r), !uguali && giorniDiversi(r.p) && crea('small', '', giorniDiversi(r.p))),
+        ...misure().flatMap(k => celle(r.p, k, ' taglio'))));
+    const quando = maiuscola(w.ora) + (uguali && diversi[0] ? ' · ' + diversi[0]
+      : stato.scheda === 'mese' && colonne > 1 ? ', confrontato con gli stessi giorni' : '');
+    return conId('crescita', scheda('La crescita, struttura per struttura', quando,
+      crea('div', 'gira', tabella('crescita', 'La crescita di ogni struttura',
+        [tr('', td(''), ...misure().map(k => th(MISURE[k].nome, 'centro taglio', colonne))),
+          tr('poi', th('Struttura'), ...misure().flatMap(() => testa('taglio')))], righeTutte.map(riga)))));
+  }
+
+  // ------------------------------------------------------------------ la vista Oggi
+  function conBarra(parte, scritta) {       // la barra non ha testo: il numero e' accanto
+    const b = crea('span', 'barra', crea('i'));
+    b.firstChild.style.width = parte + '%';         // dal codice (CSSOM): la CSP vieta solo l'attributo style
+    return crea('span', '', b, crea('span', 'cifra', scritta));
+  }
+
+  function vistaOggi(p, storico) {
+    if (!pacchettoDaMostrare(p, 'oggi')) return nonValidi();
+    const oggi = oggiItaliano(), giorno = nomeGiorno(oggi), setteGiorniFa = spostato(oggi, -7);
+    const scorso = giorno + (giorno === 'domenica' ? ' scorsa' : ' scorso');
+    const tutte = p.strutture.map((st, i) => {
+      const nome = nomeStruttura(st, i), errori = erroriStruttura(st, i);
+      // lo stesso giorno della settimana prima sta nello storico: null finche' non arriva, o se quel giorno manca
+      const s = (storico || []).find(r => r.nome === nome && !r.errori.length);
+      const g = s && s.st.giorni.find(x => x.data === setteGiorniFa);
+      return {st: st, nome: nome, errori: errori, diOggi: !errori.length && st.giorno === oggi,
+        prima: g ? g.appuntamenti.totale : null};
+    });
+    menuStrutture(tutte.map(r => r.nome));
+    const righe = tutte.filter(r => stato.filtro === null || r.nome === stato.filtro);
+    const diOggi = righe.filter(r => r.diOggi), rosse = righe.filter(r => r.errori.length).map(notaNonValida);
+    const titolo = maiuscola(giorno) + ' ' + dataIntera(oggi);
+    if (!diOggi.length) {       // di una struttura con errori basta la sua nota
+      const testo = righe.some(r => !r.errori.length) ? 'nessun dato di oggi'
+        : stato.filtro === null && 'nessuna struttura da sommare';
+      return [testata(titolo), ...rosse, testo && nota('', testo)];
+    }
+    mettiOra('dati delle ', Number(p.creato.slice(11, 13)) + ':' + p.creato.slice(14, 16));
+
+    const somma = sommaOggi(diOggi.map(r => r.st)), t = somma.stati;
+    // il confronto di tutte insieme c'e' solo se quel giorno ce l'hanno tutte
+    const prima = diOggi.some(r => r.prima === null) ? null : diOggi.reduce((n, r) => n + r.prima, 0);
+    const suScorso = (n, m) => crescita({visite: esatto(n)}, {visite: esatto(m)}, 'visite');
+    const laFrase = [crea('b', '', num(t.totale) + (t.totale === 1 ? ' appuntamento, ' : ' appuntamenti, ')
+      + num(t.fatti) + (t.fatti === 1 ? ' già fatto.' : ' già fatti.')), prima !== null && ' ' + maiuscola(scorso)
+      + (prima === 0 ? ' non ce n\'erano.' : prima === 1 ? ' era 1.' : ' erano ' + num(prima) + '.')];
+    const altri = [['fatti', 'fatti', t.fatti], ['da_fare', 'da fare', t.da_fare],
+      ['da_segnare', 'da segnare', t.da_segnare],
+      ['altri', 'disdetti o non presentati', t.disdetti + t.non_presentati]];
+    const striscia = conId('striscia', crea('section', 'scheda striscia',
+      numero('', 'totale', num(t.totale), t.totale === 1 ? 'appuntamento oggi' : 'appuntamenti oggi',
+        [suScorso(t.totale, prima), 'su ' + scorso]),
+      ...altri.map(([k, cosa, n]) => numero('', k, num(n), cosa))));
+
+    // le righe di una tabella: ogni struttura con le sue celle o con il perche' non ci sono, poi tutte insieme
+    const righeCon = (colonne, celle, totale) => righe.map(r => (r.diOggi ? tr('', th(isola(r.nome)), ...celle(r))
+      : rigaSenza('', isola(r.nome), perche(r, 'di oggi'), colonne)))
+      .concat(righe.length > 1 ? tr('totale', th('Tutte insieme'), ...totale) : []);
+    const perStruttura = corta => {     // corta, sul telefono o dove non ci sta: oggi, la crescita, fatti e da fare
+      const celle = (a, quanti, fatti) => [td('v', num(a.totale)), td('', pillola(suScorso(a.totale, quanti), true)),
+        !corta && td('', num(quanti)), td('v taglio', fatti), td('', num(a.da_fare)),
+        ...(corta ? [] : ['da_segnare', 'non_presentati', 'disdetti'].map(k => td('', num(a[k]))))];
+      const fatti = a => (telefono.matches || !a.totale ? num(a.fatti)
+        : conBarra(100 * a.fatti / a.totale, num(a.fatti)));
+      return conId('oggi', scheda('Struttura per struttura', 'Gli appuntamenti di oggi e quelli di ' + scorso,
+        crea('div', 'gira', tabella('mesi nomi', 'Oggi, struttura per struttura',
+          [tr('', th('Struttura'), th('Oggi'), th('su ' + scorso), !corta && th(maiuscola(scorso)),
+            th('Fatti', 'taglio'), th('Da fare'),
+            ...(corta ? [] : ['Da segnare', 'Non presentati', 'Disdetti'].map(x => th(x))))],
+          righeCon(corta ? 4 : 8, ({st: {appuntamenti: a}, prima: quanti}) => celle(a, quanti, fatti(a)),
+            celle(t, prima, num(t.fatti)))))));
+    };
+    const daConfermare = c => (!c ? td('v', pillola(null)) : c.giorno === null
+      ? td('v', pillola(null), crea('small', '', 'nessun appuntamento nei prossimi giorni'))
+      : td('v', num(c.numero), crea('small', '', nomeGiorno(c.giorno) + ' ' + dataCorta(c.giorno))));
+    const mezze = m => td('v', num(m.libere) + ' su ' + num(m.totale));
+    return [testata(titolo, laFrase), ...rosse, striscia,
+      telefono.matches ? perStruttura(true) : cheCiSta(perStruttura),
+      conId('prossimi', scheda('I prossimi giorni',
+        'Gli appuntamenti da confermare, e le mezze giornate senza medico negli 8 giorni da oggi',
+        crea('div', 'gira', tabella('mesi nomi', 'I prossimi giorni, struttura per struttura',
+          [tr('', th('Struttura'), th('Da confermare'), th('Mezze giornate senza medico'))],
+          righeCon(2, r => [daConfermare(r.st.da_confermare), mezze(r.st.mezze_prossime)],
+            [daConfermare(somma.da_confermare), mezze(somma.mezze)])))))];
+  }
+
+  // ------------------------------------------------------------------ la vista di un periodo
   // il lunedi' la settimana non c'e', il primo del mese il mese: comincerebbero oggi, che non e' finito
   const APPENA = {settimana: 'La settimana è appena cominciata: i primi numeri arrivano domani',
     mese: 'Il mese è appena cominciato: i primi numeri arrivano domani'};
-  const NOMI_METODO = {contanti: 'contanti', pos: 'POS / carta', bonifico: 'bonifico', assegno: 'assegno', altro: 'altro'};
+  const COLORI = 'Verde è una buona notizia, rosso no: per i non presentati, i disdetti e le mezze giornate senza '
+    + 'medico è meglio scendere. In grigio quello che cambia poco: meno del 2% (o di 1 punto) contando la media per '
+    + 'giorno aperto, così un mese con meno giorni non diventa rosso per questo. La differenza fra due percentuali si '
+    + 'conta in punti: dal 40% al 45% sono +5 punti.';
 
-  function titoloPeriodo(chiave, x) {     // «Mese: da martedì 1/12 a domenica 13/12, fino a ieri»
-    return NOMI_PERIODO[chiave] + ': '
-      + (x.da === x.a ? giornoDetto(x.da) : 'da ' + giornoDetto(x.da) + ' a ' + giornoDetto(x.a))
-      + (POSSONO_MANCARE.includes(chiave) ? ', fino a ieri' : '');
-  }
-
-  // Un grafico a colonne, una per giorno: alta in proporzione al giorno piu' alto, che va a tutta altezza; il giorno e
-  // il numero nel titolo della colonna (al passaggio del mouse). Sotto il primo e l'ultimo giorno e, da aprire, la
-  // tabella con gli stessi numeri, per chi non vede le colonne. punti: [{data, valore, detto, celle}]
-  function grafico(serie, titolo, punti, colonne) {
-    const massimo = Math.max(0, ...punti.map(p => p.valore));
-    const estremi = punti.length ? [...new Set([punti[0].data, punti[punti.length - 1].data])] : [];
-    return el('figure', {class: 'grafico', 'data-serie': serie}, [
-      el('figcaption', {}, titolo),
-      el('div', {class: 'colonne', 'aria-hidden': 'true'}, punti.map(p => {
-        const pieno = el('span', {class: 'pieno'});
-        pieno.style.height = (massimo > 0 ? 100 * p.valore / massimo : 0) + '%';     // dal codice (CSSOM), come la barra
-        return el('span', {class: 'colonna', title: giornoDetto(p.data) + ': ' + p.detto}, [pieno]);
-      })),
-      el('div', {class: 'asse', 'aria-hidden': 'true'}, estremi.map(d => el('span', {}, giornoDetto(d)))),
-      el('details', {class: 'tabella'}, [el('summary', {}, 'i numeri giorno per giorno'), el('table', {}, [
-        el('thead', {}, [el('tr', {}, colonne.map(c => el('th', {scope: 'col'}, c)))]),
-        el('tbody', {}, punti.map(p => el('tr', {}, [el('th', {scope: 'row'}, giornoDetto(p.data))].concat(
-          p.celle.map(c => el('td', {}, c))))))])])]);
-  }
-
-  function tabellaStanze(stanze) {    // le stanze di una struttura: non si sommano fra strutture, restano nei riquadri
-    // le parole corte del Riepilogo del periodo: la tabella deve stare in un riquadro (sul telefono scorre dentro)
-    const titoli = ['stanza', 'appunt.'].concat(ORDINE.map(([, detto]) => detto), ['occupazione', 'mezze senza medico']);
-    return el('div', {class: 'scorre'}, [el('table', {class: 'stanze'}, [
-      el('caption', {}, 'Per stanza'),
-      el('thead', {}, [el('tr', {}, titoli.map(t => el('th', {scope: 'col'}, t)))]),
-      el('tbody', {}, stanze.map(r => el('tr', {}, [el('th', {scope: 'row'}, [el('bdi', {}, r.nome)]),
-        el('td', {}, cifra(r.appuntamenti.totale))].concat(ORDINE.map(([k]) => el('td', {}, cifra(r.appuntamenti[k]))),
-        [el('td', {}, percentuale(r.minuti_occupati, r.minuti_turno)), el('td', {}, cifra(r.libere) + ' su ' + cifra(r.mezze))]))))])]);
-  }
-
-  function incassi(x) {       // solo la Direzione: quanto, in quanti pagamenti, per giorno e per modo di pagamento
-    let numero = 0, cent = 0;
-    METODI.forEach(m => {
-      numero += x.incassi_metodo[m].numero;
-      cent += x.incassi_metodo[m].cent;
+  function vistaPeriodo(storico) {
+    if (!storico) return nonValidi();
+    menuStrutture(storico.map(r => r.nome));
+    const righe = storico.map(r => {
+      const x = !r.errori.length && ha(r.st.periodi, stato.scheda) ? r.st.periodi[stato.scheda] : null;
+      return Object.assign({x: x, p: x && conConfronti(x)}, r);
     });
-    return [el('h3', {}, 'Incassi'),
-      el('p', {class: 'incassato'}, [el('span', {class: 'numero'}, euro(cent)), ' in ' + pagamenti(numero)]),
-      grafico('incassi', 'Incassi per giorno', x.giorni.map(g => ({data: g.data, valore: g.incassi.cent,
-        detto: euro(g.incassi.cent) + ' (' + pagamenti(g.incassi.numero) + ')',
-        celle: [cifra(g.incassi.numero), euro(g.incassi.cent)]})), ['giorno', 'pagamenti', 'incassato']),
-      el('ul', {class: 'metodi'}, METODI.map(m => el('li', {'data-metodo': m}, [
-        el('span', {class: 'etichetta'}, NOMI_METODO[m] + ': '), el('span', {class: 'numero'}, euro(x.incassi_metodo[m].cent)),
-        ' (' + pagamenti(x.incassi_metodo[m].numero) + ')'])))];
-  }
-
-  // i numeri di un periodo, x come lo da' sommaPeriodo: di una struttura (con le sue stanze) o del gruppo (senza)
-  function numeriPeriodo(x, stanze) {
-    const a = x.appuntamenti;
-    const parti = [el('div', {'data-blocco': 'appuntamenti'}, numeri(a)),
-      riga('quota', 'non presentati su chi doveva venire', percentuale(a.non_presentati, a.fatti + a.non_presentati)),
-      riga('occupazione', 'occupazione delle stanze', percentuale(x.minuti_occupati, x.minuti_turno)),
-      riga('libere', 'mezze giornate senza medico', cifra(x.libere) + ' su ' + cifra(x.mezze)),
-      grafico('visite', 'Visite per giorno', x.giorni.map(g => ({data: g.data, valore: g.appuntamenti.fatti,
-        detto: conta(g.appuntamenti.fatti, 'visita', 'visite'), celle: [cifra(g.appuntamenti.fatti)]})),
-      ['giorno', 'visite'])];
-    if (stanze.length) parti.push(tabellaStanze(stanze));
-    parti.push(el('h3', {}, 'Interventi di sala'),
-      el('div', {'data-blocco': 'interventi'}, numeri(x.interventi, 'intervento', 'interventi')));
-    return x.incassi_metodo ? parti.concat(incassi(x)) : parti;
-  }
-
-  function riquadroPeriodo(r, chiave, giorno) {
-    if (r.errori.length) return riquadroNonValido(r);
-    if (!ha(r.st.periodi, chiave)) {
-      return el('section', {class: 'riquadro senza-dati'}, [titoloNome(r.nome), el('p', {class: 'avviso'}, APPENA[chiave])]);
-    }
-    const x = r.st.periodi[chiave];
-    return el('section', {class: 'riquadro'}, [titoloNome(r.nome), el('p', {class: 'ora'}, titoloPeriodo(chiave, x))]
-      .concat(numeriPeriodo(sommaPeriodo([r.st], chiave, giorno), x.stanze)));
-  }
-
-  function fasciaPeriodo(righe, chiave, giorno) {
-    const valide = righe.filter(r => !r.errori.length), con = valide.filter(r => ha(r.st.periodi, chiave));
-    // fuori dalle somme: quelle con errori e, se altre ce l'hanno, quelle senza il periodo
-    const fuori = righe.filter(r => r.errori.length || (con.length && !ha(r.st.periodi, chiave)))
-      .map(r => [r.nome, r.errori.length ? 'dati non validi' : 'nessun dato del periodo']);
+    const con = righe.filter(r => r.p), scelta = righe.find(r => r.nome === stato.filtro);
+    const rosse = (scelta ? [scelta] : righe).filter(r => r.errori.length).map(notaNonValida);
     if (!con.length) {
-      return el('section', {class: 'fascia'}, [titoloGruppo(fuori, NOMI_PERIODO[chiave]),
-        el('p', {class: 'nota'}, valide.length ? APPENA[chiave] : 'nessuna struttura da sommare')]);
+      const testo = righe.some(r => !r.errori.length) ? APPENA[stato.scheda]
+        : !scelta && 'nessuna struttura da sommare';
+      return [testata(), ...rosse, testo && nota('', testo)];
     }
-    // shortcut: le date della fascia sono quelle della prima struttura con il periodo, perche' il programma fa i periodi
-    // una volta sola per tutte (pacchetto_storico li calcola con periodi(oggi)); se le strutture arriveranno da
-    // programmi diversi, quelle con altre date andranno lasciate fuori dalla fascia
-    return el('section', {class: 'fascia'}, [titoloGruppo(fuori, titoloPeriodo(chiave, con[0].st.periodi[chiave]))]
-      .concat(numeriPeriodo(sommaPeriodo(con.map(r => r.st), chiave, giorno), [])));
+    const creato = stato.dati.storico.pacchetto.creato.slice(0, 10);
+    mettiOra('dati ', creato === oggiItaliano() ? 'fino a ieri' : 'fino al ' + dataCorta(spostato(creato, -1)));
+    // shortcut: le date sono quelle della prima struttura con il periodo, perche' il programma fa i periodi una volta
+    // sola per tutte (pacchetto_storico li calcola con periodi(oggi)); se le strutture arriveranno da programmi
+    // diversi, quelle con altre date andranno lasciate fuori dalle somme
+    const tutte = conConfronti(insieme(con.map(r => r.x))), p = scelta ? scelta.p : tutte;
+    const sommate = !scelta && con.length > 1 ? con : null;
+    return [testata(titoloPeriodo(tutte.ora), p && frase(p, sommate), sommate && chiManca(sommate)), ...rosse,
+      ...(p ? daSegnare(p).concat(numeri(p)) : [!scelta.errori.length && nota('', 'nessun dato del periodo')]),
+      cheCiSta(stretto => tabellaCrescita(righe, tutte, stretto)), crea('p', 'sopra', COLORI)];
   }
 
   // ------------------------------------------------------------------ la pagina
   // Un pacchetto che si puo' mostrare: del tipo giusto (lo storico del pubblico della pagina: al Reparto mai gli
   // incassi), la busta senza errori (tutto tranne le strutture) e i nomi mostrati tutti diversi, anche quelli di
-  // ripiego (se no le strutture non si saprebbero distinguere). Gli errori di una struttura si mostrano nel suo riquadro.
+  // ripiego (se no le strutture non si saprebbero distinguere). Gli errori di una struttura si mostrano nella sua nota.
   function pacchettoDaMostrare(p, tipo) {
     if (prendi(p, 'tipo') !== tipo || !Array.isArray(prendi(p, 'strutture'))) return false;
     if (tipo === 'storico' && prendi(p, 'pubblico') !== PUBBLICO) return false;
@@ -750,75 +1003,57 @@
     return controlla({...p, strutture: []}).length === 0 && !ripetuti(p.strutture.map(nomeStruttura)).length;
   }
 
-  const SCHEDE = ['oggi'].concat(PERIODI);        // nell'ordine dei pulsanti di #schede
-  const stato = {dati: {oggi: null, storico: null}, rete: {oggi: false, storico: false},
-    inViaggio: {oggi: false, storico: false}, filtro: null, scheda: 'oggi'};
-  const fonte = () => (stato.scheda === 'oggi' ? 'oggi' : 'storico');      // il pacchetto della scheda scelta
-  let vista, filtri, schede, aggiornaBottone, nomiFiltri = null, inCorso = false, giro = 0;
-  // la vista e' occupata (aria-busy) solo mentre e' in viaggio il pacchetto della scheda scelta
+  // la vista e' occupata (aria-busy) solo mentre e' in viaggio il pacchetto della vista scelta
   const occupata = () => vista.setAttribute('aria-busy', String(stato.inViaggio[fonte()]));
 
-  function disegnaFiltri(nomi) {    // [Tutte] e una per struttura; si rifanno solo se cambiano i nomi
-    if (stato.filtro !== null && !nomi.includes(stato.filtro)) stato.filtro = null;
-    if (nomiFiltri === null || nomi.length !== nomiFiltri.length || nomi.some((n, i) => n !== nomiFiltri[i])) {
-      nomiFiltri = nomi;
-      filtri.replaceChildren(...[null].concat(nomi).map(n => {
-        const b = el('button', {type: 'button', 'aria-pressed': 'false'}, n === null ? 'Tutte' : [el('bdi', {}, n)]);
-        b.addEventListener('click', () => {
-          stato.filtro = n;
-          disegna();
-        });
-        return b;
-      }));
-    }
-    [...filtri.children].forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0 ? null : nomi[i - 1]) === stato.filtro)));
-  }
-
-  // la fascia del gruppo (senza filtro) e i riquadri delle strutture scelte; righe: [{st, nome, errori, ...}]
-  function vistaStrutture(righe, laFascia, ilRiquadro) {
-    disegnaFiltri(righe.map(r => r.nome));
-    const scelte = righe.filter(r => stato.filtro === null || r.nome === stato.filtro);
-    return (stato.filtro === null ? [laFascia()] : []).concat([el('div', {class: 'riquadri'}, scelte.map(ilRiquadro))]);
-  }
-
   const nonValidi = () => {
-    disegnaFiltri([]);
-    return [el('p', {class: 'avviso grave'}, 'dati non validi: non li mostro')];
+    menuStrutture([]);
+    return [testata(), nota('grave', 'dati non validi: non li mostro')];
   };
 
-  function vistaOggi(p) {
-    if (!pacchettoDaMostrare(p, 'oggi')) return nonValidi();
-    const oggi = oggiItaliano();
-    const ora = 'dati delle ' + Number(p.creato.slice(11, 13)) + ':' + p.creato.slice(14, 16);
-    const righe = p.strutture.map((st, i) => {
-      const errori = erroriStruttura(st, i);
-      return {st: st, nome: nomeStruttura(st, i), errori: errori, diOggi: !errori.length && st.giorno === oggi};
-    });
-    return vistaStrutture(righe, () => fascia(righe, oggi), r => riquadro(r, ora));
+  // le strutture dello storico con i loro errori; null se lo storico non c'e' o non si puo' mostrare
+  function leggiStorico() {
+    const p = stato.dati.storico && stato.dati.storico.pacchetto;
+    if (!pacchettoDaMostrare(p, 'storico')) return null;
+    const creato = p.creato.slice(0, 10);
+    return p.strutture.map((st, i) => ({st: st, nome: nomeStruttura(st, i), errori: erroriStruttura(st, i, creato)}));
   }
 
-  function vistaPeriodo(p, chiave) {
-    if (!pacchettoDaMostrare(p, 'storico')) return nonValidi();
-    const giorno = p.creato.slice(0, 10);
-    const righe = p.strutture.map((st, i) => ({st: st, nome: nomeStruttura(st, i), errori: erroriStruttura(st, i, giorno)}));
-    return vistaStrutture(righe, () => fasciaPeriodo(righe, chiave, giorno), r => riquadroPeriodo(r, chiave, giorno));
-  }
-
-  // su Pages, il testo che sta al posto dei numeri di un file
-  const avviso = testo => {
-    disegnaFiltri([]);
-    return [el('section', {class: 'riquadro senza-dati'}, [el('p', {class: 'avviso'}, testo)])];
-  };
-
-  function disegna() {    // la vista della scheda scelta si rifa' da capo: mai elementi aggiunti a quelli di prima
-    const tipo = fonte(), letto = stato.dati[tipo], parti = [];
-    if (stato.rete[tipo]) parti.push(el('p', {class: 'avviso rete', role: 'status'}, 'non riesco a leggere i dati: riprovo tra poco'));
-    if (letto && letto.avviso) parti.push(...avviso(letto.avviso));
-    else if (letto) parti.push(...(tipo === 'oggi' ? vistaOggi(letto.pacchetto) : vistaPeriodo(letto.pacchetto, stato.scheda)));
-    else if (!stato.rete[tipo]) parti.push(el('p', {class: 'nota'}, 'carico i dati…'));
-    vista.replaceChildren(...parti);
+  function disegna() {    // la vista scelta si rifa' da capo: mai elementi aggiunti a quelli di prima
+    const storico = leggiStorico();
+    // si apre su Mese o, se non c'e' (il primo del mese), su Mese scorso; una scelta fatta resta
+    if (!stato.scelto && storico) {
+      stato.scheda = storico.some(r => !r.errori.length && ha(r.st.periodi, 'mese')) ? 'mese' : 'mese_scorso';
+    }
+    const tipo = fonte(), letto = stato.dati[tipo];
+    let parti;
+    dopo = [];
+    mettiOra('', '');
+    if (letto && letto.avviso) {            // su Pages, il testo che sta al posto dei numeri di un file
+      menuStrutture([]);
+      parti = [testata(), nota('', letto.avviso)];
+    } else if (letto) parti = tipo === 'oggi' ? vistaOggi(letto.pacchetto, storico) : vistaPeriodo(storico);
+    else parti = [testata(), !stato.rete[tipo] && nota('', 'carico i dati…')];
+    if (stato.rete[tipo]) {
+      const rete = nota('rete', 'non riesco a leggere i dati: riprovo tra poco');
+      rete.setAttribute('role', 'status');
+      parti.splice(1, 0, rete);
+    }
+    // il fuoco che era nella vista torna sullo stesso bottone o, se non c'e' piu', sul titolo
+    const fuoco = document.activeElement, dentro = vista.contains(fuoco);
+    const posto = [...vista.querySelectorAll('button')].indexOf(fuoco);
+    vista.replaceChildren(...parti.filter(Boolean));
+    dopo.forEach(f => f());
+    if (dentro) {
+      (vista.querySelectorAll('button')[posto] || vista.querySelector('h1')).focus({preventScroll: true});
+    }
     occupata();
-    [...schede.children].forEach((b, i) => b.setAttribute('aria-pressed', String(SCHEDE[i] === stato.scheda)));
+    cornice.viste.forEach(b => accendi(b, b.dataset.scheda === stato.scheda));
+    const n = stato.filtro === null ? 0 : 1 + nomi.indexOf(stato.filtro);
+    cornice.strutture.querySelectorAll('button').forEach((b, i) => accendi(b, i === n));
+    cornice.scelta.selectedIndex = n;
+    cornice.percorso.replaceChildren(crea('span', '', 'Cruscotto'), crea('span', '', nomeChi()),
+      crea('span', '', NOMI_VISTE[stato.scheda]));
   }
 
   // Un testo al posto di tutta la pagina, che si ferma: niente giri, e se arriva una lettura ancora in viaggio disegna
@@ -826,17 +1061,20 @@
   function paginaIntera(testo) {
     clearInterval(giro);
     document.body.textContent = '';         // non replaceChildren: un browser troppo vecchio puo' non averlo
-    document.body.appendChild(el('p', {class: 'messaggio', role: 'alert'}, testo));
+    const p = crea('p', 'messaggio', testo);
+    p.setAttribute('role', 'alert');
+    document.body.appendChild(p);
   }
 
   // Una lettura alla volta: se la precedente non e' finita, questa si salta. Ogni pacchetto si disegna appena arriva
-  // (Oggi non aspetta lo storico) e rifa' la vista solo se e' quello della scheda scelta.
+  // (Oggi non aspetta lo storico) se e' quello della vista scelta; lo storico anche in Oggi, che ci legge lo stesso
+  // giorno della settimana prima.
   function aggiorna(conStorico) {
     if (inCorso) return;
     inCorso = true;
     stato.inViaggio = {oggi: true, storico: conStorico !== false};
     occupata();
-    aggiornaBottone.disabled = true;
+    cornice.aggiorna.forEach(b => { b.disabled = true; });
     carica(conStorico, (tipo, letto) => {
       if (letto.intera) {
         paginaIntera(letto.intera);
@@ -845,17 +1083,56 @@
       stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
       if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
-      if (tipo === fonte()) disegna();
+      if (tipo === 'storico' || fonte() === 'oggi') disegna();
     }).finally(() => {
       inCorso = false;
-      aggiornaBottone.disabled = false;
+      cornice.aggiorna.forEach(b => { b.disabled = false; });
       occupata();
     });
   }
 
-  function scegliStile(s) {
-    document.documentElement.setAttribute('data-stile', s);
-    document.querySelectorAll('#stili button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stile === s)));
+  // ------------------------------------------------------------------ la cornice
+  // si costruisce una volta: poi cambiano solo la voce accesa, i nomi delle strutture e l'ora dei dati
+  const voce = (ic, premi, ...testo) => bottone('voce', premi, icona(ic), crea('span', '', ...testo));
+  function accendi(b, si) {
+    if (si) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  }
+
+  // Le strutture nel menu e nella tendina del telefono: si rifanno solo se cambiano i nomi. Con una sola non c'e' da
+  // scegliere, e sul telefono il suo nome sta al posto della tendina. Una scelta che non c'e' piu' torna a tutte
+  function menuStrutture(nuovi) {
+    if (stato.filtro !== null && !nuovi.includes(stato.filtro)) stato.filtro = null;
+    if (nomi !== null && nuovi.length === nomi.length && nuovi.every((n, i) => n === nomi[i])) return;
+    nomi = nuovi;
+    cornice.strutture.replaceChildren(crea('h2', '', 'Strutture'),
+      voce('tutte', () => scegli('filtro', null), 'Tutte le strutture'),
+      ...nomi.map(n => voce('casa', () => scegli('filtro', n), isola(n))));
+    cornice.strutture.hidden = nomi.length < 2;
+    cornice.scelta.replaceChildren(...['Tutte le strutture', ...nomi].map(n =>
+      Object.assign(crea('option', '', n), {dir: 'auto'})));
+    cornice.tendina.replaceChildren(...(nomi.length === 1 ? [crea('b', '', isola(nomi[0]))]
+      : [cornice.scelta, icona('giu')]));
+  }
+
+  // di quando sono i numeri che si vedono, sul telefono senza le prime parole; senza numeri, niente
+  function mettiOra(prima, quando) {
+    cornice.ore.forEach((e, i) => {
+      e.hidden = !quando;
+      e.replaceChildren(crea('span', '', i === 0 && prima, crea('b', '', quando)));
+    });
+  }
+
+  function scegli(che, quale) {         // una scelta: 'scheda', la vista, o 'filtro', la struttura
+    stato[che] = quale;
+    stato.scelto = true;
+    disegna();
+    scrollTo(0, 0);
+    // per chi ascolta: il titolo e la frase o, senza numeri, il perche'
+    const detti = [...vista.querySelector('.testata').children,
+      ...(vista.querySelector('#striscia') ? [] : vista.querySelectorAll('.avviso'))];
+    cornice.detto.replaceChildren(...detti.flatMap((e, i) =>
+      [i ? (detti[i - 1].textContent.endsWith('.') ? ' ' : '. ') : '', ...e.cloneNode(true).childNodes]));
   }
 
   // «Come si contano», in fondo alla pagina: una nota per numero (gli incassi solo per la Direzione)
@@ -881,36 +1158,80 @@
 
   function comeSiContano() {
     const note = COME_SI_CONTANO.filter(([, , solo]) => !solo || solo === PUBBLICO);
-    return el('details', {class: 'come-si-contano'}, [el('summary', {}, 'Come si contano'),
-      el('dl', {}, note.flatMap(([cosa, come]) => [el('dt', {}, cosa), el('dd', {}, come)])),
-      el('p', {class: 'nota'}, 'Il cruscotto conta come il Riepilogo del periodo, non come la pagina Statistiche, che '
-        + 'lascia fuori i non presentati.')]);
+    return crea('details', 'come-si-contano', crea('summary', '', 'Come si contano'),
+      crea('dl', '', ...note.flatMap(([cosa, come]) => [crea('dt', '', cosa), crea('dd', '', come)])),
+      crea('p', '', 'Il cruscotto conta come il Riepilogo del periodo, non come la pagina Statistiche, che '
+        + 'lascia fuori i non presentati.'));
   }
 
-  function pagina() {     // i pulsanti, la prima lettura e quelle dopo
-    vista = document.getElementById('vista');
-    filtri = document.getElementById('filtri');
-    schede = document.getElementById('schede');
-    aggiornaBottone = document.getElementById('aggiorna');
-    document.getElementById('titolo').textContent = 'Cruscotto del gruppo · ' + (PUBBLICO === 'reparto' ? 'Reparto' : 'Direzione');
-    scegliStile(document.documentElement.getAttribute('data-stile'));
-    document.querySelectorAll('#stili button').forEach(b => b.addEventListener('click', () => {
-      scegliStile(b.dataset.stile);
-      try {
-        localStorage.setItem(CHIAVE_STILE, b.dataset.stile);
-      } catch (e) {               // senza localStorage lo stile vale finche' la pagina resta aperta
-      }
-    }));
-    [...schede.children].forEach((b, i) => {
-      b.disabled = false;
-      b.addEventListener('click', () => {
-        stato.scheda = SCHEDE[i];
-        disegna();
-      });
+  function pagina() {     // la cornice, la prima lettura e quelle dopo
+    const riempi = (dove, ...dentro) => document.querySelector(dove).append(...dentro);
+    const menu = (nome, ...voci) => {
+      const n = crea('nav', 'gruppo', ...voci);
+      n.setAttribute('aria-label', nome);
+      return n;
+    };
+    const viste = corto => VISTE.map(([k, nome, ic, breve]) => {
+      const b = voce(ic, () => scegli('scheda', k), corto && breve || nome);
+      b.dataset.scheda = k;
+      return b;
     });
+    const nelMenu = viste(false), inBasso = viste(true), rileggi = () => aggiorna(true);
+    vista = document.getElementById('vista');
+    cornice = {viste: nelMenu.concat(inBasso), strutture: conId('strutture', menu('Strutture')),
+      scelta: conId('scelta', crea('select')), tendina: crea('span', 'tendina'),
+      percorso: conId('percorso', crea('div', 'percorso')),
+      ore: [conId('ora', crea('span', 'stato')), crea('span', 'stato')],
+      aggiorna: [conId('aggiorna', bottone('bottone', rileggi, icona('aggiorna'), 'Aggiorna')),
+        bottone('quadro', rileggi, icona('aggiorna'))],
+      detto: document.getElementById('detto')};
+    cornice.aggiorna[1].setAttribute('aria-label', 'Aggiorna i dati');
+    cornice.scelta.setAttribute('aria-label', 'Struttura');
+    cornice.scelta.addEventListener('change', () => {
+      const n = cornice.scelta.selectedIndex;
+      scegli('filtro', n ? nomi[n - 1] : null);
+    });
+    bottoneAspetto = conId('aspetto', bottone('voce', () => {
+      aspetto = document.documentElement.dataset.aspetto === 'scuro' ? 'chiaro' : 'scuro';
+      try {
+        localStorage.setItem('cruscotto-aspetto', aspetto);
+      } catch (e) {               // senza localStorage l'aspetto vale finche' la pagina resta aperta
+      }
+      mettiAspetto();
+    }));
+    mettiAspetto();
+    const chiGuarda = 'del gruppo · ' + (PUBBLICO === 'reparto' ? 'Reparto' : 'Direzione');
+    riempi('.lato', crea('div', 'nome', crea('b', '', 'Cruscotto'), conId('pubblico', crea('span', '', chiGuarda))),
+      menu('Periodo', crea('h2', '', 'Periodo'), ...nelMenu), cornice.strutture,
+      crea('div', 'fondo-menu gruppo', bottoneAspetto));
+    // dove il menu ha solo le icone, il nome accanto alla sua: alla stessa altezza anche se il menu scorre
+    const accanto = e => {
+      const v = e.target.closest('.voce');
+      if (v) v.lastChild.style.top = v.getBoundingClientRect().top + v.offsetHeight / 2 + 'px';
+    };
+    for (const quando of ['mouseover', 'focusin']) document.querySelector('.lato').addEventListener(quando, accanto);
+    riempi('.alto', cornice.percorso, crea('div', 'alto-destra', cornice.ore[0], cornice.aggiorna[0]));
+    riempi('.telefono', crea('div', '', cornice.tendina, cornice.ore[1], cornice.aggiorna[1]));
+    riempi('.basso', ...inBasso);
     vista.after(comeSiContano());
-    aggiornaBottone.addEventListener('click', () => aggiorna(true));
-    disegna();          // «carico i dati…» finche' non arriva oggi
+    menuStrutture([]);
+    disegna();          // «carico i dati…» finche' non arrivano
+    // la vista si rifa' anche quando cambia quello che ci sta: la larghezza, i caratteri appena arrivati, la carta
+    let larga = 0;
+    new ResizeObserver(([x]) => {
+      const ora = Math.round(x.contentRect.width);
+      if (larga && ora !== larga) disegna();
+      larga = ora;
+    }).observe(document.querySelector('.pagina'));
+    document.fonts.addEventListener('loadingdone', disegna);
+    telefono.addEventListener('change', disegna);
+    // Firefox la pagina non la mette sul foglio prima di copiarla: resta larga quanto la finestra (meno la barra di
+    // scorrimento), e allora si misura come su un A4 in piedi
+    matchMedia('print').addEventListener('change', carta => {
+      if (carta.matches && innerWidth - document.documentElement.clientWidth < 40) vista.style.width = '670px';
+      disegna();
+      vista.style.width = '';
+    });
     aggiorna(true);
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
     // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano

@@ -13,7 +13,7 @@
   --fondo: #F3F6FA; --superficie: #FFFFFF; --menu: #F8FAFD; --incasso: #EEF2F8; --chiuso: #ECEFF3;
   --testo: #12244A; --medio: #38455A; --tenue: #5B687C; --riga: #E3E9F4; --riga-campo: #B3BDCB;
   --blu: #1C4184; --blu-premuto: #14294F; --tinta: #E7EEF8; --blu-testo: #1C4184; --su-pieno: #FFFFFF;
-  --passato: #8E9DC0; --azzurro: #AFC4E2; --caldo-1: #EEF2F8; --caldo-2: #DDE6F4; --caldo-3: #C9D7EE; --caldo-4: #B4C7E6;
+  --passato: #6A7DA9; --linea: #1C4184; --azzurro: #AFC4E2; --caldo-1: #EEF2F8; --caldo-2: #DDE6F4; --caldo-3: #C9D7EE; --caldo-4: #B4C7E6;
   --bene: #1B5E20; --bene-fondo: #DFEBDA; --verde: #2E7D32; --male: #B3261E; --male-fondo: #FCE9E7;
   --ombra: 0 1px 2px rgba(18, 36, 74, .04);
 }
@@ -21,17 +21,19 @@ html.scuro {
   --fondo: #141A21; --superficie: #1C242D; --menu: #181F27; --incasso: #222B35; --chiuso: #2A343F;
   --testo: #E1E7ED; --medio: #C3CDD7; --tenue: #9AA8B4; --riga: #2E3843; --riga-campo: #45525F;
   --blu: #3A62AD; --blu-premuto: #2F5090; --tinta: #26344B; --blu-testo: #A5BDE8;
-  --passato: #55688F; --azzurro: #48618A; --caldo-1: #222B35; --caldo-2: #26344B; --caldo-3: #2D4163; --caldo-4: #35507D;
+  --passato: #7488B4; --linea: #A5BDE8; --azzurro: #48618A; --caldo-1: #222B35; --caldo-2: #26344B; --caldo-3: #2D4163; --caldo-4: #35507D;
   --bene: #B5EAB9; --bene-fondo: #2A3E22; --verde: #5FAE64; --male: #E8A8A5; --male-fondo: #3A2624;
   --ombra: 0 1px 2px rgba(0, 0, 0, .35);
 }
 * { box-sizing: border-box; letter-spacing: -.012em; }
+@media (min-width: 820px) { html { scrollbar-gutter: stable; } }   /* il posto della barra di scorrimento c'e' sempre: la pagina non si stringe quando compare */
 body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.5 Inter, 'Segoe UI', Arial, sans-serif; -webkit-text-size-adjust: 100%; }
 h1, h2, h3, p, table, ul { margin: 0; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blu-testo); outline-offset: 2px; }
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.voce, .percorso, .sopra, .sotto, .testa { overflow-wrap: anywhere; }
 svg.icona { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- la cornice: menu a sinistra, barra in alto */
@@ -53,7 +55,7 @@ svg.icona { flex: none; width: 20px; height: 20px; fill: none; stroke: currentCo
 .percorso span:last-child { color: var(--testo); font-weight: 600; }
 .alto-destra { display: flex; align-items: center; gap: 16px; }
 .stato { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--tenue); white-space: nowrap; }
-.stato::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 18%, transparent); }
+.stato::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 18%, transparent); animation: battito 1.5s 3 ease-out; }
 .stato b { color: var(--testo); font-weight: 600; }
 .bottone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--blu); border-radius: 12px; background: var(--blu); color: var(--su-pieno); font-weight: 600; white-space: nowrap; }
 .bottone:hover { background: var(--blu-premuto); border-color: var(--blu-premuto); }
@@ -75,6 +77,61 @@ h1 { font: 500 36px/42px Manrope, Inter, sans-serif; letter-spacing: -.02em; }
 .grande { font: 500 30px/36px Manrope, Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; }
 .cosa { margin-bottom: 8px; font-size: 13.5px; line-height: 20px; font-weight: 600; }
 .riga-crescita { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; color: var(--tenue); white-space: nowrap; }
+
+/* ---- i numeri che comandano la linea: si preme un numero, la luce ci scivola sotto e la linea cambia forma */
+.invito { padding: 14px 24px 0; font-size: 13px; color: var(--tenue); }
+.numeri { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 8px; }
+.numero { position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; min-width: 0; padding: 10px 10px 10px 16px; border: 0; border-radius: 12px; background: none; text-align: left; }   /* in colonna: un bottone mette al centro quello che ha dentro */
+.numero > span { display: block; } .numero > .riga-crescita { display: flex; }
+.numero:hover:not([aria-pressed="true"]) .cosa { color: var(--blu-testo); text-decoration: underline; text-underline-offset: 3px; }
+.numero[aria-pressed="true"] .cosa { color: var(--blu-testo); } .numero[aria-pressed="true"] .c.piena.poco { background: var(--superficie); }
+.numero + .numero::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--riga); transition: opacity .2s; }
+.numero[aria-pressed="true"]::before, .numero[aria-pressed="true"] + .numero::before { opacity: 0; }
+.luce { position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--tinta); transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .32s, height .32s; }
+
+/* ---- la linea della crescita: quest'anno in blu, un anno prima piu' chiara; in mezzo, verde se e' meglio e rosso se e' peggio */
+.andamento { padding: 0 20px 14px; border-top: 1px solid var(--riga); }
+.andamento .testa { padding: 16px 0 4px; }
+.linea { position: relative; touch-action: pan-y; border-radius: 12px; }
+.linea svg, svg.filo { display: block; overflow: visible; } .linea svg { position: absolute; left: 0; top: 0; }
+.assi line { stroke: var(--riga); stroke-width: 1; } .assi text { fill: var(--tenue); font: 400 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.assi .qui { fill: var(--testo); font-weight: 600; } .assi g { animation: appare .35s both; }
+.tracce .ora, .tracce .prima { fill: none; } .tracce .ora { stroke: var(--linea); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .tracce .prima { stroke: var(--passato); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.filo .ora { stroke-width: 2; } .filo .prima { stroke-width: 1.5; }
+.tracce .piu { fill: var(--verde); opacity: .28; } .tracce .meno { fill: var(--male); opacity: .24; }
+.tracce.rovescio .piu { fill: var(--male); opacity: .24; } .tracce.rovescio .meno { fill: var(--verde); opacity: .28; }
+.velo-su { stop-color: var(--linea); stop-opacity: .07; } .velo-giu { stop-color: var(--linea); stop-opacity: 0; }
+.tracce .ora { transition: opacity .25s; } .nasce .ora { opacity: 0; }
+.scopri { animation: scopri .5s cubic-bezier(.45, .05, .25, 1) both; }
+.punto { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border: 2px solid var(--superficie); border-radius: 50%; background: var(--linea); pointer-events: none; }
+.punto.prima { background: var(--passato); }
+.fine { position: absolute; left: 0; top: -17px; font-size: 12px; line-height: 15px; color: var(--tenue); white-space: nowrap; pointer-events: none; }
+.fine b { display: block; font: 700 16px/19px Manrope, Inter, sans-serif; color: var(--testo); } .fine.prima b { font-weight: 600; font-size: 14px; color: var(--medio); }
+.compare { animation: appare .3s both; } .scopri ~ .punto, .scopri ~ .fine { animation: appare .25s .3s both; }
+.mira { position: absolute; left: 0; top: 0; width: 1px; background: var(--riga-campo); opacity: 0; pointer-events: none; }
+.cartello { position: absolute; left: 0; top: 0; z-index: 2; width: 226px; padding: 10px 12px; border: 1px solid var(--riga); border-radius: 12px; background: var(--superficie); box-shadow: 0 6px 20px rgba(18, 36, 74, .13); font-size: 12.5px; line-height: 18px; color: var(--tenue); opacity: 0; pointer-events: none; }
+.cartello h3 { margin: 0 0 4px; font: 600 13px/18px Inter, sans-serif; color: var(--testo); } .cartello div { display: flex; align-items: baseline; gap: 8px; }
+.cartello div::before { content: ''; flex: none; align-self: center; width: 14px; height: 3px; border-radius: 2px; background: var(--linea); } .cartello div.prima::before { background: var(--passato); }
+.cartello b { font: 700 15px/20px Manrope, Inter, sans-serif; color: var(--testo); font-variant-numeric: tabular-nums; } .cartello .prima b { font-weight: 600; font-size: 13.5px; color: var(--medio); }
+.cartello .riga-crescita { min-height: 0; margin: 2px 0 0; } .cartello .c i { animation: none; } .cartello small { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; }
+.segue .mira, .segue .cartello, .segue .punto.segno { opacity: 1; transition: transform .11s ease-out, opacity .12s; } .punto.segno { opacity: 0; }
+.crescita .filo { margin-top: 6px; } thead th small { display: block; font-size: 12px; line-height: 16px; } .schede-strutture .testa { justify-content: space-between; } .schede-strutture .testa .filo { margin: 2px 0; }
+
+/* ---- il movimento: breve, una volta sola, mai se chi guarda ha chiesto di no */
+@keyframes entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes appare { from { opacity: 0; } }
+@keyframes scopri { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+@keyframes cresce { from { transform: scaleX(0); } }
+@keyframes sale { from { opacity: 0; transform: translateY(6px); } } @keyframes scende { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes battito { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 45%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+.prima-volta > * { animation: entra .5s cubic-bezier(.2, .8, .2, 1) both; }
+.prima-volta > :nth-child(2) { animation-delay: .07s; } .prima-volta > :nth-child(3) { animation-delay: .14s; } .prima-volta > :nth-child(n + 4) { animation-delay: .21s; }
+.barra i { transform-origin: left; animation: cresce .7s .1s cubic-bezier(.2, .8, .2, 1) both; }
+.c i { animation: sale .35s .35s both; } .c.giu i { animation-name: scende; } .prima-volta .c i { animation-delay: .55s; } .vista:not(.prima-volta) .scheda:not(.crescente) .c i { animation: none; }
+.voce, .bottone, .quadro, .apri, tbody tr > * { transition: background-color .15s, color .15s; }
+.ferma, .ferma * { animation: none !important; }
+@media print { .lato, .alto, .telefono, .basso { display: none !important; } .cornice { display: block; } body { padding: 0; } .andamento, tr { break-inside: avoid; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---- la crescita: freccia, segno e numero; il colore dice se è una buona notizia */
 .c { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tenue); }
@@ -112,15 +169,7 @@ tr.blocco > * { padding-top: 7px; padding-bottom: 7px; background: var(--fondo);
 .barra i { display: block; height: 100%; border-radius: 999px; background: var(--blu); }
 .nota { padding: 10px 20px 14px; border-top: 1px solid var(--riga); font-size: 12.5px; line-height: 18px; color: var(--tenue); }
 
-/* ---- mese per mese: le colonne della tavola «Questa settimana in breve» */
-.colonne { display: flex; align-items: flex-end; gap: 4px; padding: 2px 16px 14px; }
-.colonna { flex: 1 1 0; min-width: 0; max-width: 76px; padding: 6px 0 5px; border: 2px solid transparent; border-radius: 12px; text-align: center; font-size: 12.5px; line-height: 17px; color: var(--tenue); font-variant-numeric: tabular-nums; }
-.colonna b { display: block; font: 500 13px/18px Manrope, Inter, sans-serif; color: var(--medio); }
-.colonna i { display: block; margin: 4px 5px 6px; border-radius: 6px 6px 0 0; background: var(--passato); }
-.colonna.ora { border-color: var(--blu); color: var(--testo); font-weight: 600; }
-.colonna.ora b { color: var(--testo); font-weight: 700; } .colonna.ora i { background: var(--blu); }
-.colonna small { display: block; font-size: 11px; line-height: 14px; font-weight: 400; color: var(--tenue); }
-
+/* ---- mese per mese */
 .mesi th, .mesi td { padding: 7px 8px; } .mesi tbody > tr > * { white-space: nowrap; }
 .mesi th:first-child { padding-left: 20px; } .mesi tr > :last-child { padding-right: 20px; }
 .mesi.altro th, .mesi.altro td { padding-left: 6px; padding-right: 6px; } .mesi.altro th:first-child { padding-left: 20px; } .mesi.altro tr > :last-child { padding-right: 20px; } .mesi.altro tbody th { white-space: normal; }
@@ -147,15 +196,15 @@ tr.blocco > * { padding-top: 7px; padding-bottom: 7px; background: var(--fondo);
   .lato .voce { width: 44px; justify-content: center; padding: 6px 0; }
   .pagina { padding: 18px 20px 32px; }
 }
-@media (max-width: 1119px) {
-  .schede-strutture { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
-  .schede-strutture tbody td, .schede-strutture tbody th { padding: 8px 6px; }
-  .schede-strutture thead th { padding: 6px; }
-  .schede-strutture th:first-child { padding-left: 16px; } .schede-strutture tr > :last-child { padding-right: 14px; }
-}
+.vista { display: flex; flex-direction: column; gap: 18px; }
+.schede-strutture { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; }
+.schede-strutture tbody td, .schede-strutture tbody th { padding: 8px 6px; }
+.schede-strutture thead th { padding: 6px; }
+.schede-strutture th:first-child { padding-left: 16px; } .schede-strutture tr > :last-child { padding-right: 14px; }
+@media (min-width: 820px) and (max-width: 1023px) { .numeri { grid-template-columns: 1fr 1fr; grid-auto-flow: row; } .numero:nth-of-type(odd)::before { display: none; } }
 /* ---- il telefono: la tavola «Sul telefono», con la barra dei comandi in basso */
 @media (max-width: 819px) {
-  body { padding-bottom: 72px; }
+  html { scroll-padding-bottom: 80px; } body { padding-bottom: 72px; }
   .cornice { display: block; }
   .lato, .alto { display: none; }
   .telefono { display: block; padding: 12px 16px; background: var(--superficie); border-bottom: 1px solid var(--riga); }
@@ -170,15 +219,22 @@ tr.blocco > * { padding-top: 7px; padding-bottom: 7px; background: var(--fondo);
   .cosa { margin: 0; grid-column: 1; grid-row: 1; } .grande { grid-column: 1; grid-row: 2; font-size: 28px; line-height: 34px; }
   .riga-crescita { grid-column: 2; justify-content: flex-end; }
   .riga-crescita span:last-child { order: -1; }
-  .pila { flex-direction: column; align-items: stretch; gap: 12px; } .pila > * { flex: none; }
+  .scheda.crescente { display: flex; flex-direction: column; } .crescente .andamento { order: -1; border-top: 0; border-bottom: 1px solid var(--riga); }
+  .invito { padding: 10px 16px 0; } .numeri { display: block; padding: 6px; }
+  .numero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: normal; gap: 0 12px; width: 100%; padding: 9px 10px; }
+  .numero + .numero::before { left: 10px; right: 10px; top: 0; bottom: auto; width: auto; height: 1px; }
+  .numero .grande { font-size: 26px; line-height: 32px; }
+  .andamento { padding: 0 14px 10px; } .andamento .testa { padding: 12px 2px 4px; min-height: 78px; align-content: flex-start; }
+  .andamento:has(.segue) .testa { visibility: hidden; }
+  .cartello { top: auto; left: -6px; right: -6px; bottom: 100%; width: auto; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; box-shadow: 0 2px 8px rgba(18, 36, 74, .1); }   /* sopra la linea, dove il dito non la copre */
+  .cartello h3 { flex: 1 0 auto; margin: 0; } .cartello .riga-crescita { margin: 0; } .cartello::before { content: ''; order: 1; flex: 1 0 100%; } .cartello small span { display: none; } .cartello div { order: 2; gap: 6px; white-space: nowrap; } .cartello div::before { width: 10px; } .cartello small { order: 3; flex: 1 0 100%; margin-top: 2px; }
+  .vista { gap: 12px; } .pila { flex-direction: column; align-items: stretch; gap: 12px; } .pila > * { flex: none; }
   .pagina { padding: 14px 12px 20px; gap: 12px; }
   .testata { padding: 2px 4px 0; }
   h1 { font: 700 22px/28px Manrope, Inter, sans-serif; }
   .sotto { font-size: 14.5px; line-height: 21px; }
   .scheda { border-radius: 14px; }
   .testa { padding: 14px 16px 10px; }
-  .colonne { gap: 2px; padding: 0 10px 12px; } .colonna b { display: none; } .colonna.ora b { display: block; }
-  .colonna { font-size: 10.5px; border-width: 0; } .colonna i { margin: 3px 2px 5px; border-radius: 4px 4px 0 0; } .colonna small { display: none; }
   .mesi td, .mesi th, .stanze td, .stanze th { padding: 8px 5px; } .mesi th:first-child, .stanze th:first-child { padding-left: 16px; } .mesi tr > :last-child, .stanze tr > :last-child { padding-right: 14px; }
   .mesi .largo { display: none; } .mesi tbody > tr > th { white-space: normal; }
   td .c { font-size: 12px; }
@@ -198,6 +254,7 @@ tr.blocco > * { padding-top: 7px; padding-bottom: 7px; background: var(--fondo);
   <div class="pagina"><div class="alto"></div><main></main></div>
 </div>
 <nav class="basso" aria-label="Periodo"></nav>
+<p class="nascosto" role="status"></p>
 <script src="dati.js"></script>
 <script>
 'use strict';
@@ -229,10 +286,33 @@ function icona(nome) {
   return s;
 }
 
+// ---------------------------------------------------------------- il movimento: breve, una volta, e solo se cambia qualcosa
+const calma = matchMedia('(prefers-reduced-motion: reduce)'), SALITA = 650, CAMBIO = 650, ATTESA = 350;   // millesimi
+const inCorso = {};   // in ogni posto un movimento solo: quello nuovo ferma quello di prima
+let fermo = false;   // mentre la pagina si ridisegna da sola
+function muovi(posto, ms, passo, attesa = 0) {   // passo(t), t da 0 a 1, che rallenta alla fine; l'ultimo e' sempre 1
+  const io = inCorso[posto] = {};
+  if (!ms || fermo || calma.matches || document.hidden) return passo(1);
+  const via = performance.now() + attesa;
+  requestAnimationFrame(function giro(adesso) {
+    if (inCorso[posto] !== io) return;
+    const t = Math.min(1, Math.max(0, (adesso - via) / ms)); passo(t < 1 ? 1 - (1 - t) ** 3 : 1);
+    if (t < 1) requestAnimationFrame(giro);
+  });
+}
+let disegni = 0, nascono = false, attesa = 0;   // la prima volta che si vede una linea: si disegna l'anno prima, poi numeri e linee salgono insieme
+const nate = new Set(), mostrati = {};   // mostrati: quello che si vede adesso in ogni posto, da cui parte il numero dopo
+function cheScorre(posto, valore, scrivi, da) {
+  if (valore === null) { delete mostrati[posto]; delete inCorso[posto]; return crea('span', 'grande', scrivi(null)); }
+  const nuovo = !(posto in mostrati), v = mostrati[posto] ?? da ?? valore, e = crea('span', 'grande', scrivi(v));
+  muovi(posto, v === valore ? 0 : nuovo ? SALITA : CAMBIO, t => { e.textContent = scrivi(mostrati[posto] = t < 1 ? v + (valore - v) * t : valore); }, nuovo ? attesa : 0);
+  return e;
+}
+
 // ---------------------------------------------------------------- numeri e parole
 const cifre = d => new Intl.NumberFormat('it-IT', { useGrouping: 'always', minimumFractionDigits: d, maximumFractionDigits: d });
 const INTERO = cifre(0), UNO = cifre(1);
-const num = n => INTERO.format(n), euro = n => num(n) + ' €', perc = n => UNO.format(n) + '%';
+const num = n => n === null ? '—' : INTERO.format(n), euro = n => n === null ? '—' : num(n) + ' €', perc = n => n === null ? '—' : UNO.format(n) + '%';   // null: il numero manca, e non e' uno zero
 const conSegno = (n, scrivi) => (n > 0 ? '+' : n < 0 ? '−' : '') + scrivi(Math.abs(n));
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const data = iso => ({ a: +iso.slice(0, 4), m: MESI[+iso.slice(5, 7) - 1], g: +(iso.slice(8) || 1) });
@@ -253,28 +333,28 @@ const MISURE = {
   disdetti: { nome: 'Disdetti', scrivi: num, verso: -1 },
 };
 const POCO = { perc: 2, punti: 1 };   // sotto, la crescita resta in grigio: è quasi uguale
-function crescita(ora, prima, chiave) {   // null = non c'è con che cosa confrontare
-  if (!ora || !prima || prima[chiave] === undefined) return null;
-  const m = MISURE[chiave], diff = Math.round((ora[chiave] - prima[chiave]) * 10) / 10;
-  if (!m.punti && !prima[chiave]) return null;
-  const n = m.punti ? diff : Math.round((ora[chiave] / prima[chiave] - 1) * 1000) / 10;
+function crescita(ora, prima, chiave, campo = chiave) {   // null = non c'è con che cosa confrontare
+  if (!ora || !prima || (ora[campo] ?? null) === null || (prima[campo] ?? null) === null || ora.giorni_aperti === 0 || prima.giorni_aperti === 0) return null;
+  const m = MISURE[chiave], diff = Math.round((ora[campo] - prima[campo]) * 10) / 10;
+  if (!m.punti && !prima[campo]) return null;
+  const n = m.punti ? diff : Math.round((ora[campo] / prima[campo] - 1) * 1000) / 10;
   // il colore guarda la media per giorno aperto: un mese con due giorni aperti in meno non è per questo un mese che cala
   const giorni = !m.punti && ora.giorni_aperti && prima.giorni_aperti ? prima.giorni_aperti / ora.giorni_aperti : 1;
-  const peso = m.punti ? diff : (ora[chiave] / prima[chiave] * giorni - 1) * 100;
+  const peso = m.punti ? diff : (ora[campo] / prima[campo] * giorni - 1) * 100;
   return { n, diff, testo: conSegno(n, UNO.format) + (m.punti ? ' punti' : '%'), corto: conSegno(n, UNO.format) + (m.punti ? '' : '%'), diffTesto: m.punti ? 'punti' : conSegno(diff, m.scrivi),
     segno: n > 0 ? '▲' : n < 0 ? '▼' : '=', tono: Math.abs(peso) < (m.punti ? POCO.punti : POCO.perc) || peso * n <= 0 ? 'poco' : n * m.verso > 0 ? 'bene' : 'male' };
 }
 function pillola(c, piena, corto) {   // corto: senza «punti», scritto sotto
   if (!c) return crea('span', 'manca', '—');
   const f = crea('i', '', c.segno); f.setAttribute('aria-hidden', 'true');
-  return crea('span', 'c ' + c.tono + (piena ? ' piena' : ''), f, corto ? c.corto : c.testo);
+  return crea('span', 'c ' + c.tono + (piena ? ' piena' : '') + (c.n < 0 ? ' giu' : ''), f, corto ? c.corto : c.testo);
 }
 
 // ---------------------------------------------------------------- che cosa si guarda
 const PERIODI = [['oggi', 'Oggi', 'sole', 'Oggi'], ['settimana', 'Settimana', 'settimana', 'Settimana'], ['settimana_scorsa', 'Settimana scorsa', 'prima', 'Sett. scorsa'],
   ['mese', 'Mese', 'mese', 'Mese'], ['mese_scorso', 'Mese scorso', 'prima', 'Mese scorso']];
-const stato = { periodo: 'mese', chi: 0 };   // chi: 0 = tutte, poi le strutture
-const stretta = matchMedia('(max-width: 1119px)'), telefono = matchMedia('(max-width: 819px)');
+const stato = { periodo: 'mese', chi: 0, misura: 'visite' };   // chi: 0 = tutte, poi le strutture
+const telefono = matchMedia('(max-width: 819px)');
 const nomeChi = () => stato.chi ? DATI.strutture[stato.chi - 1].nome : 'Tutte le strutture';
 const guarda = () => stato.chi ? DATI.strutture[stato.chi - 1] : DATI.gruppo;
 function parole(p) {   // «su novembre» per i mesi, «sulla settimana prima» per le settimane
@@ -291,7 +371,7 @@ function giorniDiversi(p) {   // «25 giorni aperti: 2 in meno di ottobre, 1 in 
 // ---------------------------------------------------------------- le parti della pagina
 function scheda(titolo, sotto, ...dentro) {
   const h = crea('h2', '', titolo), s = crea('section', 'scheda', crea('div', 'testa', h, sotto && crea('p', '', sotto)), ...dentro);
-  h.id = 't-' + titolo.toLowerCase().replace(/[^a-z]+/g, '-'); s.setAttribute('aria-labelledby', h.id); return s;
+  s.setAttribute('aria-label', titolo); return s;
 }
 function tabella(classe, didascalia, righeTesta, righe) {
   const t = crea('table', classe, crea('caption', 'nascosto', didascalia), crea('thead', '', ...righeTesta), crea('tbody', '', ...righe));
@@ -303,10 +383,10 @@ const th = (testo, classe, larga) => { const e = crea('th', classe, testo); if (
 const td = (classe, ...dentro) => crea('td', classe, ...dentro);
 
 function frase(p) {   // la risposta in due righe: si cresce? dove? rispetto a quando?
-  const base = p.un_anno_fa || p.prima; if (!base) return null;
+  const base = p.un_anno_fa || p.prima; if (!base || !p.ora.giorni_aperti || !base.giorni_aperti) return null;
   const w = parole(p), quando = p.un_anno_fa ? 'di un anno fa' : (stato.periodo.startsWith('mese') ? 'degli stessi giorni di ' + data(p.prima.da).m : 'della settimana prima');
-  const v = p.ora.visite - base.visite, i = p.ora.incasso - base.incasso, piuMeno = n => n >= 0 ? 'in più' : 'in meno';
-  const prima = v * i >= 0 ? [num(Math.abs(v)) + ' visite e ' + euro(Math.abs(i)) + ' ' + piuMeno(v || i) + ' ' + quando + '.']
+  const v = p.ora.visite - base.visite, i = p.ora.incasso === null || base.incasso === null ? null : p.ora.incasso - base.incasso, piuMeno = n => n >= 0 ? 'in più' : 'in meno';
+  const prima = i === null ? [v ? num(Math.abs(v)) + ' visite ' + piuMeno(v) + ' ' + quando + '.' : 'Le stesse visite ' + quando + '.'] : v * i >= 0 ? [num(Math.abs(v)) + ' visite e ' + euro(Math.abs(i)) + ' ' + piuMeno(v || i) + ' ' + quando + '.']
     : [num(Math.abs(v)) + ' visite ' + piuMeno(v) + ' e ' + euro(Math.abs(i)) + ' ' + piuMeno(i) + ' ' + quando + '.'];
   const pezzi = [crea('b', '', prima[0])];
   if (!stato.chi) {
@@ -316,66 +396,215 @@ function frase(p) {   // la risposta in due righe: si cresce? dove? rispetto a q
     const t = [dire(per.bene, 'cresce', 'crescono'), dire(per.male, 'cala', 'calano'), dire(per.poco, 'resta quasi uguale', 'restano quasi uguali')].filter(Boolean).join(', ');
     if (t) pezzi.push(' ' + maiuscola(t) + '.');
   }
-  if (p.un_anno_fa && p.prima) {
-    const c = crescita(p.ora, p.prima, 'visite'), g = p.ora.giorni_aperti - p.prima.giorni_aperti, quanti = Math.abs(g);
+  const c = p.un_anno_fa && crescita(p.ora, p.prima, 'visite');
+  if (c) {
+    const g = p.ora.giorni_aperti - p.prima.giorni_aperti, quanti = Math.abs(g);
     pezzi.push(' ' + maiuscola(w.prima) + (g ? '' : c.tono === 'poco' ? ' cambia poco' : c.n > 0 ? ' cresce' : ' cala') + ': ' + conSegno(c.diff, num) + ' visite (' + c.testo + ')'
       + (g ? ', con ' + quanti + (quanti > 1 ? ' giorni aperti ' : ' giorno aperto ') + (g > 0 ? 'in più' : 'in meno') : '') + '.');
   }
   return crea('p', 'sotto', ...pezzi);
 }
 
-function striscia(p) {
+// ---------------------------------------------------------------- la linea della crescita
+const alGiorno = k => n => n.giorni_aperti && n[k] !== null ? n[k] / n.giorni_aperti : null, aperto = k => n => n.giorni_aperti ? n[k] : null;
+const TACCA = new Intl.NumberFormat('it-IT', { useGrouping: 'always', maximumFractionDigits: 2 }), tacca = coda => n => TACCA.format(n) + coda;
+const LINEE = {   // al giorno, in media nei giorni aperti: cosi' un mese a meta', o con meno giorni, si confronta lo stesso
+  visite: { titolo: 'Visite al giorno', di: alGiorno('visite'), scrivi: n => (n < 20 ? UNO : INTERO).format(n), tacca: tacca(''), unita: 'visite al giorno' },
+  incasso: { titolo: 'Incassi al giorno', di: alGiorno('incasso'), scrivi: euro, tacca: tacca(''), unita: 'al giorno' },
+  non_presentati_perc: { titolo: 'Non presentati', di: aperto('non_presentati_perc'), scrivi: perc, tacca: tacca('%'), unita: 'non presentati' },
+  occupazione_perc: { titolo: 'Stanze occupate', di: aperto('occupazione_perc'), scrivi: perc, tacca: tacca('%'), unita: 'di stanze occupate' },
+};
+// nelle viste della settimana, e finche' i mesi sono pochi, un punto per settimana; se no un punto per mese
+const aSettimane = () => stato.periodo.startsWith('settimana') || DATI.gruppo.mesi.length < 6;
+// il gruppo si confronta solo se nei due mesi ci sono le stesse strutture, tutte intere
+const intero = m => m && !m.dal, stesse = (a, b) => DATI.strutture.every(x => { const [u, w] = [a, b].map(q => x.mesi.find(m => m.mese === q.mese)); return !u === !w && !(u && u.dal) && !(w && w.dal); });
+const confrontabili = (s, a, b) => intero(a) && intero(b) && (s !== DATI.gruppo || stesse(a, b));
+function punti(s) {
+  const fine = s.periodi[stato.periodo].ora.a;
+  if (aSettimane()) return s.settimane.filter(x => x.a <= fine).map(x => ({ ora: x, prima: null, corto: data(x.da).g + ' ' + data(x.da).m.slice(0, 3), lungo: 'Settimana ' + tratto(x), qui: data(x.da).g + (data(x.da).m === data(x.a).m ? '' : ' ' + data(x.da).m.slice(0, 3)) + '–' + data(x.a).g + ' ' + data(x.a).m.slice(0, 3) }));
+  const ultimo = s.mesi.length - 1;
+  return s.mesi.map((m, k) => {
+    const d = data(m.mese);
+    return { ora: m, prima: k === ultimo ? s.periodi.mese.un_anno_fa : confrontabili(s, m, s.mesi[k - 12]) ? s.mesi[k - 12] : null, corto: d.m.slice(0, 3), anno: d.a,
+      lungo: k === ultimo ? tratto(s.periodi.mese.ora, true) : maiuscola(d.m) + ' ' + d.a, qui: d.m, mese: m.mese };
+  }).filter(p => p.mese <= fine.slice(0, 7)).slice(-13);
+}
+function gradini(alto) {   // da zero, tre o quattro righe con numeri tondi, senza andare oltre il numero piu' alto
+  const g = alto / 4, p = 10 ** Math.floor(Math.log10(g || 1)), passo = [1, 2, 2.5, 5, 10].find(x => x * p >= g) * p;
+  return Array.from({ length: Math.floor(alto / passo + 1e-9) + 1 }, (_, i) => i * passo);
+}
+function curva(p) {   // liscia, passa per tutti i punti e non li supera mai
+  if (p.length === 1) return 'M' + p[0] + 'h0';   // un punto da solo si vede: un pallino
+  const n = p.length, h = n > 1 ? p[1][0] - p[0][0] : 0, d = p.slice(1).map((q, i) => q[1] - p[i][1]);
+  const m = p.map((_, i) => i === 0 ? d[0] || 0 : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  return 'M' + p[0] + p.slice(1).map((q, i) => 'C' + [p[i][0] + h / 3, p[i][1] + m[i] / 3, q[0] - h / 3, q[1] - m[i + 1] / 3, q[0], q[1]]).join('');
+}
+function pezzi(xs, ...serie) {   // i tratti in cui tutte le serie hanno un valore
+  const t = []; let aperto = null;
+  xs.forEach((x, i) => { if (serie.every(v => v[i] !== null)) (aperto ||= (t.push(serie.map(() => [])), t[t.length - 1])).forEach((r, j) => r.push([x, serie[j][i]])); else aperto = null; });
+  return t;
+}
+const sv = (tag, attr, ...dentro) => { const e = document.createElementNS(SVG, tag); for (const k in attr) e.setAttribute(k, attr[k]); e.append(...dentro); return e; };
+let quante = 0;
+function traccia(classe, xs, w, h, y) {   // le due linee e lo spazio in mezzo; mostra(v) le mette ad altezze da 0 (in basso) a 1
+  const n = ++quante, p = k => sv('path', k), sopra = p({}), sotto = p({}), velo = p({ fill: 'url(#velo-' + n + ')', 'clip-path': 'url(#sotto-' + n + ')' }), prima = p({ class: 'prima' }), ora = p({ class: 'ora' });
+  const piu = p({ class: 'piu', 'clip-path': 'url(#sopra-' + n + ')' }), meno = p({ class: 'meno', 'clip-path': 'url(#sotto-' + n + ')' });
+  const svg = sv('svg', { class: 'tracce ' + classe, width: w, height: h, viewBox: '0 0 ' + w + ' ' + h, 'aria-hidden': 'true' },
+    sv('clipPath', { id: 'sopra-' + n }, sopra), sv('clipPath', { id: 'sotto-' + n }, sotto), sv('linearGradient', { id: 'velo-' + n, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: 0, class: 'velo-su' }), sv('stop', { offset: 1, class: 'velo-giu' })), velo, piu, meno, prima, ora);
+  const chiudi = (r, f) => curva(r) + 'L' + r[r.length - 1][0] + ',' + f + 'L' + r[0][0] + ',' + f + 'Z';
+  return { svg, mostra(v, sale = 1) {
+    svg.classList.toggle('nasce', sale === 0 && v.prima.some(x => x !== null));
+    const o = v.ora.map(x => x === null ? null : y(x)), a = v.prima.map(x => x === null ? null : y(x)), due = pezzi(xs, o, a).filter(t => t[0].length > 1);
+    ora.setAttribute('d', pezzi(xs, o).map(t => curva(t[0])).join('')); prima.setAttribute('d', pezzi(xs, a).map(t => curva(t[0])).join(''));
+    velo.setAttribute('d', classe.startsWith('filo') ? '' : pezzi(xs, o).map(t => chiudi(t[0], y(0))).join(''));
+    piu.setAttribute('d', due.map(t => chiudi(t[0], h)).join('')); sopra.setAttribute('d', due.map(t => chiudi(t[1], 0)).join(''));
+    meno.setAttribute('d', due.map(t => chiudi(t[0], 0)).join('')); sotto.setAttribute('d', due.map(t => chiudi(t[1], h)).join('') + xs.slice(1).map((x, i) => a[i] === null || a[i + 1] === null ? 'M' + xs[i] + ',0H' + x + 'V' + h + 'H' + xs[i] + 'Z' : '').join(''));
+  } };
+}
+function altezze(pp, k, stretti) {   // i valori da 0 a 1; i fili delle strutture usano tutta la loro altezza, la linea grande parte da zero
+  const m = LINEE[k], ora = pp.map(p => m.di(p.ora)), prima = pp.map(p => p.prima ? m.di(p.prima) : null), tutti = [...ora, ...prima].filter(x => x !== null);
+  const massimo = Math.max(...tutti, 0), basso = stretti ? Math.min(...tutti, massimo * .55) : 0, alto = massimo * (stretti ? 1 : 1.03), su = x => x === null ? null : (x - basso) / (alto - basso || 1);
+  return { ora: ora.map(su), prima: prima.map(su), righe: gradini(alto).map(r => [su(r), r ? m.tacca(r) : '']) };
+}
+const frammezzo = (da, a, t) => { if (t === 1) return a; const f = k => a[k].map((x, i) => x === null || da[k][i] === null ? x : da[k][i] + (x - da[k][i]) * t); return { ora: f('ora'), prima: f('prima') }; };
+const viste = {};   // quello che ogni linea mostra adesso, per posto: da li' parte il movimento dopo
+let linee = {};   // per posto, come si cambia misura
+function inLinea(posto, punti, v, svg, mostra) {   // mette una linea nella pagina. Con gli stessi punti si muove da quella che c'era; se no nasce o compare
+  const c = viste[posto], nasce = nascono && (!c || c.punti !== punti || c.disegno === disegni), stessa = !nasce && c && c.punti === punti;
+  if (!stessa) svg.classList.add(nasce ? 'scopri' : 'compare');
+  viste[posto] = { punti, disegno: disegni, q: stessa ? c.q : nasce ? { ora: v.ora.map((x, i) => x === null ? null : v.prima[i] ?? x), prima: v.prima } : v };
+  const vai = (a, ms, nasce) => {
+    const da = viste[posto].q, uguale = '' + da.ora + da.prima === '' + a.ora + a.prima; mostra(da, nasce ? 0 : 1);
+    muovi(posto, uguale && !nasce ? 0 : ms, x => { if (x > .6) verso(svg, stato.misura); mostra(viste[posto].q = frammezzo(da, a, x), nasce ? x : 1); }, nasce ? attesa : 0);   // i colori si scambiano quando le linee sono quasi arrivate
+  };
+  vai(v, nasce ? SALITA : CAMBIO, nasce); return a => vai(a, CAMBIO);
+}
+const dettoFilo = tag => crea(tag, 'detto', 'linea: ' + LINEE[stato.misura].titolo.toLowerCase());
+function filo(s) {   // la linea piccola di una struttura
+  const pp = punti(s), posto = 'filo ' + (s.nome || ''), w = 150, h = 34, t = traccia('filo', pp.map((_, i) => 2 + i * (w - 6) / (pp.length - 1 || 1)), w, h, x => h - 3 - x * (h - 6));
+  const vai = inLinea(posto, chiave(pp), altezze(pp, stato.misura, true), t.svg, t.mostra); verso(t.svg, stato.misura);
+  linee[posto] = k => vai(altezze(pp, k, true));
+  return t.svg;
+}
+const chiave = pp => pp.length + ' da ' + (pp.length ? pp[0].ora.da || pp[0].mese : '');
+const verso = (svg, k) => svg.classList.toggle('rovescio', MISURE[k].verso < 0);
+function andamento(s) {
+  const pp = punti(s); if (!pp.length) return crea('p', 'nota', 'Per questo periodo non ci sono ancora numeri.');
+  const box = crea('div', 'linea'), titolo = crea('h2'), sotto = crea('p'), settimane = aSettimane(), haPrima = pp.some(p => p.prima), ultimo = pp.length - 1;
+  titolo.id = 't-linea'; box.tabIndex = 0; for (const [k, x] of [['role', 'slider'], ['aria-valuemin', 0], ['aria-valuemax', ultimo], ['aria-labelledby', 't-linea']]) box.setAttribute(k, x);
+  let v, qui = ultimo, geo, disegnata;
+  const parole = k => {
+    titolo.textContent = LINEE[k].titolo; const ce = q => pp.some(p => p[q] && LINEE[k].di(p[q]) !== null);
+    sotto.textContent = !ce('ora') ? 'Non ci sono numeri da mostrare.' : (settimane ? 'Settimana per settimana' : 'Mese per mese') + (k === 'visite' || k === 'incasso' ? ', in media nei giorni aperti' : '') + '.' + (ce('prima') ? (MISURE[k].verso > 0 ? ' Sopra la linea di un anno prima è meglio (verde), sotto' : ' Sotto la linea di un anno prima è meglio (verde), sopra') + ' è peggio (rosso).' : '');
+  };
+  const leggi = i => {   // quello che dice un punto, per il cartello e per chi ascolta la pagina
+    const p = pp[i], k = stato.misura, m = LINEE[k], o = m.di(p.ora), a = p.prima ? m.di(p.prima) : null, medie = k === 'visite' || k === 'incasso', scrivi = MISURE[k].scrivi;
+    return { p, m, o, a, medie, c: a === null || o === null ? null : crescita({ x: o }, { x: a }, k, 'x'),
+      quanti: o === null ? (p.ora.giorni_aperti ? 'nessun numero' : 'nessun giorno aperto') : medie ? scrivi(p.ora[k]) + (k === 'visite' ? ' visite' : '') + ' in ' + p.ora.giorni_aperti + (p.ora.giorni_aperti === 1 ? ' giorno aperto' : ' giorni aperti') : '', altri: medie && a !== null && ', un anno prima ' + scrivi(p.prima[k]) + ' in ' + p.prima.giorni_aperti };
+  };
+  function costruisci() {
+    const w = box.clientWidth, tel = telefono.matches, h = tel ? 224 : 300, b = { su: tel ? 26 : 16, giu: settimane ? 26 : 40, sx: 4, dx: tel ? 66 : 104 }, piano = h - b.giu, y = x => piano - x * (piano - b.su);
+    const xs = pp.map((_, i) => (tel ? 42 : 52) + (ultimo ? i / ultimo : .5) * (w - b.dx - (tel ? 42 : 52)));
+    box.style.height = h + 'px'; v = altezze(pp, stato.misura);
+    const assi = sv('svg', { class: 'assi', width: w, height: h, 'aria-hidden': 'true' }), t = traccia('', xs, w, h, y), passo = Math.ceil(pp.length * (tel ? 44 : 60) / (w - b.dx));
+    const mesi = pp.map((p, i) => (ultimo - i) % passo ? null : sv('text', { x: xs[i], y: piano + 18, 'text-anchor': 'middle' }, p.corto)), visti = pp.map((_, i) => i).filter(i => mesi[i]), anni = visti.map((i, j) => pp[i].anno && (!j || pp[i].anno !== pp[visti[j - 1]].anno) ? sv('text', { x: xs[i], y: piano + 33, 'text-anchor': 'middle' }, pp[i].anno) : null);
+    const righe = () => sv('g', {}, ...v.righe.flatMap(([r, testo]) => [sv('line', { x1: b.sx, x2: w - b.dx + 14, y1: y(r), y2: y(r) }), sv('text', { x: b.sx, y: y(r) - 5 }, testo)])); let scala = righe();
+    assi.append(scala, ...[...mesi, ...anni].filter(Boolean));
+    const mira = crea('i', 'mira'), cartello = crea('div', 'cartello'), segno = crea('i', 'punto segno'), segnoPrima = crea('i', 'punto prima segno'), punto = crea('i', 'punto'), fine = crea('span', 'fine', crea('b'), tel ? pp[ultimo].corto : pp[ultimo].qui), finePrima = haPrima && crea('span', 'fine prima', crea('b'), tel ? pp[ultimo].corto + ' ' + (pp[ultimo].anno - 1) : 'un anno prima');
+    cartello.setAttribute('aria-hidden', 'true'); mira.style.height = piano + 'px'; const arriva = [punto, fine, finePrima].filter(Boolean); 
+    const metti = (e, x, z) => { e.style.transform = 'translate(' + x + 'px, ' + z + 'px)'; };
+    let salita;   // a che punto e' la salita: i due numeri alla fine della linea salgono con lei
+    const mostra = (q, sale) => {   // le linee e il punto alla fine; i due numeri vanno subito al loro posto: a meta' strada si coprirebbero
+      t.mostra(q, sale); punto.hidden = q.ora[ultimo] === null; metti(punto, xs[ultimo], y(q.ora[ultimo] ?? 0)); let y1 = y(v.ora[ultimo] ?? v.prima[ultimo] ?? 0), y2 = v.prima[ultimo] === null ? null : y(v.prima[ultimo]); if (sale !== salita) scritte(salita = sale);
+      if (y2 !== null && Math.abs(y2 - y1) < 38) { const c = (y1 + y2) / 2, s = y1 <= y2 ? 1 : -1; y1 = c - 19 * s; y2 = c + 19 * s; }
+      metti(fine, xs[ultimo] + 14, y1); if (finePrima) { finePrima.hidden = y2 === null; if (y2 !== null) metti(finePrima, xs[ultimo] + 14, y2); }
+    };
+    const scritte = sale => { const u = leggi(ultimo); fine.firstChild.textContent = u.o === null ? (u.p.ora.giorni_aperti ? '—' : 'chiuso') : u.m.scrivi(sale < 1 && u.a !== null ? u.a + (u.o - u.a) * sale : u.o); if (finePrima && u.a !== null) finePrima.firstChild.textContent = u.m.scrivi(u.a); };
+    const segna = i => {
+      qui = i; const { p, m, o, a, c, medie, quanti, altri } = leggi(i); mesi.forEach((e, j) => e && e.classList.toggle('qui', j === i));
+      const largo = 226, x = xs[i] + 18 + largo > xs[ultimo] + 8 ? xs[i] - 18 - largo : xs[i] + 18; metti(mira, xs[i], 0); segno.hidden = o === null; if (o !== null) metti(segno, xs[i], y(v.ora[i])); segnoPrima.hidden = a === null; if (a !== null) metti(segnoPrima, xs[i], y(v.prima[i]));
+      const due = (classe, n, che) => crea('div', classe, crea('b', '', n), crea('span', '', che));
+      cartello.replaceChildren(...[crea('h3', '', p.lungo), o !== null && due('', m.scrivi(o), m.unita), a !== null && due('prima', m.scrivi(a), 'un anno prima'), c && crea('p', 'riga-crescita', pillola(c), medie && crea('span', '', 'a parità di giorni')), quanti && crea('small', '', quanti, altri && crea('span', '', altri))].filter(Boolean));
+      if (!tel) metti(cartello, Math.max(0, x), piano - cartello.offsetHeight - 8);   // in basso, dove la linea passa di rado
+      box.setAttribute('aria-valuenow', i); box.setAttribute('aria-valuetext', p.lungo + ': ' + (o === null ? quanti : m.scrivi(o) + ' ' + m.unita) + (a === null ? '' : ', un anno prima ' + m.scrivi(a)));
+    };
+    verso(t.svg, stato.misura); box.replaceChildren(assi, t.svg, mira, segnoPrima, segno, cartello, ...arriva); geo = { w, xs, segna };
+    const vai = inLinea('linea', chiave(pp), v, t.svg, mostra); segna(qui);
+    linee.linea = k => { v = altezze(pp, k); parole(k); scritte(1); segna(qui); const nuova = righe(); scala.replaceWith(nuova); scala = nuova; vai(v); };
+  }
+  const segui = i => { geo.segna(i); box.offsetWidth; box.classList.add('segue'); };   // misurare prima fa comparire il cartello gia' al suo posto
+  const vicino = e => { const x = e.clientX - box.getBoundingClientRect().left; segui(geo.xs.reduce((m, q, i) => Math.abs(q - x) < Math.abs(geo.xs[m] - x) ? i : m, 0)); };
+  const via = () => { box.classList.remove('segue'); geo.segna(ultimo); };
+  box.onpointermove = box.onpointerdown = vicino; box.onblur = box.onpointercancel = via; box.onpointerleave = e => { if (e.pointerType === 'mouse') via(); };   // col dito il cartello resta, finche' non si tocca altrove
+  box.onkeydown = e => { if (e.key === 'Escape') return via(); const d = { ArrowLeft: -1, ArrowRight: 1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); segui(Math.min(ultimo, Math.max(0, qui + d))); } };
+  parole(stato.misura); dopo.push(costruisci);
+  return crea('div', 'andamento', crea('div', 'testa', titolo, sotto), box);
+}
+let dopo = [];   // quello che si puo' fare solo quando la pagina e' al suo posto: misurare
+function cambiaMisura(k) {
+  if (k === stato.misura) return; stato.misura = k;
+  for (const b of document.querySelectorAll('.numero')) b.setAttribute('aria-pressed', b.dataset.misura === k);
+  for (const e of document.querySelectorAll('.detto')) e.textContent = 'linea: ' + LINEE[k].titolo.toLowerCase();
+  posaLuce(); Object.values(linee).forEach(f => f(k));
+}
+function posaLuce(ferma) {   // ferma: ci si mette senza scivolare, quando la pagina e' appena disegnata
+  const b = document.querySelector('.numero[aria-pressed="true"]'), l = document.querySelector('.luce'); if (!b) return;
+  l.style.transition = ferma ? 'none' : '';
+  l.style.width = b.offsetWidth + 'px'; l.style.height = b.offsetHeight + 'px'; l.style.transform = 'translate(' + b.offsetLeft + 'px, ' + b.offsetTop + 'px)';
+}
+function numeri(s, p) {
   const w = parole(p);
-  return crea('section', 'scheda striscia', ...['visite', 'incasso', 'non_presentati_perc', 'occupazione_perc', 'interventi'].map(k => {
-    const anno = crescita(p.ora, p.un_anno_fa, k), prima = crescita(p.ora, p.prima, k), m = MISURE[k];
-    return crea('div', '', crea('p', 'grande', m.scrivi(p.ora[k])), crea('p', 'cosa', k === 'visite' ? 'visite fatte' : k === 'incasso' ? 'incassati' : m.nome.toLowerCase()),
-      anno && crea('p', 'riga-crescita', pillola(anno, true), crea('span', '', w.anno)), prima && crea('p', 'riga-crescita', pillola(prima, !anno), crea('span', '', w.breve)));
-  }));
+  return crea('section', 'scheda crescente', crea('p', 'invito', 'Premi un numero per vedere la sua linea.'), crea('div', 'numeri', crea('i', 'luce'), ...VOCI.map(k => {
+    const anno = crescita(p.ora, p.un_anno_fa, k), prima = crescita(p.ora, p.prima, k), m = MISURE[k], base = p.un_anno_fa || p.prima;
+    const b = crea('button', 'numero', cheScorre(k, p.ora[k], m.scrivi, base && base[k]), crea('span', 'cosa', k === 'visite' ? 'visite fatte' : k === 'incasso' ? 'incassati' : m.nome.toLowerCase()),
+      anno && crea('span', 'riga-crescita', pillola(anno, true), crea('span', '', w.anno)), prima && crea('span', 'riga-crescita', pillola(prima, !anno), crea('span', '', w.breve)));
+    b.type = 'button'; b.dataset.misura = k; b.setAttribute('aria-pressed', k === stato.misura); b.onclick = () => cambiaMisura(k); return b;
+  })), andamento(s));
 }
 
 const VOCI = ['visite', 'incasso', 'non_presentati_perc', 'occupazione_perc'];
 function apri(nome, i) { const b = crea('button', 'apri', nome); b.type = 'button'; b.onclick = () => scegli('chi', i); return b; }
-function tabellaCrescita(p) {
-  const w = parole(p), haPrima = !!p.prima, haAnno = !!p.un_anno_fa, n = 1 + haPrima + haAnno;
-  const righe = [...DATI.strutture.map((s, i) => ({ nome: s.nome, i: i + 1, q: s.periodi[stato.periodo] })), { nome: 'Tutte insieme', i: 0, q: DATI.gruppo.periodi[stato.periodo], totale: true }];
+function cheCiSta(fai) {   // fai(false) e' la versione larga, fai(true) quella stretta
+  const larga = fai(false);
+  dopo.push(() => { if ([...larga.querySelectorAll('.gira')].some(g => g.scrollWidth > g.clientWidth + 1)) larga.replaceWith(fai(true)); });
+  return larga;
+}
+function conFilo(r, scheda) { scheda.firstChild.append(crea('div', '', filo(r.s), dettoFilo('p'))); return scheda; }
+function tabellaCrescita(p, stretto) {
+  const righe = [...DATI.strutture.map((s, i) => ({ nome: s.nome, i: i + 1, s, q: s.periodi[stato.periodo] })), { nome: 'Tutte insieme', i: 0, s: DATI.gruppo, q: DATI.gruppo.periodi[stato.periodo], totale: true }];
+  const w = parole((righe.find(r => r.q.prima) || righe[0]).q), haPrima = righe.some(r => r.q.prima), haAnno = righe.some(r => r.q.un_anno_fa), n = 1 + haPrima + haAnno;   // una colonna c'e' se almeno una struttura ce l'ha
   const diversi = righe.map(q => giorniDiversi(q.q)), uguali = new Set(diversi).size === 1 && diversi[0];
   const celle = (q, k, taglio) => {
     const anno = crescita(q.ora, q.un_anno_fa, k), prima = crescita(q.ora, q.prima, k);
     return [td('v' + taglio, MISURE[k].scrivi(q.ora[k])), haPrima && td('', pillola(prima, !haAnno, true), prima && crea('small', '', prima.diffTesto)),
       haAnno && td('', pillola(anno, true, true), anno && crea('small', '', anno.diffTesto))].filter(Boolean);
   };
-  if (stretta.matches) return crea('div', 'schede-strutture', ...righe.filter(r => !r.totale).map(r => scheda(r.nome, giorniDiversi(r.q) || r.q.ora.giorni_aperti + ' giorni aperti',
-    tabella('', r.nome + ': la crescita', [crea('tr', '', td(''), th('adesso'), haPrima && th(w.prima), haAnno && th(w.anno))], VOCI.map(k => crea('tr', '', th(MISURE[k].nome), ...celle(r.q, k, '')))))));
+  if (stretto) return crea('div', 'schede-strutture', ...righe.filter(r => !r.totale).map(r => conFilo(r, scheda(r.nome, giorniDiversi(r.q) || r.q.ora.giorni_aperti + ' giorni aperti',
+    tabella('', r.nome + ': la crescita', [crea('tr', '', td(''), th('adesso'), haPrima && th(w.prima), haAnno && th(w.anno))], VOCI.map(k => crea('tr', '', th(MISURE[k].nome), ...celle(r.q, k, ''))))))));
   const testa = [crea('tr', '', td(''), ...VOCI.map(k => th(MISURE[k].nome, 'centro taglio', n))),
-    crea('tr', 'poi', th('Struttura'), ...VOCI.flatMap(() => [th('adesso', 'taglio'), haPrima && th(w.prima), haAnno && th(w.anno)].filter(Boolean)))];
+    crea('tr', 'poi', crea('th', '', 'Struttura', dettoFilo('small')), ...VOCI.flatMap(() => [th('adesso', 'taglio'), haPrima && th(w.prima), haAnno && th(w.anno)].filter(Boolean)))];
   return scheda('La crescita, struttura per struttura', maiuscola(w.ora) + (uguali ? ' · ' + uguali : stato.periodo === 'mese' ? ', confrontato con gli stessi giorni' : ''), crea('div', 'gira', tabella('crescita', 'La crescita di ogni struttura', testa,
-    righe.map(r => crea('tr', r.totale ? 'totale' : r.i === stato.chi ? 'scelta' : '', crea('th', '', r.totale ? r.nome : apri(r.nome, r.i), !uguali && giorniDiversi(r.q) && crea('small', '', giorniDiversi(r.q))), ...VOCI.flatMap(k => celle(r.q, k, ' taglio')))))));
+    righe.map(r => crea('tr', r.totale ? 'totale' : r.i === stato.chi ? 'scelta' : '', crea('th', '', r.totale ? r.nome : apri(r.nome, r.i), filo(r.s), !uguali && giorniDiversi(r.q) && crea('small', '', giorniDiversi(r.q))), ...VOCI.flatMap(k => celle(r.q, k, ' taglio')))))));
 }
 
-function parteMesi(s) {
-  const mesi = s.mesi, ultimo = mesi.length - 1, massimo = Math.max(...mesi.slice(-13).map(m => m.visite)), alto = stretta.matches ? 90 : 118;
-  const giornoFine = data(DATI.gruppo.periodi.mese.ora.a).g, corto = m => data(m.mese).m.slice(0, 3);
-  const colonne = crea('div', 'colonne', ...mesi.slice(-13).map((m, i, v) => {
-    const ora = i === v.length - 1, b = crea('i'); b.style.height = Math.max(3, Math.round(alto * m.visite / massimo)) + 'px';
-    return crea('div', 'colonna' + (ora ? ' ora' : ''), crea('b', '', num(m.visite)), b, corto(m), crea('small', '', ora ? 'al ' + giornoFine : i === 0 || corto(m) === 'gen' ? String(data(m.mese).a) : '\u00a0'));
-  }));
-  colonne.setAttribute('aria-hidden', 'true');
-  const p = s.periodi.mese, intero = m => m && !m.dal;   // un mese cominciato a metà non si confronta con uno intero
+function parteMesi(s, stretto) {
+  const mesi = s.mesi, ultimo = mesi.length - 1, giornoFine = data(DATI.gruppo.periodi.mese.ora.a).g;
+  const p = s.periodi.mese;   // un mese cominciato a metà non si confronta con uno intero
   const confronto = mesi.map((m, k) => k === ultimo ? { prima: p.prima, anno: p.un_anno_fa }
-    : { prima: intero(m) && intero(mesi[k - 1]) ? mesi[k - 1] : null, anno: intero(m) && intero(mesi[k - 12]) ? mesi[k - 12] : null });
-  const haAnno = !telefono.matches && confronto.slice(-13).some(c => c.anno), anche = c => telefono.matches ? [] : [c];
+    : { prima: confrontabili(s, m, mesi[k - 1]) ? mesi[k - 1] : null, anno: confrontabili(s, m, mesi[k - 12]) ? mesi[k - 12] : null });
+  const haAnno = !stretto && confronto.slice(-13).some(c => c.anno), anche = c => stretto ? [] : [c];
   const righe = mesi.map((m, k) => {
     const d = data(m.mese), meta = k === ultimo ? 'fino al ' + giornoFine : m.dal ? 'dal ' + data(m.dal).g : '', c = confronto[k];
     const celle = (chiave, taglio) => {
       const prima = crescita(m, c.prima, chiave);
-      return [td('v' + taglio, MISURE[chiave].scrivi(m[chiave]), telefono.matches && crea('small', '', pillola(prima))), ...anche(td('', pillola(prima, !haAnno))), haAnno && td('', pillola(crescita(m, c.anno, chiave), true))].filter(Boolean);
+      return [td('v' + taglio, MISURE[chiave].scrivi(m[chiave]), stretto && crea('small', '', pillola(prima))), ...anche(td('', pillola(prima, !haAnno))), haAnno && td('', pillola(crescita(m, c.anno, chiave), true))].filter(Boolean);
     };
-    return crea('tr', '', crea('th', '', maiuscola(d.m) + (d.a !== data(mesi[ultimo].mese).a ? ' ' + d.a : ''), telefono.matches && crea('small', '', meta || m.giorni_aperti + ' giorni aperti')),
+    return crea('tr', '', crea('th', '', maiuscola(d.m) + (d.a !== data(mesi[ultimo].mese).a ? ' ' + d.a : ''), stretto && crea('small', '', meta || m.giorni_aperti + ' giorni aperti')),
       ...anche(td('', num(m.giorni_aperti))), ...celle('visite', ''), ...celle('incasso', ' taglio'));
   }).slice(-13).reverse();
   const testa = () => [...anche(th('sul mese prima')), haAnno && th('su un anno\u00a0fa')].filter(Boolean);
-  return scheda('Mese per mese', 'Visite di ' + (stato.chi ? s.nome : 'tutte le strutture'), colonne, crea('div', 'gira', tabella('mesi', 'Visite e incassi mese per mese', [crea('tr', '', th('Mese'), ...anche(th('Giorni aperti')), th('Visite'), ...testa(), th('Incassi', 'taglio'), ...testa())], righe)),
-    crea('p', 'nota', maiuscola(data(mesi[ultimo].mese).m) + ' non è finito: è confrontato con i primi ' + giornoFine + ' giorni degli altri mesi.' + (mesi[0].dal ? ' ' + maiuscola(data(mesi[0].mese).m) + ' comincia dal ' + data(mesi[0].dal).g + ': non si confronta con un mese intero.' : '') + (telefono.matches ? ' Sotto ogni numero, la crescita sul mese prima.' : '')));
+  return scheda('Mese per mese', 'Visite e incassi di ' + (stato.chi ? s.nome : 'tutte le strutture'), crea('div', 'gira', tabella('mesi', 'Visite e incassi mese per mese', [crea('tr', '', th('Mese'), ...anche(th('Giorni aperti')), th('Visite'), ...testa(), th('Incassi', 'taglio'), ...testa())], righe)),
+    crea('p', 'nota', maiuscola(data(mesi[ultimo].mese).m) + ' non è finito: è confrontato con i primi ' + giornoFine + ' giorni degli altri mesi.' + (mesi[0].dal ? ' ' + maiuscola(data(mesi[0].mese).m) + ' comincia dal ' + data(mesi[0].dal).g + ': non si confronta con un mese intero.' : '') + (stretto ? ' Sotto ogni numero, la crescita sul mese prima.' : '')));
 }
 
 function parteGiorni(s) {
@@ -398,24 +627,25 @@ function parteAltro(p) {
 }
 
 function conBarra(n, scritta) {
+  if (n === null) return crea('span', 'cifra', scritta);
   const b = crea('span', 'barra', crea('i')); b.firstChild.style.width = n + '%';
   return crea('span', '', b, crea('span', 'cifra', scritta));
 }
-function parteStanze() {
-  const gruppi = stato.chi ? [guarda()] : DATI.strutture, w = parole(DATI.gruppo.periodi.mese), una = gruppi[0].stanze[0], haPrima = !!una.prima, haAnno = !!una.un_anno_fa;
+function parteStanze(stretto) {
+  const gruppi = stato.chi ? [guarda()] : DATI.strutture, tutte = gruppi.flatMap(s => s.stanze), w = parole((DATI.strutture.find(s => s.periodi.mese.prima) || DATI.gruppo).periodi.mese), haPrima = tutte.some(r => r.prima), haAnno = tutte.some(r => r.un_anno_fa);
   const righe = gruppi.flatMap(s => {
-    const colonne = telefono.matches ? 3 : 4 + 2 * (haPrima + haAnno), testa = th(s.nome, '', colonne); testa.scope = 'rowgroup';
+    const colonne = stretto ? 3 : 4 + 2 * (haPrima + haAnno), testa = th(s.nome, '', colonne); testa.scope = 'rowgroup';
     return [stato.chi ? null : crea('tr', 'blocco', testa), ...s.stanze.map(r => {
       const c = (k, b) => crescita(r.ora, r[b], k), base = haAnno ? 'un_anno_fa' : 'prima', sotto = k => haPrima || haAnno ? crea('small', '', pillola(c(k, base))) : null;
-      if (telefono.matches) return crea('tr', '', th(r.nome), td('v', num(r.ora.visite), sotto('visite')), td('v', perc(r.ora.occupazione_perc), sotto('occupazione_perc')));
+      if (stretto) return crea('tr', '', th(r.nome), td('v', num(r.ora.visite), sotto('visite')), td('v', perc(r.ora.occupazione_perc), sotto('occupazione_perc')));
       return crea('tr', '', ...[th(r.nome), td('v', num(r.ora.visite)), haPrima && td('', pillola(c('visite', 'prima'), !haAnno)), haAnno && td('', pillola(c('visite', 'un_anno_fa'), true)),
         td('v taglio', conBarra(r.ora.occupazione_perc, perc(r.ora.occupazione_perc))), haPrima && td('', pillola(c('occupazione_perc', 'prima'), !haAnno)), haAnno && td('', pillola(c('occupazione_perc', 'un_anno_fa'), true)),
         td('', r.ora.mezze_senza_medico + ' su ' + r.ora.mezze)].filter(Boolean));
     })].filter(Boolean);
   });
-  const crescite = telefono.matches ? [] : [haPrima && th(w.prima), haAnno && th(w.anno)].filter(Boolean), sotto = telefono.matches && (haAnno ? w.anno : w.prima);
+  const crescite = stretto ? [] : [haPrima && th(w.prima), haAnno && th(w.anno)].filter(Boolean), sotto = stretto && (haAnno ? w.anno : w.prima);
   return scheda('Le stanze', maiuscola(w.ora) + ', quante visite e quanto sono state occupate' + (sotto ? '; sotto, la crescita ' + sotto : ''), crea('div', 'gira', tabella('stanze', 'La crescita di ogni stanza',
-    [crea('tr', '', ...[th('Stanza'), th('Visite'), ...crescite, th('Occupazione', telefono.matches ? '' : 'taglio'), ...crescite.map(e => e.cloneNode(true)), !telefono.matches && th('Mezze giornate senza medico')].filter(Boolean))], righe)));
+    [crea('tr', '', ...[th('Stanza'), th('Visite'), ...crescite, th('Occupazione', stretto ? '' : 'taglio'), ...crescite.map(e => e.cloneNode(true)), !stretto && th('Mezze giornate senza medico')].filter(Boolean))], righe)));
 }
 
 function vistaOggi() {
@@ -432,8 +662,8 @@ function vistaOggi() {
 function vistaPeriodo() {
   const s = guarda(), p = s.periodi[stato.periodo], nome = PERIODI.find(x => x[0] === stato.periodo)[1], a = data(p.ora.a), mese = stato.periodo.startsWith('mese');
   const titolo = mese ? maiuscola(a.m) + ' ' + a.a + (stato.periodo === 'mese' ? ', dal 1° al ' + a.g : '') : 'Settimana ' + (data(p.ora.da).m === a.m ? 'dal ' + data(p.ora.da).g + ' al ' + a.g + ' ' + a.m : tratto(p.ora)) + ' ' + a.a;
-  return [crea('div', 'testata', crea('p', 'sopra', nome + ' · ' + nomeChi()), crea('h1', '', titolo), frase(p)), striscia(p), tabellaCrescita(p),
-    crea('div', 'due', parteMesi(s), crea('div', 'pila', parteGiorni(s), parteAltro(p))), mese && stato.periodo === 'mese' && parteStanze(),
+  return [crea('div', 'testata', crea('p', 'sopra', nome + ' · ' + nomeChi()), crea('h1', '', titolo), frase(p)), numeri(s, p), cheCiSta(x => tabellaCrescita(p, x)),
+    crea('div', 'due', s.mesi.length > 0 && cheCiSta(x => parteMesi(s, x)), crea('div', 'pila', parteGiorni(s), parteAltro(p))), mese && stato.periodo === 'mese' && cheCiSta(parteStanze),
     crea('p', 'sopra', 'Verde è una buona notizia, rosso no: per i non presentati, i disdetti e le mezze giornate senza medico è meglio scendere. In grigio quello che cambia poco: meno del 2% (o di 1 punto) contando la media per giorno aperto, così un mese con meno giorni non diventa rosso per questo. La differenza fra due percentuali si conta in punti: dal 40% al 45% sono +5 punti.')].filter(Boolean);
 }
 
@@ -441,25 +671,36 @@ function vistaPeriodo() {
 function voce(testo, ic, acceso, premi, corto) {
   const b = crea('button', 'voce', icona(ic), crea('span', '', corto || testo)); b.type = 'button'; b.title = testo; if (acceso) b.setAttribute('aria-current', 'true'); b.onclick = premi; return b;
 }
-function scegli(chiave, valore) { stato[chiave] = valore; disegna(); scrollTo(0, 0); }
-function cambiaAspetto() { document.documentElement.classList.toggle('scuro'); disegna(); }
+const COMANDI = '.lato button, .alto button, .telefono select, .telefono button, .basso button';   // dopo aver ridisegnato, il fuoco torna qui
+function scegli(chiave, valore) { stato[chiave] = valore; disegna(); scrollTo(0, 0); document.querySelector('[role="status"]').textContent = [...document.querySelector('.testata').children].map(e => e.textContent).join('. '); }
+// qui i dati sono sempre gli stessi: nella pagina vera legge quelli nuovi, e la vista si rifa' solo se cambiano
+function gira(b) { if (!calma.matches) b.firstChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 700, easing: 'ease-in-out' }); }
+function cambiaAspetto() { document.documentElement.classList.toggle('scuro'); ridisegna(); }
+function ridisegna() { fermo = true; disegna(); fermo = false; document.querySelector('main').classList.add('ferma'); }   // la stessa vista, senza movimenti: finestra, telefono girato, stampa, aspetto
 function disegna() {
+  const col = document.activeElement, posto = [...document.querySelectorAll(COMANDI)].indexOf(col), dentro = col.closest('main');
   const gruppo = (titolo, ...voci) => { const n = crea('nav', 'gruppo', crea('h2', '', titolo), ...voci); n.setAttribute('aria-label', titolo); return n; };
   const periodi = corto => PERIODI.map(([k, t, ic, c]) => voce(t, ic, stato.periodo === k, () => scegli('periodo', k), corto && c));
   const nomi = ['Tutte le strutture', ...DATI.strutture.map(s => s.nome)], scuro = document.documentElement.classList.contains('scuro');
   document.querySelector('.lato').replaceChildren(crea('div', 'nome', crea('b', '', 'Cruscotto'), crea('span', '', 'del gruppo')), gruppo('Periodo', ...periodi()), gruppo('Strutture', ...nomi.map((n, i) => voce(n, i ? 'casa' : 'tutte', stato.chi === i, () => scegli('chi', i)))),
     crea('div', 'fondo-menu gruppo', voce(scuro ? 'Aspetto chiaro' : 'Aspetto scuro', scuro ? 'sole' : 'luna', false, cambiaAspetto)));
-  const adesso = DATI.adesso ? String(DATI.adesso).slice(11, 16) : '10:31', aggiorna = () => { const b = crea('button', 'bottone', icona('aggiorna'), 'Aggiorna'); b.type = 'button'; b.onclick = disegna; return b; };
+  const adesso = DATI.adesso ? String(DATI.adesso).slice(11, 16) : '10:31', aggiorna = () => { const b = crea('button', 'bottone', icona('aggiorna'), 'Aggiorna'); b.type = 'button'; b.onclick = () => gira(b); return b; };
   const nome = PERIODI.find(x => x[0] === stato.periodo)[1];
   document.querySelector('.alto').replaceChildren(crea('div', 'percorso', crea('span', '', 'Cruscotto'), crea('span', '', nomeChi()), crea('span', '', nome)), crea('div', 'alto-destra', crea('span', 'stato', crea('span', '', 'dati delle ', crea('b', '', adesso))), aggiorna()));
   const scelta = crea('select', '', ...nomi.map((n, i) => { const o = crea('option', '', n); o.value = i; o.selected = i === stato.chi; return o; })); scelta.setAttribute('aria-label', 'Struttura'); scelta.onchange = () => scegli('chi', +scelta.value);
-  const giro = crea('button', 'quadro', icona('aggiorna')); giro.type = 'button'; giro.setAttribute('aria-label', 'Aggiorna i dati'); giro.onclick = disegna;
+  const giro = crea('button', 'quadro', icona('aggiorna')); giro.type = 'button'; giro.setAttribute('aria-label', 'Aggiorna i dati'); giro.onclick = () => gira(giro);
   document.querySelector('.telefono').replaceChildren(crea('div', '', crea('span', 'tendina', scelta, icona('giu')), crea('span', 'stato', crea('span', '', crea('b', '', adesso))), giro));
   document.querySelector('.basso').replaceChildren(...periodi(true));
-  const main = document.querySelector('main'); main.style.cssText = 'display:flex;flex-direction:column;gap:' + (stretta.matches ? 12 : 18) + 'px';
-  main.replaceChildren(...(stato.periodo === 'oggi' ? vistaOggi() : vistaPeriodo()));
+  const main = document.querySelector('main'); main.className = 'vista';
+  linee = {}; dopo = []; if (!disegni) main.classList.add('prima-volta');
+  const tipo = stato.periodo === 'oggi' ? '' : aSettimane() ? 'settimane' : 'mesi'; nascono = !!tipo && !nate.has(tipo); nate.add(tipo); disegni++; attesa = nascono && punti(guarda()).some(p => p.prima) ? ATTESA : 0;
+  main.replaceChildren(...(stato.periodo === 'oggi' ? vistaOggi() : vistaPeriodo())); posaLuce(true); dopo.forEach(f => f());
+  const torna = dentro ? document.querySelector('h1') : document.querySelectorAll(COMANDI)[posto]; if (dentro) torna.tabIndex = -1; if (torna) torna.focus({ preventScroll: true });
 }
-for (const m of [stretta, telefono]) m.addEventListener('change', disegna);
+document.addEventListener('pointerdown', e => { const l = document.querySelector('.linea.segue'); if (l && !l.contains(e.target)) l.onblur(); });
+let larga = 0;   // la linea si ridisegna quando cambia la larghezza
+new ResizeObserver(([x]) => { const w = Math.round(x.contentRect.width); if (larga && w !== larga) ridisegna(); larga = w; }).observe(document.querySelector('.pagina'));
+for (const q of [telefono, matchMedia('print')]) q.addEventListener('change', ridisegna);
 const chiesto = new URLSearchParams(location.search); if (chiesto.get('periodo')) stato.periodo = chiesto.get('periodo'); if (chiesto.get('chi')) stato.chi = +chiesto.get('chi'); if (chiesto.get('scuro')) document.documentElement.classList.add('scuro');
 disegna();
 </script>

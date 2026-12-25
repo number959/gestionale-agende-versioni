@@ -15,8 +15,9 @@ dei numeri e i pacchetti «oggi» e «storico».
   da liste fisse; i tre pacchetti solo se passano il controllo, rifatti una
   volta se un salvataggio li prende a meta';
 - la pagina (static/cruscotto_online/): niente HTML scritto da testo, niente
-  indirizzi fuori dal programma, niente titolo del prototipo. Il resto della
-  pagina lo provano, nel browser, prove_cruscotto_online_browser.py.
+  indirizzi fuori dal programma, niente titolo del prototipo, e i colori dei
+  testi che si leggono bene sui loro fondi. Il resto della pagina lo provano,
+  nel browser, prove_cruscotto_online_browser.py.
 Dal passo 2:
 - gli orari fissi dei giorni di invio (le chiusure, gli appuntamenti attivi
   fuori dalle sale operatorie), «prossimo» e «fine giornata» nei pacchetti;
@@ -61,6 +62,7 @@ import ambulatori  # noqa: E402
 import cassa  # noqa: E402
 import cruscotto_online as CO  # noqa: E402
 import live  # noqa: E402
+import marchio  # noqa: E402
 import modelli  # noqa: E402
 import servizi  # noqa: E402
 from modelli import (crea_sessione, Struttura, Risorsa, Operatore, Paziente, Turno, Appuntamento,  # noqa: E402
@@ -1471,14 +1473,14 @@ def prova_pagina_senza_html_dai_dati():
     assert 'createElement' in js and 'textContent' in js, 'cruscotto.js non disegna niente'
     assert '<noscript>Per vedere il cruscotto serve JavaScript.</noscript>' in html, html
     # nessun indirizzo fuori dal programma: solo la regola CSP e la lettura delle buste nominano
-    # raw.githubusercontent.com (per il passo 2)
+    # raw.githubusercontent.com (per il passo 2); quello di w3.org e' il nome dei disegni SVG, e nessuno lo legge
     senza_csp = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', html)
     assert senza_csp != html, 'manca la regola CSP'
     for nome, testo in (('index.html', senza_csp), ('cruscotto.css', css)):
         for vietato in ('googleapis', 'http://', 'https://'):
             assert vietato not in testo, (nome, vietato)
-    assert set(re.findall(r'https?://[\w.-]+', js)) == {'https://raw.githubusercontent.com'}, \
-        re.findall(r'https?://[\w.-]+', js)
+    assert set(re.findall(r'https?://[\w./-]+', js)) == {'https://raw.githubusercontent.com/', 'http://www.w3.org/2000/svg'}, \
+        re.findall(r'https?://[\w./-]+', js)
     with open(PROTOTIPO, encoding='utf-8') as f:
         titolo = re.search(r'<title>(.*?)</title>', f.read(), re.S).group(1).strip()
     # il messaggio dice solo dove: il titolo non si scrive nemmeno qui
@@ -1498,6 +1500,27 @@ def prova_pagina_prima_dello_script():
     assert re.search('<p [^>]*id="troppo-vecchio">%s</p>' % re.escape(TROPPO_VECCHIO), corpo), corpo
 
 
+def prova_contrasto():
+    """I colori scritti in cruscotto.css: ogni testo contro ogni fondo su cui sta, almeno 4,5 a 1, nell'aspetto chiaro e
+    in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi."""
+    fondi = {'testo': 'fondo superficie menu incasso tinta', 'medio': 'fondo superficie menu incasso',
+             'tenue': 'fondo superficie menu incasso tinta chiuso', 'blu-testo': 'superficie menu incasso tinta',
+             'su-pieno': 'blu blu-premuto', 'bene': 'superficie incasso tinta bene-fondo',
+             'male': 'superficie incasso tinta male-fondo', 'errore': 'errore-fondo', 'sabbia': 'sabbia-fondo'}
+    with open(os.path.join(PAGINA, 'cruscotto.css'), encoding='utf-8') as f:
+        css = re.sub(r'/\*.*?\*/', '', f.read(), flags=re.S)
+    colori = [dict(re.findall(r'--([\w-]+):\s*(#[0-9A-F]{6});', re.search(re.escape(aspetto) + r'\s*{([^}]*)}', css).group(1)))
+              for aspetto in (':root', ':root[data-aspetto="scuro"]')]
+    assert set(colori[1]) <= set(colori[0]), 'un colore solo nello scuro: %s' % (set(colori[1]) - set(colori[0]))
+    usati = set(re.findall(r'(?<![\w-])color:\s*([^;}]+)', css))
+    assert usati == {'inherit'} | {'var(--%s)' % testo for testo in fondi}, usati
+    for aspetto, scritti in (('chiaro', colori[0]), ('scuro', {**colori[0], **colori[1]})):
+        for testo, dove in fondi.items():
+            for fondo in dove.split():
+                c = marchio.contrasto(scritti[testo], scritti[fondo])
+                assert c >= 4.5, '%s: %s su %s è %.2f' % (aspetto, testo, fondo, c)
+
+
 if __name__ == '__main__':
     for f in (prova_oggi_conta_come_il_riepilogo, prova_oggi_da_confermare_e_mezze, prova_niente_dati_personali,
               prova_vettori_python, prova_vettori_dal_generatore, prova_oggi_passa_il_controllo,
@@ -1512,7 +1535,7 @@ if __name__ == '__main__':
               prova_finestra, prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
-              prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script):
+              prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script, prova_contrasto):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)
