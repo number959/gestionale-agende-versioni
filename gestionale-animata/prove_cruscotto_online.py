@@ -810,27 +810,54 @@ def prova_crescita_come_il_riepilogo():
 
 
 def prova_inizio():
-    """Le prove messe prima dell'inizio vero non contano; poche visite, ma da sempre, non sono prove."""
+    """Le prove messe prima dell'inizio vero non contano: le separa dal lavoro un vuoto, o quanti appuntamenti hanno.
+    Poche visite, ma da sempre, una chiusura o una crescita non sono la fine delle prove."""
     d = date
-    for prove, inizio in (
-            ((), d(2026, 10, 14)),                                                  # nessuna prova
-            ((d(2026, 10, 1),), d(2026, 10, 14)),
-            ((d(2026, 10, 8),), d(2026, 10, 12)),                  # il vuoto, di 4 giorni, e' giusto il doppio
-            ((d(2026, 9, 3), d(2026, 9, 9), d(2026, 10, 2)), d(2026, 10, 26)),      # sparse in due mesi
-            ((d(2026, 9, 15), d(2026, 9, 16), d(2026, 9, 17)), d(2026, 10, 12)),    # tre giorni di fila
-            (lavorativi(d(2026, 9, 14), d(2026, 9, 19)), d(2026, 10, 12)),          # sei: di piu' sarebbe lavoro
-            ((d(2026, 9, 29), d(2026, 9, 30)), d(2026, 10, 12)),
-            ((d(2025, 10, 14),), d(2026, 10, 14)),                                  # l'anno sbagliato
-            ((d(2025, 10, 14), d(2026, 10, 1)), d(2026, 10, 14))):                  # l'anno sbagliato, e una prova
-        # tre settimane di lavoro, un mese di chiusura e altre visite: conta solo che cosa viene subito dopo le prove
-        lavoro = lavorativi(inizio, inizio + timedelta(days=20)) + lavorativi(inizio + timedelta(days=50),
-                                                                              inizio + timedelta(days=60))
-        trovato = CO._da_quando({g.isoformat() for g in [*prove, *lavoro]})
-        assert trovato == inizio.isoformat(), (prove, inizio, trovato)
-    # quattro visite al mese per due anni: ogni mese ha il suo vuoto di 15 giorni, non e' la fine delle prove
-    assert CO._da_quando({'%d-%02d-%d' % (a, m, g) for a in (2025, 2026) for m in range(1, 13)
-                          for g in (10, 15, 20, 25)}) == '2025-01-10'
-    assert CO._da_quando({'2026-10-14'}) is None
+
+    def da_quando(*gruppi):
+        """Ogni gruppo: dei giorni, e quanti appuntamenti hanno. Dall'ultimo al primo, perche' l'ordine non conta."""
+        return CO._da_quando({g.isoformat(): n for giorni, n in gruppi for g in reversed(giorni)})
+    # le prove, l'inizio, e fino a quanti appuntamenti al giorno sono prove, con quattro dopo: quattro, basta il vuoto;
+    # tre, sono piu' di sei giorni, serve il vuoto e che siano meno di quelli veri; uno, un terzo, senza un vuoto lungo
+    for prove, inizio, massimo in (
+            ((), d(2026, 10, 14), 1),                                                  # nessuna prova
+            ((d(2026, 10, 1),), d(2026, 10, 14), 4),
+            ((d(2026, 10, 8),), d(2026, 10, 12), 4),                  # il vuoto, di 4 giorni, e' giusto il doppio
+            ((d(2026, 9, 3), d(2026, 9, 9), d(2026, 10, 2)), d(2026, 10, 26), 4),      # sparse in due mesi
+            ((d(2026, 9, 15), d(2026, 9, 16), d(2026, 9, 17)), d(2026, 10, 12), 4),    # tre giorni di fila
+            (lavorativi(d(2026, 9, 14), d(2026, 9, 19)), d(2026, 10, 12), 4),          # sei
+            ((d(2026, 9, 29), d(2026, 9, 30)), d(2026, 10, 12), 4),
+            ((d(2025, 10, 14),), d(2026, 10, 14), 4),                                  # l'anno sbagliato
+            ((d(2025, 10, 14), d(2026, 10, 1)), d(2026, 10, 14), 4),                   # l'anno sbagliato, e una prova
+            (lavorativi(d(2026, 9, 14), d(2026, 9, 21)), d(2026, 10, 12), 3),          # sette giorni di fila
+            (lavorativi(d(2026, 9, 14), d(2026, 9, 24)), d(2026, 10, 12), 3),          # dieci
+            (lavorativi(d(2026, 9, 14), d(2026, 9, 26)), d(2026, 10, 12), 3),          # dodici
+            (lavorativi(d(2026, 9, 14), d(2026, 10, 10)), d(2026, 10, 12), 1),         # ventiquattro, senza vuoto
+            ((d(2026, 10, 12),), d(2026, 10, 14), 1)):                                 # lunedi, e l'inizio mercoledi
+        # sette giorni di lavoro, un mese di chiusura e altre visite: conta solo che cosa viene subito dopo le prove
+        lavoro = lavorativi(inizio, inizio + timedelta(days=7)) + lavorativi(inizio + timedelta(days=37),
+                                                                             inizio + timedelta(days=60))
+        for n in range(1, massimo + 1):
+            trovato = da_quando((prove, n), (lavoro, 4))
+            assert trovato == inizio.isoformat(), (prove, n, inizio, trovato)
+    # due settimane di prove, dal lunedi al venerdi, e dal lunedi dopo trenta al giorno, 12 il sabato: fino a un terzo
+    # della media, che e' 27, sono prove
+    prove = [g for g in lavorativi(d(2026, 9, 28), d(2026, 10, 9)) if g.weekday() < 5]
+    lavoro = lavorativi(d(2026, 10, 12), d(2026, 10, 31))
+    for n, inizio in ((3, '2026-10-12'), (9, '2026-10-12'), (10, '2026-09-28')):
+        trovato = da_quando((prove, n), (lavoro, 30), ([g for g in lavoro if g.weekday() == 5], 12))
+        assert trovato == inizio, (n, trovato)
+    # l'inizio il 7 dicembre, chiusa l'8 e dal 24 al 6 gennaio, una visita sola il 18: dodici giorni, ma di lavoro
+    lavoro = [g for g in lavorativi(d(2026, 12, 7), d(2026, 12, 23)) + lavorativi(d(2027, 1, 7), d(2027, 1, 30))
+              if g.weekday() < 5 and g != d(2026, 12, 8)]
+    assert da_quando((lavoro, 4), ([d(2026, 12, 18)], 1)) == '2026-12-07'
+    # chi lavora da 34 giorni e poi fa dieci volte tanto e' cresciuto davvero: le prove si cercano nei primi 24
+    assert da_quando((lavorativi(d(2026, 9, 2), d(2026, 10, 10)), 1),
+                     (lavorativi(d(2026, 10, 12), d(2026, 11, 7)), 10)) == '2026-09-02'
+    # quattro visite al mese per due anni, e un giorno con ventiquattro: ogni mese ha il suo vuoto di 15 giorni
+    al_mese = [d(a, m, g) for a in (2025, 2026) for m in range(1, 13) for g in (10, 15, 20, 25)]
+    assert da_quando((al_mese, 1), ([d(2025, 3, 10)], 24)) == '2025-01-10'
+    assert da_quando(([d(2026, 10, 14)], 4)) is None
 
 
 def prova_appuntamenti_di_prova():
@@ -845,6 +872,16 @@ def prova_appuntamenti_di_prova():
         'settimana': ['prima'], 'settimana_scorsa': ['prima'], 'mese': [], 'mese_scorso': []}, x['periodi']
     for y in x['mesi'] + x['settimane'] + [x['periodi'][k]['prima'] for k in ('settimana', 'settimana_scorsa')]:
         assert y['appuntamenti']['totale'] == 4 * y['giorni_aperti'] > 0, y
+    # dieci giorni di prova con una visita, dal 14 settembre, e l'inizio vero lunedi 12 ottobre con quattro
+    solo_visite(s, lavorativi(date(2026, 10, 12), date(2026, 11, 19)), ore=(9, 10, 11, 12))
+    amb, fintini = stanza_e_medico(s)
+    for g in lavorativi(date(2026, 9, 14), date(2026, 9, 24)):
+        visita(s, amb, fintini, g, time(9), 'ARRIVATO')
+    s.commit()
+    x = centro_nord(s, datetime(2026, 11, 20, 10))
+    assert [m['da'] for m in x['mesi']] == ['2026-10-12', '2026-11-01'], x['mesi']
+    assert x['settimane'][0]['da'] == '2026-10-12', x['settimane']
+    assert 'prima' not in x['periodi']['mese'] and 'prima' not in x['periodi']['mese_scorso'], x['periodi']
     s.close()
 
 
@@ -967,8 +1004,10 @@ def prova_confronto_senza_visite():
     piu' di una settimana, e anche se non ne ha nessuna."""
     s, nord = mondo()
     amb, fintini = stanza_e_medico(s)
-    for g in lavorativi(date(2026, 3, 10), date(2026, 3, 17)):      # sette giorni di marzo: ha cominciato li'
-        visita(s, amb, fintini, g, time(9), 'ARRIVATO')
+    # sette giorni di marzo con due visite, piu' della media di novembre e dicembre: ha cominciato li'
+    for g in lavorativi(date(2026, 3, 10), date(2026, 3, 17)):
+        for ora_visita in (time(9), time(10)):
+            visita(s, amb, fintini, g, ora_visita, 'ARRIVATO')
     # ottobre: nessuna visita, poi una giovedi 8, poi anche una mercoledi 7
     for g, visite in ((None, 0), (date(2026, 10, 8), 1), (date(2026, 10, 7), 2)):
         if g:
@@ -986,10 +1025,10 @@ def prova_incassato():
     """La cassa si usa da meta' novembre 2026: «incassato» c'e' solo dove si usava gia' per tutto il periodo."""
     s, nord = mondo()
     settimanali(s, date(2024, 10, 1), pagate_dal=date(2026, 11, 16))        # la prima pagata e' di giovedi 19
-    # le tre di mercoledi 9 pagate giovedi 10: con due giorni di fila in fondo, il vuoto prima sembrerebbe la fine delle
-    # prove (_da_quando), finche' i pagamenti sono cosi' pochi
+    # le tre di mercoledi 9 pagate prima, giovedi 19 novembre: in fondo, finche' i pagamenti sono cosi' pochi,
+    # sembrerebbero l'inizio vero, e quelli di novembre delle prove (_da_quando)
     for a in s.scalars(select(Appuntamento).where(Appuntamento.pagato_il == datetime(2026, 12, 9, 12))):
-        a.pagato_il = datetime(2026, 12, 10, 12)
+        a.pagato_il = datetime(2026, 11, 19, 12)
     s.commit()
     x = centro_nord(s)
     assert len(x['mesi']) == 26 and [m['da'] for m in x['mesi'] if 'incassato' in m] == ['2026-12-01'], x['mesi']
@@ -999,8 +1038,25 @@ def prova_incassato():
         ('settimana', 'prima'), ('settimana_scorsa', 'prima')}, x['periodi']
     for y in x['mesi'] + x['settimane'] + [v[b] for v in x['periodi'].values() for b in ('prima', 'anno')]:
         come_il_riepilogo(s, nord, y)
-    # le due visite del 3 e del 10, le tre di mercoledi 9 e i 25 euro in contanti di giovedi 10
-    assert x['mesi'][-1]['incassato'] == {'numero': 6, 'cent': 10000 + 13000 + 2500}, x['mesi'][-1]
+    # le due visite del 3 e del 10 e i 25 euro in contanti di giovedi 10
+    assert x['mesi'][-1]['incassato'] == {'numero': 3, 'cent': 10000 + 2500}, x['mesi'][-1]
+    s.close()
+
+
+def prova_pagamento_di_prova():
+    """Un pagamento di prova il primo dicembre, e venti al giorno da giovedi 10, quando si comincia a usare la cassa:
+    dicembre non ha «incassato»."""
+    s, nord = mondo()
+    solo_visite(s, lavorativi(date(2026, 11, 2), date(2026, 12, 9)))
+    # visite di novembre pagate a dicembre: un pagamento conta nel giorno in cui e' fatto
+    for n, a in enumerate(s.scalars(select(Appuntamento).order_by(Appuntamento.inizio)).all()[:21]):
+        a.pagato_cent, a.pagamento, a.pagato_il = 5000, 'POS', datetime(2026, 12, 10 if n else 1, 12)
+    s.commit()
+    x = centro_nord(s)
+    assert x['mesi'][-1]['da'] == '2026-12-01' and '"incassato"' not in json.dumps(x), x['mesi']
+    # la prova non e' a vuoto: i pagamenti ci sono, nei giorni
+    assert {g['data']: g['incassi']['numero'] for g in x['giorni'] if g['incassi']['numero']} == {
+        '2026-12-01': 1, '2026-12-10': 20}, x['giorni']
     s.close()
 
 
@@ -1419,8 +1475,8 @@ if __name__ == '__main__':
               prova_reparto_senza_incassi, prova_interventi, prova_struttura_vuota, prova_crescita_come_il_riepilogo,
               prova_inizio, prova_appuntamenti_di_prova, prova_poche_visite,
               prova_mesi_da_quando, prova_settimane, prova_confronto_chiuso, prova_confronto_senza_visite,
-              prova_incassato, prova_pagamenti_di_oggi, prova_turni_delle_date_chieste, prova_indirizzi,
-              prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
+              prova_incassato, prova_pagamento_di_prova, prova_pagamenti_di_oggi, prova_turni_delle_date_chieste,
+              prova_indirizzi, prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
               prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
