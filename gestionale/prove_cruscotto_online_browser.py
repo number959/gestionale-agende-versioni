@@ -45,16 +45,34 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   dati: riprovo tra poco») e quella dopo legge di nuovo; una data che non e' un testo ({"toString": 0}) in una
   struttura: lei in rosso, nessun errore JavaScript, e il giro dei 120 secondi rilegge lo stesso oggi.json; se
   decidere se rileggere lo storico si rompe, il giro non si ferma e li rilegge tutti e due;
+- pages_*: la pagina come sta su GitHub Pages (passo 2), con le buste chiuse dal programma (cruscotto_busta.chiudi) e
+  tutto finto: nessuna richiesta esce dal PC. pages_direzione: nomi e numeri come la pagina locale, gli incassi, la
+  chiave mai in CruscottoOnline o in window; pages_reparto: si leggono solo i file reparto-* e non c'e' «incass», anche
+  con «?pubblico=direzione» nell'indirizzo. Fermano tutto, con il loro testo da solo nella pagina: un collegamento
+  senza chiave o copiato male, un'altra pagina intorno, un service worker (che si toglie), niente https, un browser
+  troppo vecchio, la chiave sbagliata e quella sostituita, anche a pagina aperta. Restano al posto dei numeri di quel
+  file, e la pagina rilegge ogni 120 secondi: la chiave nuova non ancora usata, un formato piu' nuovo, nessun dato, la
+  rete che manca; una busta rotta da' «dati non validi» e l'altro file si vede lo stesso. Un collegamento nuovo
+  incollato nella stessa scheda ricarica la pagina, anche ferma. Ogni prova finisce guardando gli indirizzi chiesti (la
+  chiave non c'e' mai, e la pagina non dice il suo nel Referer), gli errori JavaScript e della CSP;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
 Il browser ha l'ora di un fuso lontano: la pagina deve ragionare in ora italiana lo stesso. Non cambia i dati di prova."""
+import base64
+import functools
 import json
 import os
 import re
 import sys
+import urllib.request
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
+from unittest import mock
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as Scaduto, sync_playwright
+
+import cruscotto_busta      # solo per chiudere le buste: il database del programma non si apre
 
 B = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:5000').rstrip('/')
 PAGINA = B + '/cruscotto-online/'
@@ -69,6 +87,21 @@ APPENA = {'settimana': 'La settimana è appena cominciata: i primi numeri arriva
           'mese': 'Il mese è appena cominciato: i primi numeri arrivano domani'}
 METODI = {'contanti': 'contanti', 'pos': 'POS / carta', 'bonifico': 'bonifico', 'assegno': 'assegno', 'altro': 'altro'}
 RETE = 'non riesco a leggere i dati: riprovo tra poco'
+NON_VALIDI = 'dati non validi: non li mostro'
+# il cruscotto su GitHub Pages: gli indirizzi (tutti finti, li serve pages()), le chiavi e i testi a pagina intera
+ORG = 'organizzazione-finta'
+CRUSCOTTO = 'https://%s.github.io/cruscotto/' % ORG
+RAW = 'https://raw.githubusercontent.com/%s/dati-1/main/' % ORG
+CHIAVI = {'direzione': bytes(range(32)), 'reparto': bytes(range(32, 64))}
+IFRAME = "Il cruscotto non si apre dentro un'altra pagina."
+ESTRANEO = ("In questo browser c'era un programma estraneo legato al cruscotto: l'ho tolto. Avvisa Giovanni e non usare "
+            "questo collegamento finché non te ne dà uno nuovo.")
+SOLO_HTTPS = 'Il cruscotto si apre solo dal suo collegamento https.'
+TROPPO_VECCHIO = ('Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, Firefox o '
+                  'Safari aggiornati.')
+SENZA_CHIAVE = 'Per vedere il cruscotto serve il collegamento completo, con la chiave. Chiedilo a Giovanni, di persona.'
+NON_APRE = 'Questo collegamento non apre i dati: forse è incompleto o copiato male. Chiedi a Giovanni quello giusto.'
+SOSTITUITO = 'Questo collegamento è stato sostituito. Chiedi quello nuovo.'
 try:
     ROMA = ZoneInfo('Europe/Rome')
 except Exception:   # su Windows senza il pacchetto tzdata il fuso di Roma manca: vale l'ora del PC, che è italiana
@@ -330,6 +363,123 @@ def inventato(pubblico, *strutture, creato='2026-12-10T06:00', prossimo=None):
     return json.loads(json.dumps({'formato': 1, 'tipo': 'storico', 'pubblico': pubblico, 'creato': creato,
                                   'prossimo': prossimo, 'strutture': uscita}))
 
+
+# ------------------------------------------------------------------------------------------ il cruscotto su GitHub Pages
+def chiuse(dati, pubblico, generazione=1, chiave=None):
+    """I due file del pubblico come il programma li manda su GitHub: {nome: busta}. dati: i pacchetti in chiaro, 'oggi' e
+    lo storico di ogni pubblico."""
+    return {'%s-%s.json' % (pubblico, x['tipo']): cruscotto_busta.chiudi(x, chiave or CHIAVI[pubblico], pubblico,
+                                                                       generazione)
+            for x in (dati['oggi'], dati[pubblico])}
+
+
+def chiusa(byte, tipo='oggi'):
+    """Una busta della Direzione chiusa bene, ma con questi byte al posto del pacchetto."""
+    vera, finto = json.dumps, {'tipo': tipo, 'pubblico': 'direzione'}
+
+    def dumps(x, **altro):
+        return SimpleNamespace(encode=lambda _: byte) if x is finto else vera(x, **altro)
+
+    with mock.patch.object(json, 'dumps', dumps), mock.patch.object(cruscotto_busta, 'MASSIMO', len(byte)):
+        return cruscotto_busta.chiudi(finto, CHIAVI['direzione'], 'direzione', 1)
+
+
+def frammento(pubblico, generazione=1):
+    """La fine del collegamento che il programma da' al pubblico: «#p=direzione.1&k=…»."""
+    return '#' + cruscotto_busta.collegamento(ORG, pubblico, CHIAVI[pubblico], generazione).split('#')[1]
+
+
+@functools.lru_cache(maxsize=None)
+def file_della_pagina(nome):
+    """Un file della pagina dal programma di prova ('' e' index.html): il corpo e il Content-Type."""
+    with urllib.request.urlopen(PAGINA + nome) as r:
+        return r.read(), r.headers['Content-Type']
+
+
+def pages(pg, buste, dopo, dentro=None):
+    """Apre la pagina come sta su GitHub Pages: CRUSCOTTO + dopo (il frammento del collegamento) o, con dentro, un'altra
+    pagina che la tiene in un iframe. E' tutto finto: i file sono quelli del programma di prova, con solo il corpo e il
+    Content-Type, senza le intestazioni del programma; buste ({nome: testo}, None: la rete manca) e' quello che c'e' in
+    dati-1, e si puo' cambiare a pagina aperta. Ogni altra richiesta si interrompe e si conta. Da' quello che ha visto."""
+    visto = SimpleNamespace(richieste=[], raw=[], interrotte=[], errori=[], k=re.findall('k=([^&]+)', dopo))
+
+    def richiesta(r):
+        visto.richieste.append((r.url, r.headers.get('referer', '')))
+        if r.url.startswith(RAW):
+            visto.raw.append(r.url[len(RAW):])
+
+    def console(m):     # una busta che non c'e' o che non arriva non e' un errore della pagina, ma il browser lo scrive
+        if m.type == 'error' and not (m.text.startswith('Failed to load resource') and m.location['url'].startswith(RAW)):
+            visto.errori.append(m.text)
+
+    def interrompi(r):
+        visto.interrotte.append(r.request.url)
+        r.abort()
+
+    def un_file(r):
+        nome = r.request.url.split('?')[0][len(CRUSCOTTO):]
+        if nome not in ('', 'cruscotto.css', 'cruscotto.js') and not nome.startswith('fonts/'):
+            return interrompi(r)
+        corpo, tipo = file_della_pagina(nome)
+        r.fulfill(status=200, content_type=tipo, body=corpo)
+
+    def una_busta(r):
+        testo = buste.get(r.request.url[len(RAW):], '')
+        if testo is None:
+            return r.abort()
+        r.fulfill(status=200 if testo else 404, content_type='application/json',
+                  headers={'Access-Control-Allow-Origin': '*'}, body=testo)
+
+    pg.on('request', richiesta)
+    pg.on('pageerror', lambda e: visto.errori.append(str(e)))
+    pg.on('console', console)
+    pg.route('**/*', interrompi)        # la rotta scritta dopo vale prima: qui arriva solo quello che le altre lasciano
+    pg.route('**/favicon.ico', lambda r: r.fulfill(status=404))
+    pg.route(CRUSCOTTO + '**', un_file)
+    pg.route(RAW + '*', una_busta)
+    if dentro:
+        pg.route(dentro, lambda r: r.fulfill(status=200, content_type='text/html',
+                                             body='<iframe src="%s"></iframe>' % (CRUSCOTTO + dopo).replace('&', '&amp;')))
+    pg.goto(dentro or CRUSCOTTO + dopo)
+    return visto
+
+
+def aspetta(pg, sel):
+    """Aspetta un elemento al massimo 10 secondi: se non arriva, la prova dice che cosa c'e' al suo posto e le altre
+    vanno avanti."""
+    try:
+        pg.wait_for_selector(sel, timeout=10000)
+    except Scaduto:
+        pass
+
+
+def aperta(pg):
+    """Aspetta i numeri su Pages: prima i controlli d'avvio (aria-busy c'e' da quando la pagina parte), poi la lettura."""
+    aspetta(pg, '#vista[aria-busy]')
+    aspetta(pg, '#aggiorna:enabled')
+
+
+def messaggio(pg):
+    """Quello che si legge nella pagina quando c'e' il testo a pagina intera, un elemento solo."""
+    aspetta(pg, 'body > .messaggio:only-child')
+    return pg.evaluate('document.body.textContent')
+
+
+def pulita(pg, visto, prova, host=(urlsplit(CRUSCOTTO).hostname, urlsplit(RAW).hostname)):
+    """La fine di ogni prova pages_*, poi chiude la pagina: chiesti solo gli host attesi; la chiave del collegamento mai
+    in un indirizzo, in un Referer o nella pagina; la pagina non dice il suo indirizzo a nessuno (i caratteri li chiede
+    il foglio di stile, allo stesso sito, e il browser ci mette il suo); nessun errore."""
+    altrove = [u for u, _ in visto.richieste if urlsplit(u).hostname not in host]
+    detta = [r for r in visto.richieste if any(k in ' '.join(r) for k in visto.k)
+             or ('github.io' in r[1] and r[1] != CRUSCOTTO + 'cruscotto.css')]
+    scritta = any(k in f.content() for f in pg.frames if f.url.startswith(CRUSCOTTO) for k in visto.k)
+    ok(prova + ': solo gli indirizzi del cruscotto e dei dati, e la pagina non dice il suo; la chiave mai in un '
+       'indirizzo o nella pagina; nessun errore JavaScript o della CSP, nessuna richiesta interrotta',
+       visto.richieste and not (altrove or detta or scritta or visto.errori or visto.interrotte),
+       (altrove[:3], detta[:3], scritta, visto.errori[:3], visto.interrotte[:3]))
+    pg.close()
+
+
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     # un fuso lontano (UTC+14): con l'ora del dispositivo invece di quella italiana i giorni non tornerebbero
@@ -528,6 +678,11 @@ with sync_playwright() as p:
     apri(pg)
     ok('errore di rete: «non riesco a leggere i dati: riprovo tra poco»',
        'non riesco a leggere i dati: riprovo tra poco' in pg.text_content('#vista'), pg.text_content('#vista'))
+    pg.unroute('**/dati/oggi.json')
+    pg.route('**/dati/oggi.json', lambda r: r.fulfill(status=404))
+    apri(pg)
+    ok('un 404 del programma è un errore di rete come gli altri («nessun dato ancora» si dice solo su GitHub Pages)',
+       testo_di(pg, '#vista') == RETE, testo_di(pg, '#vista'))
     # con la pagina gia' aperta, una lettura che non va lascia i numeri dell'ultima che e' andata
     servi(pg, pacchetto(NORD, SUD))
     apri(pg)
@@ -888,6 +1043,225 @@ with sync_playwright() as p:
        sorted(r.request.url.rsplit('/', 1)[1] for r in fermi) == ['oggi.json', 'storico-direzione.json']
        and len(err) == errori_prima, ([r.request.url for r in fermi], err[errori_prima:]))
     err[prima:] = [e for e in err[prima:] if 'Failed to load resource' not in e]     # le richieste fallite: volute
+
+    # ------------------------------------------------------------------------------------- pages_direzione, pages_reparto
+    # i pacchetti del programma di prova; in «oggi» anche due strutture inventate: di festa le sue sono tutte a zero
+    dati = {n: pg.request.get(PAGINA + 'dati/%s.json' % f).json()
+            for n, f in (('oggi', 'oggi'), ('direzione', 'storico-direzione'), ('reparto', 'storico-reparto'))}
+    dati['oggi']['strutture'] += [NORD, SUD]
+    servi(pg, dati['oggi'])
+    apri(pg)
+    locale = pg.evaluate(LEGGI, '#vista .fascia, #vista .riquadro')
+    p1 = ctx.new_page()
+    p1.add_init_script("""const vera = SubtleCrypto.prototype.importKey;
+        SubtleCrypto.prototype.importKey = function (...a) { window.importata = a; return vera.apply(this, a); };""")
+    visto = pages(p1, chiuse(dati, 'direzione'), frammento('direzione'))
+    aperta(p1)
+    online = p1.evaluate(LEGGI, '#vista .fascia, #vista .riquadro')
+    ok('pages_direzione: «Cruscotto del gruppo · Direzione», e in Oggi gli stessi nomi e numeri della pagina locale',
+       testo_di(p1, '#titolo') == 'Cruscotto del gruppo · Direzione' and len(locale) == 1 + len(dati['oggi']['strutture'])
+       and online == locale, (testo_di(p1, '#titolo'), online[:1], locale[:1]))
+    for i, k in enumerate(PERIODI):
+        scheda(p1, i + 1)
+        fascia, _ = controlla_periodo(p1, dati['direzione'], k, 'pages_direzione')
+    incassato = fascia.get('incassato') or ''
+    ok('pages_direzione: gli incassi del mese scorso ci sono', '€' in incassato, incassato)
+    ok('pages_direzione: window.CruscottoOnline ha solo le quattro funzioni del passo 1; la chiave non è lì né in window',
+       p1.evaluate("""() => [Object.keys(CruscottoOnline).sort(), Object.values(CruscottoOnline).map(v => typeof v),
+           Object.getOwnPropertyNames(window).filter(n => window[n] instanceof CryptoKey)]""")
+       == [['carica', 'controlla', 'somma', 'sommaPeriodo'], ['function'] * 4, []])
+    chiave = p1.evaluate("() => [importata[0], ...importata.slice(2), importata[1].length, importata[1].every(b => !b)]")
+    ok('pages_direzione: la chiave serve solo ad aprire e non si può rileggere; i suoi 32 byte sono azzerati',
+       chiave == ['raw', 'AES-GCM', False, ['decrypt'], 32, True], chiave)
+    pulita(p1, visto, 'pages_direzione')
+    p1 = ctx.new_page()
+    visto = pages(p1, chiuse(dati, 'reparto'), '?pubblico=direzione' + frammento('reparto'))    # conta solo il frammento
+    aperta(p1)
+    nomi = [r['titolo'] for r in p1.evaluate(LEGGI, '#vista .riquadro')]
+    pulito = [p1.evaluate(SENZA_INCASSI)]
+    for i, k in enumerate(PERIODI):
+        scheda(p1, i + 1)
+        controlla_periodo(p1, dati['reparto'], k, 'pages_reparto')
+        pulito.append(p1.evaluate(SENZA_INCASSI))
+    ok('pages_reparto: «Cruscotto del gruppo · Reparto», tutte le strutture, si leggono solo i file reparto-*; in nessuna '
+       'scheda «incass» o «€»', testo_di(p1, '#titolo') == 'Cruscotto del gruppo · Reparto' and all(pulito)
+       and nomi == [s['nome'] for s in dati['oggi']['strutture']]
+       and sorted(visto.raw) == ['reparto-oggi.json', 'reparto-storico.json'],
+       (testo_di(p1, '#titolo'), nomi, visto.raw, pulito))
+    pulita(p1, visto, 'pages_reparto')
+
+    # ------------------------------------------- i controlli d'avvio: ognuno ferma tutto prima di leggere i dati
+    giusto, k, b64u = frammento('direzione'), cruscotto_busta.testo_chiave(CHIAVI['direzione']), cruscotto_busta._b64u
+    for prova, dopo, finto, testo in (
+            ('pages_senza_frammento', '', '', SENZA_CHIAVE),
+            ('pages_frammento_storto, senza k', '#p=direzione.1', '', NON_APRE),
+            ('pages_frammento_storto, k di 42 caratteri', '#p=direzione.1&k=' + b64u(bytes(range(31))), '', NON_APRE),
+            ('pages_frammento_storto, k senza gli ultimi due caratteri', giusto[:-2], '', NON_APRE),
+            ('pages_frammento_storto, k con «+»', giusto[:-1] + '+', '', NON_APRE),
+            # l'ultimo carattere porta 4 bit e 2 zeri: «9» darebbe gli stessi byte di «8», ma non e' come si scrive
+            ('pages_frammento_storto, k con l\'ultimo carattere non canonico', giusto[:-1] + '9', '', NON_APRE),
+            ('pages_frammento_storto, p=prova.1', '#p=prova.1&k=' + k, '', NON_APRE),
+            ('pages_frammento_storto, p=direzione.0', '#p=direzione.0&k=' + k, '', NON_APRE),
+            ('pages_frammento_storto, un parametro in più', giusto + '&x=1', '', NON_APRE),
+            ('pages_service_worker, una registrazione', giusto, """navigator.serviceWorker.getRegistrations = async () =>
+                [{unregister: async () => { window.tolto = true; return true; }}];""", ESTRANEO),
+            ('pages_service_worker, nessuna registrazione e un controller', giusto,
+             "Object.defineProperty(navigator.serviceWorker, 'controller', {get: () => ({})});", ESTRANEO),
+            ('pages_non_https', giusto, "Object.defineProperty(window, 'isSecureContext', {get: () => false});",
+             SOLO_HTTPS),
+            ('pages_troppo_vecchio, senza crypto.subtle', giusto, 'delete Crypto.prototype.subtle;', TROPPO_VECCHIO),
+            ('pages_troppo_vecchio, senza TextDecoder', giusto, 'delete window.TextDecoder;', TROPPO_VECCHIO),
+            ('pages_troppo_vecchio, senza fetch', giusto, 'delete window.fetch;', TROPPO_VECCHIO),
+            ('pages_troppo_vecchio, AES-GCM che non va', giusto,
+             'SubtleCrypto.prototype.decrypt = async () => new ArrayBuffer(3);', TROPPO_VECCHIO),
+            # manca una cosa che i controlli non guardano: mai una pagina bianca
+            ('pages_troppo_vecchio, senza replaceChildren', giusto, 'delete Element.prototype.replaceChildren;',
+             TROPPO_VECCHIO)):
+        p1 = ctx.new_page()
+        if finto:
+            p1.add_init_script(finto)       # gira prima degli script della pagina
+        visto = pages(p1, chiuse(dati, 'direzione'), dopo)
+        letto = messaggio(p1)
+        ok('%s: nella pagina solo «%s», e nessuna richiesta dei dati' % (prova, testo), letto == testo and not visto.raw,
+           (letto[:200], visto.raw))
+        if 'tolto' in finto:
+            ok(prova + ': tolta (unregister)', p1.evaluate('window.tolto === true'))
+        if 'replaceChildren' in finto:
+            ok(prova + ': il perché resta nella console', ['replaceChildren' in e for e in visto.errori] == [True],
+               visto.errori)
+            visto.errori.clear()
+        pulita(p1, visto, prova)
+    p1 = ctx.new_page()
+    visto = pages(p1, chiuse(dati, 'direzione'), giusto, dentro='https://esempio.invalid/')
+    letto = messaggio(p1.frames[-1])
+    ok('pages_iframe: dentro un\'altra pagina solo «%s», e nessuna richiesta dei dati' % IFRAME,
+       p1.frames[-1].url.startswith(CRUSCOTTO) and letto == IFRAME and not visto.raw, (letto[:200], visto.raw))
+    pulita(p1, visto, 'pages_iframe', ('esempio.invalid', urlsplit(CRUSCOTTO).hostname))
+
+    # un browser che non sa leggere cruscotto.js (qui JavaScript spento) resta a index.html: il testo, senza i pulsanti
+    p1 = br.new_context(java_script_enabled=False).new_page()
+    visto = pages(p1, {}, giusto)
+    ok('pages_troppo_vecchio, senza lo script: si legge «%s», e i pulsanti non si vedono' % TROPPO_VECCHIO,
+       p1.locator('#troppo-vecchio').is_visible() and p1.locator('#troppo-vecchio').text_content() == TROPPO_VECCHIO
+       and p1.locator('button:visible').count() == 0, p1.locator('button:visible').count())
+    pulita(p1, visto, 'pages_troppo_vecchio, senza lo script')
+
+    # --------------------------------------------- quello che una busta puo' dire a pagina intera, all'apertura o dopo
+    p1 = ctx.new_page()
+    visto = pages(p1, chiuse(dati, 'direzione', chiave=bytes(range(64, 96))), giusto)
+    letto = messaggio(p1)
+    ok('pages_chiave_sbagliata: buste chiuse con un\'altra chiave, nella pagina solo «%s»' % NON_APRE, letto == NON_APRE,
+       letto[:200])
+    pulita(p1, visto, 'pages_chiave_sbagliata')
+    p1 = ctx.new_page()
+    visto = pages(p1, chiuse(dati, 'direzione', 2), giusto)
+    letto = messaggio(p1)
+    ok('pages_sostituito: busta di generazione 2, collegamento 1: nella pagina solo «%s»' % SOSTITUITO,
+       letto == SOSTITUITO, letto[:200])
+    pulita(p1, visto, 'pages_sostituito')
+    p1 = ctx.new_page()
+    p1.clock.install()              # l'orologio della pagina lo manda avanti la prova
+    mandate = chiuse(dati, 'direzione')
+    visto = pages(p1, mandate, giusto)
+    aperta(p1)
+    prima = p1.locator('#vista .riquadro').count()
+    mandate.update(chiuse(dati, 'direzione', 2))            # la chiave cambia mentre la pagina e' aperta
+    p1.clock.run_for(121000)
+    letto, n = messaggio(p1), len(visto.raw)
+    p1.clock.run_for(241000)
+    p1.wait_for_timeout(300)
+    ok('pages_sostituito, a pagina aperta: alla lettura dopo solo «%s», e la pagina non legge più niente' % SOSTITUITO,
+       prima == len(dati['oggi']['strutture']) and letto == SOSTITUITO and len(visto.raw) == n,
+       (prima, letto[:200], visto.raw))
+    pulita(p1, visto, 'pages_sostituito, a pagina aperta')
+
+    # ------------------------------ quello che si legge al posto dei numeri di un file: la pagina resta e rilegge
+    with mock.patch.object(cruscotto_busta, 'FORMATO', 'cruscotto-busta-aes/2'):
+        nuove = chiuse(dati, 'direzione')
+    for prova, mandate, generazione, testo in (
+            ('pages_in_attesa', chiuse(dati, 'direzione'), 2, 'in attesa dei dati con la chiave nuova'),
+            ('pages_formato_nuovo', nuove, 1, 'i dati sono in un formato più nuovo: aggiorna la pagina'),
+            ('pages_nessun_dato', {}, 1, 'nessun dato ancora'),
+            ('pages_rete', dict.fromkeys(nuove), 1, RETE)):
+        p1 = ctx.new_page()
+        p1.clock.install()
+        visto = pages(p1, mandate, frammento('direzione', generazione))
+        aperta(p1)
+        letti = []
+        for i in (0, 4):
+            scheda(p1, i)
+            letti.append(testo_di(p1, '#vista'))
+        ok('%s: in Oggi e in Mese scorso, al posto dei numeri, «%s»' % (prova, testo), letti == [testo, testo]
+           and testo_di(p1, '#titolo') == 'Cruscotto del gruppo · Direzione', letti)
+        mandate.update(chiuse(dati, 'direzione', generazione))
+        p1.clock.run_for(121000)
+        aspetta(p1, '#vista .riquadro [data-stato]')
+        aspetta(p1, '#aggiorna:enabled')
+        visti = [p1.locator('#vista .riquadro').count()]
+        scheda(p1, 0)
+        visti.append(p1.locator('#vista .riquadro').count())
+        ok(prova + ': arrivate le buste giuste, dopo 120 secondi i numeri, in Mese scorso e in Oggi',
+           visti == [len(dati['direzione']['strutture']), len(dati['oggi']['strutture'])],
+           (visti, testo_di(p1, '#vista')[:200]))
+        pulita(p1, visto, prova)
+
+    # --------------------------------------------- pages_busta_rotta: il file di Oggi rotto, lo storico buono
+    buone = chiuse(dati, 'direzione')
+    busta = json.loads(buone['direzione-oggi.json'])
+    testa, sigillo = (base64.urlsafe_b64decode(busta[c] + '==') for c in ('intestazione', 'sigillo'))
+    # dentro, un pacchetto buono: se il controllo non ci fosse, i numeri si vedrebbero
+    oggi = json.dumps(dict(dati['oggi'], strutture=[dict(NORD, nome='Centro Nòrd')]), ensure_ascii=False)
+    for detto, rotta in (
+            ('tagliata a metà', buone['direzione-oggi.json'][:-9]),
+            ('3.000.001 caratteri', json.dumps(busta).ljust(3000001)),      # gli spazi intorno in JSON sono permessi
+            ('una chiave in più nella busta', dict(busta, altro=1)),
+            ('sigillo con un byte in meno', dict(busta, sigillo=b64u(sigillo[:-1]))),
+            ('sigillo senza testo', dict(busta, sigillo=b64u(sigillo[:28]))),
+            ('intestazione con una chiave in più',
+             dict(busta, intestazione=b64u(json.dumps(dict(json.loads(testa), altro=1)).encode()))),
+            ('intestazione di 4097 byte', dict(busta, intestazione=b64u(testa.ljust(4097)))),
+            ('intestazione non in UTF-8', dict(busta, intestazione=b64u(testa.replace(b'aes/1', b'aes/\xff')))),
+            ('generazione che non è un numero', dict(busta, intestazione=b64u(testa.replace(b':1,', b':"1",')))),
+            ('pubblico Reparto nel file della Direzione',
+             cruscotto_busta.chiudi(dati['oggi'], CHIAVI['direzione'], 'reparto', 1)),
+            ('lo storico al posto di oggi', buone['direzione-storico.json']),
+            ('dice di essere lo storico, ma dentro è oggi', chiusa(oggi.encode(), 'storico')),
+            # come in k: il carattere dopo l'ultimo da' gli stessi byte, ma non e' come si scrive
+            ('base64url non canonico', dict(busta, sigillo=busta['sigillo'][:-1] + chr(ord(busta['sigillo'][-1]) + 1))),
+            ('base64 normale, con + e /', dict(busta, sigillo=base64.b64encode(sigillo).decode().rstrip('='))),
+            ('dentro non è UTF-8', chiusa(oggi.encode('latin-1'))),
+            ('dentro 2.097.153 byte', chiusa(oggi.encode().rjust(2097153))),
+            ('dentro non è JSON', chiusa(oggi.encode()[:-1]))):
+        p1 = ctx.new_page()
+        visto = pages(p1, dict(buone, **{'direzione-oggi.json': rotta if isinstance(rotta, str) else json.dumps(rotta)}),
+                      giusto)
+        aperta(p1)
+        letto = testo_di(p1, '#vista')
+        scheda(p1, 4)
+        ok('pages_busta_rotta, %s: in Oggi solo «%s», e Mese scorso si vede lo stesso' % (detto, NON_VALIDI),
+           letto == NON_VALIDI and p1.locator('#vista .riquadro').count() == len(dati['direzione']['strutture']),
+           (letto[:200], testo_di(p1, '#vista')[:200]))
+        pulita(p1, visto, 'pages_busta_rotta, ' + detto)
+
+    # ------------------------------- pages_cambio_frammento: un altro collegamento incollato nella stessa scheda
+    p1 = ctx.new_page()
+    visto = pages(p1, dict(buone, **chiuse(dati, 'reparto')), giusto)
+    visto.k.append(cruscotto_busta.testo_chiave(CHIAVI['reparto']))
+    aperta(p1)
+    titoli = [testo_di(p1, '#titolo')]
+    for dopo, chi in ((frammento('reparto'), 'Reparto'), ('#p=reparto.1', None), (giusto, 'Direzione')):
+        p1.evaluate('f => { location.hash = f; }', dopo)
+        if chi:
+            aspetta(p1, '#titolo:text("%s")' % chi)
+            aperta(p1)
+        titoli.append(testo_di(p1, '#titolo') if chi else messaggio(p1))
+    ok('pages_cambio_frammento: da p=direzione.1 a p=reparto.1 la pagina si ricarica e mostra il Reparto; con un '
+       'collegamento incompleto si ferma, e con quello giusto riparte',
+       titoli == ['Cruscotto del gruppo · Direzione', 'Cruscotto del gruppo · Reparto', NON_APRE,
+                  'Cruscotto del gruppo · Direzione']
+       and p1.locator('#vista .riquadro').count() == len(dati['oggi']['strutture']), titoli)
+    pulita(p1, visto, 'pages_cambio_frammento')
+
     ok('nessun errore JavaScript e nessuna violazione della CSP', not err, err[:3])
     br.close()
 

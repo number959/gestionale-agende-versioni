@@ -232,10 +232,20 @@ thead th { color: var(--muto); font-weight: 600; vertical-align: bottom; }
 .non-valida .motivo { color: var(--testo); overflow-wrap: anywhere; }
 .senza-dati { border-style: dashed; box-shadow: none; }
 .senza-dati .avviso { color: var(--muto); }
+.senza-dati .avviso:only-child { margin: 0; }
 .avviso.rete {
   margin: 0; padding: 10px 14px; border: var(--spessore) solid var(--attenzione); border-radius: var(--raggio);
   background: var(--attenzione-tenue); color: var(--testo);
 }
+
+/* un testo a pagina intera: da solo, al centro */
+.messaggio {
+  max-width: 560px; width: calc(100% - 32px); margin: 12vh auto 16px; padding: 24px;
+  background: var(--superficie); border: var(--spessore) solid var(--bordo); border-radius: var(--raggio);
+  box-shadow: var(--ombra); font-size: 17px;
+}
+/* finche' cruscotto.js non parte, i pulsanti non farebbero niente: non si vedono */
+#troppo-vecchio ~ * { display: none; }
 
 .piede {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 24px; max-width: 1400px;

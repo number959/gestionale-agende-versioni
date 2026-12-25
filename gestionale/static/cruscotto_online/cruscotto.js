@@ -1,7 +1,8 @@
-// Cruscotto online: la pagina. Legge i pacchetti dei numeri (dati/), li controlla con le stesse regole del programma
-// (controlla_pacchetto in cruscotto_online.py: le prove confrontano i due controlli sui vettori di
-// strumenti/cruscotto_vettori.json) e li disegna. Ogni elemento nasce da el(): solo createElement, setAttribute con
-// nomi scritti qui e testo con textContent, mai HTML preso dai dati.
+// Cruscotto online: la pagina. Legge i pacchetti dei numeri (dal programma, in dati/, o su GitHub Pages chiusi a chiave
+// nelle buste di cruscotto_busta.py), li controlla con le stesse regole del programma (controlla_pacchetto in
+// cruscotto_online.py: le prove confrontano i due controlli sui vettori di strumenti/cruscotto_vettori.json) e li
+// disegna. Ogni elemento nasce da el(): solo createElement, setAttribute con nomi scritti qui e testo con textContent,
+// mai HTML preso dai dati.
 (function () {
   'use strict';
 
@@ -237,11 +238,10 @@
   }
 
   // ------------------------------------------------------------------ le somme del gruppo
-  // il pubblico e' chiuso: la Direzione solo con l'indirizzo nudo o con proprio «?pubblico=direzione», se no il Reparto
-  // shortcut: al passo 2 il frammento del link portera' la chiave e il pubblico verra' da lei: questa riga cambiera'
-  const PUBBLICO = location.hash === '' && ['', '?pubblico=direzione'].includes(location.search) ? 'direzione' : 'reparto';
+  // il pubblico e' chiuso: la Direzione solo con l'indirizzo nudo o con proprio «?pubblico=direzione», se no il Reparto;
+  // su GitHub Pages, invece, lo dice solo il collegamento (leggiChiave)
+  let PUBBLICO = location.hash === '' && ['', '?pubblico=direzione'].includes(location.search) ? 'direzione' : 'reparto';
   const ELEMENTO_OGGI = SCHEMA_OGGI.strutture[0];
-  const ELEMENTO_STORICO = SCHEMA_STORICO[PUBBLICO].strutture[0];
   // come si chiama una struttura nella pagina: con il suo nome o, se il suo non va, «struttura n. 2» (le stesse parole
   // nel titolo e nel motivo)
   const nomeStruttura = (st, i) => nomeDi(st, ELEMENTO_OGGI, 'struttura n. ' + (i + 1));
@@ -250,7 +250,7 @@
   // una struttura del pacchetto «oggi»; con il giorno del pacchetto, una dello storico del pubblico della pagina
   function erroriStruttura(st, i, giorno) {
     const errori = [], storico = giorno !== undefined;
-    elemento(st, storico ? ELEMENTO_STORICO : ELEMENTO_OGGI, nomeStruttura(st, i), errori);
+    elemento(st, storico ? SCHEMA_STORICO[PUBBLICO].strutture[0] : ELEMENTO_OGGI, nomeStruttura(st, i), errori);
     if (!errori.length) {
       if (storico) regoleStorico(st, giorno, errori);
       else regoleOggi(st, errori);
@@ -326,19 +326,86 @@
     return s;
   }
 
+  // ------------------------------------------------------------------ le buste (solo su GitHub Pages)
+  // <organizzazione>.github.io: la pagina legge le buste; a ogni altro indirizzo i pacchetti del programma, in dati/
+  const PAGES = /^(.+)\.github\.io$/.exec(location.hostname);
+  // i testi a pagina intera: ognuno prende il posto di tutta la pagina, che si ferma
+  const IFRAME = 'Il cruscotto non si apre dentro un\'altra pagina.';
+  const ESTRANEO = 'In questo browser c\'era un programma estraneo legato al cruscotto: l\'ho tolto. Avvisa Giovanni e '
+    + 'non usare questo collegamento finché non te ne dà uno nuovo.';
+  const SOLO_HTTPS = 'Il cruscotto si apre solo dal suo collegamento https.';
+  const TROPPO_VECCHIO = 'Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, '
+    + 'Firefox o Safari aggiornati.';
+  const SENZA_CHIAVE = 'Per vedere il cruscotto serve il collegamento completo, con la chiave. Chiedilo a Giovanni, di '
+    + 'persona.';
+  const NON_APRE = 'Questo collegamento non apre i dati: forse è incompleto o copiato male. Chiedi a Giovanni quello '
+    + 'giusto.';
+  const SOSTITUITO = 'Questo collegamento è stato sostituito. Chiedi quello nuovo.';
+  // come in cruscotto_busta.py: il formato, il multiplo di byte del testo di ogni file, i byte al massimo del pacchetto
+  const FORMATO = 'cruscotto-busta-aes/1', BLOCCO = {oggi: 4096, storico: 65536}, MASSIMO = 2097152;
+  // la chiave (una CryptoKey, che non si puo' rileggere) e la sua generazione, dal collegamento: restano qui dentro
+  let chiave = null, generazione = 0;
+
+  const esatte = (o, chiavi) => gruppo(o) && Object.keys(o).length === chiavi.length && chiavi.every(k => ha(o, k));
+  // UTF-8 stretto: un byte sbagliato e' un'eccezione, e un BOM in testa resta (JSON.parse lo rifiuta)
+  const testoDi = byte => new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(byte);
+
+  // i byte di un testo in base64url stretto, senza «=» e scritto come lo riscriverebbe chi lo fa; se no null
+  function byteDi(t) {
+    if (typeof t !== 'string' || !/^[A-Za-z0-9_-]+$/.test(t) || t.length % 4 === 1) return null;
+    const base64 = t.replace(/-/g, '+').replace(/_/g, '/'), binario = atob(base64);
+    return btoa(binario).replace(/=+$/, '') === base64 ? Uint8Array.from(binario, c => c.charCodeAt(0)) : null;
+  }
+
+  // Apre una busta con la chiave del collegamento: {pacchetto} (undefined, o un'eccezione, se la busta e' rotta),
+  // {avviso} (un testo al posto dei numeri di questo file) o {intera} (un testo a pagina intera). L'intestazione si
+  // legge prima di aprire, ma e' legata al sigillo: se la si cambia, la busta non si apre.
+  async function apriBusta(testo, file) {
+    const rotta = {pacchetto: undefined};
+    const busta = testo.length > 3000000 ? null : JSON.parse(testo);
+    if (!esatte(busta, ['intestazione', 'sigillo'])) return rotta;
+    const testa = byteDi(busta.intestazione), sigillo = byteDi(busta.sigillo);
+    if (!testa || !sigillo || testa.length > 4096) return rotta;
+    const dice = JSON.parse(testoDi(testa));
+    if (!esatte(dice, ['formato', 'pubblico', 'generazione', 'file'])) return rotta;
+    if (dice.formato !== FORMATO) return {avviso: 'i dati sono in un formato più nuovo: aggiorna la pagina'};
+    if (dice.pubblico !== PUBBLICO || dice.file !== file || !Number.isInteger(dice.generazione)) return rotta;
+    if (dice.generazione > generazione) return {intera: SOSTITUITO};
+    if (dice.generazione < generazione) return {avviso: 'in attesa dei dati con la chiave nuova'};
+    const cifrati = sigillo.length - 28;        // senza IV (12 byte) ed etichetta (16)
+    if (cifrati <= 0 || cifrati % BLOCCO[file]) return rotta;
+    let chiaro;
+    try {
+      chiaro = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: sigillo.subarray(0, 12),
+        additionalData: testa}, chiave, sigillo.subarray(12)));
+    } catch (e) {
+      return {intera: NON_APRE};
+    }
+    let fine = chiaro.length;
+    while (fine > 0 && chiaro[fine - 1] === 32) fine -= 1;      // gli spazi che allungano il testo
+    return fine > MASSIMO ? rotta : {pacchetto: JSON.parse(testoDi(chiaro.subarray(0, fine)))};
+  }
+
   // ------------------------------------------------------------------ la lettura
-  // {pacchetto} se il programma ha risposto (un testo che non e' JSON da' un pacchetto undefined, che non passa il
-  // controllo), {rete: true} se non ha risposto, anche entro 30 secondi: la lettura si lascia e la prossima riprova
+  // {pacchetto} se la risposta e' arrivata (un testo che non e' JSON, o una busta rotta, da' un pacchetto undefined, che
+  // non passa il controllo), {rete: true} se non e' arrivata, anche entro 30 secondi: la lettura si lascia e la
+  // prossima riprova. Su Pages anche {avviso} e {intera}, come apriBusta
   const ATTESA = 30000;
-  function leggi(nome) {
+  function leggi(tipo) {
     const ferma = new AbortController();
     const orologio = setTimeout(() => ferma.abort(), ATTESA);
-    return fetch('dati/' + nome, {cache: 'no-store', signal: ferma.signal})
+    const indirizzo = PAGES
+      ? 'https://raw.githubusercontent.com/' + PAGES[1] + '/dati-1/main/' + PUBBLICO + '-' + tipo + '.json'
+      : 'dati/' + (tipo === 'oggi' ? 'oggi' : 'storico-' + PUBBLICO) + '.json';
+    return fetch(indirizzo, {cache: 'no-store', signal: ferma.signal})
       .then(r => {
+        if (PAGES && r.status === 404) return null;
         if (!r.ok) throw new Error('risposta ' + r.status);
         return r.text();
       })
       .then(t => {
+        if (t === null) return {avviso: 'nessun dato ancora'};
+        if (PAGES) return apriBusta(t, tipo).catch(() => ({pacchetto: undefined}));
         try {
           return {pacchetto: JSON.parse(t)};
         } catch (e) {
@@ -348,15 +415,15 @@
       .finally(() => clearTimeout(orologio));
   }
 
-  // Passo 1: oggi.json e lo storico del pubblico della pagina, dal programma (al passo 2 qui entrano le buste).
-  // conStorico === false: solo oggi, e lo storico resta null. ogni(tipo, letto), se c'e', riceve ogni pacchetto appena
-  // arriva ('oggi' o 'storico'): cosi' Oggi non aspetta lo storico, che e' piu' grande.
+  // Oggi e lo storico del pubblico della pagina. conStorico === false: solo oggi, e lo storico resta null.
+  // ogni(tipo, letto), se c'e', riceve ogni pacchetto appena arriva ('oggi' o 'storico'): cosi' Oggi non aspetta lo
+  // storico, che e' piu' grande.
   function carica(conStorico, ogni) {
-    const uno = (tipo, nome) => leggi(nome).then(letto => {
+    const uno = tipo => leggi(tipo).then(letto => {
       if (ogni) ogni(tipo, letto);
       return letto;
     });
-    return Promise.all([uno('oggi', 'oggi.json'), conStorico === false ? null : uno('storico', 'storico-' + PUBBLICO + '.json')])
+    return Promise.all([uno('oggi'), conStorico === false ? null : uno('storico')])
       .then(([oggi, storico]) => ({oggi: oggi, storico: storico}));
   }
 
@@ -600,7 +667,7 @@
   const stato = {dati: {oggi: null, storico: null}, rete: {oggi: false, storico: false},
     inViaggio: {oggi: false, storico: false}, filtro: null, scheda: 'oggi'};
   const fonte = () => (stato.scheda === 'oggi' ? 'oggi' : 'storico');      // il pacchetto della scheda scelta
-  let vista, filtri, schede, aggiornaBottone, nomiFiltri = null, inCorso = false;
+  let vista, filtri, schede, aggiornaBottone, nomiFiltri = null, inCorso = false, giro = 0;
   // la vista e' occupata (aria-busy) solo mentre e' in viaggio il pacchetto della scheda scelta
   const occupata = () => vista.setAttribute('aria-busy', String(stato.inViaggio[fonte()]));
 
@@ -650,14 +717,29 @@
     return vistaStrutture(righe, () => fasciaPeriodo(righe, chiave, giorno), r => riquadroPeriodo(r, chiave, giorno));
   }
 
+  // su Pages, il testo che sta al posto dei numeri di un file
+  const avviso = testo => {
+    disegnaFiltri([]);
+    return [el('section', {class: 'riquadro senza-dati'}, [el('p', {class: 'avviso'}, testo)])];
+  };
+
   function disegna() {    // la vista della scheda scelta si rifa' da capo: mai elementi aggiunti a quelli di prima
     const tipo = fonte(), letto = stato.dati[tipo], parti = [];
     if (stato.rete[tipo]) parti.push(el('p', {class: 'avviso rete', role: 'status'}, 'non riesco a leggere i dati: riprovo tra poco'));
-    if (letto) parti.push(...(tipo === 'oggi' ? vistaOggi(letto.pacchetto) : vistaPeriodo(letto.pacchetto, stato.scheda)));
+    if (letto && letto.avviso) parti.push(...avviso(letto.avviso));
+    else if (letto) parti.push(...(tipo === 'oggi' ? vistaOggi(letto.pacchetto) : vistaPeriodo(letto.pacchetto, stato.scheda)));
     else if (!stato.rete[tipo]) parti.push(el('p', {class: 'nota'}, 'carico i dati…'));
     vista.replaceChildren(...parti);
     occupata();
     [...schede.children].forEach((b, i) => b.setAttribute('aria-pressed', String(SCHEDE[i] === stato.scheda)));
+  }
+
+  // Un testo al posto di tutta la pagina, che si ferma: niente giri, e se arriva una lettura ancora in viaggio disegna
+  // in elementi che nella pagina non ci sono piu'
+  function paginaIntera(testo) {
+    clearInterval(giro);
+    document.body.textContent = '';         // non replaceChildren: un browser troppo vecchio puo' non averlo
+    document.body.appendChild(el('p', {class: 'messaggio', role: 'alert'}, testo));
   }
 
   // Una lettura alla volta: se la precedente non e' finita, questa si salta. Ogni pacchetto si disegna appena arriva
@@ -669,6 +751,10 @@
     occupata();
     aggiornaBottone.disabled = true;
     carica(conStorico, (tipo, letto) => {
+      if (letto.intera) {
+        paginaIntera(letto.intera);
+        return;
+      }
       stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
       if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
@@ -714,7 +800,7 @@
         + 'lascia fuori i non presentati.')]);
   }
 
-  function avvia() {
+  function pagina() {     // i pulsanti, la prima lettura e quelle dopo
     vista = document.getElementById('vista');
     filtri = document.getElementById('filtri');
     schede = document.getElementById('schede');
@@ -741,7 +827,7 @@
     aggiorna(true);
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
     // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano
-    setInterval(() => {
+    giro = setInterval(() => {
       let anche = true;
       try {
         const s = stato.dati.storico;
@@ -751,6 +837,59 @@
       }
       aggiorna(anche);
     }, 120000);
+  }
+
+  // ------------------------------------------------------------------ l'avvio
+  // Su Pages i controlli prima di leggere i dati, in quest'ordine: da' il testo a pagina intera che ferma tutto o, con
+  // la chiave pronta, null. La chiave si legge dal collegamento solo quando il resto e' a posto
+  async function leggiChiave() {
+    if (window.top !== window.self) return IFRAME;
+    if ('serviceWorker' in navigator) {     // il cruscotto non ne ha: uno potrebbe vedere e cambiare tutta la pagina
+      let trovati = [];
+      try {
+        trovati = await navigator.serviceWorker.getRegistrations();
+      } catch (e) {               // il browser non li dice (dati dei siti bloccati): resta da guardare controller
+      }
+      if (trovati.length || navigator.serviceWorker.controller !== null) {
+        await Promise.allSettled(trovati.map(r => r.unregister()));
+        return ESTRANEO;
+      }
+    }
+    if (!window.isSecureContext) return SOLO_HTTPS;
+    try {           // una prova vera di AES-GCM, con una chiave usa e getta
+      const usa = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+      const come = {name: 'AES-GCM', iv: new Uint8Array(12)}, prova = Uint8Array.from('prova', c => c.charCodeAt(0));
+      const aperto = await crypto.subtle.decrypt(come, usa, await crypto.subtle.encrypt(come, usa, prova));
+      if (testoDi(aperto) !== 'prova' || typeof fetch !== 'function') return TROPPO_VECCHIO;
+    } catch (e) {
+      return TROPPO_VECCHIO;
+    }
+    const frammento = location.hash.slice(1);
+    if (!frammento) return SENZA_CHIAVE;
+    const parti = new URLSearchParams(frammento), byte = byteDi(parti.get('k'));
+    const p = /^(direzione|reparto)\.([1-9][0-9]{0,5})$/.exec(parti.get('p'));
+    // proprio p e k, e k di 32 byte: 43 caratteri
+    if ([...parti].length !== 2 || !p || !byte || byte.length !== 32) return NON_APRE;
+    chiave = await crypto.subtle.importKey('raw', byte, 'AES-GCM', false, ['decrypt']);
+    byte.fill(0);
+    PUBBLICO = p[1];
+    generazione = Number(p[2]);
+    return null;
+  }
+
+  function avvia() {
+    document.getElementById('troppo-vecchio').remove();
+    if (!PAGES) {
+      pagina();
+      return;
+    }
+    // subito, anche se poi la pagina si ferma: incollare un altro collegamento cambia solo il frammento, e il browser
+    // da solo non ricaricherebbe
+    addEventListener('hashchange', () => location.reload());
+    leggiChiave().then(testo => (testo === null ? pagina() : paginaIntera(testo))).catch(e => {
+      paginaIntera(TROPPO_VECCHIO);     // manca qualcos'altro: mai una pagina bianca
+      throw e;
+    });
   }
 
   document.addEventListener('DOMContentLoaded', avvia);

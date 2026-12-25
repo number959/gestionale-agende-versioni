@@ -67,8 +67,11 @@ ZERO = dict.fromkeys(('totale',) + CO.STATI, 0)
 VETTORI = os.path.join(CARTELLA, 'strumenti', 'cruscotto_vettori.json')
 PAGINA = os.path.join(CARTELLA, 'static', 'cruscotto_online')
 PROTOTIPO = os.path.join(CARTELLA, 'strumenti', 'cruscotto_prototipo', 'cruscotto.html')
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
-       "connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'")
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
+       "connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; "
+       "worker-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'")
+TROPPO_VECCHIO = ("Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, Firefox o "
+                  "Safari aggiornati.")
 
 
 def prova(f):
@@ -872,18 +875,32 @@ def prova_pagina_senza_html_dai_dati():
     # la pagina c'e': disegna con createElement e textContent, e senza JavaScript lo dice
     assert 'createElement' in js and 'textContent' in js, 'cruscotto.js non disegna niente'
     assert '<noscript>Per vedere il cruscotto serve JavaScript.</noscript>' in html, html
-    # nessun indirizzo fuori dal programma: solo la regola CSP nomina raw.githubusercontent.com (per il passo 2)
+    # nessun indirizzo fuori dal programma: solo la regola CSP e la lettura delle buste nominano
+    # raw.githubusercontent.com (per il passo 2)
     senza_csp = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', html)
     assert senza_csp != html, 'manca la regola CSP'
     for nome, testo in (('index.html', senza_csp), ('cruscotto.css', css)):
         for vietato in ('googleapis', 'http://', 'https://'):
             assert vietato not in testo, (nome, vietato)
+    assert set(re.findall(r'https?://[\w.-]+', js)) == {'https://raw.githubusercontent.com'}, \
+        re.findall(r'https?://[\w.-]+', js)
     with open(PROTOTIPO, encoding='utf-8') as f:
         titolo = re.search(r'<title>(.*?)</title>', f.read(), re.S).group(1).strip()
     # il messaggio dice solo dove: il titolo non si scrive nemmeno qui
     assert titolo, 'il prototipo non ha più il titolo: la prova non controlla niente'
     dentro = [nome for nome, testo in testi.items() if titolo in testo]
     assert not dentro, ('il titolo del prototipo è in', dentro)
+
+
+def prova_pagina_prima_dello_script():
+    """Quello che index.html dice da solo (passo 2): nessun indirizzo della pagina agli altri siti (referrer, scritto
+    prima dei file, cosi' vale anche per loro), e il testo per i browser che non sanno leggere cruscotto.js: lui lo
+    toglie appena parte (sta nella testa, senza defer)."""
+    with open(os.path.join(PAGINA, 'index.html'), encoding='utf-8') as f:
+        testa, corpo = f.read().split('</head>')
+    assert -1 < testa.find('<meta name="referrer" content="no-referrer">') < testa.find('<link '), testa
+    assert '<script src="cruscotto.js"></script>' in testa, testa
+    assert re.search('<p [^>]*id="troppo-vecchio">%s</p>' % re.escape(TROPPO_VECCHIO), corpo), corpo
 
 
 if __name__ == '__main__':
@@ -896,7 +913,7 @@ if __name__ == '__main__':
               prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
-              prova_pagina_senza_html_dai_dati):
+              prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)

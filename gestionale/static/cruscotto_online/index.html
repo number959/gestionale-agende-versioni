@@ -2,7 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; worker-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cruscotto del gruppo</title>
 <link rel="stylesheet" href="cruscotto.css">
@@ -11,6 +12,8 @@
 </head>
 <body>
 <noscript>Per vedere il cruscotto serve JavaScript.</noscript>
+<!-- cruscotto.js lo toglie appena parte: resta solo nei browser troppo vecchi per leggerlo -->
+<p class="messaggio" id="troppo-vecchio">Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, Firefox o Safari aggiornati.</p>
 <header class="testata">
   <div class="riga">
     <h1 id="titolo">Cruscotto del gruppo</h1>
