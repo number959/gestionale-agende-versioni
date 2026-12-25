@@ -100,15 +100,18 @@ def _salva(s, adesso):
     protetto = cruscotto_busta.proteggi(permesso) if permesso else ''
     with _per_scrivere(s) as scrivi:
         altra, acceso = org != _leggi(s, 'org'), _leggi(s, 'acceso') == '1'
+        # ogni novita' e' anche una voce riuscita fra gli ultimi invii: gli errori di prima non contano piu'
         if altra:                               # con l'organizzazione nuova non e' ancora partito niente
             scrivi('org', org)
             for chiave in ('storico_del', 'ultimo_ok', 'errore'):
                 scrivi(chiave, '')
+            cruscotto_invio._voce(s, adesso, 'organizzazione nuova', True)
         if protetto:
             scrivi('permesso', protetto)
             scrivi('permesso_del', adesso.date().isoformat())
             for chiave in ('permesso_scade', 'errore'):
                 scrivi(chiave, '')
+            cruscotto_invio._voce(s, adesso, 'permesso nuovo', True)
     flash(SALVATO, 'ok')
     if protetto:
         flash(APPUNTI, 'ok')
@@ -137,6 +140,8 @@ def _accendi(s, adesso):
             cruscotto_busta.chiave(s, pubblico)
         scrivi('acceso', '1')
         scrivi('togli', '')
+        scrivi('errore', '')                    # si riparte: gli errori di prima non contano piu'
+        cruscotto_invio._voce(s, adesso, 'cruscotto acceso', True)
     cruscotto_invio.sveglia()
     flash(ACCESO, 'ok')
 

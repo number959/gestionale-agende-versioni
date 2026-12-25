@@ -1811,7 +1811,9 @@ finché il cruscotto resta spento: del passo 2 ci sono già l'invio su GitHub e 
   `cruscotto_busta.py`): si scrivono l'organizzazione GitHub e il permesso, e si preme *Accendi*. Da acceso il programma
   manda i numeri su GitHub ogni 30 minuti, nelle ore di apertura, chiusi a chiave: una chiave per la Direzione, una per
   il Reparto. La pagina dice com'è andato l'ultimo invio, elenca gli ultimi 20 e fa vedere tutto quello che esce dal PC,
-  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. *Mostra il collegamento* dà l'indirizzo con
+  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. L'elenco segna anche quando si accende e
+  quando si salva un permesso nuovo o un'organizzazione nuova: da quel momento gli errori di prima non contano più.
+  *Mostra il collegamento* dà l'indirizzo con
   la chiave dentro e il suo QR, da dare solo di persona; si può solo dopo il primo invio riuscito, perché con il nome
   sbagliato la chiave andrebbe alla pagina di un'altra organizzazione. *Cambia la chiave* chiude i dati nuovi con una
   chiave nuova: il collegamento di prima non li apre più e va dato quello nuovo. *Togli i dati da internet* li toglie da

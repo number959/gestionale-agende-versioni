@@ -1513,6 +1513,39 @@ def prova_esito_di_prima():
         assert con_sessione(fabbrica, CI.registro) == [voce(ora(10, 30), 'inviati oggi e storico')], list(cambia)
 
 
+def prova_errori_di_prima():
+    """Con «Accendi», un permesso nuovo o un'organizzazione nuova si riparte: gli errori di prima non contano piu'."""
+    fabbrica = mondo()
+    CI._azzera()
+    C = programma(fabbrica)
+    stato = lambda quando: con_sessione(fabbrica, CI.stato, quando)         # noqa: E731
+    fallite = [voce(ora(11, 30), CI.NON_RISPONDE, False), voce(ora(10), CI.NON_RISPONDE, False)]
+    permesso, altra = {'org': 'organizzazione-finta', 'permesso': NUOVO}, {'org': 'organizzazione-finta-2'}
+    for acceso, errore, bottoni, nuove in (
+            ('1', '', [('spegni', {}), ('accendi', {})], ['cruscotto acceso']),
+            ('1', CI.PERMESSO_RIFIUTATO, [('spegni', {}), ('salva', permesso), ('accendi', {})],
+             ['cruscotto acceso', 'permesso nuovo']),
+            ('0', cruscotto_busta.NON_PARTE, [('accendi', {})], ['cruscotto acceso']),      # si era spento da solo
+            ('1', CI.PERMESSO_RIFIUTATO, [('salva', permesso)], ['permesso nuovo']),
+            ('1', CI.PERMESSO_RIFIUTATO, [('salva', altra)], ['organizzazione nuova'])):
+        imposta(fabbrica, acceso=acceso, errore=errore, org='organizzazione-finta', invii=json.dumps(fallite))
+        assert stato(ora(11, 45))[0] == 'errore', stato(ora(11, 45))
+        for azione, campi in bottoni:
+            dice(C, azione, **campi)
+        dopo = stato(ora(21, giorno=12))            # sabato sera: niente e' ancora partito
+        assert dopo == ('bene', CI.PRIMO_INVIO % ('14/12', '7:30')), (bottoni[0][0], nuove, dopo)
+        registro = con_sessione(fabbrica, CI.registro)
+        assert [(v['esito'], v['riuscito']) for v in registro] == [(esito, True) for esito in nuove] + [
+            (v['esito'], False) for v in fallite], registro
+    # quelli di dopo contano: il primo subito, e passata un'ora si dice
+    imposta(fabbrica, invii=json.dumps([voce(ora(7, 30, 14), CI.NON_RISPONDE, False)] + registro))
+    assert stato(ora(8, 30, 14)) == ('attenzione', CI.PRIMO_FALLITO), stato(ora(8, 30, 14))
+    assert stato(ora(8, 31, 14)) == ('errore', CI.DA_UN_ORA), stato(ora(8, 31, 14))
+    # «Salva» senza niente di nuovo non li nasconde
+    prima = impostazioni(fabbrica)
+    assert dice(C, 'salva', **altra) == [('ok', CF.SALVATO)] and impostazioni(fabbrica) == prima
+
+
 def prova_manda_adesso():
     fabbrica = mondo()
     CI._azzera()
@@ -1653,8 +1686,8 @@ if __name__ == '__main__':
               prova_giro_senza_cryptography, prova_giro_segreti_illeggibili, prova_togli, prova_registro,
               prova_stato, prova_niente_segreti, prova_configura_si_apre, prova_salva, prova_accendi,
               prova_configura_lucchetto, prova_configura_illeggibili, prova_mostra, prova_cambia,
-              prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_manda_adesso,
-              prova_configura_togli, prova_vedi_e_nomi, prova_altra_origine, prova_notifiche,
+              prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_errori_di_prima,
+              prova_manda_adesso, prova_configura_togli, prova_vedi_e_nomi, prova_altra_origine, prova_notifiche,
               prova_lavoro):                 # prova_lavoro per ultima
         prova(f)
     for e in esiti:

@@ -86,7 +86,8 @@ TUTTO_BENE = "Acceso: ultimo invio alle %s, tutto bene."
 PRIMO_INVIO = "Acceso: il primo invio parte il %s alle %s."          # GG/MM e H:MM
 NESSUN_GIORNO = "Acceso: nei prossimi due mesi non c'è un giorno di invio."
 # le voci riuscite del registro: «inviati oggi», «inviati oggi e storico», «dati tolti da internet», «niente da
-# togliere»; quelle fallite hanno come esito il testo dell'errore
+# togliere» e, da Configura, «cruscotto acceso», «permesso nuovo», «organizzazione nuova»; quelle fallite hanno come
+# esito il testo dell'errore
 
 
 class ErroreCaricamento(Exception):
