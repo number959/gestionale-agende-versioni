@@ -30,8 +30,8 @@ caratteri, icone e disposizione si copiano da lì.
   indirizzo (tranne il frammento `#` del collegamento), in un messaggio d'errore, nel repository o nelle prove; nelle prove
   solo i valori finti del passo 2.
 - Pagina: mai `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, attributi `on*` o
-  `style` scritti con testo dei dati; nessuna risorsa esterna; solo `createElement` (`createElementNS` per le icone) e
-  `textContent`. I nomi delle strutture dentro `<bdi>`.
+  `style` scritti con testo dei dati; nessuna risorsa esterna; solo `createElement` (`createElementNS` per le icone e le
+  linee) e `textContent`. I nomi delle strutture dentro `<bdi>`.
 - Nel Reparto mai un incasso: né numeri, né parole («incass», «€»), nemmeno nel codice della pagina che si vede.
 - `formato` dei pacchetti resta 1. I conti sono quelli di oggi: la pagina non cambia che cosa vuol dire un numero.
 - Il programma di prova (`TZ=Europe/Rome python strumenti/demo.py --porta 5811`, 5812 per l'animata) non manda niente. Mai
@@ -179,6 +179,10 @@ def _coperto(aperti, date_con, inizio):
   `stato.filtro`, com'è oggi.
 
 Le regole, oltre al progetto e alla pagina di prova:
+- **La pagina di prova è quella approvata** (Giovanni, 25/12: «Mi piace ok»). Disegno, parole, classi e stili si portano da
+  `prova.html`, non si riscrivono: le icone, `crescita`, `pillola`, `parole`, `giorniDiversi`, `scheda`, `tabella`, `frase`,
+  `tabellaCrescita`, `cheCiSta`, `voce`, `vistaOggi`. Cambiano i dati da cui leggono, che sono quelli dei pacchetti
+  (`numeriDi`, `insieme`), e la cornice, che si costruisce una volta. Dove questo foglio dice altro, vale questo foglio.
 - **Cornice.** Sotto il nome «del gruppo · Direzione» (o Reparto). Il menu si costruisce una volta: un clic cambia
   `aria-current` e rifà la vista, il fuoco resta sulla voce; si rifà il gruppo Strutture solo se cambiano i nomi. Il nome
   di una struttura nella tabella porta a quella struttura e mette il fuoco sul titolo (`h1` con `tabindex="-1"`). Con una
@@ -197,6 +201,9 @@ Le regole, oltre al progetto e alla pagina di prova:
   leggono. La crescita è `Math.round((ora / prima - 1) * 1000) / 10`, per gli incassi sui centesimi; da 1000% in su «12
   volte» (`Math.round(ora / prima)`). Euro interi in striscia e tabelle, con il punto delle migliaia anche a 4 cifre; una
   somma troppo grande per essere esatta resta «—», com'è oggi. Niente crescita quando `giorni_aperti` è 0 da una parte.
+- **Quello che manca non è zero.** Quello che non si può calcolare (occupazione senza turni, non presentati senza nessuno
+  atteso, incassi di prima dei pagamenti) è `null` in `numeriDi` e «—» nella pagina: mai «0», «0,0%», «0 €» o «NaN». Non ha
+  crescita né barra, e la frase non ne parla.
 - **Colore.** Come `crescita()` della pagina di prova: grigio sotto il 2% (o 1 punto) guardando la media per giorno aperto, o
   se media e numero vanno in versi opposti; se no verde o rosso secondo il verso buono della misura.
 - **Gruppo.** Le somme dei numeri, le percentuali dalle somme. `// shortcut: i giorni aperti del gruppo sono quelli della
@@ -212,8 +219,13 @@ Le regole, oltre al progetto e alla pagina di prova:
   conto.»; in un confronto mostrato «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare più
   alta.»
 - **Tabella della crescita** com'è nella prova; una colonna di confronto c'è se almeno una struttura ce l'ha. Reparto:
-  visite, non presentati, stanze occupate.
-- **Oggi.** Striscia: appuntamenti (con la crescita sullo stesso giorno della settimana prima), fatti, da fare, da segnare,
+  visite, non presentati, stanze occupate. La versione stretta, una scheda per struttura, si usa quando la larga non ci sta,
+  misurandola (`cheCiSta`).
+- **In fondo**, nei quattro periodi, la riga della prova che spiega colori e punti; poi «Come si contano».
+- **Chi ascolta e chi stampa.** Dopo una scelta una riga nascosta con `role="status"` dice il titolo e la frase nuova. Su
+  carta la cornice non c'è, e una riga di tabella non si spezza fra due fogli.
+- **Oggi.** Sotto il titolo la frase della prova: «157 appuntamenti, 33 già fatti. Venerdì scorso erano 163.» (la seconda
+  parte solo con il confronto). Striscia: appuntamenti (con la crescita sullo stesso giorno della settimana prima), fatti, da fare, da segnare,
   non presentati o disdetti. Tabella «Struttura per struttura»: oggi, su venerdì scorso, venerdì scorso, fatti, da fare, da
   segnare, non presentati, disdetti; sul telefono solo oggi, crescita, fatti e da fare. Tabella «I prossimi giorni»: da
   confermare e di che giorno, mezze giornate senza medico «5 su 24» (il totale dei da confermare solo se il giorno è lo
@@ -239,8 +251,14 @@ Le regole, oltre al progetto e alla pagina di prova:
   - `apertura`: si apre su Mese; scelta Settimana, una lettura nuova non la cambia;
   - `oggi_contro_la_settimana_prima`: con lo storico, senza, e con lo storico che arriva dopo;
   - `una_struttura`, `nomi_lunghi` (80 caratteri senza spazi, otto strutture), `struttura_non_valida`;
+  - `numero_che_manca`: una struttura senza turni, un periodo con giorni aperti e nessuna visita, pagamenti cominciati dopo
+    il confronto: «—» nella striscia e nella tabella, la frase parla solo delle visite, e nel testo della pagina non ci sono
+    «NaN», «null», «undefined» o «Infinity»;
   - `larghezze`: 360, 390, 768, 1024, 1200, 1280, 1366, 1440 e 1920 px, nelle cinque viste, Direzione e Reparto: la pagina
-    non scorre di lato e nessuna tabella è tagliata (`scrollWidth` non più di `clientWidth`);
+    non scorre di lato e nessuna tabella è tagliata (`scrollWidth` non più di `clientWidth`). Sotto gli 820 px con
+    `is_mobile=True, has_touch=True`: un telefono vero non dà un posto alla barra di scorrimento;
+  - `ascolto_e_stampa`: dopo una scelta la riga nascosta dice titolo e frase; con `emulate_media(media='print')` la cornice
+    non si vede;
   - `aspetto`: segue il dispositivo, si sceglie, resta dopo aver ricaricato, funziona senza `localStorage`;
   - `tastiera`: dopo un clic nel menu il fuoco è ancora lì; dal nome nella tabella va sul titolo;
   - in `prove_cruscotto_online.py`, `prova_contrasto`: dai colori scritti in `cruscotto.css`, ogni testo contro ogni fondo su
@@ -266,18 +284,24 @@ Le regole, oltre al progetto e alla pagina di prova:
   attesa)`, il solo modo di muovere qualcosa dal codice; `filo(blocchi)`, la linea piccola.
 
 Le regole, oltre alle sezioni «La linea della crescita» e «Il movimento» del progetto. Il codice si porta dalla pagina di
-prova (`muovi`, `cheScorre`, `inLinea`, `traccia`, `altezze`, `gradini`, `curva`, `pezzi`, `filo`, `andamento`), non si
+prova (`muovi`, `cheScorre`, `LINEE`, `punti`, `intero`, `stesse`, `confrontabili`, `altezze`, `gradini`, `curva`, `pezzi`,
+`traccia`, `frammezzo`, `inLinea`, `chiave`, `verso`, `filo`, `dettoFilo`, `andamento`, `cambiaMisura`, `posaLuce`), non si
 riscrive:
 - **Punti.** Gli ultimi 13 mesi fino a quello del periodo scelto; in Settimana e Settimana scorsa, e in tutte le viste quando
   il gruppo ha meno di 6 mesi, le settimane fino a quella del periodo. Per il gruppo un punto è la somma delle strutture che
   ce l'hanno. L'anno prima di un mese chiuso c'è solo se i due mesi sono interi e, per il gruppo, con le stesse strutture;
   quello del mese in corso è `periodi.mese.anno`.
 - **Valori.** Visite e incassi divisi per i giorni aperti; le percentuali come sono. Un punto con 0 giorni aperti non ha
-  valore: la linea si interrompe e riprende, e un punto da solo fra due buchi si vede come un pallino.
+  valore: la linea si interrompe e riprende, un punto da solo fra due buchi si vede come un pallino, il cartello dice «nessun
+  giorno aperto» e, se è l'ultimo, al posto del numero c'è «chiuso». Senza nemmeno un punto la linea non c'è: «Per questo
+  periodo non ci sono ancora numeri.» Un numero che manca con dei giorni aperti è un buco anche lui: «nessun numero» e «—».
 - **La striscia** diventa di bottoni con `aria-pressed`. Reparto: tre, e «incasso» non è una misura.
 - **Il cartello** e i valori per chi ascolta (`role="slider"`, `aria-valuetext`) dicono le stesse cose.
 - **Un movimento per posto:** quello nuovo ferma quello di prima e parte da quello che si vede. Senza movimento
-  (`prefers-reduced-motion`, scheda nascosta) si scrive subito l'ultimo valore.
+  (`prefers-reduced-motion`, scheda nascosta, pagina che si ridisegna da sola: finestra, telefono girato, stampa, aspetto) si
+  scrive subito l'ultimo valore. La «prima apertura» è il primo disegno con i numeri, non quello dei messaggi di attesa.
+- **Il cartello misura se stesso** per stare in basso: prima di misurarlo, i due numeri in fondo devono avere già il loro posto,
+  se no scivolano dall'angolo (`.fine` non ha transizioni).
 - La vista rifatta con gli stessi numeri non si muove.
 
 - [ ] **Passo 1: le prove che falliscono.** Con pacchetti inventati e l'orologio di `pg.clock`:
@@ -290,11 +314,15 @@ riscrive:
   - `movimento_arriva`: 40 cambi di misura, struttura e periodo ogni 15, 70 e 240 ms, anche appena aperta: alla fine la vista è
     uguale a quella di una pagina aperta lì;
   - `movimento_fermo`: con `reduced_motion='reduce'` i numeri giusti ci sono al primo disegno e niente si muove; una lettura
-    nuova con gli stessi dati non cambia né muove niente;
+    nuova con gli stessi dati non cambia né muove niente; nemmeno la finestra che cambia durante l'apertura, l'aspetto e la
+    stampa; scelta una struttura, le frecce delle tabelle restano ferme;
+  - `linea_colori`: da visite a non presentati il verde e il rosso non si scambiano prima che le linee siano quasi arrivate; da
+    Mese a Mese scorso la linea nuova è subito al suo posto;
+  - `due_percentuali`: in Mese scorso, con giorni aperti diversi, il cartello dice «a parità di giorni» e le tabelle no;
   - `cartello`: a ogni punto, a 360, 390, 768, 1280 e 1920 px, sta dentro la scheda, e sul telefono non copre la linea; col dito
     resta finché non si tocca altrove; col mouse fuori torna l'ultimo punto;
   - `linea_tastiera`: frecce, Inizio, Fine, Esc;
-  - `larghezze` e `prova_contrasto` del Compito 2 con la linea.
+  - `larghezze` e `prova_contrasto` del Compito 2 con la linea: le due linee almeno 3:1 sulla scheda e sui due colori.
 - [ ] **Passo 2:** falliscono.
 - [ ] **Passo 3:** il codice.
 - [ ] **Passo 4:** foto come nel Compito 2, più quattro fotogrammi della prima apertura e tre di un cambio di misura.
@@ -311,13 +339,15 @@ riscrive:
 - Usa: `numeriDi`, `insieme`, `crescita`, `stato` e i pezzi (scheda, tabella, pastiglia della crescita) del Compito 2.
 
 Le regole, oltre al progetto e alla pagina di prova:
+- Anche qui il codice e gli stili si portano da `prova.html` (`parteMesi`, `parteGiorni`, `parteAltro`, `conBarra`,
+  `parteStanze`); «Quello che manca non è zero» del Compito 2 vale in ogni tabella.
 - **Mese per mese.** La tabella degli ultimi 13 mesi. Un mese è intero se `da` è il primo e `a` è l'ultimo del mese. Un
   mese chiuso si confronta con quello prima e con lo stesso di un anno prima, tutti interi; quello in corso con `prima` e
   `anno` di `periodi.mese`. Per il gruppo un mese è la somma delle strutture che ce l'hanno, e si confronta solo se nei due
   mesi ci sono le stesse, tutte intere. Un mese con 0 giorni aperti dice «chiuso» al posto dei giorni. La colonna «su un anno
   fa» c'è se almeno una riga la riempie. Reparto: al posto di Incassi, Stanze occupate. Sotto, la nota della prova sul mese
   in corso e su quello cominciato a metà. Senza mesi la scheda non c'è.
-- **Giorno per giorno.** Le ultime 7 settimane; la domenica ha la sua colonna solo se in una di quelle ci sono visite. Da
+- **Giorno per giorno**, anche in Oggi com'è nella prova. Le ultime 7 settimane; la domenica ha la sua colonna solo se in una di quelle ci sono visite. Da
   aprire (`details`, «I numeri di ogni giorno»): per ogni giorno del periodo scelto visite e non presentati e, per la
   Direzione, pagamenti e incassato con i centesimi.
 - **Altri numeri** com'è nella prova.

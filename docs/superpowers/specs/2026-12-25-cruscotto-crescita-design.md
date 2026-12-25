@@ -15,6 +15,8 @@ approvato il 21/11 per il programma nuovo vale anche qui, ed è **vincolante**.
 E sulla pagina rifatta: «C'è del motion design? I grafici che indicano la crescita quelli con la linea no?». C'erano solo
 colonne e tabelle, ferme: ora ci sono la linea della crescita, una piccola per ogni struttura, e il movimento.
 
+Vista la pagina di prova e i due video, Giovanni ha detto «Mi piace ok»: la pagina vera si fa uguale a quella.
+
 ## Che cosa si vuole
 
 - Una riga per struttura e una per tutte insieme: visite, incassi, non presentati, occupazione, ognuno con quanto è
@@ -50,12 +52,15 @@ le foto `pc.png` e `telefono.png`. Con `prova.html?periodo=…&chi=…&scuro=1` 
 - A sinistra il menu: *Periodo* (Oggi, Settimana, Settimana scorsa, Mese, Mese scorso), *Strutture* (Tutte le strutture e
   una per una) e in fondo *Aspetto scuro*. In alto il percorso, l'ora dei dati e «Aggiorna».
 - Fino a 1319 px il menu mostra solo le icone; fino a 819 px diventa la barra in basso, con la scelta della struttura in
-  alto. Fino a 1119 px la tabella delle strutture diventa una scheda per struttura. Nessuna tabella esce di lato da 360 px
-  in su.
+  alto. La tabella delle strutture, quella dei mesi e quella delle stanze hanno una versione stretta: si usa quando la larga non ci
+  sta, misurandola, non secondo lo schermo. Nessuna tabella esce di lato da 360 px in su.
 - Due aspetti, chiaro e scuro, al posto dei quattro stili di oggi (Clinica, Notturno, Carta, Contrasto, che venivano dal
   prototipo; la pagina non è mai uscita, nessuno li ha scelti). La prima volta vale quello del dispositivo; poi si
   ricorda la scelta. Contrasto del testo almeno 4,5:1 in tutti e due (i colori della prova ci sono già: il più basso è
   4,84).
+- Dopo ogni scelta il fuoco della tastiera resta sul comando premuto, e chi ascolta la pagina sente la frase nuova. Il posto
+  della barra di scorrimento c'è sempre, così la pagina non si stringe passando da Oggi a Mese. Su carta escono solo i numeri,
+  senza menu.
 
 ## La pagina
 
@@ -89,9 +94,14 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
 
 ## La linea della crescita
 
-- Quest'anno in blu (3 px), un anno prima più chiara (2 px). Lo spazio in mezzo è verde dove va meglio di un anno prima e
-  rosso dove va peggio (nei non presentati al contrario); sotto, un velo azzurro che sfuma. In fondo un punto e i due numeri:
-  «115 adesso», «102 un anno prima».
+- Quest'anno in blu (3 px), un anno prima più chiara (2 px), con almeno 3:1 di contrasto anche sopra i colori. Lo spazio in
+  mezzo è verde dove va meglio di un anno prima e rosso dove va peggio (nei non presentati al contrario), abbastanza forte da
+  vedersi prima del velo azzurro che sta sotto. Chi non distingue il verde dal rosso legge la frase sopra la linea: «Sopra la
+  linea di un anno prima è meglio (verde), sotto è peggio (rosso)», al contrario nei non presentati.
+- In fondo un punto e i due numeri, con il nome del mese o i giorni della settimana: «115 dicembre», «102 un anno prima»; sul
+  telefono «115 dic», «102 dic 2025». Mai «adesso»: sotto una media al giorno sembra il numero di oggi.
+- Sopra i quattro numeri c'è scritto «Premi un numero per vedere la sua linea.», e accanto a ogni linea piccola quale misura è:
+  «linea: visite al giorno».
 - Tredici punti. Visite e incassi sono **al giorno**, in media nei giorni aperti: così un mese a metà si confronta lo stesso;
   non presentati e stanze occupate sono le percentuali. Il mese in corso si confronta con gli stessi giorni di un anno prima.
   La linea finisce nel periodo che si guarda.
@@ -99,8 +109,14 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
 - **Un punto per settimana**, senza l'anno prima, in Settimana e Settimana scorsa, e in tutte le viste finché il gruppo ha meno
   di 6 mesi: è quello che la clinica vedrà all'inizio.
 - Si legge punto per punto con il mouse, con il dito e con la tastiera (frecce, Inizio, Fine, Esc): un cartello dice il mese,
-  i due valori, la crescita e «2.685 visite in 25 giorni aperti». Sul telefono il cartello sta sopra la linea, dove il dito
+  i due valori, la crescita e «2.685 visite in 25 giorni aperti, un anno prima 2.431 in 26» (sul telefono solo la prima metà).
+  Per visite e incassi accanto alla crescita c'è scritto «a parità di giorni»: la linea confronta le medie al giorno, i numeri
+  sopra e le tabelle confrontano i totali, e senza quelle parole due percentuali diverse per lo stesso mese sembrano un errore.
+  Su PC il cartello sta in basso, dove la linea passa di rado; sul telefono sopra la linea, al posto del titolo, dove il dito
   non lo copre, e resta finché non si tocca altrove.
+- Un periodo senza giorni aperti non è uno zero: la linea si interrompe, il cartello dice «nessun giorno aperto», e se è
+  l'ultimo al posto del numero c'è «chiuso». Lo stesso per un numero che non si può calcolare: «nessun numero» e «—». Un
+  punto da solo si vede come un pallino.
 - La linea piccola di una struttura segue la misura scelta; la sua scala non parte da zero (dal 55% del massimo, o dal
   minimo): serve a vedere la forma, i numeri sono accanto.
 
@@ -109,10 +125,15 @@ Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte d
 Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partiti e dove si è arrivati.
 
 - **Alla prima apertura** si disegna da sinistra a destra la linea di un anno prima; da lì sale (o scende) quella di adesso, e
-  insieme salgono i numeri, partendo dai valori di un anno prima. In tutto un secondo e mezzo.
+  insieme salgono i numeri, partendo dai valori di un anno prima. In tutto un secondo: di più, e chi dà un'occhiata legge i
+  numeri di un anno prima.
 - **Quando si cambia** misura, struttura o periodo, linee e numeri si muovono da quello che si vedeva a quello nuovo, in sei
-  decimi di secondo. Un cambio fatto mentre qualcosa si muove parte da lì: comunque si prema, si arriva ai numeri giusti.
-- Le frecce della crescita salgono o scendono, le barre crescono, il punto dei dati di Oggi batte tre volte, «Aggiorna» gira.
+  decimi di secondo. Un cambio fatto mentre qualcosa si muove parte da lì: comunque si prema, si arriva ai numeri giusti. Se i
+  mesi non sono gli stessi (da Mese a Mese scorso) la linea nuova compare al suo posto: scivolando direbbe il falso. Il verde e
+  il rosso si scambiano quando le linee sono quasi arrivate, e i due numeri in fondo vanno subito al loro posto.
+- Le frecce dei quattro numeri salgono o scendono, le barre crescono, il punto dei dati di Oggi batte tre volte, «Aggiorna»
+  gira. Le frecce delle tabelle si muovono solo alla prima apertura.
+- Quando la pagina si ridisegna da sola (finestra più larga o più stretta, telefono girato, stampa, aspetto) niente si muove.
 - Niente si muove se i dati non sono cambiati, niente si ripete da solo, e chi nel suo dispositivo ha chiesto meno movimento
   (`prefers-reduced-motion`) vede tutto già al suo posto.
 
@@ -137,6 +158,8 @@ Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partit
   senza medico sono verdi. In più del colore ci sono sempre la freccia e il segno.
 - **Grigio** quello che cambia poco: meno del 2%, o di 1 punto. Si guarda la **media per giorno aperto**, così un mese con
   due giorni in meno non diventa rosso per questo. Se la media e il numero vanno in direzioni opposte, è grigio.
+- **Quello che manca non è zero.** L'occupazione di una struttura senza turni, i non presentati di un mese senza visite, gli
+  incassi di prima che si segnassero i pagamenti: «—», mai «0» o «0,0%». Non hanno crescita e la frase non ne parla.
 - Dove i giorni aperti non sono gli stessi, la pagina lo scrive: «4 giorni aperti: 1 in più della settimana prima».
 
 ## I dati
