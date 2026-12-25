@@ -195,9 +195,9 @@ def _da_quando(quanti):
     - subito dopo c'e' un vuoto lungo almeno il doppio di ognuno dei sei che lo seguono. Dal settimo giorno serve anche
       che nessuno fin li' arrivi a quella media, se no il vuoto e' una chiusura."""
     # shortcut: nelle prime settimane, con pochi giorni dopo, anche un fine settimana o una chiusura sembrano la fine
-    # delle prove, e l'inizio esce piu' avanti di quello vero; piu' di sei giorni di prova con tanti appuntamenti quanti
-    # quelli veri non si distinguono dal lavoro, e l'inizio esce piu' indietro. Se da' fastidio, farlo scrivere nei dati
-    # della struttura
+    # delle prove, e l'inizio esce piu' avanti di quello vero. Piu' di sei giorni di prova, se anche uno solo ha tanti
+    # appuntamenti quanti quelli veri (o piu' di un terzo, senza un vuoto lungo), non si distinguono dal lavoro, e
+    # l'inizio esce piu' indietro. Se da' fastidio, farlo scrivere nei dati della struttura
     giorni, inizio, piu = sorted(quanti), 0, 0
     vuoti = [_giorni_fra(x, y) for x, y in zip(giorni, giorni[1:])]
     for n, vuoto in enumerate(vuoti[:24]):
