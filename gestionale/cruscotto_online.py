@@ -101,16 +101,17 @@ def strutture_del_pacchetto(s):
 
 
 def _stanze_salvate(valore):
-    """I numeri salvati delle stanze, {'<id stanza>': [id struttura, numero]}. Un valore rovinato (non JSON, o non in
-    questa forma) vale come vuoto, con una riga nel registro senza il valore: i numeri si rifanno e i pacchetti
-    partono lo stesso."""
+    """I numeri salvati delle stanze, {'<id stanza>': [id struttura, numero]}. Un valore rovinato (non JSON, non in
+    questa forma, o con lo stesso numero a due stanze di una struttura) vale come vuoto, con una riga nel registro
+    senza il valore: i numeri si rifanno e i pacchetti partono lo stesso."""
     try:
         d = json.loads(valore or '{}')
     except (ValueError, RecursionError):
         d = None
     # al massimo 999: lo schema vuole «Stanza» e tre cifre
     if isinstance(d, dict) and all(re.fullmatch('[1-9][0-9]*', k) and type(v) is list and len(v) == 2
-                                   and all(type(x) is int for x in v) and 1 <= v[1] <= 999 for k, v in d.items()):
+                                   and all(type(x) is int for x in v) and 1 <= v[1] <= 999 for k, v in d.items()) \
+            and len({tuple(v) for v in d.values()}) == len(d):
         return d
     logging.warning('cruscotto online: i numeri salvati delle stanze non si leggono, li rifaccio')
     return {}
@@ -119,7 +120,8 @@ def _stanze_salvate(valore):
 def _numera(salvate, struttura_id, ids):
     """salvate con un numero per ogni stanza di ids: chi lo ha gia' per questa struttura lo tiene, le altre (nuove o
     arrivate da un'altra struttura), in ordine di id, prendono il piu' grande salvato per questa struttura + 1. Quelli
-    di una stanza diventata sala operatoria o tolta restano salvati: non si ridanno."""
+    di una stanza diventata sala operatoria o tolta restano salvati, e di solito non si ridanno: ma SQLite puo' ridare a
+    una stanza nuova l'id di quella tolta, se era il piu' alto, e con l'id torna il numero."""
     nuove = dict(salvate)
     for i in ids:
         if nuove.get(str(i), [None])[0] != struttura_id:
@@ -239,15 +241,18 @@ def finestra(s, st, g, regole=None, con_appuntamenti=None):
     return (inizio, fine) if inizio < fine else None        # una finestra vuota: quel giorno non manda
 
 
-def orari(s, g, regole=None, con_appuntamenti=None):
+def orari(s, g, regole=None, con_appuntamenti=None, attive=None):
     """Gli orari fissi del giorno g, in ordine: di ogni struttura attiva che manda, l'inizio della sua finestra e poi
-    ogni PASSO, e la fine; tutte le strutture insieme. regole e con_appuntamenti come in finestra."""
+    ogni PASSO, e la fine; tutte le strutture insieme. regole e con_appuntamenti come in finestra; attive, le strutture
+    attive: senza, si leggono."""
     if regole is None:
         regole = servizi.Regole(s, g, g)
     if con_appuntamenti is None:
         con_appuntamenti = _con_appuntamenti(s, g, g)
+    if attive is None:
+        attive = s.scalars(select(Struttura).where(Struttura.attiva == True))
     tutti = set()
-    for st in s.scalars(select(Struttura).where(Struttura.attiva == True)):
+    for st in attive:
         f = finestra(s, st, g, regole, con_appuntamenti)
         if f:
             t, fine = f
@@ -259,11 +264,13 @@ def orari(s, g, regole=None, con_appuntamenti=None):
 
 
 def _orari_da(s, dal):
-    """Gli orari fissi dei GIORNI_AVANTI giorni da dal, un giorno alla volta; regole e appuntamenti letti una volta."""
+    """Gli orari fissi dei GIORNI_AVANTI giorni da dal, un giorno alla volta; regole, appuntamenti e strutture letti una
+    volta."""
     al = dal + timedelta(days=GIORNI_AVANTI - 1)
     regole, con = servizi.Regole(s, dal, al), _con_appuntamenti(s, dal, al)
+    attive = s.scalars(select(Struttura).where(Struttura.attiva == True)).all()
     for n in range(GIORNI_AVANTI):
-        yield orari(s, dal + timedelta(days=n), regole, con)
+        yield orari(s, dal + timedelta(days=n), regole, con, attive)
 
 
 def prossimo_orario(s, dopo):

@@ -56,6 +56,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   rete che manca; una busta rotta da' «dati non validi» e l'altro file si vede lo stesso. Un collegamento nuovo
   incollato nella stessa scheda ricarica la pagina, anche ferma. Ogni prova finisce guardando gli indirizzi chiesti (la
   chiave non c'e' mai, e la pagina non dice il suo nel Referer), gli errori JavaScript e della CSP;
+- pages_service_worker: si chiede di toglierlo e non si aspetta, anche se si blocca o non riesce; se il browser non dice
+  se c'e', la pagina si apre lo stesso. Ferma senza collegamento, la pagina non chiede mai i file della Direzione;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
 Il browser ha l'ora di un fuso lontano: la pagina deve ragionare in ora italiana lo stesso. Non cambia i dati di prova."""
 import base64
@@ -1107,8 +1109,18 @@ with sync_playwright() as p:
             ('pages_frammento_storto, un parametro in più', giusto + '&x=1', '', NON_APRE),
             ('pages_service_worker, una registrazione', giusto, """navigator.serviceWorker.getRegistrations = async () =>
                 [{unregister: async () => { window.tolto = true; return true; }}];""", ESTRANEO),
+            # si chiede di toglierlo e non si aspetta: se si blocca il testo si legge lo stesso, se non va nessun errore
+            ('pages_service_worker, una registrazione che si blocca', giusto, """
+                navigator.serviceWorker.getRegistrations = async () => [{unregister: () => {
+                    window.tolto = true; return new Promise(() => {}); }}];""", ESTRANEO),
+            ('pages_service_worker, una registrazione che non si toglie', giusto, """
+                navigator.serviceWorker.getRegistrations = async () => [{unregister: async () => {
+                    window.tolto = true; throw new Error('non si toglie'); }}];""", ESTRANEO),
             ('pages_service_worker, nessuna registrazione e un controller', giusto,
              "Object.defineProperty(navigator.serviceWorker, 'controller', {get: () => ({})});", ESTRANEO),
+            ('pages_service_worker, getRegistrations() che rifiuta e un controller', giusto, """
+                navigator.serviceWorker.getRegistrations = async () => { throw new Error('negato'); };
+                Object.defineProperty(navigator.serviceWorker, 'controller', {get: () => ({})});""", ESTRANEO),
             ('pages_non_https', giusto, "Object.defineProperty(window, 'isSecureContext', {get: () => false});",
              SOLO_HTTPS),
             ('pages_troppo_vecchio, senza crypto.subtle', giusto, 'delete Crypto.prototype.subtle;', TROPPO_VECCHIO),
@@ -1139,6 +1151,28 @@ with sync_playwright() as p:
     ok('pages_iframe: dentro un\'altra pagina solo «%s», e nessuna richiesta dei dati' % IFRAME,
        p1.frames[-1].url.startswith(CRUSCOTTO) and letto == IFRAME and not visto.raw, (letto[:200], visto.raw))
     pulita(p1, visto, 'pages_iframe', ('esempio.invalid', urlsplit(CRUSCOTTO).hostname))
+
+    # il pubblico su Pages lo dice solo il collegamento: finche' non l'ha letto la pagina non e' mai della Direzione
+    p1 = ctx.new_page()
+    visto = pages(p1, {}, '')
+    messaggio(p1)
+    p1.evaluate('() => CruscottoOnline.carica(true)')
+    ok('pages_senza_frammento: ferma senza collegamento, la pagina non chiede i file della Direzione',
+       sorted(visto.raw) == ['reparto-oggi.json', 'reparto-storico.json'], visto.raw)
+    pulita(p1, visto, 'pages_senza_frammento, il pubblico')
+    # un browser che non dice se c'e' un service worker (i dati dei siti bloccati): la pagina si apre lo stesso
+    for prova, finto in (
+            ('getRegistrations() che rifiuta',
+             "navigator.serviceWorker.getRegistrations = async () => { throw new Error('negato'); };"),
+            ('controller che non si legge', """Object.defineProperty(navigator.serviceWorker, 'controller',
+                {get: () => { throw new Error('negato'); }});""")):
+        p1 = ctx.new_page()
+        p1.add_init_script(finto)
+        visto = pages(p1, chiuse(dati, 'direzione'), giusto)
+        aperta(p1)
+        ok('pages_service_worker, %s: la pagina si apre lo stesso' % prova,
+           p1.locator('#vista .riquadro').count() == len(dati['oggi']['strutture']), testo_di(p1, 'body')[:200])
+        pulita(p1, visto, 'pages_service_worker, ' + prova)
 
     # un browser che non sa leggere cruscotto.js (qui JavaScript spento), o che si ferma a meta' (qui senza Intl), resta
     # a index.html: il testo, senza i pulsanti

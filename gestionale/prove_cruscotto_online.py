@@ -60,7 +60,7 @@ import live  # noqa: E402
 import modelli  # noqa: E402
 from modelli import (crea_sessione, Struttura, Risorsa, Operatore, Paziente, Turno, Appuntamento,  # noqa: E402
                      Chiusura, METODI_PAGAMENTO)
-from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy import delete, event, select  # noqa: E402
 
 A.app.config['TESTING'] = True
 esiti, _n = [], [0]
@@ -1014,6 +1014,28 @@ def prova_orari_chiusura():
     s.close()
 
 
+def prova_finestra():
+    """La finestra di invio ai suoi bordi: resta dentro il giorno; se e' vuota, o se un festivo chiude la struttura,
+    quel giorno non si manda."""
+    s, nord = mondo()
+    struttura(s, 'Centro Sud').attiva = False
+    # una chiusura che non viene dopo l'apertura vale le 20 (Struttura.chiusura): dalle 21 la finestra e' 20:30-20:30
+    for apre, chiude, attesa, orari in ((time(0, 10), time(23, 45), (ora(OGGI, 0), ora(OGGI, 23, 59)), 49),
+                                        (time(21), time(6), None, 0), (time(22), time(6), None, 0)):
+        nord.ora_apertura, nord.ora_chiusura = apre, chiude
+        assert CO.finestra(s, nord, OGGI) == attesa, (apre, chiude, CO.finestra(s, nord, OGGI))
+        assert len(CO.orari(s, OGGI)) == orari, (apre, chiude, CO.orari(s, OGGI))
+    # l'Immacolata, un martedi: chiude solo la struttura che l'ha scelto, e non se quel giorno ha un appuntamento
+    nord.ora_apertura, nord.ora_chiusura, festa = time(8), time(20), date(2026, 12, 8)
+    aperta = (ora(festa, 7, 30), ora(festa, 20, 30))
+    assert CO.finestra(s, nord, festa) == aperta, CO.finestra(s, nord, festa)
+    nord.chiusa_festivi = True
+    assert CO.finestra(s, nord, festa) is None, CO.finestra(s, nord, festa)
+    visita(s, *stanza_e_medico(s), festa, time(10), 'PRENOTATO')
+    assert CO.finestra(s, nord, festa) == aperta, CO.finestra(s, nord, festa)
+    s.close()
+
+
 def prova_prossimo_orario():
     s, nord = mondo()
     sabato, domenica = OGGI + timedelta(days=1), OGGI + timedelta(days=2)
@@ -1048,7 +1070,12 @@ def prova_nessun_giorno_di_invio():
         st.giorni_apertura = '0000000'
     s.execute(delete(Appuntamento))
     s.commit()
+    letture = []
+    event.listen(A.Sessione.motore, 'before_cursor_execute', lambda *x: letture.append(x[2]))      # l'istruzione
     assert (CO.prossimo_orario(s, ADESSO), CO.primo_del_giorno_dopo(s, OGGI)) == (None, None)
+    # due ricerche fino in fondo, di 62 giorni: ognuna legge le strutture una volta sola
+    lette = sum('FROM strutture' in x for x in letture)
+    assert lette == 2, lette
     pacchetti = [CO.pacchetto_oggi(s, ADESSO)] + [CO.pacchetto_storico(s, ADESSO, x) for x in ('direzione', 'reparto')]
     for p in pacchetti:
         assert p['prossimo'] is None and CO.controlla_pacchetto(p) == [], (p['prossimo'], CO.controlla_pacchetto(p))
@@ -1132,6 +1159,9 @@ def prova_stanze_salvate():
     assert CO.nomi_stanze(s, nord) == {c.id: 'Stanza 3', d.id: 'Stanza 4'}, CO.nomi_stanze(s, nord)
     assert salvate(s) == {str(a.id): [sud.id, 3], str(b.id): [nord.id, 2], str(c.id): [nord.id, 3],
                           str(d.id): [nord.id, 4], str(e.id): [sud.id, 1], str(f.id): [sud.id, 2]}, salvate(s)
+    # la 1, lasciata da A, e' libera: una stanza nuova non la prende, prende la piu' grande + 1
+    g = nuova(nord, 'Medicazioni')
+    assert CO.nomi_stanze(s, nord) == {c.id: 'Stanza 3', d.id: 'Stanza 4', g.id: 'Stanza 5'}, CO.nomi_stanze(s, nord)
     # nello storico le stanze in ordine di numero, non di id (A ha l'id piu' piccolo e il numero piu' grande)
     p = CO.pacchetto_storico(s, STORICO, 'reparto')
     assert [y['nome'] for y in di(p, 'Centro Sud')['periodi']['mese']['stanze']] == ['Stanza 1', 'Stanza 2', 'Stanza 3'], \
@@ -1192,7 +1222,9 @@ def prova_stanze_salvate_rovinate():
     amb, trappola = (s.scalars(select(Risorsa).where(Risorsa.nome == n)).one() for n in ('Ambulatorio 1', 'Sala Trappola'))
     for rovinato in ('non è JSON', '[1, 2]', '{"%d": [%d]}' % (amb.id, nord.id), '{"%d": [%d, "1"]}' % (amb.id, nord.id),
                      '{"%d": [%d, true]}' % (amb.id, nord.id), '{"uno": [%d, 1]}' % nord.id,
-                     '{"%d": [%d, 1000]}' % (amb.id, nord.id)):
+                     '{"%d": [%d, 1000]}' % (amb.id, nord.id),
+                     # lo stesso numero a due stanze di una struttura (scritto a mano): lo storico non passa i controlli
+                     '{"%d": [%d, 1], "%d": [%d, 1]}' % (amb.id, nord.id, trappola.id, nord.id)):
         modelli.scrivi_impostazione(s, 'cruscotto_stanze', rovinato)
         s.commit()
         with unittest.TestCase().assertLogs(level='WARNING') as registro:
@@ -1283,7 +1315,7 @@ if __name__ == '__main__':
               prova_mesi_da_quando, prova_settimane, prova_confronto_chiuso, prova_confronto_senza_visite,
               prova_incassato, prova_indirizzi,
               prova_dati_non_validi, prova_dati_rifatti_una_volta, prova_orari, prova_orari_chiusura,
-              prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
+              prova_finestra, prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
               prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script):

@@ -88,6 +88,8 @@ def chiudi(pacchetto, chiave, pubblico, generazione):
     if type(generazione) is not int or not 1 <= generazione <= 999999:
         raise ErroreBusta('La busta non si chiude: la generazione della chiave deve essere un numero da 1 a 999999. '
                           'Avvisa Giovanni.')
+    if not isinstance(chiave, bytes) or len(chiave) != 32:      # con 16 o 24 byte AES chiude lo stesso, piu' debole
+        raise ErroreBusta('La busta non si chiude: la chiave deve essere di 32 byte. Avvisa Giovanni.')
     if file not in ('oggi', 'storico'):
         raise ErroreBusta('La busta non si chiude: il tipo del pacchetto deve essere «oggi» o «storico». '
                           'Avvisa Giovanni.')
@@ -122,7 +124,7 @@ def svela(valore):
     """Il testo di un valore di proteggi. ValueError se su questo PC non si legge: il prefisso dell'altro sistema (un
     database copiato), uno sconosciuto, base64 rotto, DPAPI che non lo apre (un altro PC o un altro utente)."""
     try:
-        tipo, _, resto = valore.partition(':')
+        tipo, resto = valore.split(':', 1)
         dati = base64.b64decode(resto, validate=True)
         if tipo == 'dpapi' and sys.platform == 'win32':
             return invii._dpapi(dati, False).decode('utf-8')

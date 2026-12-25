@@ -1811,14 +1811,16 @@ finché il cruscotto resta spento: del passo 2 ci sono già l'invio su GitHub e 
   `cruscotto_busta.py`): si scrivono l'organizzazione GitHub e il permesso, e si preme *Accendi*. Da acceso il programma
   manda i numeri su GitHub ogni 30 minuti, nelle ore di apertura, chiusi a chiave: una chiave per la Direzione, una per
   il Reparto. La pagina dice com'è andato l'ultimo invio, elenca gli ultimi 20 e fa vedere tutto quello che esce dal PC,
-  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. L'elenco segna anche quando si accende e
-  quando si salva un permesso nuovo o un'organizzazione nuova: da quel momento gli errori di prima non contano più.
+  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. L'elenco segna anche quando si accende,
+  quando si salva un permesso nuovo o un'organizzazione nuova, quando si cambia una chiave e quando si chiede di
+  togliere i dati: da quel momento gli errori di prima non contano più.
   *Mostra il collegamento* dà l'indirizzo con
   la chiave dentro e il suo QR, da dare solo di persona; si può solo dopo il primo invio riuscito, perché con il nome
   sbagliato la chiave andrebbe alla pagina di un'altra organizzazione. *Cambia la chiave* chiude i dati nuovi con una
   chiave nuova: il collegamento di prima non li apre più e va dato quello nuovo. *Togli i dati da internet* li toglie da
   GitHub e spegne. **Prima di cambiare organizzazione** si preme *Togli i dati da internet* e si aspetta che siano
-  tolti: se no i dati restano in quella di prima, chiusi a chiave. Il permesso non si rivede più, e la chiave si vede
+  tolti (fino ad allora un nome nuovo non si salva): se no i dati restano in quella di prima, chiusi a chiave.
+  Il permesso non si rivede più, e la chiave si vede
   solo dentro il collegamento: nel database li protegge Windows, e su un altro PC o con un altro utente non si leggono
   (lì si incolla un permesso nuovo e si cambiano le chiavi). Un errore che ferma gli invii e, da acceso, il permesso che
   scade entro 30 giorni si vedono anche nelle notifiche delle altre pagine. Le prove: `prove_cruscotto_invio.py`, con un

@@ -38,7 +38,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from flask import url_for
 
@@ -51,7 +51,9 @@ import modelli
 
 API = 'https://api.github.com'                 # letta a ogni caricamento: le prove la cambiano
 SPAZIO = 'dati-1'                              # il progetto dei dati, dentro l'organizzazione
-ATTESA_RETE = 30                               # secondi per ogni chiamata: oltre, «GitHub non risponde»
+# secondi per ogni attesa della rete (la connessione, ogni pezzo della risposta), non per la chiamata intera: oltre,
+# «GitHub non risponde»
+ATTESA_RETE = 30
 # uno sha di git (SHA-1 o SHA-256): va nell'indirizzo o nel corpo della chiamata dopo, e nient'altro ci va
 _SHA = re.compile('[0-9a-f]{40}|[0-9a-f]{64}')
 # i caratteri dei permessi di GitHub, come li salva Configura: un a capo finirebbe nell'errore di http.client
@@ -84,10 +86,12 @@ RIPROVO = "Acceso: ultimo invio riuscito alle %s; riprovo tra poco."
 PRIMO_FALLITO = "Acceso: il primo invio non è riuscito; riprovo tra poco."
 TUTTO_BENE = "Acceso: ultimo invio alle %s, tutto bene."
 PRIMO_INVIO = "Acceso: il primo invio parte il %s alle %s."          # GG/MM e H:MM
+RIPRENDE = "Acceso: ultimo invio riuscito alle %s; il prossimo parte il %s alle %s."
 NESSUN_GIORNO = "Acceso: nei prossimi due mesi non c'è un giorno di invio."
 # le voci riuscite del registro: «inviati oggi», «inviati oggi e storico», «dati tolti da internet», «niente da
-# togliere» e, da Configura, «cruscotto acceso», «permesso nuovo», «organizzazione nuova»; quelle fallite hanno come
-# esito il testo dell'errore
+# togliere» e, da Configura, «cruscotto acceso», «permesso nuovo», «organizzazione nuova», «chiave nuova per la
+# Direzione», «chiave nuova per il Reparto», «chiesto di togliere i dati»; quelle fallite hanno come esito il testo
+# dell'errore
 
 
 class ErroreCaricamento(Exception):
@@ -100,10 +104,12 @@ class ErroreCaricamento(Exception):
 
 
 class _NessunRinvio(urllib.request.HTTPRedirectHandler):
-    """Un rinvio non si segue (alle cinque chiamate l'API di GitHub non ne fa): diventa un errore 3xx."""
+    """Un rinvio non si segue, e la sua Location non si guarda nemmeno (alle cinque chiamate l'API di GitHub non ne
+    fa): diventa un errore 3xx."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def http_error_302(self, req, fp, code, msg, headers):
         return None
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
 def contesto_tls():
@@ -130,10 +136,13 @@ def _errore_http(e, primo):
 
 def _controlla_orologio(data):
     """OROLOGIO se l'ora di GitHub (l'intestazione Date) e quella del PC distano piu' di 10 minuti: i pacchetti
-    dicono quando sono stati fatti, e la pagina lo confronta con la sua ora. Senza Date, o con una che non si legge,
-    nessun controllo."""
+    dicono quando sono stati fatti, e la pagina lo confronta con la sua ora. Una Date senza il fuso e' in UTC. Senza
+    Date, o con una che non si legge, nessun controllo."""
     try:
-        scarto = abs(email.utils.parsedate_to_datetime(data).timestamp() - time.time())
+        ora = email.utils.parsedate_to_datetime(data)
+        if ora.tzinfo is None:
+            ora = ora.replace(tzinfo=timezone.utc)
+        scarto = abs(ora.timestamp() - time.time())
     except (TypeError, ValueError, OverflowError, OSError):
         return
     if scarto > 10 * 60:
@@ -261,12 +270,13 @@ def _voce(s, adesso, esito, riuscito):
 
 
 def _errore(fabbrica, adesso, testo, spegni=False):
-    """«Errore testo»: cruscotto_errore e una voce fallita, sotto il lucchetto e con commit; con spegni anche il
-    cruscotto spento."""
+    """«Errore testo»: cruscotto_errore, se il cruscotto e' ancora acceso (durante il giro puo' arrivare «Spegni»), e
+    una voce fallita, sotto il lucchetto e con commit; con spegni l'errore sempre, e anche il cruscotto spento."""
     with _per_scrivere(fabbrica) as s:
         if spegni:
             _scrivi(s, 'acceso', '0')
-        _scrivi(s, 'errore', testo)
+        if spegni or _leggi(s, 'acceso') == '1':
+            _scrivi(s, 'errore', testo)
         _voce(s, adesso, testo, False)
 
 
@@ -346,8 +356,9 @@ def _giro(fabbrica, adesso, storico):
             scade = carica(org, permesso, file)
         except ErroreCaricamento as e:
             with _per_scrivere(fabbrica) as s:
-                # l'errore che blocca vale solo per l'organizzazione e il permesso usati: Configura puo' averli cambiati
-                if not e.temporaneo and (_leggi(s, 'org'), _leggi(s, 'permesso')) == (org, salvato):
+                # l'errore che blocca vale solo da acceso, e per l'organizzazione e il permesso usati: Configura puo'
+                # averli cambiati
+                if not e.temporaneo and [_leggi(s, k) for k in ('acceso', 'org', 'permesso')] == ['1', org, salvato]:
                     _scrivi(s, 'errore', e.testo)
                 _voce(s, adesso, e.testo, False)
             return 'temporaneo' if e.temporaneo else 'fallito'
@@ -371,11 +382,13 @@ def _giro(fabbrica, adesso, storico):
 
 def _togli(fabbrica, adesso, org, salvato):
     """Toglie i dati da GitHub, anche da spento: carica da zero il solo README. Riuscito, o lo spazio dei dati vuoto
-    (non c'e' niente da togliere), o senza organizzazione: il segno si toglie. Se no l'errore resta scritto (quello che
-    blocca anche in cruscotto_errore) e si riprova dopo 10 minuti, o dopo un'ora se blocca."""
+    (non c'e' niente da togliere), o senza organizzazione o permesso (non e' mai partito niente): il segno si toglie. Se
+    no l'errore resta scritto (quello che blocca, o un guasto, anche in cruscotto_errore) e si riprova dopo 10 minuti, o
+    dopo un'ora se blocca."""
     _stato['togliere'] = (adesso, adesso + ORA, org, salvato)      # se qualcosa va storto, fra un'ora
+    da_togliere = org and salvato
     try:
-        if org:
+        if da_togliere:
             try:
                 permesso = cruscotto_busta.svela(salvato)
             except ValueError:
@@ -385,19 +398,24 @@ def _togli(fabbrica, adesso, org, salvato):
             except ErroreCaricamento as e:
                 if e.testo != SPAZIO_VUOTO:
                     raise
-    except ErroreCaricamento as e:
-        if e.temporaneo:
-            _stato['togliere'] = (adesso, adesso + timedelta(minutes=10), org, salvato)
         with _per_scrivere(fabbrica) as s:
-            if not e.temporaneo:
-                _scrivi(s, 'errore', e.testo)
-            _voce(s, adesso, e.testo, False)
+            for chiave in ('togli', 'storico_del', 'ultimo_ok', 'errore'):
+                _scrivi(s, chiave, '')
+            _voce(s, adesso, 'dati tolti da internet' if da_togliere else 'niente da togliere', True)
+        _stato['togliere'] = None
         return
+    except ErroreCaricamento as e:
+        testo, temporaneo = e.testo, e.temporaneo
+    except Exception:
+        logging.exception('cruscotto online: i dati non si tolgono da internet')
+        testo, temporaneo = GUASTO, False
+    if temporaneo:
+        _stato['togliere'] = (adesso, adesso + timedelta(minutes=10), org, salvato)
     with _per_scrivere(fabbrica) as s:
-        for chiave in ('togli', 'storico_del', 'ultimo_ok', 'errore'):
-            _scrivi(s, chiave, '')
-        _voce(s, adesso, 'dati tolti da internet' if org else 'niente da togliere', True)
-    _stato['togliere'] = None
+        # come in _giro: solo per l'organizzazione e il permesso usati, e se c'e' ancora il segno
+        if not temporaneo and [_leggi(s, k) for k in ('togli', 'org', 'permesso')] == ['1', org, salvato]:
+            _scrivi(s, 'errore', testo)
+        _voce(s, adesso, testo, False)
 
 
 def passo(fabbrica, adesso):
@@ -405,7 +423,8 @@ def passo(fabbrica, adesso):
     nel registro al piu' una volta all'ora, e si riguarda fra un minuto.
 
     1. togliere i dati, anche da spento, se c'e' il segno e il tentativo e' dovuto;
-    2. «Manda adesso»: da spento la richiesta si butta, da acceso un giro con lo storico, subito;
+    2. «Manda adesso»: da spento la richiesta si butta, da acceso un giro con lo storico, subito, e le riprove come per
+       quello del punto 5;
     3. da spento nient'altro;
     4. all'avvio, o con l'orologio tornato indietro, si riparte da adesso;
     5. all'ultimo orario fisso passato da al piu' 2 minuti un giro (lo storico se oggi non e' ancora partito), con le
@@ -440,8 +459,7 @@ def _passo(fabbrica, adesso):
             a_mano = _leggi(s, 'acceso') == '1'
         finally:
             s.close()
-    if a_mano:
-        _giro(fabbrica, adesso, True)
+    esito = _giro(fabbrica, adesso, True) if a_mano else None
     s = fabbrica()
     try:
         if _leggi(s, 'acceso') != '1':
@@ -451,7 +469,7 @@ def _passo(fabbrica, adesso):
             _stato.update(fatto=adesso, riprove=[])
         _stato['ultimo'] = adesso
         t = max((o for o in cruscotto_online.orari(s, adesso.date()) if _stato['fatto'] < o <= adesso), default=None)
-        r = next((o for o in _stato['riprove'] if o <= adesso), None)
+        r = max((o for o in _stato['riprove'] if o <= adesso), default=None)
         storico = _leggi(s, 'storico_del') != adesso.date().isoformat()
         prossimo = cruscotto_online.prossimo_orario(s, adesso)
     finally:
@@ -459,15 +477,11 @@ def _passo(fabbrica, adesso):
     # l'orario e le riprove di adesso contano come fatti gia' prima del giro: anche se il giro si rompe, non si rifanno
     _stato['fatto'] = t or _stato['fatto']
     _stato['riprove'] = [o for o in _stato['riprove'] if o > adesso]
-    esito = None
-    if not a_mano and t and adesso - t <= RITARDO:
+    nuovo = a_mano or (t and adesso - t <= RITARDO)     # se no una riprova: se non riesce non ne mette altre
+    if not a_mano and (nuovo or (r and adesso - r <= RITARDO)):
         esito = _giro(fabbrica, adesso, storico)
-        if esito == 'temporaneo':
-            _stato['riprove'] = [adesso + d for d in RIPROVE]
-    elif not a_mano and r and adesso - r <= RITARDO:
-        esito = _giro(fabbrica, adesso, storico)        # una riprova che non riesce non ne mette altre
-    if esito == 'riuscito':
-        _stato['riprove'] = []
+    if nuovo or esito == 'riuscito':
+        _stato['riprove'] = [adesso + d for d in RIPROVE] if esito == 'temporaneo' else []
     return min(_stato['riprove'] + ([prossimo] if prossimo else []), default=adesso + MINUTO)
 
 
@@ -563,12 +577,14 @@ def stato(s, adesso):
     ultimo_ok = _salvata(s, 'ultimo_ok', _FORMATO)
     if fallite:
         return 'attenzione', (RIPROVO % _quando(ultimo_ok, adesso) if ultimo_ok else PRIMO_FALLITO)
-    if ultimo_ok:
+    if ultimo_ok and voci and voci[0]['esito'].startswith('inviati'):
         return 'bene', TUTTO_BENE % _quando(ultimo_ok, adesso)
+    # se l'ultima voce e' una novita' (riacceso, un permesso nuovo) non si sa ancora se funziona: lo dira' il prossimo
     prossimo = cruscotto_online.prossimo_orario(s, adesso)
-    if prossimo:
-        return 'bene', PRIMO_INVIO % (prossimo.strftime('%d/%m'), _hmm(prossimo))
-    return 'attenzione', NESSUN_GIORNO
+    if not prossimo:
+        return 'attenzione', NESSUN_GIORNO
+    quando = prossimo.strftime('%d/%m'), _hmm(prossimo)
+    return 'bene', (RIPRENDE % (_quando(ultimo_ok, adesso), *quando) if ultimo_ok else PRIMO_INVIO % quando)
 
 
 def avviso_scadenza(s, adesso):

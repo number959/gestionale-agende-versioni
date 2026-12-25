@@ -1527,7 +1527,8 @@ def aggiorna_database(motore):
 
 def crea_sessione(url=None, echo=False):
     url = url or 'sqlite:///%s' % percorso_db()
-    motore = create_engine(url, echo=echo, future=True)
+    # hide_parameters: gli errori del database vanno in gestionale.log, e fra i valori ci sono i dati dei pazienti
+    motore = create_engine(url, echo=echo, future=True, hide_parameters=True)
     trovata, aggiunte, migrazioni = aggiorna_database(motore)
     Sessione = sessionmaker(bind=motore, future=True)
     Sessione.colonne_aggiunte = aggiunte     # chi avvia sa se il database e' stato aggiornato

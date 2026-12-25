@@ -32,6 +32,8 @@ _lucchetto = threading.Lock()       # quello dei salvataggi del programma, da co
 
 ORG_NON_VALIDA = "Il nome dell'organizzazione ha solo lettere, numeri e trattini, al massimo 39: copialo da GitHub."
 PERMESSO_NON_VALIDO = "Il permesso ha solo lettere, numeri e trattini bassi: copialo di nuovo da GitHub, tutto intero."
+STO_TOGLIENDO = ("Sto ancora togliendo i dati da «%s»: cambia il nome quando ho finito, o premi «Accendi» per "
+                 "lasciarli lì.")
 SERVE_TUTTO = "Per accendere servono il nome dell'organizzazione e il permesso."
 TROPPO_PRESTO = "Un invio è appena partito: riprova tra due minuti."
 SENZA_CHIAVI = "Le chiavi si creano quando accendi il cruscotto."
@@ -99,7 +101,10 @@ def _salva(s, adesso):
         return
     protetto = cruscotto_busta.proteggi(permesso) if permesso else ''
     with _per_scrivere(s) as scrivi:
-        altra, acceso = org != _leggi(s, 'org'), _leggi(s, 'acceso') == '1'
+        prima, acceso = _leggi(s, 'org'), _leggi(s, 'acceso') == '1'
+        altra = org != prima
+        if altra and prima and _leggi(s, 'togli') == '1':      # i dati si toglierebbero dal posto sbagliato
+            raise ValueError(STO_TOGLIENDO % prima)
         # ogni novita' e' anche una voce riuscita fra gli ultimi invii: gli errori di prima non contano piu'
         if altra:                               # con l'organizzazione nuova non e' ancora partito niente
             scrivi('org', org)
@@ -189,7 +194,10 @@ def _cambia(s, adesso):
     with _per_scrivere(s) as scrivi:
         cruscotto_busta.cambia_chiave(s, pubblico)
         scrivi('storico_del', '')               # lo storico si rimanda, chiuso con la chiave nuova
+        scrivi('errore', '')
+        cruscotto_invio._voce(s, adesso, 'chiave nuova per ' + _PUBBLICI[pubblico]['il'], True)
         acceso = _leggi(s, 'acceso') == '1'
+    cruscotto_invio._stato['togliere'] = None   # come in _togli
     if acceso:
         cruscotto_invio.chiedi_invio(adesso, subito=True)
     flash(CHIAVE_NUOVA % _PUBBLICI[pubblico]['il'], 'ok')
@@ -199,6 +207,9 @@ def _togli(s, adesso):
     with _per_scrivere(s) as scrivi:
         scrivi('togli', '1')
         scrivi('acceso', '0')
+        scrivi('errore', '')
+        cruscotto_invio._voce(s, adesso, 'chiesto di togliere i dati', True)
+    cruscotto_invio._stato['togliere'] = None   # l'errore di prima non si legge piu': si riprova subito, non fra un'ora
     cruscotto_invio.sveglia()
     flash(TOLTI, 'ok')
 

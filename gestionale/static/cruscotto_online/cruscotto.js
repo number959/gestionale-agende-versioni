@@ -325,8 +325,9 @@
 
   // ------------------------------------------------------------------ le somme del gruppo
   // il pubblico e' chiuso: la Direzione solo con l'indirizzo nudo o con proprio «?pubblico=direzione», se no il Reparto;
-  // su GitHub Pages, invece, lo dice solo il collegamento (leggiChiave)
-  let PUBBLICO = location.hash === '' && ['', '?pubblico=direzione'].includes(location.search) ? 'direzione' : 'reparto';
+  // su GitHub Pages, invece, lo dice solo il collegamento (leggiChiave): fino ad allora e' il Reparto
+  let PUBBLICO = !location.hostname.endsWith('.github.io') && location.hash === ''
+    && ['', '?pubblico=direzione'].includes(location.search) ? 'direzione' : 'reparto';
   const ELEMENTO_OGGI = SCHEMA_OGGI.strutture[0];
   // come si chiama una struttura nella pagina: con il suo nome o, se il suo non va, «struttura n. 2» (le stesse parole
   // nel titolo e nel motivo)
@@ -931,13 +932,14 @@
   async function leggiChiave() {
     if (window.top !== window.self) return IFRAME;
     if ('serviceWorker' in navigator) {     // il cruscotto non ne ha: uno potrebbe vedere e cambiare tutta la pagina
-      let trovati = [];
+      let trovati = [], comanda = null;
       try {
+        comanda = navigator.serviceWorker.controller;
         trovati = await navigator.serviceWorker.getRegistrations();
-      } catch (e) {               // il browser non li dice (dati dei siti bloccati): resta da guardare controller
+      } catch (e) {               // il browser non li dice (dati dei siti bloccati): vale quello che ha detto fin qui
       }
-      if (trovati.length || navigator.serviceWorker.controller !== null) {
-        await Promise.allSettled(trovati.map(r => r.unregister()));
+      if (trovati.length || comanda) {
+        Promise.allSettled(trovati.map(r => r.unregister()));      // si chiede e non si aspetta: uno puo' bloccarsi
         return ESTRANEO;
       }
     }
