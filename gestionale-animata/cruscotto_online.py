@@ -33,6 +33,7 @@ import logging
 import os
 import re
 import threading
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, abort, current_app, send_from_directory
@@ -185,18 +186,28 @@ def confronti(oggi):
             for k, (da, a) in periodi(oggi).items()}
 
 
-def _da_quando(date_con):
-    """Il giorno in cui la struttura ha cominciato, dai suoi giorni con appuntamenti (senza doppioni); None se sono meno
-    di due. Quelli di prova, messi prima dell'inizio vero, non contano: fra i primi sei vuoti (i giorni da uno al
-    successivo), l'ultimo lungo almeno il doppio di ognuno dei sei dopo e' la fine delle prove."""
-    # shortcut: nelle prime settimane, con pochi vuoti dopo, anche un fine settimana o una chiusura sembrano la fine
-    # delle prove, e l'inizio esce piu' avanti di quello vero; se da' fastidio, farlo scrivere nei dati della struttura
-    giorni = sorted(date_con)
-    if len(giorni) < 2:
-        return None
+def _da_quando(quanti):
+    """Il giorno in cui la struttura ha cominciato, da quanti appuntamenti ha ogni suo giorno ({AAAA-MM-GG: numero});
+    None se i giorni sono meno di due. Quelli di prova, prima dell'inizio vero, non contano: finiscono con l'ultimo, fra
+    i primi 24 giorni, per cui vale almeno una di queste:
+    - nessun giorno fin li' supera un terzo della media dei 12 dopo. Vale anche per chi comincia piano, con le agende di
+      una stanza alla volta: non e' crescita;
+    - subito dopo c'e' un vuoto lungo almeno il doppio di ognuno dei sei che lo seguono. Dal settimo giorno serve anche
+      che nessuno fin li' arrivi a quella media, se no il vuoto e' una chiusura."""
+    # shortcut: nelle prime settimane, con pochi giorni dopo, anche un fine settimana o una chiusura sembrano la fine
+    # delle prove, e l'inizio esce piu' avanti di quello vero; piu' di sei giorni di prova con tanti appuntamenti quanti
+    # quelli veri non si distinguono dal lavoro, e l'inizio esce piu' indietro. Se da' fastidio, farlo scrivere nei dati
+    # della struttura
+    giorni, inizio, piu = sorted(quanti), 0, 0
     vuoti = [_giorni_fra(x, y) for x, y in zip(giorni, giorni[1:])]
-    prove = [n for n, v in enumerate(vuoti[:6]) if vuoti[n + 1:] and v >= 2 * max(vuoti[n + 1:n + 7])]
-    return giorni[prove[-1] + 1 if prove else 0]
+    for n, vuoto in enumerate(vuoti[:24]):
+        piu = max(piu, quanti[giorni[n]])
+        dopo = [quanti[g] for g in giorni[n + 1:n + 13]]
+        media = sum(dopo) / len(dopo)
+        lungo = vuoti[n + 1:] and vuoto >= 2 * max(vuoti[n + 1:n + 7])
+        if 3 * piu <= media or lungo and (n < 6 or piu < media):
+            inizio = n + 1
+    return giorni[inizio] if vuoti else None
 
 
 def _coperto(aperti, inizio):
@@ -350,11 +361,11 @@ def _storico_di(s, st, adesso):
     # quelli finiti prima del primo appuntamento, di qualunque stato e stanza, sono vuoti: non si leggono
     primo = s.scalar(select(func.min(Appuntamento.inizio)).join(Risorsa, Appuntamento.risorsa_id == Risorsa.id).where(
         Risorsa.struttura_id == st.id, Appuntamento.inizio >= datetime.combine(mesi[0][0], time(0))))
-    con_visite = {g['data'] for da, a in mesi if primo and a >= primo.date()
-                  for g in leggi(da, a)['giorni'] if g['totale']}
+    visite = {g['data']: g['totale'] for da, a in mesi if primo and a >= primo.date()
+              for g in leggi(da, a)['giorni'] if g['totale']}
     pagati = [(x.pagato_il.date().isoformat(), _METODO.get(x.pagamento, 'altro'), x.pagato_cent or 0)
               for x in cassa.incassi(s, mesi[0][0], ieri, st.id)]
-    inizio, inizio_cassa = _da_quando(con_visite), _da_quando({g for g, _, _ in pagati})
+    inizio, inizio_cassa = _da_quando(visite), _da_quando(Counter(g for g, _, _ in pagati))
 
     def incasso(da, a, metodi=METODI):
         """da e a in testo, AAAA-MM-GG."""
