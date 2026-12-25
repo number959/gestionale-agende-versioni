@@ -1,5 +1,7 @@
-/* Cruscotto online: l'aspetto. Colori e stili dal prototipo (strumenti/cruscotto_prototipo/), i caratteri del
-   programma (Inter e Manrope, serviti da /cruscotto-online/fonts/), niente dall'esterno. */
+/* Cruscotto online: l'aspetto. E' quello della pagina di prova approvata, con le sue sezioni nello stesso ordine
+   (docs/superpowers/specs/2026-12-25-cruscotto-crescita/prova.html); i colori, gli spazi e i raggi hanno gli stessi ruoli
+   della veste del programma (static/gettoni.css), i caratteri sono i suoi (Inter e Manrope, serviti da
+   /cruscotto-online/fonts/). Niente dall'esterno. */
 
 @font-face {
   font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
@@ -26,235 +28,326 @@
                  U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ------------------------------------------------------------------ i quattro stili, chiari e scuri
-   data-stile su <html> lo mette cruscotto.js (l'ultimo scelto, o «clinica»); lo scuro segue il dispositivo, tranne
-   «notturno» che e' sempre scuro. Ogni stile ridice tutti i colori, cosi' non ne eredita nessuno da un altro.
-   I colori dei cinque stati (barra e campioni) sono provati con il controllo dei colori della skill dataviz, in
-   quest'ordine: fatti, da fare, da segnare, non presentati, disdetti (i vicini si distinguono anche per chi vede male
-   rosso e verde); disdetti e' grigio apposta. Il testo non prende mai il colore di uno stato. */
+/* ---- i colori, chiari e scuri
+   data-aspetto su <html> lo mette cruscotto.js: quello scelto o, finche' non si sceglie, quello del dispositivo. Su carta
+   valgono sempre i chiari. prova_contrasto (prove_cruscotto_online.py) guarda che ogni testo si legga sui suoi fondi. */
 :root {
   color-scheme: light;
-  --bg: #EEF2F7; --superficie: #FFFFFF; --superficie-2: #F5F7FA; --bordo: #D6DDE6;
-  --testo: #16263F; --muto: #5B6B7A; --primario: #154381; --primario-2: #2E6DB4; --primario-tenue: #E6EEF9;
-  --accento: #0F7C8C; --attenzione: #B35F16; --attenzione-tenue: #FBEBDD; --critico: #B3261E; --critico-tenue: #F9E3E1;
-  --griglia: #E3E8EF; --su-primario: #FFFFFF;
-  --ombra: 0 1px 2px rgba(22, 38, 63, .06), 0 8px 24px rgba(22, 38, 63, .06);
-  --stato-fatti: #2E7D32; --stato-da-fare: #2E6DB4; --stato-da-segnare: #D9822B; --stato-non-presentati: #B3261E;
-  --stato-disdetti: #9AA5AB;
-  --titoli: 'Manrope', 'Inter', 'Segoe UI', Arial, sans-serif;
-  --corpo: 'Inter', 'Segoe UI', Arial, sans-serif;
-  --raggio: 14px; --spessore: 1px; --kpi: 34px; --peso-titoli: 800;
+  --fondo: #F3F6FA; --superficie: #FFFFFF; --menu: #F8FAFD; --incasso: #EEF2F8; --chiuso: #ECEFF3;
+  --testo: #12244A; --medio: #38455A; --tenue: #5B687C; --riga: #E3E9F4;
+  --blu: #1C4184; --blu-premuto: #14294F; --tinta: #E7EEF8; --blu-testo: #1C4184; --su-pieno: #FFFFFF;
+  --bene: #1B5E20; --bene-fondo: #DFEBDA; --verde: #2E7D32; --male: #B3261E; --male-fondo: #FCE9E7;
+  --errore: #8A1C16; --errore-fondo: #FCE9E7; --sabbia: #7A5412; --sabbia-fondo: #F3EEDF;
+  --ombra: 0 1px 2px rgba(18, 36, 74, .04);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+@media screen {
+  :root[data-aspetto="scuro"] {
     color-scheme: dark;
-    --bg: #0D1526; --superficie: #151F35; --superficie-2: #1B2742; --bordo: #2A3853;
-    --testo: #E9EEF6; --muto: #9FB0C4; --primario: #8DB3E6; --primario-2: #5E8FD1; --primario-tenue: #1D2E4D;
-    --accento: #5CC3D0; --attenzione: #F0A868; --attenzione-tenue: #3A2817; --critico: #F08A80; --critico-tenue: #3B1F1F;
-    --griglia: #243350; --su-primario: #0D1526;
-    --ombra: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .35);
-    --stato-fatti: #54B05A; --stato-da-fare: #4C88D3; --stato-da-segnare: #D28A21; --stato-non-presentati: #CB4644;
-    --stato-disdetti: #929DA8;
+    --fondo: #141A21; --superficie: #1C242D; --menu: #181F27; --incasso: #222B35; --chiuso: #2A343F;
+    --testo: #E1E7ED; --medio: #C3CDD7; --tenue: #9AA8B4; --riga: #2E3843;
+    --blu: #3A62AD; --blu-premuto: #2F5090; --tinta: #26344B; --blu-testo: #A5BDE8;
+    --bene: #B5EAB9; --bene-fondo: #2A3E22; --verde: #5FAE64; --male: #E8A8A5; --male-fondo: #3A2624;
+    --errore: #E8A8A5; --errore-fondo: #322523; --sabbia: #EAD3AC; --sabbia-fondo: #3B3729;
+    --ombra: 0 1px 2px rgba(0, 0, 0, .35);
   }
 }
-:root[data-stile="notturno"] {
-  color-scheme: dark;
-  --bg: #0A1120; --superficie: #111A2E; --superficie-2: #172339; --bordo: #22304A;
-  --testo: #E7EEF8; --muto: #8FA2BA; --primario: #93B8EA; --primario-2: #4F86D6; --primario-tenue: #1A2A47;
-  --accento: #45D0C4; --attenzione: #F2B266; --attenzione-tenue: #3A2712; --critico: #F5867C; --critico-tenue: #3D1B1B;
-  --griglia: #1F2D47; --su-primario: #0A1120;
-  --ombra: 0 0 0 1px rgba(147, 184, 234, .06), 0 12px 36px rgba(0, 0, 0, .45);
-  --stato-fatti: #54B05A; --stato-da-fare: #4C88D3; --stato-da-segnare: #D28A21; --stato-non-presentati: #CB4644;
-  --stato-disdetti: #929DA8;
-  --raggio: 16px;
-}
-:root[data-stile="carta"] {
-  color-scheme: light;
-  --bg: #F4F1EA; --superficie: #FFFDF8; --superficie-2: #F0ECE3; --bordo: #DCD5C7;
-  --testo: #1F2A3A; --muto: #6A6E66; --primario: #154381; --primario-2: #35649E; --primario-tenue: #E9EEF5;
-  --accento: #0F7C8C; --attenzione: #A65A1C; --attenzione-tenue: #F6E7D8; --critico: #A8322A; --critico-tenue: #F6E0DD;
-  --griglia: #E7E1D5; --su-primario: #FFFDF8;
-  --ombra: none;
-  --stato-fatti: #2E7D32; --stato-da-fare: #2E6DB4; --stato-da-segnare: #D9822B; --stato-non-presentati: #B3261E;
-  --stato-disdetti: #9AA5AB;
-  --raggio: 10px;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-stile="carta"] {
-    color-scheme: dark;
-    --bg: #16171B; --superficie: #1F2127; --superficie-2: #272A31; --bordo: #363A44;
-    --testo: #ECE8DF; --muto: #A9A89F; --primario: #9DB8E0; --primario-2: #6F94C8; --primario-tenue: #262F3F;
-    --accento: #5FC1C9; --attenzione: #E9B27A; --attenzione-tenue: #3B2C1C; --critico: #E89088; --critico-tenue: #3C2423;
-    --griglia: #2E323B; --su-primario: #16171B;
-    --stato-fatti: #54B05A; --stato-da-fare: #4C88D3; --stato-da-segnare: #D28A21; --stato-non-presentati: #CB4644;
-    --stato-disdetti: #929DA8;
-  }
-}
-:root[data-stile="contrasto"] {
-  color-scheme: light;
-  --bg: #FFFFFF; --superficie: #FFFFFF; --superficie-2: #F1F4F8; --bordo: #16263F;
-  --testo: #0B1526; --muto: #3E4B5E; --primario: #0B3D91; --primario-2: #0B3D91; --primario-tenue: #E3EAF7;
-  --accento: #006D77; --attenzione: #8F4500; --attenzione-tenue: #FBE6D2; --critico: #A00F0F; --critico-tenue: #FADCDC;
-  --griglia: #CFD6DF; --su-primario: #FFFFFF;
-  --ombra: none;
-  --stato-fatti: #1B6E20; --stato-da-fare: #2552AA; --stato-da-segnare: #C46A00; --stato-non-presentati: #A00F0F;
-  --stato-disdetti: #7E8A96;
-  --raggio: 6px; --spessore: 2px; --kpi: 42px;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-stile="contrasto"] {
-    color-scheme: dark;
-    --bg: #000000; --superficie: #070B13; --superficie-2: #121A28; --bordo: #DCE4F0;
-    --testo: #FFFFFF; --muto: #C3CEDC; --primario: #A9C8F5; --primario-2: #7FB0F0; --primario-tenue: #15274A;
-    --accento: #5FE0E8; --attenzione: #FFC27A; --attenzione-tenue: #452B0E; --critico: #FF9C94; --critico-tenue: #4A1A1A;
-    --griglia: #2B3650; --su-primario: #000000;
-    --stato-fatti: #54B05A; --stato-da-fare: #4C88D3; --stato-da-segnare: #D28A21; --stato-non-presentati: #CB4644;
-    --stato-disdetti: #929DA8;
-  }
-}
-
-/* ------------------------------------------------------------------ la pagina */
-* { box-sizing: border-box; }
+* { box-sizing: border-box; letter-spacing: -.012em; }
+/* il posto della barra di scorrimento c'e' sempre: la pagina non si stringe quando compare */
+@media (min-width: 820px) { html { scrollbar-gutter: stable; } }
 body {
-  margin: 0; background: var(--bg); color: var(--testo);
-  font: 15px/1.5 var(--corpo);
+  margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.5 Inter, 'Segoe UI', Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
 }
-button { font: inherit; color: inherit; }
-noscript { display: block; padding: 16px; }
-
-.testata { display: grid; gap: 12px; padding: 16px; max-width: 1400px; margin: 0 auto; }
-.riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
-h1 {
-  margin: 0; min-width: 0; overflow-wrap: anywhere;
-  font: var(--peso-titoli) 22px/1.2 var(--titoli);
-}
-
-/* i gruppi di pulsanti: schede, filtri, stili */
-.segmenti { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.segmenti button, .pulsante {
-  max-width: 100%; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  white-space: normal; overflow-wrap: anywhere; text-align: left;
-}
-.segmenti button {
-  background: var(--superficie); border: var(--spessore) solid var(--bordo);
-}
-.segmenti button[aria-pressed="true"] {
-  background: var(--primario); border-color: var(--primario); color: var(--su-primario); font-weight: 600;
-}
-.pulsante {
-  background: var(--primario); border: var(--spessore) solid var(--primario); color: var(--su-primario);
-  font-weight: 600;
-}
+h1, h2, h3, p, table, ul { margin: 0; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
-button:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
-
-#vista { display: grid; gap: 16px; padding: 0 16px 16px; max-width: 1400px; margin: 0 auto; }
-.riquadri { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
-
-/* le schede: la fascia del gruppo e un riquadro per struttura */
-.fascia, .riquadro, .avviso.grave {
-  min-width: 0; padding: 16px 18px;
-  background: var(--superficie); border: var(--spessore) solid var(--bordo); border-radius: var(--raggio);
-  box-shadow: var(--ombra);
+:focus-visible { outline: 2px solid var(--blu-testo); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.nascosto {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.fascia { background: var(--primario-tenue); }
-h2 { margin: 0 0 2px; overflow-wrap: anywhere; font: 700 17px/1.3 var(--titoli); }
-.ora, .motivo, .nota { margin: 0; color: var(--muto); font-size: 13px; }
-.totale { margin: 8px 0 0; }
-.totale .numero { font: var(--peso-titoli) var(--kpi)/1.1 var(--titoli); overflow-wrap: anywhere; }
-.totale .etichetta { color: var(--muto); }
-.da-confermare, .mezze, .quota, .occupazione, .libere, .incassato { margin: 6px 0 0; }
-.quota .numero, .occupazione .numero, .libere .numero, .incassato .numero, .metodi .numero {
-  font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
-}
-h3 { margin: 16px 0 0; font: 700 15px/1.3 var(--titoli); }
-[data-blocco="interventi"] .totale .numero { font-size: 24px; }
-.metodi { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
-.metodi .etichetta { color: var(--muto); }
-
-/* i grafici dei periodi: una colonna per giorno su tutta la larghezza, alta in proporzione al giorno piu' alto, al
-   piu' 24 px di larghezza (in mezzo al suo posto), almeno 2 px di stacco, 4 px di angolo in cima, sulla riga di base;
-   il numero al passaggio del mouse (su tutto il posto del giorno, non solo sulla colonna) e nella tabella sotto.
-   Un grafico ha una serie sola, senza legenda (la dice il titolo): le visite nel colore dei fatti, gli incassi
-   nell'accento. Provati con il controllo dei colori della skill dataviz contro lo sfondo dei riquadri e della fascia:
-   almeno 3:1 in tutti gli stili, chiari e scuri. Il testo resta nei colori del testo. */
-.grafico { min-width: 0; margin: 12px 0 0; }
-.grafico figcaption { color: var(--muto); font-size: 13px; }
-.colonne {
-  display: flex; align-items: flex-end; gap: 2px; height: 72px; margin-top: 4px;
-  border-bottom: 1px solid var(--griglia);
-}
-.colonna { display: flex; flex: 1 1 0; justify-content: center; align-items: flex-end; min-width: 0; height: 100%; }
-.colonna:hover { background: var(--griglia); }
-.pieno { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; }
-[data-serie="visite"] .pieno { background: var(--stato-fatti); }
-[data-serie="incassi"] .pieno { background: var(--accento); }
-.asse { display: flex; justify-content: space-between; gap: 8px; color: var(--muto); font-size: 12px; }
-.tabella summary, .come-si-contano summary { cursor: pointer; color: var(--muto); font-size: 13px; }
-
-/* le tabelle: dei giorni (da aprire) e delle stanze; quella delle stanze scorre di lato dentro il riquadro, la pagina no */
-.scorre { overflow-x: auto; margin: 12px 0 0; }
-table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-caption { text-align: left; font-weight: 600; }
-th, td { padding: 2px 6px; border-bottom: 1px solid var(--griglia); text-align: right; }
-td, th[scope="row"] { white-space: nowrap; }
-th:first-child { text-align: left; }
-thead th { color: var(--muto); font-weight: 600; vertical-align: bottom; }
-
-/* in fondo, «Come si contano» */
-.come-si-contano { max-width: 1400px; margin: 0 auto; padding: 0 16px 8px; }
-.come-si-contano dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; }
-.come-si-contano dt { font-weight: 600; }
-.come-si-contano dd { margin: 0; color: var(--muto); }
-@media (max-width: 600px) {
-  .come-si-contano dl { grid-template-columns: minmax(0, 1fr); }
+.voce, .percorso, .sopra, .sotto, .testa, .avviso, tbody th { overflow-wrap: anywhere; }
+svg.icona {
+  flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* la barra dei cinque stati: sottile, una parte per stato, 2 px di stacco; i numeri sono nell'elenco sotto */
-.barra { display: flex; gap: 2px; height: 8px; margin: 10px 0; border-radius: 4px; overflow: hidden; }
-.barra:empty { background: var(--griglia); }
-.barra span { min-width: 3px; }
-.stati { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
-.stati li { display: flex; align-items: center; gap: 6px; }
-.stati .etichetta { color: var(--muto); }
-.stati .numero { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.campione { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-[data-stato="fatti"] .campione, [data-parte="fatti"] { background: var(--stato-fatti); }
-[data-stato="da_fare"] .campione, [data-parte="da_fare"] { background: var(--stato-da-fare); }
-[data-stato="da_segnare"] .campione, [data-parte="da_segnare"] { background: var(--stato-da-segnare); }
-[data-stato="non_presentati"] .campione, [data-parte="non_presentati"] { background: var(--stato-non-presentati); }
-[data-stato="disdetti"] .campione, [data-parte="disdetti"] { background: var(--stato-disdetti); }
+/* ---- la cornice: menu a sinistra, barra in alto */
+.cornice { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.lato {
+  position: sticky; top: 0; z-index: 1; height: 100vh; display: flex; flex-direction: column; gap: 6px;
+  padding: 22px 14px 16px; background: var(--menu); border-right: 1px solid var(--riga); color: var(--medio);
+  overflow-y: auto;
+}
+.nome { padding: 4px 10px 14px; }
+.nome b {
+  display: block; font: 700 21px/26px Manrope, Inter, sans-serif; letter-spacing: -.02em; color: var(--testo);
+}
+.nome span { font-size: 12.5px; color: var(--tenue); }
+.gruppo { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
+.gruppo h2 { padding: 6px 12px 2px; font: 400 12.5px/18px Inter, sans-serif; color: var(--tenue); }
+.voce {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0;
+  border-radius: 12px; background: transparent; color: var(--medio); font-weight: 500; text-align: left;
+}
+.voce:hover { background: var(--incasso); color: var(--testo); }
+.voce[aria-current] { background: var(--tinta); color: var(--blu-testo); font-weight: 600; }
+.fondo-menu { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--riga); }
+.pagina { min-width: 0; padding: 18px 36px 40px; display: flex; flex-direction: column; gap: 18px; }
+.alto { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.percorso { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--tenue); }
+.percorso span + span::before { content: '›'; margin-right: 8px; }
+.percorso span:last-child { color: var(--testo); font-weight: 600; }
+.alto-destra { display: flex; align-items: center; gap: 16px; }
+.stato {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--tenue); white-space: nowrap;
+}
+.stato::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--verde);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 18%, transparent);
+}
+.stato b { color: var(--testo); font-weight: 600; }
+.bottone {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px;
+  border: 1px solid var(--blu); border-radius: 12px; background: var(--blu); color: var(--su-pieno); font-weight: 600;
+  white-space: nowrap;
+}
+.bottone:hover { background: var(--blu-premuto); border-color: var(--blu-premuto); }
+.bottone svg.icona { width: 18px; height: 18px; }
 
-/* quando qualcosa non va */
-.avviso { margin: 6px 0 0; font-weight: 600; }
-.avviso.grave, .non-valida { background: var(--critico-tenue); border-color: var(--critico); }
-.avviso.grave, .non-valida .avviso { color: var(--critico); }
-.non-valida .motivo { color: var(--testo); overflow-wrap: anywhere; }
-.senza-dati { border-style: dashed; box-shadow: none; }
-.senza-dati .avviso { color: var(--muto); }
-.senza-dati .avviso:only-child { margin: 0; }
-.avviso.rete {
-  margin: 0; padding: 10px 14px; border: var(--spessore) solid var(--attenzione); border-radius: var(--raggio);
-  background: var(--attenzione-tenue); color: var(--testo);
+/* ---- testa della pagina */
+.sopra { font-size: 13.5px; line-height: 20px; color: var(--tenue); }
+h1 { font: 500 36px/42px Manrope, Inter, sans-serif; letter-spacing: -.02em; }
+.sotto { margin-top: 4px; max-width: 900px; font-size: 15px; line-height: 22px; color: var(--medio); }
+.sotto b { font-weight: 600; color: var(--testo); }
+
+/* ---- schede, striscia dei numeri */
+.scheda {
+  min-width: 0; background: var(--superficie); border: 1px solid var(--riga); border-radius: 16px;
+  box-shadow: var(--ombra); overflow: hidden;
+}
+.testa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 18px 20px 14px; }
+.testa h2 { font: 600 18px/24px Manrope, Inter, sans-serif; letter-spacing: -.015em; }
+.testa p { font-size: 13px; color: var(--tenue); }
+.striscia { display: flex; flex-wrap: wrap; row-gap: 18px; padding: 16px 0; }
+.striscia > div {
+  flex: 1 1 140px; min-width: 0; margin-left: -1px; padding: 0 10px 0 20px; border-left: 1px solid var(--riga);
+}
+.grande {
+  display: block; font: 500 30px/36px Manrope, Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap;
+}
+.cosa { display: block; margin-bottom: 8px; font-size: 13.5px; line-height: 20px; font-weight: 600; }
+.riga-crescita {
+  display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; color: var(--tenue);
+  white-space: nowrap;
+}
+.striscia .riga-crescita { flex-wrap: wrap; row-gap: 0; }      /* «su mercoledì scorso» va sotto, dove non ci sta */
+.numeri { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 8px; }
+.numero { position: relative; min-width: 0; padding: 10px 10px 10px 16px; }
+.numero + .numero::before {
+  content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--riga);
 }
 
-/* un testo a pagina intera: da solo, al centro */
+/* ---- i messaggi: al posto dei numeri, o sopra */
+.avviso { padding: 14px 20px; font-weight: 600; }
+.avviso.grave, .avviso.rete { background: var(--errore-fondo); border-color: transparent; color: var(--errore); }
+.avviso.sabbia { background: var(--sabbia-fondo); border-color: transparent; color: var(--sabbia); }
+.avviso .motivo { font-weight: 400; }
+
+/* ---- la crescita: freccia, segno e numero; il colore dice se è una buona notizia */
+.c {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; line-height: 18px; font-weight: 600;
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tenue);
+}
+.c i { font-style: normal; font-size: 8.5px; }
+.c.bene { color: var(--bene); }
+.c.male { color: var(--male); }
+.c.piena { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--chiuso); }
+.c.piena.bene { background: var(--bene-fondo); }
+.c.piena.male { background: var(--male-fondo); }
+.manca { color: var(--tenue); }
+
+/* ---- tabelle */
+.gira { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+thead th {
+  padding: 7px 10px; background: var(--incasso); color: var(--medio); font-size: 13px; line-height: 17px;
+  font-weight: 600; text-align: right; vertical-align: bottom;
+}
+thead .poi th { padding-top: 0; font-weight: 400; font-size: 12.5px; color: var(--tenue); }
+thead td { background: var(--incasso); }
+th:first-child, td:first-child { text-align: left; padding-left: 20px; }
+tr > :last-child { padding-right: 20px; }
+tbody th, tbody td {
+  padding: 10px; border-top: 1px solid var(--riga); text-align: right; vertical-align: middle; font-weight: 400;
+}
+tbody th { text-align: left; font-weight: 600; }
+tbody td.v { font-weight: 600; white-space: nowrap; }
+tbody td small, tbody th small {
+  display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--tenue); white-space: nowrap;
+}
+tbody th small { white-space: normal; }
+tbody td[colspan] { text-align: left; }       /* perche' una struttura non ha i numeri */
+.crescita th, .crescita td { padding-left: 6px; padding-right: 6px; }
+.crescita th:first-child, .crescita td:first-child { padding-left: 20px; }
+.crescita tr > :last-child { padding-right: 18px; }
+.crescita .c.piena { padding: 0 8px; }
+.crescita tbody th { min-width: 176px; }
+.crescita tbody th, .crescita tbody td { vertical-align: top; }
+.crescita tbody td.v, .crescita tbody th { padding-top: 12px; }
+.crescita tbody .c:not(.piena), .crescita .manca { padding-top: 3px; }
+.taglio { border-left: 1px solid var(--riga); }
+thead th.centro { text-align: center; color: var(--testo); font-size: 13.5px; }
+tr.totale > * { background: var(--incasso); font-weight: 700; }
+tr.totale .c.piena.poco { background: var(--superficie); }
+tr.scelta > * { background: var(--tinta); }
+.apri {
+  padding: 0; border: 0; background: none; color: var(--blu-testo); font-weight: 600; text-decoration: underline;
+  text-underline-offset: 3px; text-align: left;
+}
+.barra {
+  display: inline-block; vertical-align: middle; width: 64px; height: 6px; margin-right: 8px; border-radius: 999px;
+  background: var(--tinta); overflow: hidden;
+}
+.cifra { display: inline-block; min-width: 3.1em; text-align: right; }
+.barra i { display: block; height: 100%; border-radius: 999px; background: var(--blu); }
+.mesi th, .mesi td { padding: 7px 8px; }
+.mesi tbody > tr > * { white-space: nowrap; }
+.mesi th:first-child { padding-left: 20px; }
+.mesi tr > :last-child { padding-right: 20px; }
+/* le tabelle con i nomi delle strutture: un nome va a capo fra le parole, che ci stanno intere, e solo se è troppo
+   lungo dentro una parola (overflow-wrap) */
+.nomi tbody th { min-width: 132px; white-space: normal; }
+.nomi td small { white-space: normal; }
+
+/* ---- «Come si contano», in fondo */
+.come-si-contano { font-size: 13px; line-height: 20px; color: var(--tenue); }
+.come-si-contano summary { width: fit-content; cursor: pointer; }
+.come-si-contano dl {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 12px 0;
+}
+.come-si-contano dt { font-weight: 600; color: var(--medio); }
+.come-si-contano dd { margin: 0; }
+
+/* ---- un testo a pagina intera: da solo, al centro */
 .messaggio {
-  max-width: 560px; width: calc(100% - 32px); margin: 12vh auto 16px; padding: 24px;
-  background: var(--superficie); border: var(--spessore) solid var(--bordo); border-radius: var(--raggio);
-  box-shadow: var(--ombra); font-size: 17px;
+  max-width: 560px; width: calc(100% - 32px); margin: 12vh auto 16px; padding: 24px; background: var(--superficie);
+  border: 1px solid var(--riga); border-radius: 16px; box-shadow: var(--ombra); font-size: 17px;
 }
+noscript { display: block; padding: 16px; }
 /* se cruscotto.js non parte, i pulsanti non farebbero niente: si vede solo «troppo vecchio». Se parte (data-partito
    su <html>) quel testo non si vede mai, nemmeno se il browser disegna la pagina prima che avvia() lo tolga */
 :root:not([data-partito]) #troppo-vecchio ~ *, :root[data-partito] #troppo-vecchio { display: none; }
 
-.piede {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 24px; max-width: 1400px;
-  margin: 0 auto; color: var(--muto); font-size: 13px;
+.basso, .telefono { display: none; }
+
+/* ---- fra il telefono e lo schermo largo: il menu con le sole icone, come nel programma */
+@media (max-width: 1319px) {
+  .cornice { grid-template-columns: 72px minmax(0, 1fr); }
+  .lato { padding-left: 13px; padding-right: 13px; align-items: center; }     /* 45 px: ci sta la voce di 44 */
+  .nome, .gruppo h2 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .lato .voce { width: 44px; justify-content: center; padding: 6px 0; }
+  /* il nome si legge accanto all'icona, con il mouse sopra o con il fuoco: le strutture hanno tutte la stessa icona.
+     Fisso, se no il menu lo taglierebbe: l'altezza gliela da' cruscotto.js */
+  .lato .voce span {
+    position: fixed; left: 66px; transform: translateY(-50%); width: max-content; max-width: calc(100vw - 80px);
+    padding: 4px 10px; border: 1px solid var(--riga); border-radius: 8px; background: var(--superficie);
+    color: var(--testo); clip-path: inset(50%);
+  }
+  .lato .voce:focus-visible span { clip-path: none; }
+  @media (hover: hover) { .lato .voce:hover span { clip-path: none; } }
+  .pagina { padding: 18px 20px 32px; }
+}
+.vista { display: flex; flex-direction: column; gap: 18px; }
+.schede-strutture {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px;
+}
+.schede-strutture .testa { justify-content: space-between; }
+.schede-strutture tbody td, .schede-strutture tbody th { padding: 8px 6px; }
+.schede-strutture thead th { padding: 6px; }
+.schede-strutture th:first-child { padding-left: 16px; }
+.schede-strutture tr > :last-child { padding-right: 14px; }
+@media (min-width: 820px) and (max-width: 1023px) {
+  .numeri { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+  .numero:nth-of-type(odd)::before { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important;
+/* ---- il telefono: la tavola «Sul telefono», con la barra dei comandi in basso */
+@media (max-width: 819px) {
+  html { scroll-padding-bottom: 80px; }
+  body { padding-bottom: 72px; }
+  .cornice { display: block; }
+  .lato, .alto { display: none; }
+  .telefono {
+    display: block; padding: 12px 16px; background: var(--superficie); border-bottom: 1px solid var(--riga);
   }
+  .telefono > div { display: flex; justify-content: space-between; gap: 10px; }
+  .tendina { position: relative; display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+  /* senza overflow, in Safari una struttura dal nome lungo allargava la pagina */
+  .tendina select {
+    height: 44px; min-width: 0; max-width: 270px; padding: 0 38px 0 14px; border: 1px solid var(--riga);
+    border-radius: 12px; background: var(--menu); color: var(--testo); font-weight: 600; appearance: none;
+    -webkit-appearance: none; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tendina svg { position: absolute; right: 12px; width: 18px; height: 18px; pointer-events: none; }
+  .quadro {
+    width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--riga);
+    border-radius: 12px; background: var(--superficie);
+  }
+  .striscia { display: block; padding: 0; }
+  .striscia > div {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; margin: 0;
+    padding: 12px 16px; border-left: 0;
+  }
+  .striscia > div + div { border-top: 1px solid var(--riga); }
+  .cosa { margin: 0; grid-column: 1; grid-row: 1; }
+  .grande { grid-column: 1; grid-row: 2; font-size: 28px; line-height: 34px; }
+  .riga-crescita { grid-column: 2; justify-content: flex-end; }
+  .riga-crescita span:last-child { order: -1; }
+  .numeri { display: block; padding: 6px; }
+  .numero {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 9px 10px;
+  }
+  .numero + .numero::before { left: 10px; right: 10px; top: 0; bottom: auto; width: auto; height: 1px; }
+  .numero .grande { font-size: 26px; line-height: 32px; }
+  .vista { gap: 12px; }
+  .pagina { padding: 14px 12px 20px; gap: 12px; }
+  .testata { padding: 2px 4px 0; }
+  h1 { font: 700 22px/28px Manrope, Inter, sans-serif; }
+  .sotto { font-size: 14.5px; line-height: 21px; }
+  .scheda { border-radius: 14px; }
+  .testa { padding: 14px 16px 10px; }
+  .mesi td, .mesi th { padding: 8px 5px; }
+  .mesi th:first-child { padding-left: 16px; }
+  .mesi tr > :last-child { padding-right: 14px; }
+  .mesi tbody > tr > th { white-space: normal; }
+  .nomi tbody th { min-width: 124px; }
+  td .c { font-size: 12px; }
+  .avviso { padding: 12px 16px; }
+  .come-si-contano { padding: 0 4px; }
+  .come-si-contano dl { grid-template-columns: minmax(0, 1fr); }
+  .come-si-contano dd { margin-bottom: 6px; }
+  .basso {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--superficie);
+    border-top: 1px solid var(--riga);
+  }
+  .basso .voce {
+    flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 2px 0;
+    background: none; color: var(--tenue); font-size: 11.5px; line-height: 15px; font-weight: 500;
+  }
+  .basso .voce svg { width: 48px; height: 28px; padding: 4px 0; border-radius: 999px; }
+  .basso .voce[aria-current] { color: var(--blu-testo); font-weight: 700; }
+  .basso .voce[aria-current] svg { background: var(--tinta); }
+}
+
+/* ---- su carta: solo la vista, e una riga di tabella non si spezza fra due fogli */
+@media print {
+  .lato, .alto, .telefono, .basso { display: none !important; }
+  .cornice { display: block; }
+  body { padding: 0; }
+  tr { break-inside: avoid; }
 }

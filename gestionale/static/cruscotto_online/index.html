@@ -7,38 +7,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cruscotto del gruppo</title>
 <link rel="stylesheet" href="cruscotto.css">
-<!-- nella testa e senza defer: mette subito lo stile scelto, cosi' la pagina non cambia colore mentre si apre -->
+<!-- nella testa e senza defer: mette subito l'aspetto, chiaro o scuro, cosi' la pagina non cambia colore mentre si apre -->
 <script src="cruscotto.js"></script>
 </head>
 <body>
 <noscript>Per vedere il cruscotto serve JavaScript.</noscript>
 <!-- cruscotto.js lo nasconde prima che si veda, e poi lo toglie: si legge solo nei browser troppo vecchi per lui -->
 <p class="messaggio" id="troppo-vecchio">Questo browser è troppo vecchio per aprire il cruscotto in modo sicuro. Usa Chrome, Edge, Firefox o Safari aggiornati.</p>
-<header class="testata">
-  <div class="riga">
-    <h1 id="titolo">Cruscotto del gruppo</h1>
-    <button type="button" class="pulsante" id="aggiorna">Aggiorna</button>
+<!-- la cornice: le voci, i bottoni e i numeri li mette cruscotto.js -->
+<div class="cornice">
+  <aside class="lato" aria-label="Menu"></aside>
+  <div class="telefono"></div>
+  <div class="pagina">
+    <div class="alto"></div>
+    <main class="vista" id="vista"></main>
   </div>
-  <div class="riga">
-    <div class="segmenti" id="schede" role="group" aria-label="Periodo">
-      <button type="button" aria-pressed="true">Oggi</button>
-      <button type="button" aria-pressed="false" disabled>Settimana</button>
-      <button type="button" aria-pressed="false" disabled>Sett. scorsa</button>
-      <button type="button" aria-pressed="false" disabled>Mese</button>
-      <button type="button" aria-pressed="false" disabled>Mese scorso</button>
-    </div>
-    <div class="segmenti" id="filtri" role="group" aria-label="Strutture"></div>
-  </div>
-</header>
-<main id="vista"></main>
-<footer class="piede">
-  <span>Stile:</span>
-  <span class="segmenti" id="stili" role="group" aria-label="Stile">
-    <button type="button" data-stile="clinica" aria-pressed="false">Clinica</button>
-    <button type="button" data-stile="notturno" aria-pressed="false">Notturno</button>
-    <button type="button" data-stile="carta" aria-pressed="false">Carta</button>
-    <button type="button" data-stile="contrasto" aria-pressed="false">Contrasto</button>
-  </span>
-</footer>
+</div>
+<nav class="basso" aria-label="Periodo"></nav>
+<p class="nascosto" id="detto" role="status"></p>
 </body>
 </html>
