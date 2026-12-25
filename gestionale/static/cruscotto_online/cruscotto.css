@@ -38,6 +38,7 @@
   --blu: #1C4184; --blu-premuto: #14294F; --tinta: #E7EEF8; --blu-testo: #1C4184; --su-pieno: #FFFFFF;
   --bene: #1B5E20; --bene-fondo: #DFEBDA; --verde: #2E7D32; --male: #B3261E; --male-fondo: #FCE9E7;
   --errore: #8A1C16; --errore-fondo: #FCE9E7; --sabbia: #7A5412; --sabbia-fondo: #F3EEDF;
+  --caldo-1: #EEF2F8; --caldo-2: #DDE6F4; --caldo-3: #C9D7EE; --caldo-4: #B4C7E6;
   --ombra: 0 1px 2px rgba(18, 36, 74, .04);
 }
 @media screen {
@@ -48,6 +49,7 @@
     --blu: #3A62AD; --blu-premuto: #2F5090; --tinta: #26344B; --blu-testo: #A5BDE8;
     --bene: #B5EAB9; --bene-fondo: #2A3E22; --verde: #5FAE64; --male: #E8A8A5; --male-fondo: #3A2624;
     --errore: #E8A8A5; --errore-fondo: #322523; --sabbia: #EAD3AC; --sabbia-fondo: #3B3729;
+    --caldo-1: #222B35; --caldo-2: #26344B; --caldo-3: #2D4163; --caldo-4: #35507D;
     --ombra: 0 1px 2px rgba(0, 0, 0, .35);
   }
 }
@@ -67,7 +69,7 @@ button:disabled { opacity: .5; cursor: default; }
 .nascosto {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.voce, .percorso, .sopra, .sotto, .testa, .avviso, tbody th { overflow-wrap: anywhere; }
+.voce, .percorso, .sopra, .sotto, .testa, .avviso, .nota, tbody th { overflow-wrap: anywhere; }
 svg.icona {
   flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round;
   stroke-linejoin: round;
@@ -220,6 +222,39 @@ tr.scelta > * { background: var(--tinta); }
    lungo dentro una parola (overflow-wrap) */
 .nomi tbody th { min-width: 132px; white-space: normal; }
 .nomi td small { white-space: normal; }
+.altro th, .altro td { padding-left: 6px; padding-right: 6px; }
+.mesi.altro tbody th { white-space: normal; overflow-wrap: normal; }
+.stanze tbody th { white-space: nowrap; }
+.stanze tr.blocco > * {           /* il nome di una struttura sopra le sue stanze */
+  padding-top: 7px; padding-bottom: 7px; background: var(--fondo); font-size: 13px; white-space: normal;
+}
+.nota {
+  padding: 10px 20px 14px; border-top: 1px solid var(--riga); font-size: 12.5px; line-height: 18px;
+  color: var(--tenue);
+}
+summary.nota { cursor: pointer; outline-offset: -3px; }
+
+/* ---- i mesi e sotto come hanno pagato; accanto, in una pila, i giorni e gli altri numeri */
+.due {
+  display: grid; grid-template: auto / minmax(0, 1.9fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: 20px;
+  align-items: start;
+}
+.pila { grid-area: 1 / 2 / span 2; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pila:last-child { grid-row: 1; }               /* il Reparto non ha come hanno pagato */
+.pila:only-child { grid-column: 1 / -1; }       /* e una struttura appena cominciata non ha i mesi */
+
+/* ---- «Giorno per giorno»: una riga per settimana, più scuro dove ci sono più visite */
+.giorni { padding: 0 16px 14px; }
+.giorni th, .giorni td { padding: 5px 3px; border: 0; text-align: center; }
+.giorni thead th { background: none; font-weight: 400; color: var(--tenue); font-size: 12.5px; }
+.giorni tbody th { padding-left: 4px; font-weight: 400; font-size: 12.5px; color: var(--tenue); white-space: nowrap; }
+.giorni td span { display: block; padding: 5px 0; border-radius: 8px; font-size: 13px; }
+.giorni td:last-child, .giorni th:last-child { padding-right: 4px; text-align: right; font-weight: 600; }
+.giorni .n0 { color: var(--tenue); }
+.giorni .n1 { background: var(--caldo-1); }
+.giorni .n2 { background: var(--caldo-2); }
+.giorni .n3 { background: var(--caldo-3); }
+.giorni .n4 { background: var(--caldo-4); }
 
 /* ---- «Come si contano», in fondo */
 .come-si-contano { font-size: 13px; line-height: 20px; color: var(--tenue); }
@@ -241,6 +276,13 @@ noscript { display: block; padding: 16px; }
 :root:not([data-partito]) #troppo-vecchio ~ *, :root[data-partito] #troppo-vecchio { display: none; }
 
 .basso, .telefono { display: none; }
+
+/* ---- dove accanto ai mesi non ci stanno, i giorni e gli altri numeri vanno sotto, uno accanto agli altri */
+@media (max-width: 1399px) {
+  .due { grid-template: none / minmax(0, 1fr); grid-auto-rows: auto; }
+  .due > .pila { grid-area: auto; flex-direction: row; align-items: flex-start; }
+  .pila > * { flex: 1 1 0; }
+}
 
 /* ---- fra il telefono e lo schermo largo: il menu con le sole icone, come nel programma */
 @media (max-width: 1319px) {
@@ -320,11 +362,17 @@ noscript { display: block; padding: 16px; }
   .sotto { font-size: 14.5px; line-height: 21px; }
   .scheda { border-radius: 14px; }
   .testa { padding: 14px 16px 10px; }
-  .mesi td, .mesi th { padding: 8px 5px; }
-  .mesi th:first-child { padding-left: 16px; }
-  .mesi tr > :last-child { padding-right: 14px; }
+  .mesi td, .mesi th, .stanze td, .stanze th { padding: 8px 5px; }
+  .mesi th:first-child, .stanze th:first-child { padding-left: 16px; }
+  .mesi tr > :last-child, .stanze tr > :last-child { padding-right: 14px; }
   .mesi tbody > tr > th { white-space: normal; }
   .nomi tbody th { min-width: 124px; }
+  .nota { padding: 10px 16px 12px; }
+  .due { gap: 12px; }
+  .due > .pila { flex-direction: column; align-items: stretch; gap: 12px; }
+  .pila > * { flex: none; }
+  .giorni { padding: 0 10px 12px; }
+  .altro .barra { width: 48px; }
   td .c { font-size: 12px; }
   .avviso { padding: 12px 16px; }
   .come-si-contano { padding: 0 4px; }
@@ -344,10 +392,11 @@ noscript { display: block; padding: 16px; }
   .basso .voce[aria-current] svg { background: var(--tinta); }
 }
 
-/* ---- su carta: solo la vista, e una riga di tabella non si spezza fra due fogli */
+/* ---- su carta: solo la vista; una riga di tabella non si spezza fra due fogli, un titolo non resta solo in fondo */
 @media print {
   .lato, .alto, .telefono, .basso { display: none !important; }
   .cornice { display: block; }
   body { padding: 0; }
   tr { break-inside: avoid; }
+  .testa, .blocco { break-after: avoid; }
 }

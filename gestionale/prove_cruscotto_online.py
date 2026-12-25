@@ -1503,7 +1503,8 @@ def prova_pagina_prima_dello_script():
 def prova_contrasto():
     """I colori scritti in cruscotto.css: ogni testo contro ogni fondo su cui sta, almeno 4,5 a 1, nell'aspetto chiaro e
     in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi."""
-    fondi = {'testo': 'fondo superficie menu incasso tinta', 'medio': 'fondo superficie menu incasso',
+    fondi = {'testo': 'fondo superficie menu incasso tinta caldo-1 caldo-2 caldo-3 caldo-4',
+             'medio': 'fondo superficie menu incasso',
              'tenue': 'fondo superficie menu incasso tinta chiuso', 'blu-testo': 'superficie menu incasso tinta',
              'su-pieno': 'blu blu-premuto', 'bene': 'superficie incasso tinta bene-fondo',
              'male': 'superficie incasso tinta male-fondo', 'errore': 'errore-fondo', 'sabbia': 'sabbia-fondo'}
