@@ -1,0 +1,140 @@
+# Il cruscotto online con le tabelle della crescita
+
+25 dicembre 2026. Progetto breve: cambia la pagina e il pacchetto «storico» del cruscotto online (passi 1 e 2 già fatti
+o in corso). Tutto il resto del progetto `2026-12-13-cruscotto-fhir-design.md` e del piano del passo 2 vale com'è.
+
+## Perché
+
+Giovanni, 25/12: «Voglio delle tabelle che indicano la crescita, così non mi piace! Impegnatevi tutti cavolo, prendi
+spunto dai migliori esempi online». La pagina di oggi dice quanto, non se è di più o di meno: chi dirige deve vedere in
+dieci secondi se il gruppo cresce, dove, e rispetto a quando.
+
+Poi, sulle prime quattro bozze: «Queste grafiche sono in linea col design che abbiamo scelto?». Non lo erano. L'aspetto
+approvato il 21/11 per il programma nuovo vale anche qui, ed è **vincolante**.
+
+## Che cosa si vuole
+
+- Una riga per struttura e una per tutte insieme: visite, incassi, non presentati, occupazione, ognuno con quanto è
+  cresciuto **sul periodo prima** e **su un anno fa**.
+- L'andamento mese per mese, fino a 13 mesi, con lo stesso confronto.
+- Lo stesso per ogni stanza.
+- Leggibile su PC e su telefono, da chi non conosce le tabelle.
+
+Non si fa: nuovi tipi di dato (medici, prestazioni), previsioni, obiettivi, scaricare in Excel, scegliere le date.
+
+Sarebbe un fallimento: una crescita falsa. Un mese a metà confrontato con uno intero, un gruppo confrontato con una
+struttura in meno, un mese in rosso solo perché ha due giorni di apertura in meno.
+
+## Strade valutate
+
+1. **Il programma manda già i confronti e i totali dei mesi; la pagina divide e mostra.** Scelta. Il pacchetto cresce di
+   circa 38 KB (75 KB in tutto, due blocchi da 64 KB), i conti restano quelli del programma, le regole si provano in
+   Python.
+2. La pagina riceve tutti i giorni di 14 mesi e fa lei le somme. Scartata: i giorni non bastano per stanze, mezze
+   giornate e interventi; fuori dal PC andrebbero 14 mesi di giorni invece dei totali; i conti si farebbero due volte.
+3. Il programma manda le percentuali già fatte. Scartata: la somma di più strutture non si può fare dalle percentuali, e
+   la pagina la fa quando si sceglie «Tutte le strutture».
+
+## L'aspetto
+
+Quello della veste scelta (rami della 1.13: `piano/DECISIONI-VESTE.md`, `static/gettoni.css`, `static/veste.css`), con gli
+stessi valori. La prova da seguire è `2026-12-25-cruscotto-crescita/prova.html` (si apre nel browser; dati inventati), con
+le foto `pc.png` e `telefono.png`. Con `prova.html?periodo=…&chi=…&scuro=1` si vedono le altre viste;
+`dati-primi-mesi.js` al posto di `dati.js` è la clinica nei primi mesi.
+
+- Fondo `#F3F6FA`, schede bianche con bordo `#E3E9F4` e raggio 16; niente fasce blu grandi; blu `#1C4184` solo su voce
+  scelta, bottone principale, collegamenti e barre. Titoli e numeri in Manrope, testo in Inter.
+- A sinistra il menu: *Periodo* (Oggi, Settimana, Settimana scorsa, Mese, Mese scorso), *Strutture* (Tutte le strutture e
+  una per una) e in fondo *Aspetto scuro*. In alto il percorso, l'ora dei dati e «Aggiorna».
+- Fino a 1319 px il menu mostra solo le icone; fino a 819 px diventa la barra in basso, con la scelta della struttura in
+  alto. Fino a 1119 px la tabella delle strutture diventa una scheda per struttura. Nessuna tabella esce di lato da 360 px
+  in su.
+- Due aspetti, chiaro e scuro, al posto dei quattro stili di oggi (Clinica, Notturno, Carta, Contrasto, che venivano dal
+  prototipo). La prima volta vale quello del dispositivo; poi si ricorda la scelta. Chi aveva scelto Notturno parte dallo
+  scuro. Contrasto almeno 4,5:1 in tutti e due.
+
+## La pagina
+
+Si apre su **Mese** (il primo del mese, quando non c'è ancora: Mese scorso). Dall'alto:
+
+1. Il titolo e una frase che risponde: «178 visite e 17.350 € in più di un anno fa. Crescono Centro Nord e Poliambulatorio
+   Mare, cala Centro Sud.» Senza un anno fa si confronta con il periodo prima; senza nessuno dei due la frase non c'è.
+2. La striscia: visite, incassi, non presentati, occupazione, interventi di sala, ognuno con i due confronti.
+3. «La crescita, struttura per struttura».
+4. «Mese per mese»: le colonne delle visite e la tabella, dal mese più nuovo.
+5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già.
+6. «Altri numeri»: interventi di sala, mezze giornate senza medico, disdetti.
+7. «Le stanze», nelle viste dei mesi e delle settimane.
+8. Una riga che spiega colori e punti, e «Come si contano» da aprire, com'è oggi.
+
+**Oggi**: appuntamenti, fatti, da fare, disdetti o non presentati; per struttura; il confronto è con lo stesso giorno della
+settimana prima, preso dai giorni dello storico (se quel giorno non c'è: «—»). Restano da confermare e mezze giornate dei
+prossimi giorni, che la pagina ha già.
+
+**Reparto**: niente incassi, da nessuna parte. Al loro posto, nella tabella dei mesi, l'occupazione.
+
+Le parole: «visite» sono gli appuntamenti fatti; «non presentati» la parte dei non presentati fra fatti e non presentati;
+«occupazione» la parte delle ore di turno piena di visite. Sono le formule di oggi.
+
+## Le regole della crescita
+
+- **Con che cosa si confronta.** Settimana e settimana scorsa: gli stessi giorni di 7 e di 364 giorni prima (stesso giorno
+  della settimana). Mese: gli stessi numeri di giorno del mese prima (fino alla sua fine) e dell'anno prima. Mese scorso: il
+  mese intero prima e lo stesso mese intero dell'anno prima.
+- **Quando un confronto c'è.** Solo se la struttura aveva già cominciato: il suo primo appuntamento è al più tardi il primo
+  giorno di apertura del periodo di confronto. Se no il confronto manca e la pagina scrive «—». Gli incassi hanno la loro
+  data d'inizio, quella del primo pagamento.
+- **Mesi interi con mesi interi.** Un mese cominciato a metà non si confronta con quello dopo. Il mese in corso si
+  confronta solo con gli stessi giorni.
+- **Tutte le strutture insieme** solo se ogni struttura mostrata ha quel confronto; se no «—», e una riga dice quale
+  struttura manca e da quando ha cominciato.
+- **Percentuali.** I numeri crescono in percento; non presentati e occupazione, che sono già percentuali, in punti. Con zero
+  da cui partire non c'è percentuale: «—», e la differenza in numero si vede.
+- **Il colore dice se è una buona notizia**, non se il numero sale: meno non presentati, meno disdetti e meno mezze giornate
+  senza medico sono verdi. In più del colore ci sono sempre la freccia e il segno.
+- **Grigio** quello che cambia poco: meno del 2%, o di 1 punto. Si guarda la **media per giorno aperto**, così un mese con
+  due giorni in meno non diventa rosso per questo. Se la media e il numero vanno in direzioni opposte, è grigio.
+- Dove i giorni aperti non sono gli stessi, la pagina lo scrive: «4 giorni aperti: 1 in più della settimana prima».
+
+## I dati
+
+`formato` resta 1: niente è stato pubblicato. Nello storico, per ogni struttura:
+
+- in ogni periodo `giorni_aperti`, e due gruppi facoltativi, `prima` e `anno`: `da`, `a`, `giorni_aperti`,
+  `appuntamenti`, `minuti_turno`, `minuti_occupati`, `mezze`, `libere`, `stanze`, `interventi` e, solo Direzione e solo se
+  c'è, `incassato`;
+- `mesi`, dal più vecchio al più nuovo, al massimo 14 (13 chiusi e quello in corso), solo da quando la struttura ha
+  cominciato: `da`, `a`, `giorni_aperti`, `appuntamenti`, `minuti_turno`, `minuti_occupati` e, come sopra, `incassato`.
+  `da` è il primo del mese, o il giorno del primo appuntamento se è venuto dopo il primo giorno di apertura: così la
+  pagina vede che il mese non è intero;
+- `incassato` è `{numero, cent}`: solo il totale, senza i modi di pagamento.
+
+Un giorno è aperto quando `ambulatori.riepilogo_periodo` lo dà aperto e non chiuso.
+
+## I controlli
+
+Gli stessi in Python e nella pagina, sugli stessi esempi (`strumenti/cruscotto_vettori.json`), oltre a quelli di oggi:
+
+- periodi di confronto: cominciano prima di finire e finiscono prima che cominci il periodo; cinque stati, minuti, mezze
+  giornate e stanze come nei periodi; `giorni_aperti` non più dei giorni;
+- mesi: al massimo 14, uno dopo l'altro senza salti, ognuno dentro il suo mese, l'ultimo fino a ieri;
+- dove un periodo o un confronto ha le stesse date di un mese dell'elenco, i numeri sono gli stessi;
+- nel Reparto `incassato` non ci può essere.
+
+## Che cosa esce dal PC in più
+
+Totali di 13 mesi per struttura: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo nella busta
+della Direzione, quanto è stato incassato e in quanti pagamenti. Mai nomi, mai orari, mai medici. Va scritto nell'elenco
+che legge la persona della privacy (progetto del 13/12, sezione 9).
+
+## Che cosa cambia del passo 2
+
+- Il Compito 6 (buste) entra com'è: la crescita cambia solo quello che la pagina disegna dopo averle aperte.
+- Il Compito 7 (ritardi, giornata finita, ultimo visto) tiene tutte le regole; cambia dove si vedono: nella tabella di
+  Oggi una pastiglia per struttura (sabbia «in ritardo», rossa «ferma dalle 10:30», grigia «giornata finita»), e sopra la
+  striscia la nota sabbia o rossa, come le note della veste.
+
+## Da sapere
+
+Nei primi mesi «su un anno fa» non ci sarà: serve un anno di dati nel programma. La pagina allora mostra solo il confronto
+con il periodo prima, senza colonne vuote.
