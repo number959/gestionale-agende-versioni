@@ -19,8 +19,9 @@
     const scuro = aspetto === null ? SCURO.matches : aspetto === 'scuro';
     document.documentElement.dataset.aspetto = scuro ? 'scuro' : 'chiaro';
     if (bottoneAspetto) {       // dice quello che si puo' scegliere
-      bottoneAspetto.replaceChildren(icona(scuro ? 'sole' : 'luna'),
-        crea('span', '', scuro ? 'Aspetto chiaro' : 'Aspetto scuro'));
+      const nome = bottoneAspetto.lastChild || crea('span');      // sempre lo stesso: accanto() gli ha dato il posto
+      nome.textContent = scuro ? 'Aspetto chiaro' : 'Aspetto scuro';
+      bottoneAspetto.replaceChildren(icona(scuro ? 'sole' : 'luna'), nome);
     }
   }
   mettiAspetto();
@@ -626,13 +627,21 @@
     return Number.isInteger(quarti) && quarti % 2 === 1 ? 2 * Math.round(5 * v) / 10 : Number(v.toFixed(1));
   }
 
-  // Il blocco somma di piu' strutture: i numeri che ci sono in tutte, e cosi' i confronti. Le stanze no: ognuna ha le
-  // sue
+  // Chi c'e' in uno solo di due periodi (0 giorni aperti: non c'e') o di due giorni (0 appuntamenti), quando in tutti e
+  // due c'e' qualcuno: allora tutte insieme non si confrontano, sembrerebbe un calo o una crescita di tutto il gruppo
+  const spaiate = (chi, ora, prima) => (chi.some(ora) && chi.some(prima)
+    ? chi.filter(x => !ora(x) !== !prima(x)) : []);
+
+  // Il blocco somma di piu' strutture: i numeri che ci sono in tutte, e cosi' i confronti, ma solo se nei due periodi ci
+  // sono le stesse. Le stanze no: ognuna ha le sue
   function insieme(blocchi) {
     const uno = blocchi[0], s = {};
     for (const k of Object.keys(uno)) {
       if (k === 'stanze' || !blocchi.every(b => ha(b, k))) continue;
       const v = blocchi.map(b => b[k]);
+      if ((k === 'prima' || k === 'anno') && spaiate(blocchi, b => b.giorni_aperti, b => b[k].giorni_aperti).length) {
+        continue;
+      }
       if (k === 'da' || k === 'a') s[k] = uno[k];
       // shortcut: i giorni aperti del gruppo sono quelli della struttura che ne ha di più, servono solo per il colore e
       // la frase; se le strutture chiudono in giorni diversi, vanno mandati dal programma.
@@ -734,7 +743,7 @@
   const rigaSenza = (classe, nome, testo, celle) => tr(classe, th(nome),
     Object.assign(td('manca', testo), {colSpan: celle}));
 
-  const nota = (classe, testo) => crea('p', 'scheda avviso ' + classe, testo);
+  const nota = (classe, ...testo) => crea('p', 'scheda avviso ' + classe, ...testo);
 
   // una struttura con errori: il nome, l'avviso e i motivi (che cominciano con il nome, isolato anche li'). Al Reparto
   // solo l'avviso: un motivo puo' nominare gli incassi
@@ -794,44 +803,66 @@
     return pezzi;
   }
 
-  // «Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.»: perche' tutte insieme non hanno un
-  // confronto che alcune hanno. A pezzi per crea()
-  function chiManca(sommate) {
-    const pezzi = [];
+  // «Centro Nord in questo periodo non ha aperto: tutte insieme non si confrontano.», a pezzi per crea(). gruppi: le
+  // strutture, e che cosa si dice di una o di piu' di una
+  const nonInsieme = (...gruppi) => [...gruppi.filter(([quali]) => quali.length).flatMap(([quali, una, tante], i) =>
+    [i > 0 && ', ', ...elenco(quali.map(r => r.nome)), ' ' + (quali.length > 1 ? tante : una)]),
+    ': tutte insieme non si confrontano.'];
+
+  // Perche' tutte insieme non hanno un confronto che alcune hanno: chi in questo periodo non ha aperto o «Su un anno fa
+  // manca Clinica Collina, che ha numeri dal 12 marzo 2026.». A pezzi per crea()
+  function chiManca(sommate, tutte) {
+    const pezzi = [], chiuse = sommate.filter(r => !r.p.ora.giorni_aperti);
+    if (chiuse.length && !confronti(tutte).length && sommate.some(r => confronti(r.p).length)) {
+      return nonInsieme([chiuse, 'in questo periodo non ha aperto', 'in questo periodo non hanno aperto']);
+    }
     for (const k of ['anno', 'prima']) {
-      const senza = sommate.filter(r => !r.p[k]), con = sommate.find(r => r.p[k]);
-      if (!senza.length || !con) continue;
+      const ceLHa = r => confronti(r.p).includes(k);
+      const senza = sommate.filter(r => !ceLHa(r)), con = sommate.find(ceLHa);
+      if (tutte[k] || !senza.length || !con) continue;
       pezzi.push(pezzi.length > 0 && ' ', k === 'anno' ? 'Su un anno fa' : maiuscola(parole(con.p).prima),
         senza.length > 1 ? ' mancano ' : ' manca ', ...senza.flatMap((r, i) => {
           const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
           return [i > 0 && (i === senza.length - 1 ? ', e ' : ', '), isola(r.nome),
-            dal > con.p[k].da ? ', che ha numeri dal ' + dataIntera(dal) : ', che in quei giorni non ha numeri'];
+            !r.p.ora.giorni_aperti ? ', che in questo periodo non ha aperto'
+              : dal > con.p[k].da ? ', che ha numeri dal ' + dataIntera(dal) : ', che in quei giorni non ha numeri'];
         }), '.');
     }
     return pezzi;
   }
 
-  // Gli appuntamenti passati e mai segnati, dal 2% in su: nel periodo mancano delle visite, e nel confronto di cui
-  // parla la frase la crescita sembra piu' alta
-  function daSegnare(p) {
+  // Gli appuntamenti passati e mai segnati, dal 2% in su: nel periodo mancano delle visite, e in un confronto la
+  // crescita sembra piu' alta. Una nota per ognuno dei tre; se tutte insieme (sommate, come in frase) non ci arrivano,
+  // la nota nomina le strutture che ci arrivano da sole
+  function daSegnare(p, sommate) {
     const troppi = x => x.da_segnare > 0 && 50 * x.da_segnare >= x.visite + x.da_segnare;
-    const n = p.ora.da_segnare, k = confronti(p).find(x => troppi(p[x])), m = k && p[k].da_segnare;
-    return [
-      troppi(p.ora) && nota('sabbia', n === 1
-        ? '1 appuntamento passato è ancora da segnare: una visita può mancare nel conto.'
-        : num(n) + ' appuntamenti passati sono ancora da segnare: qualche visita manca nel conto.'),
-      k && nota('sabbia', num(m) + (m === 1 ? ' appuntamento ' : ' appuntamenti ')
-        + (k === 'anno' ? 'di un anno fa' : parole(p).di)
-        + (m === 1 ? ' non è mai stato segnato' : ' non sono mai stati segnati')
-        + ': la crescita può sembrare più alta.')];
+    return ['ora', 'anno', 'prima'].map(k => {
+      const passa = x => (k === 'ora' || confronti(x).includes(k)) && troppi(x[k]);
+      const sole = passa(p) ? [] : (sommate || []).filter(r => passa(r.p));
+      const quali = passa(p) ? [p] : sole.map(r => r.p);
+      if (!quali.length) return null;
+      const n = quali.reduce((t, x) => t + x[k].da_segnare, 0), uno = n === 1;
+      const quanti = num(n) + (uno ? ' appuntamento ' : ' appuntamenti ') + (k === 'ora'
+        ? (uno ? 'passato è' : 'passati sono') + ' ancora da segnare'
+        : (k === 'anno' ? 'di un anno fa' : parole(quali[0]).di)
+          + (uno ? ' non è mai stato segnato' : ' non sono mai stati segnati'));
+      const quindi = k === 'ora' ? (uno ? 'una visita può mancare' : 'qualche visita manca') + ' nel conto.'
+        : ['la', 'la sua', 'la loro'][Math.min(sole.length, 2)] + ' crescita può sembrare più alta.';
+      return nota('sabbia', ...elenco(sole.map(r => r.nome)), sole.length > 0 && ': ', quanti,
+        sole.length ? ', ' : ': ', quindi);
+    });
   }
 
-  // fai(false) e' la versione larga, fai(true) quella stretta: la larga si misura, e se non ci sta si cambia
+  // fai(false) e' la versione larga, fai(true) quella stretta: la larga si misura, e se non ci sta si cambia. Con incassi
+  // molto grandi, o sotto i 360 px, puo' non starci nemmeno una scheda stretta: allora i nomi delle misure si spezzano
+  // (.spezza). Fino a 8 px bastano i 14 del margine di destra
   function cheCiSta(fai) {
-    const larga = fai(false);
+    const larga = fai(false), esce = (quali, di) => [...quali].some(e => e.scrollWidth > e.clientWidth + di);
     dopo.push(() => {
-      const taglia = [...larga.querySelectorAll('.gira')].some(g => g.scrollWidth > g.clientWidth + 1);
-      if (taglia) larga.replaceWith(fai(true));
+      if (!esce(larga.querySelectorAll('.gira'), 1)) return;
+      const stretta = fai(true);
+      larga.replaceWith(stretta);
+      stretta.classList.toggle('spezza', esce(stretta.children, 8));
     });
     return larga;
   }
@@ -1077,15 +1108,18 @@
     const titolo = maiuscola(giorno) + ' ' + dataIntera(oggi);
     if (!diOggi.length) {       // di una struttura con errori basta la sua nota
       const testo = righe.some(r => !r.errori.length) ? 'nessun dato di oggi'
-        : stato.filtro === null && 'nessuna struttura da sommare';
+        : (stato.filtro === null || !righe.length) && 'nessuna struttura da sommare';
       return [testata(titolo), ...rosse, testo && nota('', testo)];
     }
     mettiOra('dati delle ', Number(p.creato.slice(11, 13)) + ':' + p.creato.slice(14, 16));
 
     const somma = sommaOggi(diOggi.map(r => r.st)), t = somma.stati;
-    // il confronto di tutte insieme c'e' solo se quel giorno ce l'hanno tutte
-    const prima = diOggi.some(r => r.prima === null) ? null : diOggi.reduce((n, r) => n + r.prima, 0);
-    const suScorso = (n, m) => crescita({visite: esatto(n)}, {visite: esatto(m)}, 'visite');
+    // il confronto di tutte insieme c'e' solo se quel giorno ce l'hanno tutte, e nei due giorni ci sono le stesse
+    const manca = diOggi.some(r => r.prima === null);
+    const sole = manca ? [] : spaiate(diOggi, r => r.st.appuntamenti.totale, r => r.prima);
+    const prima = manca || sole.length ? null : diOggi.reduce((n, r) => n + r.prima, 0);
+    // senza appuntamenti oggi e' chiuso, non un calo del 100%
+    const suScorso = (n, m) => (n ? crescita({visite: esatto(n)}, {visite: esatto(m)}, 'visite') : null);
     const laFrase = [crea('b', '', num(t.totale) + (t.totale === 1 ? ' appuntamento, ' : ' appuntamenti, ')
       + num(t.fatti) + (t.fatti === 1 ? ' già fatto.' : ' già fatti.')), prima !== null && ' ' + maiuscola(scorso)
       + (prima === 0 ? ' non ce n\'erano.' : prima === 1 ? ' era 1.' : ' erano ' + num(prima) + '.')];
@@ -1119,7 +1153,9 @@
       ? td('v', pillola(null), crea('small', '', 'nessun appuntamento nei prossimi giorni'))
       : td('v', num(c.numero), crea('small', '', nomeGiorno(c.giorno) + ' ' + dataCorta(c.giorno))));
     const mezze = m => td('v', num(m.libere) + ' su ' + num(m.totale));
-    return [testata(titolo, laFrase), ...rosse, striscia,
+    return [testata(titolo, laFrase, sole.length > 0 && nonInsieme(
+      [sole.filter(r => !r.prima), scorso + ' non aveva appuntamenti', scorso + ' non avevano appuntamenti'],
+      [sole.filter(r => r.prima), 'oggi non ha appuntamenti', 'oggi non hanno appuntamenti'])), ...rosse, striscia,
       telefono.matches ? perStruttura(true) : cheCiSta(perStruttura),
       conId('prossimi', scheda('I prossimi giorni',
         'Gli appuntamenti da confermare, e le mezze giornate senza medico negli 8 giorni da oggi',
@@ -1161,8 +1197,9 @@
     // diversi, quelle con altre date andranno lasciate fuori dalle somme
     const somma = insieme(con.map(r => r.x)), tutte = conConfronti(somma), p = scelta ? scelta.p : tutte;
     const sommate = !scelta && con.length > 1 ? con : null, quali = scelta ? [scelta] : con;
-    return [testata(titoloPeriodo(tutte.ora), p && frase(p, sommate), sommate && chiManca(sommate)), ...rosse,
-      ...(p ? daSegnare(p).concat(numeri(p)) : [!scelta.errori.length && nota('', 'nessun dato del periodo')]),
+    return [testata(titoloPeriodo(tutte.ora), p && frase(p, sommate), sommate && chiManca(sommate, tutte)), ...rosse,
+      ...(p ? daSegnare(p, sommate).concat(numeri(p))
+        : [!scelta.errori.length && nota('', 'nessun dato del periodo')]),
       cheCiSta(stretto => tabellaCrescita(righe, tutte, stretto)),
       p && crea('div', 'due', quali.some(r => r.st.mesi.length) && cheCiSta(stretto => parteMesi(quali, stretto)),
         crea('div', 'pila', parteGiorni(quali, p), parteAltro(p)),
@@ -1253,6 +1290,7 @@
     inCorso = true;
     stato.inViaggio = {oggi: true, storico: conStorico !== false};
     occupata();
+    const premuto = cornice.aggiorna.find(b => b === document.activeElement);
     cornice.aggiorna.forEach(b => { b.disabled = true; });
     carica(conStorico, (tipo, letto) => {
       if (letto.intera) {
@@ -1266,6 +1304,8 @@
     }).finally(() => {
       inCorso = false;
       cornice.aggiorna.forEach(b => { b.disabled = false; });
+      // spento, il bottone ha perso il fuoco: ci torna, se intanto non e' andato altrove
+      if (premuto && document.activeElement === document.body) premuto.focus({preventScroll: true});
       occupata();
     });
   }
@@ -1279,8 +1319,10 @@
   }
 
   // Le strutture nel menu e nella tendina del telefono: si rifanno solo se cambiano i nomi. Con una sola non c'e' da
-  // scegliere, e sul telefono il suo nome sta al posto della tendina. Una scelta che non c'e' piu' torna a tutte
+  // scegliere, e sul telefono il suo nome sta al posto della tendina. Una scelta che non c'e' piu' torna a tutte; una
+  // lettura senza nomi, perche' non si puo' mostrare, non cambia niente
   function menuStrutture(nuovi) {
+    if (nomi !== null && !nuovi.length) return;
     if (stato.filtro !== null && !nuovi.includes(stato.filtro)) stato.filtro = null;
     if (nomi !== null && nuovi.length === nomi.length && nuovi.every((n, i) => n === nomi[i])) return;
     nomi = nuovi;

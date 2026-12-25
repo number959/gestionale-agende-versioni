@@ -312,6 +312,8 @@ noscript { display: block; padding: 16px; }
 .schede-strutture thead th { padding: 6px; }
 .schede-strutture th:first-child { padding-left: 16px; }
 .schede-strutture tr > :last-child { padding-right: 14px; }
+/* i nomi delle misure si spezzano a meta' parola solo se no la tabella esce dalla scheda (cheCiSta) */
+.schede-strutture:not(.spezza) tbody th { overflow-wrap: normal; }
 @media (min-width: 820px) and (max-width: 1023px) {
   .numeri { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
   .numero:nth-of-type(odd)::before { display: none; }

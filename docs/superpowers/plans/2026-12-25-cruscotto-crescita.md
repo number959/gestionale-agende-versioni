@@ -223,7 +223,9 @@ Le regole, oltre al progetto e alla pagina di prova:
 - **Gruppo.** Le somme dei numeri, le percentuali dalle somme. `// shortcut: i giorni aperti del gruppo sono quelli della
   struttura che ne ha di più, servono solo per il colore e la frase; se le strutture chiudono in giorni diversi, vanno
   mandati dal programma.` Un confronto c'è solo se ce l'hanno tutte le strutture mostrate. Se manca a qualcuna ma non a
-  tutte, sotto la frase: «Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.»
+  tutte, sotto la frase: «Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.» Una struttura con 0 giorni
+  aperti nel periodo, mentre altre erano aperte, vale come se mancasse: «—», e al posto di quelle righe «Centro Nord in questo
+  periodo non ha aperto: tutte insieme non si confrontano.»
 - **Frase.** «178 visite e 17.350 € in più di un anno fa.» (Reparto, o senza gli incassi del confronto: solo le visite; con
   differenza 0 «Le stesse visite di un anno fa.»), poi chi cresce, chi cala, chi resta quasi uguale, poi il confronto con il
   periodo prima, con i giorni aperti in più o in meno. Senza un anno fa si parte dal periodo prima; senza nessuno dei due
@@ -231,7 +233,8 @@ Le regole, oltre al progetto e alla pagina di prova:
 - **Da segnare.** Sotto la frase, nota sabbia (`#F3EEDF`, `#7A5412`; scuro `#3B3729`, `#EAD3AC`) quando `da_segnare` è almeno
   il 2% di fatti più da segnare: nel periodo «12 appuntamenti passati sono ancora da segnare: qualche visita manca nel
   conto.»; in un confronto mostrato «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare più
-  alta.»
+  alta.» Una nota per ogni confronto che lo passa. Se il totale non lo passa ma una struttura sì: «Clinica Collina: 58
+  appuntamenti di novembre non sono mai stati segnati, la sua crescita può sembrare più alta.»
 - **Tabella della crescita** com'è nella prova; una colonna di confronto c'è se almeno una struttura ce l'ha. Reparto:
   visite, non presentati, stanze occupate. La versione stretta, una scheda per struttura, si usa quando la larga non ci sta,
   misurandola (`cheCiSta`).
@@ -245,7 +248,8 @@ Le regole, oltre al progetto e alla pagina di prova:
   confermare e di che giorno, mezze giornate senza medico «5 su 24» (il totale dei da confermare solo se il giorno è lo
   stesso per tutte). Il confronto è `appuntamenti.totale` del giorno di 7 giorni prima nei `giorni` dello storico; finché lo
   storico non c'è, o quel giorno manca, «—», e quando arriva Oggi si ridisegna. Una struttura senza dati di oggi ha la riga
-  «nessun dato di oggi» ed è fuori dalle somme.
+  «nessun dato di oggi» ed è fuori dalle somme. Con 0 appuntamenti oggi niente crescita. Se una struttura ha 0 appuntamenti in
+  uno solo dei due giorni e altre no, tutte insieme non si confrontano, e una riga dice quale.
 - Dal codice e dagli stili di prima esce tutto quello che non serve più, anche `sommaPeriodo` e i quattro stili. Quello che
   la pagina di oggi mostra e qui non c'è ancora (mesi, giorni, stanze, altri numeri, modi di pagamento) arriva con il
   Compito 4; `comeSiContano` resta. La linea, le linee piccole e il movimento della pagina di prova arrivano con il Compito
@@ -303,8 +307,8 @@ prova (`muovi`, `cheScorre`, `LINEE`, `punti`, `intero`, `stesse`, `confrontabil
 riscrive:
 - **Punti.** Gli ultimi 13 mesi fino a quello del periodo scelto; in Settimana e Settimana scorsa, e in tutte le viste quando
   il gruppo ha meno di 6 mesi, le settimane fino a quella del periodo. Per il gruppo un punto è la somma delle strutture che
-  ce l'hanno. L'anno prima di un mese chiuso c'è solo se i due mesi sono interi e, per il gruppo, con le stesse strutture;
-  quello del mese in corso è `periodi.mese.anno`.
+  ce l'hanno. L'anno prima di un mese chiuso c'è solo se i due mesi sono interi e, per il gruppo, con le stesse strutture
+  aperte; quello del mese in corso è `periodi.mese.anno`.
 - **Valori.** Visite e incassi divisi per i giorni aperti; le percentuali come sono. Un punto con 0 giorni aperti non ha
   valore: la linea si interrompe e riprende, un punto da solo fra due buchi si vede come un pallino, il cartello dice «nessun
   giorno aperto» e, se è l'ultimo, al posto del numero c'è «chiuso». Senza nemmeno un punto la linea non c'è: «Per questo
@@ -358,7 +362,7 @@ Le regole, oltre al progetto e alla pagina di prova:
 - **Mese per mese.** La tabella degli ultimi 13 mesi. Un mese è intero se `da` è il primo e `a` è l'ultimo del mese. Un
   mese chiuso si confronta con quello prima e con lo stesso di un anno prima, tutti interi; quello in corso con `prima` e
   `anno` di `periodi.mese`. Per il gruppo un mese è la somma delle strutture che ce l'hanno, e si confronta solo se nei due
-  mesi ci sono le stesse, tutte intere. Un mese con 0 giorni aperti dice «chiuso» al posto dei giorni. La colonna «su un anno
+  mesi sono aperte le stesse, tutte intere. Un mese con 0 giorni aperti dice «chiuso» al posto dei giorni. La colonna «su un anno
   fa» c'è se almeno una riga la riempie. Reparto: al posto di Incassi, Stanze occupate. Sotto, la nota della prova sul mese
   in corso e su quello cominciato a metà. Senza mesi la scheda non c'è.
 - **Giorno per giorno**, anche in Oggi com'è nella prova. Le ultime 7 settimane; la domenica ha la sua colonna solo se in una di quelle ci sono visite. Da

@@ -80,12 +80,13 @@ Si apre su **Mese** (il primo del mese, quando non c'è ancora: Mese scorso). Da
 9. Una riga che spiega colori e punti, e «Come si contano» da aprire, com'è oggi.
 
 Le visite sono gli appuntamenti **segnati** come fatti: se la segreteria lascia molti appuntamenti passati senza esito, le
-visite sembrano calare. Quando nel periodo o nel suo confronto quelli da segnare sono almeno il 2% delle visite, sotto la
-frase una nota lo dice: «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare più alta».
+visite sembrano calare. Quando nel periodo, o in uno dei suoi due confronti, quelli da segnare sono almeno il 2% delle
+visite, sotto la frase una nota lo dice: «140 appuntamenti di novembre non sono mai stati segnati: la crescita può sembrare
+più alta». Se tutte insieme sono sotto il 2% e una struttura no, la nota dice quale.
 
 **Oggi**: appuntamenti, fatti, da fare, da segnare, non presentati o disdetti; per struttura; il confronto è con lo stesso
-giorno della settimana prima, preso dai giorni dello storico (se quel giorno non c'è: «—»). Restano da confermare e mezze
-giornate dei prossimi giorni, che la pagina ha già.
+giorno della settimana prima, preso dai giorni dello storico (se quel giorno non c'è, o se oggi non ci sono appuntamenti:
+«—»). Restano da confermare e mezze giornate dei prossimi giorni, che la pagina ha già.
 
 **Reparto**: niente incassi, da nessuna parte. Al loro posto, nella tabella dei mesi, l'occupazione.
 
@@ -155,7 +156,9 @@ Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partit
 - **Mesi interi con mesi interi.** Un mese cominciato a metà non si confronta con quello dopo. Il mese in corso si
   confronta solo con gli stessi giorni.
 - **Tutte le strutture insieme** si confrontano solo quando nei due periodi ci sono le stesse strutture, tutte intere; se no
-  «—», e una riga dice quale struttura manca e da quando ha numeri.
+  «—», e una riga dice quale struttura manca e da quando ha numeri. Una struttura chiusa per tutto un periodo in quel periodo
+  non c'è: una in ferie non deve sembrare un calo del gruppo. Vale nelle tabelle, nella linea, nei mesi e in Oggi, dove al
+  posto dei giorni aperti contano gli appuntamenti del giorno.
 - **Percentuali.** I numeri crescono in percento; non presentati e occupazione, che sono già percentuali, in punti. Con zero
   da cui partire non c'è percentuale: «—». Dal 1000% in su «12 volte» invece di «+1.100,0%».
 - **Il colore dice se è una buona notizia**, non se il numero sale: meno non presentati, meno disdetti e meno mezze giornate

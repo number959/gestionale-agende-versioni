@@ -14,14 +14,15 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   per ogni struttura; con un pacchetto inventato le somme, «da confermare» di tutte solo con lo stesso giorno, le
   strutture del menu, «Aggiorna»;
 - oggi_contro_la_settimana_prima: il confronto con lo stesso giorno di 7 giorni prima, con lo storico, senza, con una
-  struttura che nello storico non c'e' e con lo storico che arriva dopo;
+  struttura che nello storico non c'e' e con lo storico che arriva dopo; oggi_chi_c_e: una struttura che in uno solo dei
+  due giorni non ha appuntamenti: tutte insieme non si confrontano e una riga dice di chi; oggi chiuso: «—», mai −100%;
 - i nomi: una struttura senza un nome valido si chiama «struttura n. 2», con le stesse parole nel menu, nella tabella e
   nel motivo; un nome valido uguale a quello di ripiego di un'altra da' «dati non validi»; un nome che comincia con un
   carattere di direzione (U+202E) sta sempre dentro <bdi>; «1 appuntamento» al singolare;
 - nome_con_html: un nome con dentro HTML si legge come testo: nessuna immagine, nessun dialogo, e in nessun attributo;
 - pacchetto_cattivo e struttura_non_valida: una struttura con gli stati che non sommano ha la nota rossa, la riga «dati
-  non validi», ed e' fuori dalle somme; un pacchetto rovinato non mostra nessun numero; poi «nessun dato di oggi» e
-  l'errore di rete;
+  non validi», ed e' fuori dalle somme (rotta solo nello storico, in Oggi manca il suo confronto); un pacchetto rovinato
+  non mostra nessun numero; poi «nessun dato di oggi» e l'errore di rete;
 - Oggi non aspetta lo storico: i numeri ci sono mentre lo storico e' ancora in viaggio, e la vista di un periodo dice
   «carico i dati…» finche' non arriva; la vista e' occupata (aria-busy) solo mentre e' in viaggio il suo pacchetto;
 - crescita_come_i_dati: nei quattro periodi, per tutte e per ogni struttura, il titolo, ogni numero e ogni crescita
@@ -31,15 +32,16 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   niente frase; oltre 2^46 · 100 centesimi «—»;
 - toni: CruscottoOnline.crescita sui casi del progetto; frase: le due righe sotto il titolo, parola per parola;
 - gruppo_senza_confronto: una struttura senza l'anno prima: le altre hanno la crescita, «Tutte insieme» e la striscia
-  no, e una riga dice quale manca e da quando; giorni_aperti_diversi: una struttura chiude un giorno in piu' delle altre;
-- da_segnare: la nota del periodo e quella del confronto, dal 2% in su;
+  no, e una riga dice quale manca e da quando; chiusa_per_tutto_il_periodo: lo stesso con una struttura che non ha mai
+  aperto in un periodo solo dei due, e tutte chiuse; giorni_aperti_diversi: una chiude un giorno in piu' delle altre;
+- da_segnare: la nota del periodo e una per ogni confronto, dal 2% in su, con il nome di chi ci arriva da sola;
 - numero_che_manca: una struttura senza turni, un periodo senza visite, i pagamenti cominciati dopo: «—», mai uno zero;
-- apertura: su Mese o, se non c'e', su Mese scorso; una scelta non la cambia una lettura nuova; primo_di_lunedi: il 1°
-  che e' lunedi', Settimana e Mese dicono che sono appena cominciati;
+- apertura: su Mese o, se non c'e', su Mese scorso; una scelta non la cambia una lettura nuova, nemmeno una rotta;
+  primo_di_lunedi: il 1° che e' lunedi', Settimana e Mese dicono che sono appena cominciati;
 - una_struttura: senza il gruppo Strutture, la riga «Tutte insieme» e la scelta sul telefono; nomi_lunghi: otto
   strutture con nomi di 80 caratteri senza spazi; larghezze: da 360 a 1920 px, nelle cinque viste, per la Direzione e il
   Reparto, con ogni <details> aperto, con milioni di euro al mese e con la finestra che cambia a pagina aperta: niente
-  scorre di lato e nessuna tabella e' tagliata;
+  scorre di lato, nessuna tabella e' tagliata e nelle schede strette nessun nome di misura e' spezzato;
 - mesi_come_i_dati, giorni_come_i_dati, altri_come_i_dati, pagati_come_i_dati, stanze_come_i_dati: le schede sotto la
   crescita, riga per riga, con i colori, le barre e le note, sono quelle che la prova calcola da se' dallo storico, nei
   quattro periodi, per tutte e per ogni struttura: con i dati del programma di prova e con quelli inventati (tre
@@ -51,7 +53,7 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   lo storico ha tutte le strutture che si guardano; «I numeri di ogni giorno» resta aperto, con il fuoco, dopo una
   lettura nuova; su carta un titolo non resta solo in fondo a un foglio;
 - ascolto_e_stampa, aspetto, tastiera: la riga per chi ascolta, la carta senza cornice e con la tabella che ci sta,
-  chiaro e scuro, il fuoco e, dove il menu ha solo le icone, il nome accanto;
+  chiaro e scuro, il fuoco (anche dopo «Aggiorna») e, dove il menu ha solo le icone, il nome accanto;
 - reparto_senza_incassi: con ?pubblico=reparto in nessuna vista, nemmeno nel codice della pagina, nel titolo o nei
   <details> aperti, ci sono «incass» o «€»; con una chiave «incassi» in una struttura la sua nota rossa dice solo «dati
   non validi», senza il motivo; uno storico della Direzione dato al Reparto, e uno del Reparto dato alla Direzione:
@@ -171,6 +173,13 @@ SENZA_INCASSI = """() => {
     const tutto = document.documentElement.outerHTML + document.title;
     return !/incass/i.test(tutto) && !tutto.includes('€');
 }"""
+# nelle schede strette, i nomi delle misure e quelli con una parola divisa fra due righe
+SPEZZATI = """() => [...document.querySelectorAll('.schede-strutture tbody th')].map(e => {
+    const r = document.createRange(), n = e.firstChild;
+    return [e.textContent, [...n.data.matchAll(/\\S+/g)].some(m => {
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        return r.getClientRects().length > 1; })]; })"""
 # quello che esce di lato, con ogni <details> aperto: la pagina, il menu, le schede, i numeri e le tabelle piu' larghi
 # del posto che hanno
 FUORI = """() => {
@@ -287,6 +296,12 @@ def insieme(blocchi):
     return s
 
 
+def spaiate(ora, allora):
+    """Se una struttura c'e' in uno solo dei due periodi, o giorni, e in tutti e due c'e' qualcuno: tutte insieme non si
+    confrontano. ora e allora: di ogni struttura i giorni aperti, o gli appuntamenti; con 0 li' non c'e'."""
+    return any(ora) and any(allora) and [n > 0 for n in ora] != [n > 0 for n in allora]
+
+
 def intero(n):
     return '{:,}'.format(n).replace(',', '.')
 
@@ -385,6 +400,9 @@ def attesa_periodo(storico, k, i=0):
         blocchi[st['nome']] = x and {'ora': x, 'prima': x.get('prima'), 'anno': x.get('anno')}
     con = [x for x in blocchi.values() if x]
     tutte = {base: insieme([x[base] for x in con]) for base in ('ora', 'prima', 'anno')}
+    for base in ('prima', 'anno'):
+        if tutte[base] and spaiate([x['ora']['giorni_aperti'] for x in con], [x[base]['giorni_aperti'] for x in con]):
+            tutte[base] = None
     guarda = blocchi[scelta] if scelta else tutte
     if len(blocchi) > 1:
         blocchi['Tutte insieme'] = tutte
@@ -445,7 +463,7 @@ def attesa_oggi(dati, storico=None, i=0):
     righe, prossimi = [], []
 
     def conf(n, prima):
-        c = crescita({'visite': n}, {'visite': prima}, 'visite', giorni=False)
+        c = crescita({'visite': n}, {'visite': prima}, 'visite', giorni=False) if n else None
         return '%s %s' % (c[0], c[3]) if c else '—'
 
     def riga(nome, a, prima):
@@ -462,7 +480,7 @@ def attesa_oggi(dati, storico=None, i=0):
         riga(st['nome'], st['appuntamenti'], prima)
         prossima(st['nome'], st['da_confermare'], st['mezze_prossime'])
     a = {s: sum(st['appuntamenti'][s] for st in mostrate) for s in STATI}
-    prima = None if None in prime else sum(prime)
+    prima = None if None in prime or spaiate([st['appuntamenti']['totale'] for st in mostrate], prime) else sum(prime)
     if len(mostrate) > 1:
         quando = {st['da_confermare']['giorno'] for st in mostrate}
         riga('Tutte insieme', a, prima)
@@ -1447,6 +1465,50 @@ with sync_playwright() as p:
         ok('oggi_contro_la_settimana_prima, di domenica: «%s»' % detta, v['frase'].endswith(' ' + detta), v['frase'])
         q.context.close()
 
+    # --------------------------------------------------------------------------------------------------- oggi_chi_c_e
+    # Oggi e venerdi' scorso di Centro Nord, Centro Sud e Clinica Collina, che nel secondo caso ha cominciato lunedi'. I
+    # risultati sono scritti a mano: la crescita e venerdi' scorso delle tre e di tutte insieme, la fine della frase e la
+    # riga sotto
+    scorso, senza_confronto = VENERDI - 7 * UN_GIORNO, ': tutte insieme non si confrontano.'
+    for detto, numeri, attesi, fine, manca in (
+            ('una chiusa venerdì scorso', ((20, 20), (15, 15), (25, 0)), ('=0,0% poco', '=0,0% poco', '—', '—', '—'),
+             ' già fatti.', 'Clinica Collina venerdì scorso non aveva appuntamenti'),
+            ('una nuova', ((20, 20), (15, 15), (25, None)), ('=0,0% poco', '=0,0% poco', '—', '—', '—'),
+             ' già fatti.', 'Clinica Collina venerdì scorso non aveva appuntamenti'),
+            ('due chiuse venerdì scorso', ((20, 0), (15, 12), (25, 0)), ('—', '▲+25,0% bene', '—', '—', '—'),
+             ' già fatti.', 'Centro Nord e Clinica Collina venerdì scorso non avevano appuntamenti'),
+            ('una chiusa oggi', ((0, 20), (15, 15), (20, 25)), ('—', '=0,0% poco', '▼−20,0% male', '—', '—'),
+             ' già fatti.', 'Centro Nord oggi non ha appuntamenti'),
+            ('due chiuse oggi', ((0, 20), (0, 15), (25, 25)), ('—', '—', '=0,0% poco', '—', '—'),
+             ' già fatti.', 'Centro Nord e Centro Sud oggi non hanno appuntamenti'),
+            ('una chiusa oggi, un\'altra venerdì scorso', ((0, 20), (15, 15), (25, 0)), ('—', '=0,0% poco', '—', '—', '—'),
+             ' già fatti.', 'Clinica Collina venerdì scorso non aveva appuntamenti, Centro Nord oggi non ha appuntamenti'),
+            ('una chiusa tutti e due i giorni', ((0, 0), (15, 15), (25, 20)),
+             ('—', '=0,0% poco', '▲+25,0% bene', '▲+14,3% bene', '35'), ' già fatti. Venerdì scorso erano 35.', None),
+            ('tutte chiuse oggi', ((0, 20), (0, 15), (0, 25)), ('—', '—', '—', '—', '60'),
+             '0 appuntamenti, 0 già fatti. Venerdì scorso erano 60.', None),
+            ('tutte chiuse venerdì scorso', ((20, 0), (15, 0), (25, 0)), ('—', '—', '—', '—', '0'),
+             ' già fatti. Venerdì scorso non ce n\'erano.', None)):
+        s = storico_di(VENERDI, {nome: lambda d, n=n: (dict(CHIUSO, fatti=n) if n is not None else None) if d == scorso
+                                 else uguale(d) if n is not None or d > scorso else None
+                                 for nome, (_, n) in zip(('Centro Nord', 'Centro Sud', 'Clinica Collina'), numeri)})
+        o = oggi_di(VENERDI, s, **{st['nome']: (0, 0, 0, 0, n) for st, (n, _) in zip(s['strutture'], numeri)})
+        q = con_storico(br, err, s, oggi=o)
+        scheda(q, 0)
+        v = controlla_oggi(q, o, s, 'oggi_chi_c_e, ' + detto)
+        manca = manca and manca + senza_confronto
+        ok('oggi_chi_c_e, %s: tutte insieme «%s»%s' % (detto, attesi[3], ', e una riga dice «%s»' % manca if manca else ''),
+           tuple(r[2] for r in v['oggi']) + (v['oggi'][-1][3],) == attesi and v['frase'].endswith(fine)
+           and v['manca'] == manca and len(v['striscia'][0][3]) == (attesi[3] != '—'),
+           (v['oggi'], v['frase'], v['manca'], v['striscia'][0]))
+        if detto == 'una chiusa oggi':
+            scegli(q, 1)
+            v = controlla_oggi(q, o, s, 'oggi_chi_c_e, scelta quella chiusa oggi', 1)
+            ok('oggi_chi_c_e, scelta quella chiusa oggi: nessuna crescita e nessuna riga, e la frase dice i 20 di venerdì '
+               'scorso', not v['striscia'][0][3] and v['manca'] is None and v['oggi'][0][2:4] == ['—', '20']
+               and v['frase'] == '0 appuntamenti, 0 già fatti. Venerdì scorso erano 20.', v)
+        q.context.close()
+
     # -------------------------------------------------------- crescita_come_i_dati: lo storico del programma di prova
     for pubblico, dopo in (('direzione', ''), ('reparto', '?pubblico=reparto')):
         with pg.expect_response(lambda r: '/dati/storico-' in r.url) as risposta:
@@ -1674,6 +1736,63 @@ with sync_playwright() as p:
                      '2026.' and v['frase'] is None, (v['manca'], v['frase']))
     q.context.close()
 
+    # ------------------------------------------------------------------------------------- chiusa_per_tutto_il_periodo
+    # Settimana scorsa e' dal 7 al 13 dicembre, quella prima dal 30 novembre al 6: aperta, una struttura fa 60 visite alla
+    # settimana, e un anno fa 48. La riga di tutte insieme, la frase e la riga sotto sono scritte a mano. Il programma un
+    # confronto senza giorni aperti non lo manda; se c'e', la pagina fa lo stesso
+    def ferma_dal(da, a):
+        return lambda d: dict(CHIUSO) if da <= d <= a else cresce(d)
+
+    lunedi, domenica, settimana_prima = date(2026, 12, 7), date(2026, 12, 13), date(2026, 11, 30)
+    adesso, sempre = ferma_dal(lunedi, domenica), ferma_dal(settimana_prima, domenica)
+    allora = ferma_dal(settimana_prima, date(2026, 12, 6))
+    senza = ['120', '—', '—', '12.000 €', '—', '—', '9,1%', '—', '—', '50,0%', '—', '—']
+    un_anno = ['180', '—', '▲+25,0%+36 bene', '18.000 €', '—', '▲+25,0%+3.600 € bene', '9,1%', '—', '▼−2,0punti bene',
+               '50,0%', '—', '=0,0punti poco']
+    in_piu = '36 visite e 3.600 € in più di un anno fa. Crescono Centro Nord, Centro Sud e Poliambulatorio Mare.'
+    non_ha = 'Centro Nord in questo periodo non ha aperto' + senza_confronto
+    in_quei_giorni = 'Sulla settimana prima manca Centro Nord, che in quei giorni non ha numeri.'
+    for detto, strutture_di, come_il_programma, riga, frase, manca in (
+            ('una', [adesso, cresce, cresce], True, senza, None, non_ha),
+            ('due', [adesso, adesso, cresce], True, ['60', '—', '—', '6.000 €'] + senza[4:], None,
+             'Centro Nord e Centro Sud in questo periodo non hanno aperto' + senza_confronto),
+            ('una, solo nella settimana prima', [allora, cresce, cresce], True, un_anno, in_piu, in_quei_giorni),
+            ('una, solo nella settimana prima, con il confronto a zero', [allora, cresce, cresce], False, un_anno, in_piu,
+             in_quei_giorni),
+            ('una, anche nella settimana prima', [sempre, cresce, cresce], True, senza, None, non_ha),
+            ('una, anche nella settimana prima, con il confronto a zero', [sempre, cresce, cresce], False,
+             ['120', '=0,0%0 poco', '—', '12.000 €', '=0,0%0 € poco', '—', '9,1%', '=0,0punti poco', '—', '50,0%',
+              '=0,0punti poco', '—'],
+             'Le stesse visite della settimana prima. Restano quasi uguali Centro Sud e Poliambulatorio Mare.',
+             'Su un anno fa manca Centro Nord, che in questo periodo non ha aperto.'),
+            ('tutte', [adesso] * 3, True, ['0', '—', '—', '0 €'] + ['—'] * 8, None, None),
+            ('una, e nessuna ha con che cosa confrontarsi',
+             [lambda d: dict(CHIUSO) if d >= lunedi else None, dal(lunedi), dal(lunedi)], True,
+             ['120', '12.000 €', '9,1%', '50,0%'], None, None)):
+        s = storico_di(VENERDI, dict(zip(TRE, strutture_di)))
+        for st in s['strutture']:
+            for x in st['periodi'].values():
+                for base in ('prima', 'anno'):
+                    if come_il_programma and base in x and not x[base]['giorni_aperti']:
+                        del x[base]
+        q = con_storico(br, err, s)
+        scheda(q, 2)
+        v = controlla_periodo(q, s, 'settimana_scorsa', 'chiusa_per_tutto_il_periodo, ' + detto)
+        ok('chiusa_per_tutto_il_periodo, %s: tutte insieme %s; %s' % (
+            detto, ' '.join(riga[:3]), '«%s»' % manca if manca else 'nessuna riga sotto'),
+           v['crescita'][-1] == ['Tutte insieme'] + riga and (v['frase'], v['manca']) == (frase, manca)
+           and [len(x[3]) for x in v['striscia']] == [sum(c[0] in '=▲▼' for c in riga[:3])] * 4,
+           (v['crescita'][-1], v['frase'], v['manca'], v['striscia']))
+        if detto == 'una':
+            ok('chiusa_per_tutto_il_periodo: nella tabella Centro Nord ha i suoi zeri, e Centro Sud le sue crescite',
+               v['crescita'][:2] == [
+                   ['Centro Nord0 giorni aperti: 6 in meno della settimana prima, 6 in meno di un anno fa', '0', '—', '—',
+                    '0 €'] + ['—'] * 8,
+                   ['Centro Sud', '60', '=0,0%0 poco', '▲+25,0%+12 bene', '6.000 €', '=0,0%0 € poco',
+                    '▲+25,0%+1.200 € bene', '9,1%', '=0,0punti poco', '▼−2,0punti bene', '50,0%', '=0,0punti poco',
+                    '=0,0punti poco']], v['crescita'][:2])
+        q.context.close()
+
     # ------------------------------------------------------------------------------------------- giorni_aperti_diversi
     # Centro Sud chiude anche il sabato: ognuna ha i suoi giorni, e tutte insieme quelli di chi ne ha di piu'
     s = storico_di(VENERDI, {'Centro Nord': cresce,
@@ -1702,7 +1821,9 @@ with sync_playwright() as p:
 
     passati = '%d appuntamenti passati sono ancora da segnare: qualche visita manca nel conto.'
     mai = '%d appuntamenti %s non sono mai stati segnati: la crescita può sembrare più alta.'
+    di_chi = '%s: %d appuntamenti %s non sono mai stati segnati, la %s crescita può sembrare più alta.'
     primo_dic, tutto_nov = date(2026, 12, 1), (date(2026, 11, 1), date(2026, 11, 30), 10)
+    tutto_2025, primi_nov = (date(2025, 12, 1), date(2025, 12, 31), 10), (date(2026, 11, 2), date(2026, 11, 4))
     fino_al = functools.partial(date, 2026, 12)
     for detto, strutture_di, i, scelta, attese in (
             ('4 su 154', [segnati(primo_dic, fino_al(4))], 3, 0, [passati % 4]),
@@ -1710,18 +1831,35 @@ with sync_playwright() as p:
             ('3 su 150, il 2% giusto', [segnati(primo_dic, fino_al(3), fatti=7)], 3, 0, [passati % 3]),
             ('140 di novembre', [segnati(*tutto_nov)], 3, 0, [mai % (140, 'di novembre')]),
             ('novembre, che è il Mese scorso', [segnati(*tutto_nov)], 4, 0, [passati % 250]),
-            ('di un anno fa', [segnati(date(2025, 12, 1), date(2025, 12, 31), 10)], 3, 0, [mai % (150, 'di un anno fa')]),
+            ('di un anno fa', [segnati(*tutto_2025)], 3, 0, [mai % (150, 'di un anno fa')]),
+            ('del mese, di un anno fa e di novembre',
+             [lambda d: dict(cresce(d), da_segnare=int(d.weekday() < 6 and d.month > 10))], 3, 0,
+             [passati % 15, mai % (15, 'di un anno fa'), mai % (14, 'di novembre')]),
             ('della settimana prima', [segnati(fino_al(7), fino_al(10), 2)], 1, 0, [mai % (8, 'della settimana prima')]),
             ('due strutture, insieme', [segnati(primo_dic, fino_al(4)), segnati(primo_dic, fino_al(5))], 3, 0,
              [passati % 9]),
             ('due strutture, la seconda', [segnati(primo_dic, fino_al(4)), segnati(primo_dic, fino_al(5))], 3, 2,
              [passati % 5]),
-            ('due strutture, insieme meno del 2%', [segnati(primo_dic, fino_al(4)), cresce], 3, 0, []),
+            ('due strutture, insieme meno del 2%', [segnati(primo_dic, fino_al(4)), cresce], 3, 0,
+             ['Centro Nord: 4 appuntamenti passati sono ancora da segnare, qualche visita manca nel conto.']),
+            ('due strutture, insieme meno del 2%, scelta la prima', [segnati(primo_dic, fino_al(4)), cresce], 3, 1,
+             [passati % 4]),
+            ('due strutture, insieme meno del 2%, uno solo', [segnati(fino_al(14), fino_al(14)), cresce], 1, 0,
+             ['Centro Nord: 1 appuntamento passato è ancora da segnare, una visita può mancare nel conto.']),
+            ('due strutture, insieme meno del 2%, uno solo della settimana prima',
+             [cresce, segnati(fino_al(7), fino_al(7))], 1, 0,
+             ['Centro Sud: 1 appuntamento della settimana prima non è mai stato segnato, la sua crescita può sembrare più '
+              'alta.']),
+            ('tre strutture, insieme meno del 2%', [segnati(*primi_nov), cresce, segnati(*primi_nov)], 3, 0,
+             [di_chi % ('Centro Nord e Clinica Collina', 6, 'di novembre', 'loro')]),
+            ('due strutture, una senza un anno fa', [segnati(*tutto_2025), collina], 3, 0,
+             [di_chi % ('Centro Nord', 150, 'di un anno fa', 'sua')]),
             ('di un anno fa, che era chiuso e non si confronta',
              [lambda d: dict(CHIUSO, da_segnare=5) if d.year == 2025 else uguale(d)], 3, 0, []),
             ('uno solo', [lambda d: uguale(d, da_segnare=int(d == VENERDI - UN_GIORNO))], 1, 0,
              ['1 appuntamento passato è ancora da segnare: una visita può mancare nel conto.'])):
-        q = con_storico(br, err, storico_di(VENERDI, dict(zip(('Centro Nord', 'Centro Sud'), strutture_di))))
+        q = con_storico(br, err, storico_di(VENERDI, dict(zip(('Centro Nord', 'Centro Sud', 'Clinica Collina'),
+                                                              strutture_di))))
         scheda(q, i)
         if scelta:
             scegli(q, scelta)
@@ -1778,6 +1916,26 @@ with sync_playwright() as p:
        q.evaluate(LEGGI)['sopra'] == 'Settimana · Centro Sud', q.evaluate(LEGGI)['sopra'])
     scheda(q, 0)
     ok('in alto a destra, in Oggi: «dati delle 10:31»', q.evaluate(LEGGI)['ora'] == 'dati delle 10:31')
+    q.context.close()
+    # «Aggiorna» con una lettura che non si puo' mostrare, o senza strutture, e poi con una buona
+    q, buoni = con_storico(br, err, s), (s, oggi_di(VENERDI, s))
+    scegli(q, 2)
+    for i, nome in ((3, 'Mese'), (0, 'Oggi')):
+        scheda(q, i)
+        visti = []
+        for nuovi in (('rotto', 'rotto'), buoni, (dict(s, strutture=[]), pacchetto()), buoni):
+            servi(q, nuovi[0], 'storico-direzione.json')
+            servi(q, nuovi[1])
+            q.click('#aggiorna')
+            finito(q)
+            v = q.evaluate(LEGGI)
+            visti.append((v['avvisi'], v['sopra'], bool(v['striscia'])))
+            visti.append((voci(q, '#strutture')[1], testo_di(q, '#scelta option:checked')))
+        ok('apertura, %s: con una lettura rotta, e con una senza strutture, Centro Sud resta scelto, nel menu e nella '
+           'tendina del telefono; con quella buona dopo ci sono di nuovo i suoi numeri' % nome,
+           visti[::2] == [(avvisi, nome + ' · Centro Sud', not avvisi)
+                          for avvisi in ([NON_VALIDI], [], ['nessuna struttura da sommare'], [])]
+           and visti[1::2] == [(['Centro Sud'], 'Centro Sud')] * 4, visti)
     q.context.close()
     ieri_l_altro = storico_di(VENERDI - UN_GIORNO, TRE)     # lo storico fatto ieri, che arriva fino al 16
     for larga, attesa in ((1440, 'dati fino al 16/12'), (390, 'fino al 16/12')):
@@ -1848,6 +2006,14 @@ with sync_playwright() as p:
                and len(v['avvisi']) == 1 and v['avvisi'][0].startswith('Centro Sud · ' + NON_VALIDI)
                and (motivo in v['avvisi'][0] if pubblico == 'direzione' else v['avvisi'][0].endswith(NON_VALIDI)),
                (v['avvisi'], {c: (v[c], x) for c, x in attesa.items() if v[c] != x}))
+        scheda(q, 0)
+        v = controlla_oggi(q, oggi_di(VENERDI, s), buone, 'struttura_non_valida, %s, in Oggi' % pubblico)
+        ok('struttura_non_valida, %s, in Oggi: chi è rotto solo nello storico ha i suoi numeri di oggi e nessuna nota; il '
+           'confronto manca a lui e a tutte insieme' % pubblico, not v['avvisi'] and v['manca'] is None
+           and v['frase'].endswith(' già fatti.') and not v['striscia'][0][3]
+           and [r[2:4] == ['—', '—'] for r in v['oggi']] == [False, True, False, True]
+           and [r[1] for r in v['oggi']] == ['78', '70', '62', '210'], v)
+        scheda(q, 4)
         scegli(q, 2)
         v = q.evaluate(LEGGI)
         ok('struttura_non_valida, %s: scelta nel menu, la sua nota rossa e nessun numero suo' % pubblico,
@@ -1869,22 +2035,28 @@ with sync_playwright() as p:
 
     # ----------------------------------------------------------------------------------------- larghezze, nomi_lunghi
     lunghi = {x * 80: TRE['Centro Nord'] for x in 'abcdefgh'}
-    for prova, strutture_di, quante in (('larghezze', TRE, (360, 390, 768, 1024, 1200, 1280, 1366, 1440, 1920)),
+    for prova, strutture_di, quante in (('larghezze', TRE, (360, 390, 768, 820, 1024, 1200, 1280, 1366, 1440, 1920)),
                                         ('nomi_lunghi', lunghi, (360, 768, 1280, 1920))):
         for pubblico in ('direzione', 'reparto'):
             s = con_stanze(tre[pubblico] if strutture_di is TRE else storico_di(VENERDI, strutture_di, pubblico))
             oggi = oggi_di(VENERDI, s)      # con il testo più lungo di «I prossimi giorni»
             oggi['strutture'][-1]['da_confermare'] = {'giorno': None, 'numero': 0}
             for larga in quante:
-                q, fuori, visti = con_storico(br, err, s, larga=larga, oggi=oggi), {}, []
+                q, fuori, visti, nomi_misure = con_storico(br, err, s, larga=larga, oggi=oggi), {}, [], []
                 for i, k in enumerate(VISTE):
                     scheda(q, i)
                     fuori[k] = q.evaluate(FUORI)
                     visti.append(q.locator('#striscia').is_visible())
+                    nomi_misure += q.evaluate(SPEZZATI)
                 scegli(q, 1)
                 fuori['una scelta'] = q.evaluate(FUORI)
                 ok('%s, %s, %d px: nelle cinque viste niente scorre di lato e nessuna tabella è tagliata' % (
                     prova, pubblico, larga), all(visti) and not any(fuori.values()), (visti, fuori))
+                if larga <= 820 and strutture_di is TRE:
+                    ok('larghezze, %s, %d px: nelle schede delle strutture nessun nome di misura è spezzato a metà parola'
+                       % (pubblico, larga), len(nomi_misure) == 3 * 4 * (4 if pubblico == 'direzione' else 3)
+                       and not any(spezzato for _, spezzato in nomi_misure),
+                       (len(nomi_misure), {nome for nome, spezzato in nomi_misure if spezzato}))
                 q.context.close()
     # la finestra che cambia a pagina aperta, senza premere niente: la tabella diventa stretta, e poi di nuovo larga. 1330
     # e 1440 px stanno dalla stessa parte delle soglie di cruscotto.css: passandole Chromium rilegge anche i caratteri
@@ -2033,6 +2205,24 @@ with sync_playwright() as p:
     finito(q)
     ok('tastiera: una lettura nuova rifà la vista, e il fuoco resta sul nome dov\'era',
        q.evaluate(fuoco)[1] == 'Poliambulatorio Mare', q.evaluate(fuoco))
+    # «Aggiorna» con Invio: il bottone si spegne e perde il fuoco; la lettura resta ferma finche' la prova non la lascia
+    for detto, altrove in (('torna su «Aggiorna»', None), ('se intanto è andato altrove resta lì', '.lato [data-scheda="mese"]')):
+        fermi = []
+        q.unroute('**/dati/storico-direzione.json')
+        q.route('**/dati/storico-direzione.json', lambda r: fermi.append(r))
+        q.focus('#aggiorna')
+        q.keyboard.press('Enter')
+        q.wait_for_function('() => document.activeElement === document.body', timeout=5000)
+        if altrove:
+            q.focus(altrove)
+        for _ in range(100):
+            if fermi:
+                break
+            q.wait_for_timeout(50)
+        fermi[0].fulfill(status=200, content_type='application/json', body=json.dumps(tre['direzione']))
+        finito(q)
+        ok('tastiera: «Aggiorna» con Invio, a lettura finita il fuoco ' + detto,
+           q.evaluate(fuoco)[0] == ('mese' if altrove else 'aggiorna'), q.evaluate(fuoco))
     q.context.close()
 
     # con le sole icone il nome si legge accanto: un title sarebbe un attributo fatto con i dati
@@ -2054,6 +2244,15 @@ with sync_playwright() as p:
     ok('tastiera: a 1024 px il menu ha solo le icone, e il nome di una struttura si legge accanto alla sua, anche se il '
        'menu scorre, con il mouse sopra e con il fuoco',
        visti == [False, True, False, True] and q.evaluate("document.querySelector('.lato').scrollTop") > 0, visti)
+    veste, visti = q.locator('#aspetto'), []
+    veste.scroll_into_view_if_needed()
+    veste.focus()
+    for premi in (lambda: None, lambda: q.keyboard.press('Enter'), veste.hover, veste.click):
+        premi()
+        visti.append((veste.text_content(), veste.evaluate(nome_accanto)))
+    ok('tastiera: a 1024 px «Aspetto» cambia nome, con Invio e con un clic, e il nome resta accanto alla sua icona',
+       visti == [('Aspetto scuro', True), ('Aspetto chiaro', True), ('Aspetto chiaro', True), ('Aspetto scuro', True)],
+       visti)
     q.evaluate('scrollTo(0, 300)')
     visti = [q.evaluate('scrollY')]
     mare.click()
