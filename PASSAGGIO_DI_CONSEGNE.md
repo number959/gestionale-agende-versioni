@@ -109,16 +109,23 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
-- **Il cruscotto online (26 dicembre 2026): i passi 1 e 2 fatti nel ramo `lavoro-cruscotto`, non uniti al principale e
-  non pubblicati.** I numeri del gruppo in una pagina da aprire anche fuori dalla clinica; nella prima versione solo
-  quelli del nostro programma. Ci sono i pacchetti con i soli numeri di una lista chiusa (alla Direzione anche gli
-  incassi, al Reparto no), le buste chiuse a chiave e l'invio su GitHub, *Configura → Cruscotto online* e la pagina, con
-  la crescita e i ritardi. È spento finché nessuno lo accende, e i numeri sono andati finora solo a un GitHub finto.
-  Come funziona, e le prove: *Cruscotto online (in costruzione)* nel `LEGGIMI.md`; che cosa manca: *Cose aperte*.
+- **Versione 1.12.11, pronta e non pubblicata (26 dicembre 2026): il cruscotto online.** Nel ramo `lavoro-cruscotto`,
+  che ha dentro anche la 1.12.10 (`lavoro-accessi`): si unisce al principale e si pubblica solo con il via di Giovanni.
+  I numeri del gruppo in una pagina da aprire anche fuori dalla clinica; nella prima versione solo quelli del nostro
+  programma. Ci sono i pacchetti con i soli numeri di una lista chiusa (alla Direzione anche gli incassi, al Reparto
+  no), le buste chiuse a chiave e l'invio su GitHub, *Configura → Cruscotto online*, la pagina con la crescita, la linea
+  e i ritardi, la guida «I numeri del gruppo sul telefono». È spento finché nessuno lo accende, e i numeri sono andati
+  finora solo a un GitHub finto. Come funziona: *Cruscotto online* nel `LEGGIMI.md`; che cosa manca: *Cose aperte*.
+  Provata: tutte le raccolte, anche nel browser, nelle due cartelle (46 su 46 e 48 su 48); «Prove su Windows» lanciato a
+  mano sul ramo, verde nelle due versioni; eseguibile e Setup costruiti in Wine nelle due versioni e installati sopra la
+  1.12.9 pubblicata con dati inventati: 31 tabelle su 32 uguali riga per riga (cambia solo la versione avviata),
+  `prove_installato.py` 86 su 86, `prova_cruscotto_installato.py` 24 su 24; la stampa vera da Chrome. Due riletture da
+  capo, una del programma e una della pagina: la cosa più seria, corretta, era la chiave che Chrome e Firefox scrivevano
+  su ogni foglio stampato (e nei PDF).
   I progetti, in `docs/superpowers/specs/`: `2026-12-13-cruscotto-fhir-design.md`, con la nota in cima sulla prima
   versione, e `2026-12-25-cruscotto-crescita-design.md` per l'aspetto e la crescita. I piani, in
-  `docs/superpowers/plans/`: `2026-12-13-cruscotto-online-passo-1.md`, `2026-12-14-cruscotto-online-passo-2.md` e
-  `2026-12-25-cruscotto-crescita.md`.
+  `docs/superpowers/plans/`: `2026-12-13-cruscotto-online-passo-1.md`, `2026-12-14-cruscotto-online-passo-2.md`,
+  `2026-12-25-cruscotto-crescita.md` e `2026-12-26-cruscotto-online-passo-3.md`.
 - **Versione 1.12.10, pronta e non pubblicata (12 dicembre 2026): l'accesso dagli altri PC.** Nel ramo `lavoro-accessi`,
   nato dal principale alla 1.12.9 (e33f9e6): si unisce al principale e si pubblica solo con il via di Giovanni. È la
   richiesta del 22/11 («dammi la possibilità di scegliere quale modulo rendere disponibile sugli altri PC della rete in
@@ -1300,26 +1307,17 @@ piccoli, o il file nella conversazione).
 
 ## Cose aperte
 
-- **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`). I passi 1 e 2 sono finiti (vedi
-  *Stato alla consegna*). Per metterlo in una versione mancano:
-  1. *l'unione con `lavoro-accessi`*, che è la 1.12.10 (l'accesso dagli altri PC). Nel censimento degli accessi
-     (`accessi.CENSIMENTO`) le cinque rotte del cruscotto (`cruscotto_configura.pagina` e, di `cruscotto_online`,
-     `pagina`, `file_pagina`, `carattere` e `dati`) vanno come Sistema, cioè solo dal PC principale, e così le notifiche
-     `cruscotto-…` (`AREA_NOTIFICHE`): provato il 25 dicembre in un'unione di prova. Dagli altri PC il cruscotto si
-     guarda con il suo collegamento. Il censimento non basta per dare gli incassi solo a chi ha la cassa: i tre file dei
-     numeri hanno la stessa rotta, e *Configura → Cruscotto online* mostra il collegamento della Direzione;
-  2. *lo script che prepara la pagina da pubblicare* (`strumenti/pagina_cruscotto.py`: copia in una cartella nuova i
-     file da caricare su GitHub, e non pubblica niente): è fatto, nel ramo locale `lavoro-cruscotto-strumento`, da
-     unire;
-  3. *l'eseguibile e il Setup*: da costruire con `cryptography` dentro e da provare in Wine, installando sopra la
-     1.12.9. Un eseguibile di prova dell'animata, fatto e aperto in Wine il 25 dicembre, prima della pagina nuova, è
-     partito: il cruscotto si è acceso, e chiavi e permesso sono stati salvati con la protezione di Windows (DPAPI). Da
-     sistemare: `strumenti/prove_installato.py` deve contare 4 lavori in sottofondo, non 3; in
-     `static/icone/LICENZE.txt` le parti in Rust di `cryptography` (quali: in fondo al piano del passo 2); da guardare
-     il QR nel programma installato;
-  4. *con Giovanni*: l'organizzazione su GitHub, il permesso, il progetto dei dati (`dati-1`) e quello della pagina
-     (`cruscotto`); la settimana di prova sul suo PC;
-  5. *il suo via, due volte*: per mettere la pagina su internet e per pubblicare la versione.
+- **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`, versione 1.12.11). Il programma è
+  pronto (vedi *Stato alla consegna*); il piano è `docs/superpowers/plans/2026-12-26-cruscotto-online-passo-3.md`, con i
+  passi di Giovanni su GitHub in fondo. Perché arrivi a chi lo usa mancano:
+  1. *con Giovanni*: l'organizzazione su GitHub, il permesso, il progetto dei dati (`dati-1`) e quello della pagina
+     (`cruscotto`, con i file che prepara `strumenti/pagina_cruscotto.py`); la settimana di prova sul suo PC;
+  2. *il suo via, due volte*: per mettere la pagina su internet e per pubblicare la versione.
+
+  Dagli altri PC della clinica (dalla 1.12.10) il cruscotto si guarda con il suo collegamento: le sue cinque rotte e le
+  notifiche `cruscotto-…` sono del Sistema (`accessi.CENSIMENTO`, `AREA_NOTIFICHE`), cioè solo sul PC principale. Darle
+  a chi ha la Cassa non basterebbe: i tre file dei numeri hanno la stessa rotta, e *Configura → Cruscotto online* mostra
+  il collegamento della Direzione.
 
   **Da dire a Giovanni prima di accendere:**
 
@@ -1333,11 +1331,10 @@ piccoli, o il file nella conversazione).
   - chi segue la privacy nel gruppo lo indica lui, e prima che si accenda legge la sezione 9 del progetto
     `2026-12-13-cruscotto-fhir-design.md`.
 
-  **Non provato:** Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» si lancia a mano sul
-  ramo, e prima del browser mette Windows in ora italiana con `tzutil`: nemmeno questo è mai girato), un iPhone e un
-  Safari veri, un lettore di schermo, il vero GitHub, il database della clinica. Lì si misura anche quanto ci mette il
-  programma a preparare lo storico (i numeri dei giorni e dei mesi passati): oltre 30 secondi la pagina sul PC non lo
-  mostra; il rimedio, da usare già sopra i 10, è in fondo al piano del passo 2.
+  **Non provato:** il PC della clinica, un iPhone e un Safari veri (la pagina è stata aperta con il motore di Safari su
+  Linux e con Firefox), un lettore di schermo, il vero GitHub, il database della clinica. Lì si misura anche quanto ci
+  mette il programma a preparare lo storico (i numeri dei giorni e dei mesi passati): oltre 30 secondi la pagina sul PC
+  non lo mostra; il rimedio, da usare già sopra i 10, è in fondo al piano del passo 2.
 
   **Resta aperto nel codice:** se il browser non risponde quando gli si chiede dei service worker
   (`getRegistrations()`), la pagina resta ferma; i giorni dei periodi sono quelli della prima struttura, e strutture di
