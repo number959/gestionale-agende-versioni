@@ -13,6 +13,14 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.12.11', [
+        dict(titolo='I numeri del gruppo anche sul telefono',
+             testo='In Configura → Cruscotto online si può accendere una pagina da aprire con il telefono, anche fuori '
+                   'dalla clinica: le visite, la crescita e gli incassi di tutte le strutture, aggiornati ogni mezz\'ora. '
+                   'I numeri escono chiusi a chiave e li vede solo chi ha il collegamento; i nomi dei pazienti e dei '
+                   'medici non escono mai. Di partenza è spento: finché non lo si accende non cambia niente.',
+             guida='cruscotto-online'),
+    ]),
     ('1.12.10', [
         dict(titolo='Il programma anche dagli altri PC della clinica',
              testo='Dal PC della segreteria, in Configura → Impostazioni → Aree e accessi, si può accendere l\'accesso dagli '

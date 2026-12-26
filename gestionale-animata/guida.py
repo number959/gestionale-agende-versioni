@@ -616,6 +616,38 @@ ARTICOLI = [
                'PC escono tutti; una copia di sicurezza rimessa non riporta indietro utenti e password.',
                '[data-guida="accessi-registro"]'),
          ]),
+    dict(slug='cruscotto-online', gruppo='Configurazione', titolo='I numeri del gruppo sul telefono',
+         in_breve='Il cruscotto online: le visite, la crescita e gli incassi di tutte le strutture in una pagina da '
+                  'aprire con il telefono. Si accende da Configura → Cruscotto online, e il collegamento si dà di '
+                  'persona.',
+         endpoint='cruscotto_configura.pagina', apri=('cruscotto_configura.pagina', {}),
+         foto='/configura/cruscotto-online',
+         passi=[
+             P('Che cos\'è', 'Una pagina da aprire con il telefono o da un altro PC, con i numeri di tutte le '
+               'strutture, aggiornati ogni mezz\'ora. I nomi dei pazienti e dei medici non escono mai. Di partenza è '
+               'spento: finché non lo si accende, da questo PC non esce niente.'),
+             P('Dove si trova', 'Menu Configura → Cruscotto online, solo da questo PC: dagli altri PC della clinica '
+               'non si apre.', 'nav.menu [data-guida="menu-configura"]'),
+             P('Dove vanno i numeri', 'Su GitHub, un sito di fuori, chiusi a chiave. Qui si scrivono '
+               'l\'organizzazione e il permesso, che dà l\'assistenza, e si preme Salva.', '#org'),
+             P('Accendi', 'Da acceso i numeri partono da soli, ogni mezz\'ora, quando le strutture sono aperte; '
+               '«Manda adesso» li manda subito. La riga sopra i bottoni dice se è andato tutto '
+               'bene.', 'button[value="accendi"], button[value="spegni"]'),
+             P('Dai il collegamento', 'Dopo il primo invio riuscito, «Mostra il collegamento» dà l\'indirizzo e il '
+               'QR da inquadrare con il telefono. Sono due: con quello della Direzione si vedono anche gli incassi, '
+               'con quello del Reparto no.', 'button[value="mostra"]'),
+             P('Solo di persona', 'Chi ha il collegamento vede i numeri: si dà a pochi e di persona, mai per email o '
+               'WhatsApp. Se finisce a chi non deve averlo si preme «Cambia la chiave»: quello di prima non apre più '
+               'i dati nuovi, e agli altri si dà quello nuovo.', 'button[value="cambia"]'),
+             P('Sul telefono', 'Si sceglie il periodo e la struttura; premendo uno dei numeri in alto si vede la sua '
+               'linea, mese per mese. Verde è meglio, rosso è peggio, grigio cambia poco. «—» vuol dire che manca un '
+               'periodo giusto con cui confrontare.'),
+             P('Per smettere', '«Spegni» ferma gli invii, ma gli ultimi numeri restano su internet. Per toglierli '
+               'c\'è «Togli i dati da internet».', 'button[value="togli"]'),
+             P('Se una struttura è «ferma»', '«In ritardo»: si aspetta, il programma riprova da solo. «Ferma»: si '
+               'guarda che questo PC sia acceso con il programma aperto; il perché si legge in cima a questa pagina '
+               'o qui, in «Ultimi invii». Sistemato quello, si preme «Manda adesso».', 'h2.sezione', 'Ultimi invii'),
+         ]),
     dict(slug='aggiornare', gruppo='Configurazione', titolo='Aggiornare a una versione nuova',
          in_breve='Quando esce una versione nuova il programma lo dice: «Aggiorna adesso», e in un minuto si riapre '
                   'aggiornato. I dati restano.',
