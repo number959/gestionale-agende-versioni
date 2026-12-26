@@ -17,10 +17,11 @@ menu, la ricerca rapida con le prestazioni) e la pagina dell'email della 1.9.1 (
 casella, gestionale.js, la guida vecchia che porta a quella nuova), le fasce dei turni della 1.10
 (giorno, settimana e mese con il database aggiornato, la durata delle fasce nel modulo del turno,
 lo stile, la guida), l'autoriparazione della 1.11 (/salute, la pagina Controllo del programma con i
-tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), dalla 1.12.8 la pianificazione mensile delle sale
+quattro lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), dalla 1.12.8 la pianificazione mensile delle sale
 operatorie (Excel, modello e PDF: reportlab e i caratteri di dati/caratteri dentro l'eseguibile; dalla 1.12.9 anche del
 giorno e della settimana), e dalla 1.12.10 la pagina «Aree e accessi» e il Modo schermo dietro un portiere, dopo i quali le
-pagine di sempre devono rispondere (nell'eseguibile app.py gira come «__main__»: revisione del 22/11). L'invio delle
+pagine di sempre devono rispondere (nell'eseguibile app.py gira come «__main__»: revisione del 22/11), e dalla 1.12.11 il
+cruscotto online: la pagina con i suoi file, i tre pacchetti di numeri, e «Spento» in Configura. L'invio delle
 email sul programma installato si prova con strumenti/prova_email_installato.py."""
 import json
 from datetime import date
@@ -205,7 +206,9 @@ for p, tipo, parola in (('/static/turni.js', 'text/javascript', b'griglia-turni'
                         # l'avviso di copyright accanto al programma compilato) e charset-normalizer (MIT), che arriva
                         # con reportlab
                         ('/static/icone/LICENZE.txt', 'text/plain', b'ReportLab Inc.'),
-                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer')):
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer'),
+                        # dalla 1.12.11 anche quelle del cruscotto online: cryptography e le sue parti in Rust
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'rust-asn1')):
     s, b, h = get(p)
     controlla('turni: %s' % p, s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b,
               (s, h.get('Content-Type')))
@@ -280,8 +283,8 @@ s, b, _ = get('/autoriparazione')
 t = testo(b)
 controlla('autoriparazione: la pagina Controllo del programma', s == 200 and 'Controllo del programma' in t and
           'Cosa ha fatto da solo' in t and 'Database' in t, (s, t[:200]))
-controlla('autoriparazione: i tre lavori in sottofondo sorvegliati e attivi',
-          t.count('Lavoro in sottofondo') == 3 and ' fermo' not in t, t[t.find('Lavoro in sottofondo'):][:400])
+controlla('autoriparazione: i quattro lavori in sottofondo sorvegliati e attivi',
+          t.count('Lavoro in sottofondo') == 4 and ' fermo' not in t, t[t.find('Lavoro in sottofondo'):][:400])
 s, b, _ = get('/impostazioni')
 controlla('autoriparazione: il collegamento in Impostazioni', s == 200 and b'/autoriparazione' in b, s)
 # accesso dagli altri PC (1.12.10). Revisione del 22/11 (grave): nell'eseguibile app.py gira come «__main__», e il primo
@@ -295,6 +298,18 @@ controlla('Aree e accessi (1.12.10): il Modo schermo dietro un portiere, con l\'
 dopo = [(p, get(p)[0]) for p in ('/oggi', '/pazienti', '/cassa/listino', '/impostazioni')]
 controlla('Aree e accessi (1.12.10): dopo la pagina e il portiere Oggi, Pazienti, Cassa e Impostazioni rispondono',
           all(x == 200 for _, x in dopo), dopo)
+# 1.12.11: il cruscotto online (solo lettura: spento, e resta spento)
+s, b, _ = get('/configura/cruscotto-online')
+controlla('Cruscotto online: in Configura è spento', s == 200 and 'Spento: non manda niente.' in testo(b), s)
+for p, tipo, parola in (('', 'text/html', b'Content-Security-Policy'), ('cruscotto.css', 'text/css', b'@font-face'),
+                        ('cruscotto.js', 'text/javascript', b'AES-GCM'), ('fonts/inter-latin.woff2', 'font/woff2', b'wOF2')):
+    s, b, h = get('/cruscotto-online/' + p)
+    controlla('Cruscotto online: /cruscotto-online/%s' % p,
+              s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b, (s, h.get('Content-Type')))
+for nome in ('oggi', 'storico-direzione', 'storico-reparto'):
+    s, b, _ = get('/cruscotto-online/dati/%s.json' % nome)
+    controlla('Cruscotto online: i numeri di «%s»%s' % (nome, ', senza incassi' * (nome != 'storico-direzione')),
+              s == 200 and json.loads(b).get('formato') == 1 and (b'incass' in b) == (nome == 'storico-direzione'), s)
 cartella_dati = os.environ.get('CARTELLA_DATI')
 if cartella_dati:
     try:
