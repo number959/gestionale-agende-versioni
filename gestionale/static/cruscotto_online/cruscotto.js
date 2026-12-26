@@ -474,15 +474,16 @@
       .finally(() => clearTimeout(orologio));
   }
 
-  // Oggi e lo storico del pubblico della pagina. conStorico === false: solo oggi, e lo storico resta null.
+  // Oggi e lo storico del pubblico della pagina. conStorico === false: solo oggi, e lo storico resta null; conOggi ===
+  // false: il contrario.
   // ogni(tipo, letto), se c'e', riceve ogni pacchetto appena arriva ('oggi' o 'storico'): cosi' Oggi non aspetta lo
   // storico, che e' piu' grande.
-  function carica(conStorico, ogni) {
+  function carica(conStorico, ogni, conOggi) {
     const uno = tipo => leggi(tipo).then(letto => {
       if (ogni) ogni(tipo, letto);
       return letto;
     });
-    return Promise.all([uno('oggi'), conStorico === false ? null : uno('storico')])
+    return Promise.all([conOggi === false ? null : uno('oggi'), conStorico === false ? null : uno('storico')])
       .then(([oggi, storico]) => ({oggi: oggi, storico: storico}));
   }
 
@@ -548,8 +549,8 @@
   const calma = matchMedia('(prefers-reduced-motion: reduce)');
   const SALITA = 650, CAMBIO = 650, RITARDO = 350;          // millesimi di secondo
   const movimenti = {};         // in ogni posto un movimento solo: quello nuovo ferma quello di prima
-  let fermo = false;            // mentre la pagina si ridisegna da sola
-  const immobile = () => fermo || calma.matches || document.hidden;
+  let fermo = false, inStampa = false;          // mentre la pagina si ridisegna da sola, e da beforeprint ad afterprint
+  const immobile = () => fermo || inStampa || calma.matches || document.hidden;
 
   // l'unico modo di muovere qualcosa dal codice: passo(t), t da 0 a 1, che rallenta alla fine; l'ultimo e' sempre 1
   function muovi(posto, ms, passo, attesa = 0) {
@@ -677,21 +678,19 @@
   const spaiate = (chi, ora, prima) => (chi.some(ora) && chi.some(prima)
     ? chi.filter(x => !ora(x) !== !prima(x)) : []);
 
-  // Il blocco somma di piu' strutture: i numeri che ci sono in tutte, e cosi' i confronti, ma solo se nei due periodi ci
-  // sono le stesse. Le stanze no: ognuna ha le sue
+  // La somma dei blocchi di piu' strutture, senza stanze ne' confronti. Gli incassi sono di quelle che li hanno: le
+  // altre non segnavano i pagamenti
   function insieme(blocchi) {
-    const uno = blocchi[0], s = {};
-    for (const k of Object.keys(uno)) {
-      if (k === 'stanze' || !blocchi.every(b => ha(b, k))) continue;
-      const v = blocchi.map(b => b[k]);
-      if ((k === 'prima' || k === 'anno') && spaiate(blocchi, b => b.giorni_aperti, b => b[k].giorni_aperti).length) {
-        continue;
-      }
-      if (k === 'da' || k === 'a') s[k] = uno[k];
+    const s = {};
+    for (const k of new Set(blocchi.flatMap(b => Object.keys(b)))) {
+      if (k === 'stanze' || k === 'prima' || k === 'anno') continue;
+      const v = blocchi.filter(b => ha(b, k)).map(b => b[k]);
+      if (k === 'da' || k === 'a') s[k] = v.sort()[0];
       // shortcut: i giorni aperti del gruppo sono quelli della struttura che ne ha di più, servono per il colore, la
-      // frase e le medie della linea; se le strutture chiudono in giorni diversi, vanno mandati dal programma.
+      // frase, le medie della linea e la colonna «Giorni aperti» dei mesi; se le strutture chiudono in giorni diversi,
+      // vanno mandati dal programma.
       else if (k === 'giorni_aperti') s[k] = Math.max(...v);
-      else s[k] = typeof uno[k] === 'number' ? v.reduce((t, n) => t + n, 0) : insieme(v);
+      else s[k] = typeof v[0] === 'number' ? v.reduce((t, n) => t + n, 0) : insieme(v);
     }
     return s;
   }
@@ -709,9 +708,59 @@
       incasso: soldi.cent <= 2 ** 46 * 100 ? esatto(soldi.cent) : null, pagamenti: esatto(soldi.numero)};
   }
 
-  // un periodo e i suoi due confronti, in numeri; null il confronto che non c'e'
-  const conConfronti = b => ({ora: numeriDi(b), prima: b.prima ? numeriDi(b.prima) : null,
-    anno: b.anno ? numeriDi(b.anno) : null});
+  // chi e' chiusa per tutto un periodo in quel periodo non c'e': tutte insieme non calano perche' una era in ferie
+  const lavora = b => Boolean(b && b.giorni_aperti);
+  const incassa = b => lavora(b) && Boolean(b.incassi_metodo || b.incassato);
+  const somma = v => numeriDi(insieme(v.filter(v.some(lavora) ? lavora : Boolean)));
+
+  // I numeri di prima con cui si confrontano quelli di adesso. ora e prima: i blocchi di due periodi, struttura per
+  // struttura, undefined dove manca. null se non ci lavoravano le stesse; senza gli incassi se non li segnavano le
+  // stesse, e senza le misure in cui conta anche chi in uno dei due non ha aperto (un bonifico, delle disdette): nel
+  // totale ci sono, ma non sono una crescita.
+  // shortcut: di chi era chiusa allora il programma non manda niente, nemmeno gli incassi: se ne aveva, la crescita
+  // sembra piu' alta. Vanno mandati dal programma, se capita.
+  function confronto(ora, prima) {
+    const coppie = ora.map((b, i) => [b, prima[i]]);
+    const sole = vale => spaiate(coppie, c => vale(c[0]), c => vale(c[1])).length > 0;
+    if (!prima.some(lavora) || sole(lavora)) return null;
+    const p = Object.assign(somma(prima), sole(incassa) && {incasso: null, pagamenti: null});
+    const chiuse = [...(ora.some(lavora) ? ora : []), ...prima].filter(b => b && !lavora(b));
+    for (const suoi of chiuse.map(numeriDi)) {
+      for (const k in MISURE) if (suoi[k] || MISURE[k].punti && suoi[k] !== null) p[k] = null;
+    }
+    return p;
+  }
+
+  // i numeri di un periodo, di una struttura o di piu' insieme, e dei suoi due confronti, null se non si possono fare
+  const conConfronti = blocchi => ({ora: numeriDi(insieme(blocchi)),
+    prima: confronto(blocchi, blocchi.map(b => b.prima)), anno: confronto(blocchi, blocchi.map(b => b.anno))});
+
+  const pagato = g => Boolean(g.incassi && g.incassi.numero);           // quel giorno c'e' un pagamento
+
+  // Da che giorno una struttura segna i pagamenti: dalla prima settimana che ha gli incassi o, se nei sette giorni
+  // prima ce n'e' gia' uno, da quel giorno. Un pagamento di prova piu' vecchio non basta, un mese che li ha si': poi e'
+  // stata chiusa
+  function cassaDa(st) {
+    const s = st.settimane.find(x => x.incassato);
+    const da = s ? s.da : spostato(st.giorni[st.giorni.length - 1].data, 1), inizio = spostato(da, -7);
+    const mese = st.mesi.find(m => m.incassato && (!s || m.a < inizio));
+    const primo = st.giorni.find(g => g.data >= inizio && g.data < da && pagato(g));
+    return mese ? mese.da : primo ? primo.data : da;
+  }
+
+  // Il periodo k di una struttura come si mostra; null se non c'e', o se fino ad allora la struttura non ha mai avuto
+  // niente. Se ha avuto solo la sala operatoria i suoi ambulatori non hanno aperto, anche se l'orario c'e': conta per
+  // gli interventi. Se fino ad allora non segnava i pagamenti e' senza incassi, che non sono zero
+  const SOLO_SALA = {giorni_aperti: 0, minuti_turno: 0, minuti_occupati: 0, mezze: 0, libere: 0, stanze: []};
+  function periodo(st, k) {
+    const x = st.periodi[k], modi = x && x.incassi_metodo, pagati = modi && Object.values(modi).some(m => m.numero);
+    if (!x) return null;
+    const ambulatori = x.appuntamenti.totale > 0 || st.mesi.some(m => m.da <= x.a), sala = x.interventi.totale > 0;
+    if (!ambulatori && !sala && !pagati) return null;
+    const b = {...x, ...(!ambulatori && sala && SOLO_SALA)};
+    if (modi && !pagati && cassaDa(st) > x.a) delete b.incassi_metodo;
+    return b;
+  }
 
   // ------------------------------------------------------------------ che cosa si guarda
   // le viste: la chiave, il nome, l'icona e il nome corto per la barra del telefono
@@ -857,17 +906,20 @@
     [i > 0 && ', ', ...elenco(quali.map(r => r.nome)), ' ' + (quali.length > 1 ? tante : una)]),
     ': tutte insieme non si confrontano.'];
 
-  // Perche' tutte insieme non hanno un confronto che alcune hanno: chi in questo periodo non ha aperto o «Su un anno fa
-  // manca Clinica Collina, che ha numeri dal 12 marzo 2026.». A pezzi per crea()
+  // Perche' tutte insieme non hanno un confronto che alcune hanno: «Su un anno fa manca Clinica Collina, che ha numeri
+  // dal 12 marzo 2026.» o, se tutti e due i confronti mancano solo per chi in questo periodo non ha aperto, una frase
+  // sola. Nomina chi c'e' in uno solo dei due periodi. A pezzi per crea()
   function chiManca(sommate, tutte) {
-    const pezzi = [], chiuse = sommate.filter(r => !r.p.ora.giorni_aperti);
-    if (chiuse.length && !confronti(tutte).length && sommate.some(r => confronti(r.p).length)) {
-      return nonInsieme([chiuse, 'in questo periodo non ha aperto', 'in questo periodo non hanno aperto']);
+    const [anno, prima] = ['anno', 'prima'].map(k => (tutte[k] ? []
+      : spaiate(sommate, r => r.p.ora.giorni_aperti, r => r.p[k] && r.p[k].giorni_aperti)));
+    if ([anno, prima].every(v => v.length && v.every(r => !r.p.ora.giorni_aperti))) {
+      return nonInsieme([sommate.filter(r => anno.includes(r) || prima.includes(r)),
+        'in questo periodo non ha aperto', 'in questo periodo non hanno aperto']);
     }
-    for (const k of ['anno', 'prima']) {
-      const ceLHa = r => confronti(r.p).includes(k);
-      const senza = sommate.filter(r => !ceLHa(r)), con = sommate.find(ceLHa);
-      if (tutte[k] || !senza.length || !con) continue;
+    const pezzi = [];
+    for (const [k, senza] of [['anno', anno], ['prima', prima]]) {
+      const con = sommate.find(r => confronti(r.p).includes(k));
+      if (!senza.length || !con) continue;
       pezzi.push(pezzi.length > 0 && ' ', k === 'anno' ? 'Su un anno fa' : maiuscola(parole(con.p).prima),
         senza.length > 1 ? ' mancano ' : ' manca ', ...senza.flatMap((r, i) => {
           const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
@@ -879,11 +931,42 @@
     return pezzi;
   }
 
+  // Di chi sono gli incassi di tutte insieme: chi non segna i pagamenti, o ha cominciato dopo; e, se le visite si
+  // confrontano e gli incassi no, chi li segna da poco o ne ha anche se non ha aperto. Una frase per volta, a pezzi per
+  // crea(). Per il Reparto niente: gli incassi non li ha nessuna
+  function chiNonIncassa(sommate, tutte) {
+    const con = sommate.filter(r => r.p.ora.pagamenti !== null), senza = sommate.filter(r => !con.includes(r));
+    const frasi = [];
+    if (!con.length) return frasi;
+    const dici = (inizio, quali, una, tante) => {
+      if (quali.length) frasi.push([inizio, ...elenco(quali.map(r => r.nome)), quali.length > 1 ? tante : una]);
+    };
+    const piuAvanti = r => PERIODI.map(k => periodo(r.st, k)).some(x => x && x.a > r.x.a && x.incassi_metodo);
+    dici('', senza.filter(r => !piuAvanti(r)), ' non segna i pagamenti: negli incassi non c\'è.',
+      ' non segnano i pagamenti: negli incassi non ci sono.');
+    dici('', senza.filter(piuAvanti), ' non segnava ancora i pagamenti: negli incassi non c\'è.',
+      ' non segnavano ancora i pagamenti: negli incassi non ci sono.');
+    for (const [conta, ...detto] of [
+      [(r, k) => r.p[k] && r.p[k].pagamenti === null, ' non segnava ancora i pagamenti.',
+        ' non segnavano ancora i pagamenti.'],
+      [r => !r.p.ora.giorni_aperti && r.p.ora.incasso, ' in questo periodo non ha aperto, ma ne ha.',
+        ' in questo periodo non hanno aperto, ma ne hanno.']]) {
+      const [anno, prima] = ['anno', 'prima'].map(k => {
+        const v = con.filter(r => confronti(tutte).includes(k) && conta(r, k));
+        return v.length < con.length ? v : [];        // se vale per tutte non c'e' da dire chi
+      });
+      const uguali = anno.length === prima.length && anno.every((r, i) => r === prima[i]);
+      dici((uguali ? 'Gli' : 'Su un anno fa gli') + ' incassi non si confrontano: ', anno, ...detto);
+      if (!uguali) dici(maiuscola(parole(tutte).prima) + ' gli incassi non si confrontano: ', prima, ...detto);
+    }
+    return frasi;
+  }
+
   // Gli appuntamenti passati e mai segnati, dal 2% in su: nel periodo mancano delle visite, e in un confronto la
   // crescita sembra piu' alta. Una nota per ognuno dei tre; se tutte insieme (sommate, come in frase) non ci arrivano,
   // la nota nomina le strutture che ci arrivano da sole
   function daSegnare(p, sommate) {
-    const troppi = x => x.da_segnare > 0 && 50 * x.da_segnare >= x.visite + x.da_segnare;
+    const troppi = x => x.da_segnare > 0 && x.visite !== null && 50 * x.da_segnare >= x.visite + x.da_segnare;
     return ['ora', 'anno', 'prima'].map(k => {
       const passa = x => (k === 'ora' || confronti(x).includes(k)) && troppi(x[k]);
       const sole = passa(p) ? [] : (sommate || []).filter(r => passa(r.p));
@@ -922,40 +1005,68 @@
   const meseDi = b => b.da.slice(0, 7);
   // nelle viste della settimana, e finche' i mesi sono pochi, un punto per settimana; se no un punto per mese
   const aSettimane = () => !aMesi() || new Set(delGruppo.flatMap(st => st.mesi.map(meseDi))).size < 6;
-  const intero = m => m.da.endsWith('-01') && spostato(m.a, 1).endsWith('-01');
-  // una chiusa per tutto il mese in quel mese non c'e': tutte insieme non calano perche' una era in ferie
-  const lavora = m => Boolean(m && m.giorni_aperti);
-  // a e b: due mesi, struttura per struttura, undefined dove manca. Si confrontano se ci sono le stesse, tutte intere
-  const confrontabili = (a, b) => a.every((m, i) => (lavora(m) ? lavora(b[i]) && intero(m) && intero(b[i])
-    : !lavora(b[i])));
+  const eFinito = m => spostato(m.a, 1).endsWith('-01');
+  // i mesi in cui la struttura ha cominciato a meta' non si confrontano
+  const interi = mesi => mesi.every(m => !lavora(m) || m.da.endsWith('-01') && eFinito(m));
+  // prima che una struttura cominci contano solo i giorni che hanno qualcosa
+  const cominciata = (st, g) => st.mesi.length > 0 && g.data >= st.mesi[0].da;
+  const haQualcosa = g => g.appuntamenti.totale > 0 || pagato(g);
 
-  // I punti della linea di una o piu' strutture (quali), fino al periodo che si guarda; piu' strutture si sommano.
+  // i numeri e i confronti della striscia nel periodo k, di piu' strutture insieme; null se non c'e' nessuna
+  function delPeriodo(quali, k) {
+    const v = quali.map(st => periodo(st, k)).filter(Boolean);
+    return v.length ? conConfronti(v) : null;
+  }
+
+  // I mesi di una o piu' strutture insieme, dal piu' vecchio, per la tabella e per la linea. blocchi: quelli di ogni
+  // struttura, undefined dove manca; soli: la loro somma, da quando hanno cominciato; ora: i numeri da mostrare, con i
+  // loro giorni; prima e anno: quelli con cui si confrontano. Il mese in corso e quello scorso sono anche un periodo, e
+  // hanno i numeri della striscia, che parte dal 1°; i giorni restano quelli da quando hanno cominciato se prima non
+  // c'e' niente (per il Reparto, che guarda le stanze occupate, nemmeno un turno).
+  // shortcut: gli incassi di un mese in cui una era chiusa, o in cui ha cominciato a segnarli a meta', ci sono solo
+  // finche' il mese e' anche un periodo, e cosi' i numeri della settimana in cui una ha cominciato a meta': dopo, nel
+  // pacchetto non ci sono piu'. Vanno mandati dal programma, se serve.
+  function mesiDi(quali) {
+    const periodi = ['mese', 'mese_scorso'].map(k => delPeriodo(quali, k)).filter(Boolean);
+    const mesi = [...new Set(quali.flatMap(st => st.mesi.map(meseDi)))].sort()
+      .map(k => ({mese: k, blocchi: quali.map(st => st.mesi.find(m => meseDi(m) === k))}));
+    const con = (m, altro) => (altro && interi(m.blocchi.concat(altro.blocchi)) ? confronto(m.blocchi, altro.blocchi)
+      : null);
+    return mesi.map((m, k) => {
+      const soli = somma(m.blocchi), p = periodi.find(x => meseDi(x.ora) === m.mese);
+      if (!p) return {...m, soli: soli, ora: soli, prima: con(m, mesi[k - 1]), anno: con(m, mesi[k - 12])};
+      const anchePrima = PUBBLICO === 'reparto' && soli.occupazione_perc !== p.ora.occupazione_perc
+        || quali.some(st => st.giorni.some(g => g.data >= p.ora.da && g.data <= p.ora.a && !cominciata(st, g)
+          && haQualcosa(g)));
+      return {...m, ...p, soli: soli,
+        ora: anchePrima ? p.ora : {...p.ora, da: soli.da, giorni_aperti: soli.giorni_aperti}};
+    });
+  }
+
+  // I punti della linea di una o piu' strutture (quali), fino al periodo che si guarda. Dove il punto e' anche un
+  // periodo tutte insieme hanno i numeri della striscia (ora); una da sola si conta da quando ha cominciato (soli), e
+  // dalla striscia prende gli incassi se il suo blocco non li ha: li segna da meta' mese, o da meta' settimana.
   // prima: lo stesso mese di un anno prima, null se non c'e' o non si puo' confrontare
   function punti(quali) {
     const fine = quali[0].periodi[stato.scheda].a;
-    const somma = v => numeriDi(insieme(v.filter(v.some(lavora) ? lavora : Boolean)));
+    const delPunto = (soli, ora) => (quali.length > 1 ? ora
+      : soli.pagamenti === null ? {...soli, incasso: ora.incasso, pagamenti: ora.pagamenti} : soli);
     const giorno = iso => data(iso).g + ' ' + data(iso).m.slice(0, 3);          // «14 dic»
     if (aSettimane()) {
       const lunedi = new Set(quali.flatMap(st => st.settimane.filter(x => x.a <= fine).map(x => x.da)));
+      const periodi = ['settimana', 'settimana_scorsa'].map(k => delPeriodo(quali, k)).filter(Boolean);
       return [...lunedi].sort().map(da => {
-        const x = somma(quali.map(st => st.settimane.find(s => s.da === da)));
+        const soli = somma(quali.map(st => st.settimane.find(s => s.da === da)));
+        const p = periodi.find(m => m.ora.da === da), x = delPunto(soli, p ? p.ora : soli);
         return {quale: da, ora: x, prima: null, corto: giorno(da), lungo: 'Settimana ' + tratto(x),
           qui: x.da === x.a ? giorno(x.a)
             : (data(x.da).m === data(x.a).m ? data(x.da).g : giorno(x.da)) + '–' + giorno(x.a)};
       });
     }
-    // il mese in corso si confronta con gli stessi giorni di un anno prima: il confronto e' gia' nel periodo
-    const corrente = quali.every(st => st.periodi.mese) && insieme(quali.map(st => st.periodi.mese));
-    const di = mese => quali.map(st => st.mesi.find(m => meseDi(m) === mese));
-    const mesi = [...new Set(quali.flatMap(st => st.mesi.map(meseDi)))].sort().filter(m => m <= fine.slice(0, 7));
-    return mesi.slice(-13).map(mese => {
-      const d = data(mese + '-01'), ora = di(mese), prima = di(d.a - 1 + mese.slice(4));
-      const ultimo = corrente && meseDi(corrente) === mese;
-      // se quest'anno erano chiuse tutte, quello di un anno prima si vede lo stesso: basta che sia intero
-      const ce = prima.some(Boolean) && confrontabili(ora.some(lavora) ? ora : prima, prima);
-      return {quale: mese, ora: somma(ora), prima: ultimo ? conConfronti(corrente).anno : ce ? somma(prima) : null,
-        corto: d.m.slice(0, 3), anno: d.a, qui: d.m,
-        lungo: (ultimo ? tratto(corrente) : maiuscola(d.m)) + ' ' + d.a};
+    return mesiDi(quali).filter(m => m.mese <= fine.slice(0, 7)).slice(-13).map(m => {
+      const x = delPunto(m.soli, m.ora), d = data(x.da), finito = eFinito(x);
+      return {quale: m.mese, ora: x, prima: m.anno, corto: d.m.slice(0, 3), anno: d.a, qui: d.m,
+        lungo: (finito ? maiuscola(d.m) : tratto(x)) + ' ' + d.a + (finito && d.g > 1 ? ', dal ' + d.g : '')};
     });
   }
 
@@ -1053,14 +1164,16 @@
     const nasce = nascono && (!c || c.quali !== quali || c.disegno === disegni);
     const stessa = !nasce && c && c.quali === quali;
     if (!stessa) svg.classList.add(nasce ? 'scopri' : 'compare');
-    viste[posto] = {quali: quali, disegno: disegni, q: stessa ? c.q
+    // misura: quella dei colori che si vedono; un movimento interrotto li lascia a quello nuovo
+    viste[posto] = {quali: quali, disegno: disegni, misura: stessa ? c.misura : stato.misura, q: stessa ? c.q
       : nasce ? {ora: v.ora.map((x, i) => (x === null ? null : v.prima[i] ?? x)), prima: v.prima} : v};
+    verso(svg, viste[posto].misura);
     const vai = (a, ms, cresce) => {
       const da = viste[posto].q, uguale = '' + da.ora + da.prima === '' + a.ora + a.prima;
       mostra(da, cresce ? 0 : 1);
       muovi(posto, uguale && !cresce ? 0 : ms, t => {
-        // il verde e il rosso si scambiano quando le linee sono quasi arrivate
-        if (t > .6) verso(svg, stato.misura);
+        // il verde e il rosso si scambiano a sei decimi della strada
+        if (t > .6) verso(svg, viste[posto].misura = stato.misura);
         mostra(viste[posto].q = frammezzo(da, a, t), cresce ? t : 1);
       }, cresce ? attesa : 0);
     };
@@ -1073,21 +1186,30 @@
     const pp = punti(quali), posto = 'filo ' + (quali === delGruppo ? '' : quali[0].nome), w = 150, h = 34;
     const xs = pp.map((_, i) => 2 + i * (w - 6) / (pp.length - 1 || 1));
     const t = traccia('filo', xs, w, h, x => h - 3 - x * (h - 6));
-    verso(t.svg, stato.misura);
     const vai = inLinea(posto, pp, altezze(pp, stato.misura, true), t.svg, t.mostra);
     linee[posto] = k => vai(altezze(pp, k, true));
     return t.svg;
   }
 
-  // La linea grande, con il cartello che dice ogni punto: si va da uno all'altro con il mouse, il dito o le frecce
-  function andamento(quali) {
+  // La linea grande, con il cartello che dice ogni punto: si va da uno all'altro con il mouse, il dito o le frecce.
+  // conNumeri: se la striscia ne ha, anche prima che ci sia una settimana intera
+  function andamento(quali, conNumeri) {
     const pp = punti(quali), ultimo = pp.length - 1, settimane = aSettimane(), haPrima = pp.some(p => p.prima);
-    if (!pp.length) return crea('p', 'nota', 'Per questo periodo non ci sono ancora numeri.');
+    if (!pp.length) {
+      return crea('p', 'nota', conNumeri && settimane ? 'La linea comincia con la prima settimana intera.'
+        : 'Per questo periodo non ci sono ancora numeri.');
+    }
     const box = crea('div', 'linea'), titolo = conId('t-linea', crea('h2')), sotto = crea('p');
     box.tabIndex = 0;
     for (const [k, x] of [['role', 'slider'], ['aria-valuemin', 0], ['aria-valuemax', ultimo],
       ['aria-labelledby', 't-linea']]) box.setAttribute(k, x);
-    let v, qui = ultimo, geo;
+    // la vista di prima c'e' ancora: se la pagina si ridisegna da sola mentre si legge un cartello, resta aperto su
+    // quel mese (o settimana); se nei numeri nuovi non c'e' piu' si chiude
+    const aperta = vista.querySelector('.linea.segue');
+    const letto = aperta && viste.linea.quali.split(',')[aperta.getAttribute('aria-valuenow')];
+    let v, qui = pp.findIndex(p => p.quale === letto), geo;
+    if (qui < 0) qui = ultimo;
+    else box.classList.add('segue');
 
     const intesta = k => {
       const ce = q => pp.some(p => p[q] && LINEE[k].di(p[q]) !== null), [su, giu] = MISURE[k].verso > 0
@@ -1152,6 +1274,8 @@
           : u.m.scrivi(sale < 1 && u.a !== null ? u.a + (u.o - u.a) * sale : u.o);
         if (finePrima && u.a !== null) finePrima.firstChild.textContent = u.m.scrivi(u.a);
       };
+      // un numero in fondo, alto 34, resta fra la frase sopra e i nomi sotto. m: lo spazio in piu' che serve per due
+      const dentro = (z, m) => Math.min(Math.max(z, 17 + m), piano - 14 - m);
       let salita;       // a che punto e' la salita: i due numeri in fondo salgono con lei
       // le linee e il punto in fondo; i due numeri vanno subito al loro posto: a meta' strada si coprirebbero
       const mostra = (q, sale) => {
@@ -1159,9 +1283,10 @@
         punto.hidden = q.ora[ultimo] === null;
         metti(punto, xs[ultimo], y(q.ora[ultimo] ?? 0));
         if (sale !== salita) scritte(salita = sale);
-        let y1 = y(v.ora[ultimo] ?? v.prima[ultimo] ?? 0), y2 = v.prima[ultimo] === null ? null : y(v.prima[ultimo]);
+        const su = y(v.ora[ultimo] ?? v.prima[ultimo] ?? 0);
+        let y1 = dentro(su, 0), y2 = v.prima[ultimo] === null ? null : dentro(y(v.prima[ultimo]), 0);
         if (y2 !== null && Math.abs(y2 - y1) < 38) {
-          const c = (y1 + y2) / 2, s = y1 <= y2 ? 19 : -19;
+          const c = dentro((y1 + y2) / 2, 19), s = su <= y(v.prima[ultimo]) ? 19 : -19;
           y1 = c - s;
           y2 = c + s;
         }
@@ -1194,11 +1319,11 @@
           o !== null && quanti, altri].filter(Boolean).join(', '));
       };
 
-      verso(t.svg, stato.misura);
       box.replaceChildren(assi, t.svg, mira, segnoPrima, segno, cartello, ...[punto, fine, finePrima].filter(Boolean));
       geo = {xs: xs, segna: segna};
       const vai = inLinea('linea', pp, v, t.svg, mostra);
       segna(qui);       // dopo, quando i due numeri in fondo hanno gia' il loro posto: il cartello si misura
+      for (const a of cartello.getAnimations()) a.finish();     // se era gia' aperto non scivola al suo posto
       linee.linea = k => {
         v = altezze(pp, k);
         intesta(k);
@@ -1290,7 +1415,8 @@
     dopo.push(() => posaLuce(true));
     return conId('striscia', crea('section', 'scheda crescente',
       crea('p', 'invito', 'Premi un numero per vedere la sua linea.'),
-      crea('div', 'numeri', crea('i', 'luce'), ...misure().map(uno)), andamento(quali)));
+      crea('div', 'numeri', crea('i', 'luce'), ...misure().map(uno)),
+      andamento(quali, misure().some(k => p.ora[k]))));
   }
 
   // La crescita di ogni struttura e, nella versione larga, di tutte insieme, con la loro linea piccola. righe: [{nome,
@@ -1312,8 +1438,10 @@
         s.firstChild.append(crea('div', '', filo([r.st]), dettoFilo('p')));
         return s;
       };
+      // di chi ha cominciato in questo mese i giorni aperti sono quelli della sua riga dei mesi
+      const suoi = r => (aMesi() && mesiDi([r.st]).find(m => m.mese === meseDi(r.x)) || r.p).ora.giorni_aperti;
       return conId('crescita', crea('div', 'schede-strutture', ...righe.map(r => (r.p
-        ? conFilo(r, scheda(isola(r.nome), giorniDiversi(r.p) || aperti(r.p.ora.giorni_aperti),
+        ? conFilo(r, scheda(isola(r.nome), giorniDiversi(r.p) || aperti(suoi(r)),
           tabella('', [isola(r.nome), ': la crescita'], [tr('', td(''), ...testa(''))],
             misure().map(k => tr('', th(MISURE[k].nome), ...celle(r.p, k, ''))))))
         : scheda(isola(r.nome), perche(r, 'del periodo'))))));
@@ -1342,20 +1470,8 @@
   // periodo, con i suoi numeri (x come arrivano, p per la pagina)
 
   function parteMesi(quali, stretto) {          // gli ultimi 13 mesi, dal piu' nuovo
-    const mesi = [...new Set(quali.flatMap(r => r.st.mesi.map(m => m.da.slice(0, 7))))].sort()
-      .map(k => quali.map(r => r.st.mesi.find(m => m.da.startsWith(k))));
-    const somme = mesi.map(v => {
-      const con = v.filter(v.some(lavora) ? lavora : Boolean);
-      return {...numeriDi(insieme(con)), da: con.map(m => m.da).sort()[0]};
-    });
-    const ultimo = somme.length - 1, fine = data(somme[ultimo].a);
-    const finito = spostato(somme[ultimo].a, 1).endsWith('-01');
-    // quello in corso si confronta con gli stessi giorni, che stanno nel periodo «mese»
-    const delMese = quali.filter((r, i) => mesi[ultimo][i]).map(r => r.st.periodi.mese);
-    const adesso = finito || !delMese.every(Boolean) ? {} : conConfronti(insieme(delMese));
-    const confronto = (k, j) => (mesi[j] && confrontabili(mesi[k], mesi[j]) ? somme[j] : null);
-    const righe = somme.map((ora, k) => (k === ultimo && !finito ? {...adesso, ora: ora}
-      : {ora: ora, prima: confronto(k, k - 1), anno: confronto(k, k - 12)})).slice(-13).reverse();
+    const mesi = mesiDi(quali.map(r => r.st)), somme = mesi.map(m => m.soli), righe = mesi.slice(-13).reverse();
+    const ultimo = mesi.length - 1, adesso = mesi[ultimo], fine = data(adesso.soli.a), finito = eFinito(adesso.soli);
     const due = ['visite', PUBBLICO === 'direzione' ? 'incasso' : 'occupazione_perc'];
     const conAnno = due.filter(k => !stretto && righe.some(r => crescita(r.ora, r.anno, k)));
     const taglio = k => (k === 'visite' ? '' : 'taglio');
@@ -1374,8 +1490,16 @@
     const inizio = Math.max(0, ultimo - (conAnno.length ? 24 : 13)), primo = somme[inizio];
     const manca = quali.flatMap((r, i) => {
       const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
-      const chiusi = somme.filter((m, k) => k >= inizio && m.giorni_aperti && mesi[k][i] && !lavora(mesi[k][i]));
+      const chiusi = somme.filter((m, k) => k >= inizio && m.giorni_aperti && mesi[k].blocchi[i]
+        && !lavora(mesi[k].blocchi[i]));
+      // la prima riga con i suoi incassi, che sono del mese o del periodo: solo se viene dopo il primo mese che ha, e
+      // prima c'erano quelli di un'altra
+      const soldi = [...r.st.mesi.filter(m => m.incassato), ...['mese', 'mese_scorso'].map(k => periodo(r.st, k))
+        .filter(x => x && x.incassi_metodo)].map(meseDi).sort()[0];
+      const altre = soldi > dal.slice(0, 7)
+        && mesi.some((m, k) => k >= inizio && m.mese < soldi && m.ora.pagamenti !== null);
       return [dal > primo.da && ' ha numeri dal ' + dataIntera(dal),
+        altre && ' ha gli incassi da ' + data(soldi).m + ' ' + data(soldi).a,
         chiusi.length > 0 && ' non ha aperto in ' + chiusi.map(m => nome(m).toLowerCase()).join(' e in ')]
         .filter(Boolean).map(x => [isola(r.nome), x]);
     });
@@ -1405,41 +1529,50 @@
   const SETTE = [0, 1, 2, 3, 4, 5, 6];
   let ogniGiorno = false;       // «I numeri di ogni giorno» resta aperto anche quando la vista si rifa'
   // Le ultime 7 settimane; con p, da aprire, ogni giorno di quel periodo (in Oggi non c'e' un periodo)
-  function parteGiorni(quali, p) {
-    const giorni = new Map();       // per data, un blocco per struttura, da quando ha cominciato: prima non e' zero
-    for (const g of quali.flatMap(r => r.st.giorni.filter(x => !r.st.mesi.length || x.data >= r.st.mesi[0].da))) {
-      giorni.set(g.data, (giorni.get(g.data) || []).concat(
-        {appuntamenti: g.appuntamenti, ...(g.incassi && {incassato: g.incassi})}));
+  // anche: i nomi di chi conta qui e non nei totali di oggi
+  function parteGiorni(quali, p, anche = []) {
+    // per data, un blocco per struttura: ogni giorno da quando ha cominciato e, prima, quelli che hanno qualcosa, che
+    // contano anche nella striscia. Gli incassi solo da quando segna i pagamenti, o di un giorno che ne ha
+    const giorni = new Map();
+    for (const {st} of quali) {
+      const cassa = PUBBLICO === 'direzione' && cassaDa(st);
+      for (const g of st.giorni) {
+        if (!cominciata(st, g) && !haQualcosa(g)) continue;
+        giorni.set(g.data, (giorni.get(g.data) || []).concat({appuntamenti: g.appuntamenti,
+          ...(cassa && (pagato(g) || g.data >= cassa) && {incassato: g.incassi})}));
+      }
     }
-    const somma = blocchi => numeriDi(insieme(blocchi)), date = [...giorni.keys()].sort();
-    const ultima = date[date.length - 1];
+    const date = [...giorni.keys()].sort(), ultima = date[date.length - 1];
+    if (!ultima) return null;
+    const primo = quali[0].st.giorni[0].data;
     const lunedi = spostato(ultima, -((GIORNI.indexOf(nomeGiorno(ultima)) + 6) % 7));
-    // via le settimane di cui c'e' solo una domenica senza visite: il mese e' cominciato li'
-    const settimane = SETTE.map(n => {
-      const inizio = spostato(lunedi, -7 * n), blocchi = SETTE.map(g => giorni.get(spostato(inizio, g)));
+    // via la settimana cominciata prima dei giorni del pacchetto, che avrebbe il totale di un pezzo, e quelle di cui
+    // c'e' solo una domenica senza visite
+    const settimane = SETTE.map(n => spostato(lunedi, -7 * n)).filter(inizio => inizio >= primo).map(inizio => {
+      const blocchi = SETTE.map(g => giorni.get(spostato(inizio, g)));
       return {inizio: data(inizio), blocchi: blocchi, visite: blocchi.map(b => b && somma(b).visite)};
     }).filter(s => s.visite.some((n, g) => n !== undefined && (n || g < 6)));
     const quanti = settimane.some(s => s.visite[6]) ? 7 : 6;        // la domenica solo se ci sono visite
     const massimo = Math.max(...settimane.flatMap(s => s.visite.map(n => n || 0)));
     const livello = n => 'n' + (n ? Math.min(4, 1 + Math.floor(3.999 * n / massimo)) : 0);
-    // almeno una segnava gia' i pagamenti: prima gli incassi di un giorno arrivano a 0, ma mancano
-    const conCassa = d => quali.some(r => r.st.mesi.some(m => m.da <= d && m.incassato)
-      || r.st.giorni.some(g => g.data <= d && g.incassi.numero));
-    const dettagli = p && crea('details', '', crea('summary', 'nota', 'I numeri di ogni giorno'),
+    const righe = p ? date.filter(d => d >= p.ora.da && d <= p.ora.a).reverse() : [];
+    if (!settimane.length && !righe.length) return null;
+    const dettagli = righe.length > 0 && crea('details', '', crea('summary', 'nota', 'I numeri di ogni giorno'),
       crea('div', 'gira', tabella('mesi altro', 'I numeri di ogni giorno',
         [tr('', th('Giorno'), th('Visite'), th('Non presentati'), PUBBLICO === 'direzione' && th('Incassato'))],
-        date.filter(d => d >= p.ora.da && d <= p.ora.a).reverse().map(d => {
+        righe.map(d => {
           const n = somma(giorni.get(d));
           return tr('', th(nomeGiorno(d).slice(0, 3) + ' ' + dataCorta(d)), td('v', num(n.visite)),
             td('', num(n.non_presentati)),
-            PUBBLICO === 'direzione' && (conCassa(d) ? incassati(n) : td('v', '—')));
+            PUBBLICO === 'direzione' && (n.pagamenti === null ? td('v', '—') : incassati(n)));
         }))));
     if (dettagli) {
       dettagli.open = ogniGiorno;
       dettagli.addEventListener('toggle', () => { ogniGiorno = dettagli.open; });
     }
-    return conId('giorni', scheda('Giorno per giorno', 'Le visite, settimana per settimana',
-      crea('div', 'giorni', tabella('', 'Visite di ogni giorno',
+    return conId('giorni', scheda('Giorno per giorno', crea('span', '', 'Le visite, settimana per settimana',
+      anche.length > 0 && ', anche di ', ...elenco(anche)),
+      settimane.length > 0 && crea('div', 'giorni gira', tabella('', 'Visite di ogni giorno',
         [tr('', th('dal'), ...SETTE.slice(0, quanti).map(g => th(GIORNI[(g + 1) % 7].slice(0, 3))), th('totale'))],
         settimane.map(s => tr('', th(s.inizio.g + ' ' + s.inizio.m.slice(0, 3)),
           ...s.visite.slice(0, quanti).map(n => (n === undefined ? td('')
@@ -1449,25 +1582,26 @@
 
   function parteAltro(p) {
     const w = parole(p);
-    return conId('altri', scheda('Altri numeri', maiuscola(w.ora), tabella('mesi altro', 'Altri numeri',
-      [tr('', th('Che cosa'), th('adesso'), p.prima && th(w.prima), p.anno && th(w.anno))],
-      ['interventi', 'mezze_senza_medico', 'disdetti'].map(k => tr('', th(MISURE[k].nome),
-        td('v', MISURE[k].scrivi(p.ora[k])), p.prima && td('', pillola(crescita(p.ora, p.prima, k), !p.anno)),
-        p.anno && td('', pillola(crescita(p.ora, p.anno, k), true)))))));
+    return conId('altri', scheda('Altri numeri', maiuscola(w.ora), crea('div', 'gira',
+      tabella('mesi altro', 'Altri numeri',
+        [tr('', th('Che cosa'), th('adesso'), p.prima && th(w.prima), p.anno && th(w.anno))],
+        ['interventi', 'mezze_senza_medico', 'disdetti'].map(k => tr('', th(MISURE[k].nome),
+          td('v', MISURE[k].scrivi(p.ora[k])), p.prima && td('', pillola(crescita(p.ora, p.prima, k), !p.anno)),
+          p.anno && td('', pillola(crescita(p.ora, p.anno, k), true))))))));
   }
 
   const NOMI_METODI = {contanti: 'Contanti', pos: 'POS / carta', bonifico: 'Bonifico', assegno: 'Assegno',
     altro: 'Altro'};
   function partePagati(x, p) {          // solo per la Direzione. x: il blocco del periodo p, con ogni modo di pagamento
-    const righe = METODI.filter(m => x.incassi_metodo[m].numero).map(m => {
+    const righe = METODI.filter(m => x.incassi_metodo && x.incassi_metodo[m].numero).map(m => {
       const n = numeriDi({...x, incassi_metodo: {[m]: x.incassi_metodo[m]}});
       const parte = percentuale(n.incasso, p.ora.incasso);
       return tr('', th(NOMI_METODI[m]), incassati(n), td('', conBarra(parte, perc(parte))));
     });
     return conId('pagati', scheda('Come hanno pagato', maiuscola(parole(p).ora), righe.length
-      ? tabella('mesi altro', 'Come hanno pagato',
+      ? crea('div', 'gira', tabella('mesi altro', 'Come hanno pagato',
         [tr('', th('Modo di pagamento'), th('Incassato'), th('Parte del totale'))],
-        righe.concat(tr('totale', th('Totale'), incassati(p.ora), td(''))))
+        righe.concat(tr('totale', th('Totale'), incassati(p.ora), td('')))))
       : crea('p', 'nota', 'nessun pagamento nel periodo')));
   }
 
@@ -1498,6 +1632,219 @@
           ...g.stanze.map(riga)])))));
   }
 
+  // ------------------------------------------------------------------ il ritmo e i ritardi (solo su GitHub Pages)
+  // Il programma manda «oggi» ogni mezz'ora e lo storico una volta al giorno, e in ognuno scrive quando manda il
+  // prossimo. Le ore sono dell'orologio italiano: si confrontano come minuti, contati come se fossero UTC
+  const OROLOGIO = new Intl.DateTimeFormat('it-IT', {timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const minuti = ora => Date.parse(ora + 'Z') / 6e4;
+  // shortcut: nell'ora del cambio d'ora i confronti sbagliano di 60 minuti; se dà fastidio, mandare anche lo scarto
+  // dall'UTC.
+  function minutiAdesso() {
+    const x = Object.fromEntries(OROLOGIO.formatToParts(new Date()).map(y => [y.type, y.value]));
+    return minuti(x.year + '-' + x.month + '-' + x.day + 'T' + x.hour + ':' + x.minute);
+  }
+  // minuti dopo l'ora del prossimo invio: da li' una struttura e' in ritardo, poi e' ferma. FUTURO: di quanto un
+  // orologio puo' essere avanti senza che si dica
+  const TARDI = 15, FERMA = 120, FUTURO = 10;
+  // prossima: i minuti da cui un pacchetto si rilegge. visto: l'ora del pacchetto piu' nuovo gia' visto, se l'ultimo
+  // letto e' piu' vecchio. toni: come stava ogni struttura l'ultima volta che si e' vista in Oggi
+  const prossima = {oggi: 0, storico: 0}, visto = {oggi: null, storico: null}, toni = new Map();
+  let tonoOra = '', disegnata = '';         // il colore del punto accanto all'ora dei dati, e la firma della vista
+  let ultimoGiro = Date.now();              // non in ora italiana: a ottobre torna indietro con l'orologio giusto
+  // diRado: due ore dopo il prossimo invio. Da li' si riprova ogni 10 minuti e non 2: GitHub ha un limite che non dice
+  const diRado = {oggi: Infinity, storico: Infinity}, passo = tipo => (minutiAdesso() > diRado[tipo] ? 10 : 2);
+  // l'ultima lettura di «oggi» non e' riuscita, o ha dato una copia piu' vecchia di quella gia' vista: se una struttura
+  // si e' fermata non si sa, si sa solo di quando sono i suoi numeri
+  const nonSiSa = () => stato.rete.oggi || visto.oggi !== null;
+
+  const oraDi = ora => Number(ora.slice(11, 13)) + ':' + ora.slice(14, 16);
+  // «10:30», e di un altro giorno «20:30 del 10/12»
+  const quandoDi = ora => oraDi(ora) + (ora.slice(0, 10) === oggiItaliano() ? '' : ' del ' + dataCorta(ora.slice(0, 10)));
+
+  // Una struttura che il giorno di p aveva finito, o non mandava: le manca al piu' l'ultimo invio, che parte fino a
+  // mezz'ora dopo la chiusura, a PC magari gia' spento. Non si e' fermata
+  const avevaFinito = (st, p) => st.fine_giornata === null || p.prossimo === null
+    || minuti(st.fine_giornata) <= minuti(p.prossimo) + FERMA;
+
+  // L'invio che si aspetta da una struttura nei giorni dopo quello di p: il prossimo di p. Ma se aveva finito, e manca
+  // solo l'ultimo di quel giorno, il primo del giorno in cui si manda di nuovo: lo dice lo storico di quel giorno o, se
+  // ce n'e' gia' uno piu' nuovo, e' l'invio che l'ha portato. null: non si aspetta niente, o lo storico deve arrivare
+  function atteso(st, p) {
+    const giorno = v => v && v.slice(0, 10), suo = giorno(p.creato), s = mostrabile('storico');
+    if (giorno(p.prossimo) !== suo || !avevaFinito(st, p)) return p.prossimo;
+    if (s && giorno(s.creato) >= suo) return giorno(s.creato) === suo ? s.prossimo : s.creato;
+    return !stato.dati.storico || stato.rete.storico || haDormito('storico') ? null : p.prossimo;
+  }
+
+  // Come sta a quest'ora una struttura di «oggi»: che cosa dice la sua pastiglia, e di che colore; null se non c'e'
+  // niente da dire. Vale il primo caso: chi si era fermato prima della fine della giornata resta fermo
+  function comeSta(st, p) {
+    const ora = minutiAdesso(), oggi = oggiItaliano(), diOggi = p.creato.slice(0, 10) === oggi;
+    const prossimo = diOggi ? p.prossimo : atteso(st, p);
+    const ritardo = prossimo === null ? -Infinity : ora - minuti(prossimo);
+    const ferma = {tono: 'grave', testo: (nonSiSa() ? 'dati delle ' : 'ferma dalle ') + quandoDi(p.creato)};
+    if (!diOggi) {
+      if (ritardo > FERMA) return ferma;
+      const niente = 'nessun dato di oggi';
+      if (ritardo > TARDI) return {tono: 'sabbia', testo: niente + ' · in ritardo: dati delle ' + quandoDi(p.creato)};
+      if (prossimo === null) return {tono: '', testo: niente};
+      const g = prossimo.slice(0, 10);
+      return {tono: '', testo: niente + ' · primo invio atteso '
+        + (g === oggi ? '' : nomeGiorno(g) + ' ' + dataCorta(g) + ' ') + 'alle ' + oraDi(prossimo)};
+    }
+    if (st.fine_giornata === null) return null;         // oggi non manda: niente da aspettare
+    if (ora >= minuti(st.fine_giornata) && avevaFinito(st, p)) {
+      return {tono: 'finita', testo: 'giornata finita · ultimi dati delle ' + oraDi(p.creato)};
+    }
+    if (ritardo > FERMA) return ferma;
+    return ritardo > TARDI ? {tono: 'sabbia', testo: 'in ritardo: dati delle ' + oraDi(p.creato)} : null;
+  }
+
+  const pastiglia = come => crea('span', 'pastiglia ' + come.tono, come.testo);
+  const conPastiglia = r => (r.come ? crea('span', '', isola(r.nome), pastiglia(r.come)) : isola(r.nome));
+  const nonMandano = (righe, p) => [...elenco(righe.map(r => r.nome)), (righe.length > 1 ? ' non mandano' : ' non manda')
+    + ' dalle ' + quandoDi(p.creato)];
+
+  // La testa di Oggi con quello che si sa a quest'ora: di una struttura sola la pastiglia, sotto il titolo; di piu' di
+  // una, nella riga piccola, chi e' fuori dalla somma, e perche', poi chi e' in ritardo
+  function conRitardi(testa, righe, sommate) {
+    if (righe.length === 1 && righe[0].come) testa.querySelector('h1').after(pastiglia(righe[0].come));
+    if (!PAGES || righe.length < 2) return testa;
+    const fuori = righe.filter(r => !sommate.includes(r)).flatMap((r, i) => [i ? ', ' : 'senza ', isola(r.nome),
+      ': ' + (!r.diOggi ? perche(r, 'di oggi') : nonSiSa() ? 'dati vecchi' : 'ferma')]);
+    const tardi = elenco(sommate.filter(r => r.come && r.come.tono === 'sabbia').map(r => r.nome));
+    if (fuori.length || tardi.length) {
+      testa.firstChild.append(crea('span', '', ' (', ...fuori, fuori.length > 0 && tardi.length > 0 && '; ', ...tardi,
+        tardi.length > 0 && ' in ritardo', ')'));
+    }
+    return testa;
+  }
+
+  // Oggi senza nessun numero: i nomi, ognuno con il suo perche'
+  const soloNomi = righe => conId('oggi', scheda('Struttura per struttura', '', tabella('mesi nomi',
+    'Oggi, struttura per struttura', [tr('', th('Struttura'))], righe.map(r => tr('', th(conPastiglia(r.come ? r
+      : {nome: r.nome, come: {tono: 'grave', testo: perche(r, 'di oggi')}})))))));
+
+  // Per chi ascolta: una struttura che da quando si guarda va in ritardo, o si ferma, si dice una volta sola
+  // Se non si sa se e' ferma si dice con la prima lettura che riesce. La riga resta finche' e' vera
+  let detta = null, nomiDetti = [], oraDetta = '';
+  function annuncia(righe, p) {
+    const tono = r => (r.come && r.come.tono === 'grave' && nonSiSa() ? toni.get(r.nome) : r.come && r.come.tono);
+    const nuove = t => righe.filter(r => tono(r) === t && toni.has(r.nome) && toni.get(r.nome) !== t);
+    const ferme = nuove('grave'), tardi = nuove('sabbia');
+    righe.forEach(r => toni.set(r.nome, tono(r)));
+    const frasi = [ferme.length > 0 && nonMandano(ferme, p), tardi.length > 0
+      && [...elenco(tardi.map(r => r.nome)), ' in ritardo: dati delle ' + quandoDi(p.creato)]].filter(Boolean);
+    if (frasi.length) {
+      detta = crea('span', '', ...frasi.flatMap((f, i) => (i ? ['. ', ...f] : f)));
+      nomiDetti = ferme.concat(tardi).map(r => r.nome);
+      oraDetta = p.creato;
+      cornice.detto.replaceChildren(detta);
+    } else if (detta && (oraDetta !== p.creato || !righe.some(r => nomiDetti.includes(r.nome)
+      && (tono(r) === 'sabbia' || (tono(r) === 'grave' && !nonSiSa()))))) {
+      detta.remove();           // se intanto ha scritto scegli, detta non e' gia' piu' nella pagina
+    }
+  }
+
+  // il punto in Oggi: grigio solo se hanno finito tutte quelle che oggi mandano
+  function tonoDi(righe) {
+    const ce = tono => righe.some(r => r.come && r.come.tono === tono);
+    if (ce('grave') || ce('sabbia')) return ce('grave') ? 'grave' : 'sabbia';
+    return ce('finita') && righe.every(r => r.come || r.st.fine_giornata === null) ? 'finita' : '';
+  }
+
+  // il pacchetto che la pagina ha adesso, se si puo' mostrare
+  function mostrabile(tipo) {
+    const p = stato.dati[tipo] && stato.dati[tipo].pacchetto;
+    return pacchettoDaMostrare(p, tipo) ? p : null;
+  }
+
+  function storicoVecchio() {
+    const p = PAGES && mostrabile('storico');
+    return p && p.creato.slice(0, 10) !== oggiItaliano();
+  }
+
+  // La pagina ha dormito (il telefono spento, il PC sospeso): quello che ha e' in ritardo, e finche' non lo rilegge non
+  // si sa se qualcuno si e' fermato. A pagina sveglia, invece, una lettura comincia al piu' un minuto dopo la sua ora
+  function haDormito(tipo) {
+    const p = PAGES && mostrabile(tipo), ora = minutiAdesso();
+    return p && p.prossimo && ora > prossima[tipo] + 1 && ora > minuti(p.prossimo) + TARDI;
+  }
+
+  function noteDelTempo(tipo) {       // sopra la striscia, in sabbia
+    if (!PAGES) return [];
+    const p = mostrabile(tipo), ora = minutiAdesso();
+    return [visto[tipo] && 'in attesa di dati più nuovi di quelli delle ' + quandoDi(visto[tipo]),
+      p && minuti(p.creato) > ora + FUTURO && 'l\'ora di questi dati è nel futuro: l\'orologio di questo dispositivo, o '
+        + 'del PC che li manda, è sbagliato',
+      p && tipo === 'storico' && p.prossimo && ora > minuti(p.prossimo) + FERMA && !haDormito(tipo)
+        && 'settimana e mese fermi a ' + dataCorta(spostato(p.creato.slice(0, 10), -1))].filter(Boolean);
+  }
+
+  // Quello che la vista dice oltre ai numeri, e che cambia con l'ora o con una lettura che non ne porta di nuovi. Con la
+  // stessa firma e gli stessi numeri la vista non si rifa'
+  function firma() {
+    const tipo = fonte(), p = mostrabile(tipo);
+    return JSON.stringify([oggiItaliano(), stato.rete[tipo], p && p.creato.slice(0, 10), noteDelTempo(tipo),
+      PAGES && p && tipo === 'oggi' && (haDormito(tipo)
+        || p.strutture.map((st, i) => !erroriStruttura(st, i).length && comeSta(st, p)))]);
+  }
+
+  // i numeri sono gli stessi: la vista si rifa' se deve dire altro, se no cambia al piu' l'ora in alto
+  function rifai() {
+    if (firma() !== disegnata) ridisegna();
+    else if (fonte() === 'oggi' && !cornice.ore[0].hidden) {
+      mettiOra('dati delle ', oraDi(stato.dati.oggi.pacchetto.creato));
+    }
+  }
+
+  // Una lettura arrivata: decide quando fare la prossima, e se prende il posto dei numeri di prima. Una copia piu'
+  // vecchia dell'ultima che questo browser ha mostrato no: restano quelli di prima o, a pagina appena aperta, nessuno
+  function accogli(tipo, letto) {
+    const ora = minutiAdesso(), p = letto.pacchetto, prima = mostrabile(tipo);
+    prossima[tipo] = ora + passo(tipo);
+    if (letto.rete) return;
+    visto[tipo] = null;
+    if (!pacchettoDaMostrare(p, tipo)) {
+      stato.dati[tipo] = letto;
+      return;
+    }
+    // un'ora che deve ancora venire non si ricorda: poi i dati giusti sembrerebbero tutti vecchi
+    const buona = v => oraVera(v) && minuti(v) <= ora + FUTURO, posto = 'cruscotto-visto-' + PUBBLICO + '-' + tipo;
+    let ricordo = null;
+    try {
+      ricordo = localStorage.getItem(posto);
+    } catch (e) {               // senza localStorage vale quello che si vede
+    }
+    const ultima = [ricordo, prima && prima.creato].filter(buona).sort().pop();
+    if (ultima && p.creato < ultima) {
+      visto[tipo] = ultima;
+      prossima[tipo] = ora + 2;         // anche con numeri di ore fa: di piu' nuovi ce ne sono
+      if (!prima) stato.dati[tipo] = null;
+      return;
+    }
+    // «oggi» con gli stessi dati non aspetta: dopo «Manda adesso» GitHub puo' dare ancora la copia di prima
+    const aspetta = p.prossimo && (tipo === 'storico' || !prima || prima.creato !== p.creato)
+      && buona(p.creato);       // nel futuro no: con un orologio indietro si aspetterebbe troppo
+    diRado[tipo] = p.prossimo ? minuti(p.prossimo) + FERMA : Infinity;
+    prossima[tipo] = Math.max(aspetta ? minuti(p.prossimo) + 1 : 0, ora + passo(tipo));
+    stato.dati[tipo] = letto;
+    try {
+      if (buona(p.creato)) localStorage.setItem(posto, p.creato);
+    } catch (e) {
+    }
+  }
+
+  // ogni 30 secondi e, con torna, quando la pagina torna in primo piano: li' bastano 2 minuti dall'ultima lettura
+  function controllo(torna) {
+    const ora = minutiAdesso(), tocca = tipo => ora >= prossima[tipo] - (torna ? passo(tipo) - 2 : 0);
+    if (Date.now() < ultimoGiro) prossima.oggi = prossima.storico = ora;        // era avanti, e si e' corretto
+    ultimoGiro = Date.now();
+    if (tocca('oggi') || tocca('storico')) aggiorna(tocca('storico'), tocca('oggi'));
+    else rifai();
+  }
+
   // ------------------------------------------------------------------ la vista Oggi
   function conBarra(parte, scritta) {       // la barra non ha testo: il numero e' accanto
     if (parte === null) return crea('span', 'cifra', scritta);
@@ -1515,20 +1862,30 @@
       // lo stesso giorno della settimana prima sta nello storico: null finche' non arriva, o se quel giorno manca
       const s = (storico || []).find(r => r.nome === nome && !r.errori.length);
       const g = s && s.st.giorni.find(x => x.data === setteGiorniFa);
-      return {st: st, nome: nome, errori: errori, diOggi: !errori.length && st.giorno === oggi, storico: s,
-        prima: g ? g.appuntamenti.totale : null};
+      return {st: st, nome: nome, errori: errori, diOggi: !errori.length && st.giorno === oggi
+        && (!PAGES || p.creato.slice(0, 10) === oggi), storico: s,
+        prima: g ? g.appuntamenti.totale : null, come: PAGES && !errori.length ? comeSta(st, p) : null};
     });
     menuStrutture(tutte.map(r => r.nome));
     const righe = tutte.filter(r => stato.filtro === null || r.nome === stato.filtro);
-    const diOggi = righe.filter(r => r.diOggi), rosse = righe.filter(r => r.errori.length).map(notaNonValida);
+    // quelle ferme si vedono, ma restano fuori dalla somma
+    const conNumeri = righe.filter(r => r.diOggi), ferme = righe.filter(r => r.come && r.come.tono === 'grave');
+    const diOggi = righe.length > 1 ? conNumeri.filter(r => !ferme.includes(r)) : conNumeri;
+    const rosse = righe.filter(r => r.errori.length).map(notaNonValida)
+      .concat(ferme.length && !nonSiSa() ? nota('grave', ...nonMandano(ferme, p)) : []);
     const titolo = maiuscola(giorno) + ' ' + dataIntera(oggi);
-    if (!diOggi.length) {       // di una struttura con errori basta la sua nota
+    annuncia(righe, p);
+    if (!conNumeri.length && righe.some(r => r.come)) {
+      return [conRitardi(testata(titolo), righe, []), ...rosse, righe.length > 1 && soloNomi(righe)];
+    }
+    if (!conNumeri.length) {       // di una struttura con errori basta la sua nota
       const testo = righe.some(r => !r.errori.length) ? 'nessun dato di oggi'
         : (stato.filtro === null || !righe.length) && 'nessuna struttura da sommare';
       return [testata(titolo), ...rosse, testo && nota('', testo)];
     }
     disegni += 1;
-    mettiOra('dati delle ', Number(p.creato.slice(11, 13)) + ':' + p.creato.slice(14, 16));
+    tonoOra = tonoDi(conNumeri);
+    mettiOra('dati delle ', oraDi(p.creato));
 
     const somma = sommaOggi(diOggi.map(r => r.st)), t = somma.stati;
     // il confronto di tutte insieme c'e' solo se quel giorno ce l'hanno tutte, e nei due giorni ci sono le stesse
@@ -1549,9 +1906,9 @@
       ...altri.map(([k, cosa, n]) => numero('', k, num(n), cosa))));
 
     // le righe di una tabella: ogni struttura con le sue celle o con il perche' non ci sono, poi tutte insieme
-    const righeCon = (colonne, celle, totale) => righe.map(r => (r.diOggi ? tr('', th(isola(r.nome)), ...celle(r))
-      : rigaSenza('', isola(r.nome), perche(r, 'di oggi'), colonne)))
-      .concat(righe.length > 1 ? tr('totale', th('Tutte insieme'), ...totale) : []);
+    const righeCon = (colonne, celle, totale, nome = r => isola(r.nome)) => righe.map(r => (r.diOggi
+      ? tr('', th(nome(r)), ...celle(r)) : rigaSenza('', nome(r), perche(r, 'di oggi'), colonne)))
+      .concat(righe.length > 1 && diOggi.length ? tr('totale', th('Tutte insieme'), ...totale) : []);
     const perStruttura = corta => {     // corta, sul telefono o dove non ci sta: oggi, la crescita, fatti e da fare
       const celle = (a, quanti, fatti) => [td('v', num(a.totale)), td('', pillola(suScorso(a.totale, quanti), true)),
         !corta && td('', num(quanti)), td('v taglio', fatti), td('', num(a.da_fare)),
@@ -1564,24 +1921,27 @@
             th('Fatti', 'taglio'), th('Da fare'),
             ...(corta ? [] : ['Da segnare', 'Non presentati', 'Disdetti'].map(x => th(x))))],
           righeCon(corta ? 4 : 8, ({st: {appuntamenti: a}, prima: quanti}) => celle(a, quanti, fatti(a)),
-            celle(t, prima, num(t.fatti)))))));
+            celle(t, prima, num(t.fatti)), righe.length > 1 ? conPastiglia : undefined)))));
     };
     const daConfermare = c => (!c ? td('v', pillola(null)) : c.giorno === null
       ? td('v', pillola(null), crea('small', '', 'nessun appuntamento nei prossimi giorni'))
       : td('v', num(c.numero), crea('small', '', nomeGiorno(c.giorno) + ' ' + dataCorta(c.giorno))));
     const mezze = m => td('v', num(m.libere) + ' su ' + num(m.totale));
-    return [testata(titolo, laFrase, sole.length > 0 && nonInsieme(
+    // ferme tutte, non c'e' niente da sommare: uno zero sembrerebbe un numero
+    return [conRitardi(testata(titolo, diOggi.length > 0 && laFrase, sole.length > 0 && nonInsieme(
       [sole.filter(r => !r.prima), scorso + ' non aveva appuntamenti', scorso + ' non avevano appuntamenti'],
-      [sole.filter(r => r.prima), 'oggi non ha appuntamenti', 'oggi non hanno appuntamenti'])), ...rosse, striscia,
+      [sole.filter(r => r.prima), 'oggi non ha appuntamenti', 'oggi non hanno appuntamenti'])), righe, diOggi),
+      ...rosse, diOggi.length > 0 && striscia,
       telefono.matches ? perStruttura(true) : cheCiSta(perStruttura),
       conId('prossimi', scheda('I prossimi giorni',
         'Gli appuntamenti da confermare, e le mezze giornate senza medico negli 8 giorni da oggi',
         crea('div', 'gira', tabella('mesi nomi', 'I prossimi giorni, struttura per struttura',
           [tr('', th('Struttura'), th('Da confermare'), th('Mezze giornate senza medico'))],
           righeCon(2, r => [daConfermare(r.st.da_confermare), mezze(r.st.mezze_prossime)],
-            [daConfermare(somma.da_confermare), mezze(somma.mezze)]))))),
+            [daConfermare(somma.da_confermare), mezze(somma.mezze)], righe.length > 1 ? conPastiglia : undefined))))),
       // solo se nello storico ci sono tutte quelle che si guardano: se no sembrerebbero le visite di tutte
-      diOggi.every(r => r.storico) && parteGiorni(diOggi.map(r => r.storico))];
+      conNumeri.every(r => r.storico) && parteGiorni(conNumeri.map(r => r.storico), null,
+        conNumeri.filter(r => !diOggi.includes(r)).map(r => r.nome))];
   }
 
   // ------------------------------------------------------------------ la vista di un periodo
@@ -1597,13 +1957,15 @@
     if (!storico) return nonValidi();
     menuStrutture(storico.map(r => r.nome));
     const righe = storico.map(r => {
-      const x = !r.errori.length && ha(r.st.periodi, stato.scheda) ? r.st.periodi[stato.scheda] : null;
-      return Object.assign({x: x, p: x && conConfronti(x)}, r);
+      const x = r.errori.length ? null : periodo(r.st, stato.scheda);
+      return Object.assign({x: x, p: x && conConfronti([x])}, r);
     });
     const con = righe.filter(r => r.p), scelta = righe.find(r => r.nome === stato.filtro);
     const rosse = (scelta ? [scelta] : righe).filter(r => r.errori.length).map(notaNonValida);
+    const buone = righe.filter(r => !r.errori.length);
     if (!con.length) {
-      const testo = righe.some(r => !r.errori.length) ? APPENA[stato.scheda]
+      const testo = buone.length ? buone.some(r => ha(r.st.periodi, stato.scheda)) && 'nessun dato del periodo'
+        || APPENA[stato.scheda]
         : !scelta && 'nessuna struttura da sommare';
       return [testata(), ...rosse, testo && nota('', testo)];
     }
@@ -1612,21 +1974,24 @@
     // shortcut: le date sono quelle della prima struttura con il periodo, perche' il programma fa i periodi una volta
     // sola per tutte (pacchetto_storico li calcola con periodi(oggi)); se le strutture arriveranno da programmi
     // diversi, quelle con altre date andranno lasciate fuori dalle somme
-    const somma = insieme(con.map(r => r.x)), tutte = conConfronti(somma), p = scelta ? scelta.p : tutte;
+    const tutte = conConfronti(con.map(r => r.x)), p = scelta ? scelta.p : tutte;
     const sommate = !scelta && con.length > 1 ? con : null, quali = scelta ? [scelta] : con;
+    const sempre = scelta ? quali : buone;      // nei mesi e nei giorni c'e' anche chi nel periodo non c'era ancora
     delGruppo = con.map(r => r.st);
     const mostrate = scelta ? [scelta.st] : delGruppo, tipo = aSettimane() ? 'settimane' : 'mesi';
     disegni += 1;
     nascono = !nate.has(tipo);
     nate.add(tipo);
     attesa = nascono && p && punti(mostrate).some(q => q.prima) ? RITARDO : 0;
-    return [testata(titoloPeriodo(tutte.ora), p && frase(p, sommate), sommate && chiManca(sommate, tutte)), ...rosse,
+    return [testata(titoloPeriodo(tutte.ora), p && frase(p, sommate), sommate
+      && [chiManca(sommate, tutte), ...chiNonIncassa(sommate, tutte)].filter(f => f.length)
+        .flatMap((f, i) => [i > 0 && ' ', ...f])), ...rosse,
       ...(p ? daSegnare(p, sommate).concat(numeri(p, mostrate))
         : [!scelta.errori.length && nota('', 'nessun dato del periodo')]),
       cheCiSta(stretto => tabellaCrescita(righe, tutte, stretto)),
-      p && crea('div', 'due', quali.some(r => r.st.mesi.length) && cheCiSta(stretto => parteMesi(quali, stretto)),
-        crea('div', 'pila', parteGiorni(quali, p), parteAltro(p)),
-        PUBBLICO === 'direzione' && partePagati(scelta ? scelta.x : somma, p)),
+      p && crea('div', 'due', sempre.some(r => r.st.mesi.length) && cheCiSta(stretto => parteMesi(sempre, stretto)),
+        crea('div', 'pila', parteGiorni(sempre, p), parteAltro(p)),
+        PUBBLICO === 'direzione' && partePagati(insieme(quali.map(r => r.x)), p)),
       p && quali.some(r => r.x.stanze.length) && cheCiSta(stretto => parteStanze(quali, stretto)),
       crea('p', 'sopra', COLORI)];
   }
@@ -1658,38 +2023,54 @@
     return p.strutture.map((st, i) => ({st: st, nome: nomeStruttura(st, i), errori: erroriStruttura(st, i, creato)}));
   }
 
+  let perso = null;       // il comando che aveva il fuoco e nella vista di adesso non c'e': il suo tipo e il suo posto
   function disegna() {    // la vista scelta si rifa' da capo: mai elementi aggiunti a quelli di prima
     const storico = leggiStorico(), maiVista = disegni === 0;
     // si apre su Mese o, se non c'e' (il primo del mese), su Mese scorso; una scelta fatta resta
     if (!stato.scelto && storico) {
       stato.scheda = storico.some(r => !r.errori.length && ha(r.st.periodi, 'mese')) ? 'mese' : 'mese_scorso';
     }
-    const tipo = fonte(), letto = stato.dati[tipo];
+    // di oggi, dopo aver dormito, non si mostra niente finche' non si rilegge
+    const tipo = fonte(), dorme = tipo === 'oggi' && haDormito(tipo), letto = dorme ? null : stato.dati[tipo];
     let parti;
     dopo = [];
     linee = {};
+    disegnata = firma();
+    tonoOra = tipo === 'storico' && storicoVecchio() ? 'sabbia' : '';
     mettiOra('', '');
     if (letto && letto.avviso) {            // su Pages, il testo che sta al posto dei numeri di un file
       menuStrutture([]);
       parti = [testata(), nota('', letto.avviso)];
     } else if (letto) parti = tipo === 'oggi' ? vistaOggi(letto.pacchetto, storico) : vistaPeriodo(storico);
-    else parti = [testata(), !stato.rete[tipo] && nota('', 'carico i dati…')];
+    else parti = [testata(), !stato.rete[tipo] && !visto[tipo] && nota('', 'carico i dati…')];
+    parti.splice(1, 0, ...noteDelTempo(tipo).map(testo => nota('sabbia', testo)));
     if (stato.rete[tipo]) {
       const rete = nota('rete', 'non riesco a leggere i dati: riprovo tra poco');
       rete.setAttribute('role', 'status');
       parti.splice(1, 0, rete);
     }
-    // il fuoco che era nella vista torna sullo stesso comando o, se non c'e' piu', sul titolo
-    const fuoco = document.activeElement, dentro = vista.contains(fuoco);
-    const posti = () => vista.querySelectorAll('button, summary, .linea'), posto = [...posti()].indexOf(fuoco);
+    // Il fuoco che era nella vista torna sullo stesso comando o, se non c'e' piu', sul titolo; se al disegno dopo e'
+    // ancora li' si riprova: le schede strette non hanno i nomi da premere della tabella larga. Si cerca fra quelli
+    // dello stesso tipo, perche' i bottoni delle due non sono tanti uguali
+    const fuoco = document.activeElement, dentro = vista.contains(fuoco), tutti = q => [...vista.querySelectorAll(q)];
+    const tipoDi = dentro && ['button', 'summary', '.linea'].find(q => fuoco.matches(q));
+    const dove = tipoDi ? [tipoDi, tutti(tipoDi).indexOf(fuoco)] : dentro && fuoco.id === 'titolo' && perso;
     // la vista entra solo la prima volta che ha i numeri, non con i messaggi di attesa
     vista.classList.toggle('prima-volta', maiVista && disegni > 0);
     vista.classList.toggle('ferma', immobile());
+    // finche' non rilegge resta alta com'era: chi leggeva a meta' pagina ritrova i numeri dov'erano
+    if (dorme) vista.style.minHeight = vista.offsetHeight + 'px';
+    vista.style.width = inStampa ? '670px' : '';        // per la carta si misura su un A4 in piedi
     vista.replaceChildren(...parti.filter(Boolean));
     dopo.forEach(f => f());
-    if (dentro) (posti()[posto] || vista.querySelector('h1')).focus({preventScroll: true});
+    vista.style.width = '';
+    if (!dorme) vista.style.minHeight = '';
+    const ritrovato = dove && tutti(dove[0])[dove[1]];
+    if (dentro) (ritrovato || vista.querySelector('h1')).focus({preventScroll: true});
+    perso = !ritrovato && dove;
     occupata();
     cornice.ore.forEach(e => e.classList.toggle('vivo', stato.scheda === 'oggi'));      // il punto batte tre volte
+    cornice.ore.forEach(e => { e.dataset.tono = tonoOra; });
     cornice.viste.forEach(b => accendi(b, b.dataset.scheda === stato.scheda));
     const n = stato.filtro === null ? 0 : 1 + nomi.indexOf(stato.filtro);
     cornice.strutture.querySelectorAll('button').forEach((b, i) => accendi(b, i === n));
@@ -1698,23 +2079,28 @@
       crea('span', '', NOMI_VISTE[stato.scheda]));
   }
 
-  // la pagina che si ridisegna da sola (la finestra, il telefono girato, la carta, i caratteri, gli stessi numeri letti
-  // di nuovo): subito tutto al suo posto, senza movimenti
-  const suCarta = matchMedia('print');
+  // la pagina che si ridisegna da sola (la finestra, il telefono girato, la stampa, i caratteri, o quello che dice
+  // oltre ai numeri: un ritardo, la rete, il giorno nuovo): subito tutto al suo posto, senza movimenti
   function ridisegna() {
-    // Firefox la pagina non la mette sul foglio prima di copiarla: resta larga quanto la finestra (meno la barra di
-    // scorrimento), e allora si misura come su un A4 in piedi
-    if (suCarta.matches && innerWidth - document.documentElement.clientWidth < 40) vista.style.width = '670px';
     fermo = true;
     disegna();
     fermo = false;
-    vista.style.width = '';
   }
+  // Se cambia quello che ci sta. Mentre si stampa no: il browser conta i fogli e poi li riempie, e se in mezzo la
+  // pagina diventa piu' alta la fine si perde
+  const riadatta = () => {
+    if (!inStampa) ridisegna();
+  };
 
-  // i caratteri possono arrivare un momento dopo i numeri: si aspetta un secondo, per non fermare l'apertura a meta'.
-  // Ha un nome, e non e' scritta dentro l'ascolto, perche' Safari butta via una funzione data solo a document.fonts
+  // i caratteri possono arrivare un momento dopo i numeri: se la pagina si muove si aspetta un secondo, per non fermare
+  // l'apertura a meta'. Ha un nome, e non e' scritta dentro l'ascolto, perche' Safari butta via una funzione data solo
+  // a document.fonts
+  let caratteri;
   function rimisura() {
-    if (disegni) muovi('caratteri', 1, t => t < 1 || ridisegna(), RITARDO + SALITA);
+    clearTimeout(caratteri);
+    if (!disegni) return;
+    if (immobile()) riadatta();
+    else caratteri = setTimeout(riadatta, RITARDO + SALITA);
   }
 
   // Un testo al posto di tutta la pagina, che si ferma: niente giri, e se arriva una lettura ancora in viaggio disegna
@@ -1731,10 +2117,13 @@
   // (Oggi non aspetta lo storico) se e' quello della vista scelta; lo storico anche in Oggi, che ci legge lo stesso
   // giorno della settimana prima.
   const soloNumeri = letto => JSON.stringify(letto, (k, x) => (k === 'creato' || k === 'prossimo' ? undefined : x));
-  function aggiorna(conStorico) {
+  let tornata = false;          // la rete e' tornata mentre si leggeva
+  function aggiorna(conStorico, conOggi) {
+    // se la rete e' lenta, dopo un secondo la vista guarda che ore sono, senza aspettare la fine della lettura
+    if (PAGES) setTimeout(rifai, 1000);
     if (inCorso) return;
     inCorso = true;
-    stato.inViaggio = {oggi: true, storico: conStorico !== false};
+    stato.inViaggio = {oggi: conOggi !== false, storico: conStorico !== false};
     occupata();
     const premuto = cornice.aggiorna.find(b => b === document.activeElement);
     cornice.aggiorna.forEach(b => { b.disabled = true; });
@@ -1743,18 +2132,30 @@
         paginaIntera(letto.intera);
         return;
       }
-      const nuovi = !letto.rete && soloNumeri(letto) !== soloNumeri(stato.dati[tipo]);
+      const prima = soloNumeri(stato.dati[tipo]);
       stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
-      if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
-      if (tipo === 'storico' || fonte() === 'oggi') (nuovi ? disegna : ridisegna)();
-    }).finally(() => {
+      if (PAGES) accogli(tipo, letto);
+      else if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
+      occupata();
+      // in Oggi le barre crescono solo quando si apre: i numeri nuovi prendono il posto di quelli di prima e basta
+      const nuovi = soloNumeri(stato.dati[tipo]) !== prima, inOggi = fonte() === 'oggi';
+      if (tipo === 'storico' || inOggi) (!nuovi ? rifai : vista.querySelector('#oggi') ? ridisegna : disegna)();
+    }, conOggi).finally(() => {
       inCorso = false;
       cornice.aggiorna.forEach(b => { b.disabled = false; });
       // spento, il bottone ha perso il fuoco: ci torna, se intanto non e' andato altrove
       if (premuto && document.activeElement === document.body) premuto.focus({preventScroll: true});
       occupata();
+      if (tornata) tornaLaRete();
     });
+  }
+
+  // Torna la rete: quello che non si era riuscito a leggere si rilegge subito o, se si sta leggendo, appena finito
+  function tornaLaRete() {
+    const r = stato.rete;
+    tornata = inCorso;
+    if (!inCorso && (r.oggi || r.storico) && vista.isConnected) aggiorna(r.storico, r.oggi);
   }
 
   // ------------------------------------------------------------------ la cornice
@@ -1792,9 +2193,11 @@
   }
 
   function scegli(che, quale) {         // una scelta: 'scheda', la vista, o 'filtro', la struttura
+    const cambia = stato[che] !== quale || inStampa;
     stato[che] = quale;
     stato.scelto = true;
-    disegna();
+    inStampa = false;           // chi sceglie ha finito di stampare: un browser puo' non mandare afterprint
+    if (cambia) disegna();
     scrollTo(0, 0);
     // per chi ascolta: il titolo e la frase o, senza numeri, il perche'
     const detti = [...vista.querySelector('.testata').children,
@@ -1819,7 +2222,9 @@
       + 'tenevano il posto; i disdetti no), su tutti i minuti di turno, tolte assenze e chiusure.'],
     ['visite', 'gli appuntamenti fatti, nel giorno in cui erano.'],
     ['interventi di sala', 'gli interventi fatti nelle sale operatorie; non sono fra le visite.'],
-    ['incassi', 'i pagamenti segnati in cassa, per giorno di pagamento e per modo di pagamento.', 'direzione'],
+    ['incassi', 'i pagamenti segnati in cassa, per giorno di pagamento e per modo di pagamento. Quelli di tutte '
+      + 'insieme sono delle strutture che segnano i pagamenti: si confrontano solo se nei due periodi li segnavano le '
+      + 'stesse.', 'direzione'],
     ['giorni aperti', 'i giorni in cui la struttura era aperta, senza le chiusure. Per tutte insieme sono quelli della '
       + 'struttura che ne ha di più. La media per giorno aperto decide il colore della crescita.'],
     ['crescita', 'quanto è cambiato un numero. La settimana si confronta con gli stessi giorni della settimana prima e '
@@ -1908,17 +2313,37 @@
     });
     menuStrutture([]);
     disegna();          // «carico i dati…» finche' non arrivano
-    // la vista si rifa' anche quando cambia quello che ci sta: la larghezza, i caratteri appena arrivati, la carta
+    // la vista si rifa' anche quando cambia quello che ci sta: la larghezza, i caratteri appena arrivati
     let larga = 0;
     new ResizeObserver(([x]) => {
       const ora = Math.round(x.contentRect.width);
-      if (larga && ora !== larga) ridisegna();
+      if (larga && ora !== larga) riadatta();
       larga = ora;
     }).observe(document.querySelector('.pagina'));
     document.fonts.addEventListener('loadingdone', rimisura);
-    telefono.addEventListener('change', ridisegna);
-    suCarta.addEventListener('change', ridisegna);
+    telefono.addEventListener('change', riadatta);
+    // per la stampa si rifa' prima e dopo; dopo si torna all'altezza dov'era: sulla carta puo' essere piu' bassa
+    let altezza = 0;
+    addEventListener('beforeprint', () => {
+      altezza = scrollY;
+      inStampa = true;
+      ridisegna();
+    });
+    addEventListener('afterprint', () => {
+      if (!inStampa) return;
+      inStampa = false;
+      ridisegna();
+      scrollTo(0, altezza);
+    });
     aggiorna(true);
+    if (PAGES) {
+      giro = setInterval(controllo, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && vista.isConnected) controllo(true);     // una pagina che si e' fermata resta ferma
+      });
+      addEventListener('online', tornaLaRete);
+      return;
+    }
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
     // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano
     giro = setInterval(() => {
