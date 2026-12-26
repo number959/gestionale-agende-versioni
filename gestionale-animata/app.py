@@ -1007,6 +1007,7 @@ def dopo_riparazione():
         accessi.applica(app, Sessione)
     except Exception:
         logging.exception('accessi dopo la riparazione')
+    cruscotto_invio.copia_rimessa(Sessione)
 
 
 def avvia_lavori():
@@ -1136,6 +1137,11 @@ def principale():
         except Exception:
             logging.exception("autoriparazione: diario")
         s.close()
+        try:
+            if riparato is not None:
+                cruscotto_invio.copia_rimessa(Sessione)     # prima che il suo lavoro cominci
+        except Exception:
+            logging.exception("cruscotto online: dopo la riparazione")
         autoripara.imposta_riavvio(comando_riavvio(), occupato=lambda: bool(aggiornamenti.stato.get('partito')),
                                    ferme=richieste_ferme, risorse=risorse_presenti, fili=FILI)
         avvia_lavori()

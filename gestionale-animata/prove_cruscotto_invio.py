@@ -87,6 +87,7 @@ logging.getLogger().addHandler(logging.NullHandler())
 import aggiornamenti  # noqa: E402
 import app as A  # noqa: E402
 import autoripara  # noqa: E402
+import backup  # noqa: E402
 import comune  # noqa: E402
 import cruscotto_busta  # noqa: E402
 import cruscotto_configura as CF  # noqa: E402
@@ -495,7 +496,9 @@ def prova_cinque_chiamate():
         {'path': 'README.md', 'mode': '100644', 'type': 'blob', 'content': 'R'},
         {'path': 'direzione-oggi.json', 'mode': '100644', 'type': 'blob', 'content': 'A'},
         {'path': 'reparto-oggi.json', 'mode': '100644', 'type': 'blob', 'content': 'B'}]}, corpi[2]
-    assert corpi[3] == {'message': 'Dati del cruscotto', 'tree': ALBERO_NUOVO, 'parents': []}, corpi[3]
+    # senza un autore GitHub ci scrive il nome e l'email di chi ha il permesso, e il progetto e' pubblico
+    assert corpi[3] == {'message': 'Dati del cruscotto', 'tree': ALBERO_NUOVO, 'parents': [],
+                        'author': {'name': 'Cruscotto', 'email': 'cruscotto@example.invalid'}}, corpi[3]
     assert corpi[4] == {'sha': COMMIT, 'force': True}, corpi[4]
     agente = 'GestionaleAgende/%s (%s)' % (comune.VERSIONE, aggiornamenti.VARIANTE)
     for nome, _, _, intestazioni, corpo in finto.richieste:
@@ -563,7 +566,7 @@ def prova_errori():
     finto.azzera()
     CI.API, CI.contesto_tls = finto.radice, CONTESTO_VERO      # con i certificati veri quello finto non vale
     temporaneo, testo = errore_caricamento()
-    assert temporaneo and testo.startswith('il certificato di GitHub non è valido:'), testo
+    assert not temporaneo and testo.startswith('il certificato di GitHub non è valido:'), testo
     assert finto.richieste == [], 'senza un certificato valido non parte niente'
 
 
@@ -1765,6 +1768,49 @@ def prova_errori_di_prima():
     assert dice(C, 'salva', **altra) == [('ok', CF.SALVATO)] and impostazioni(fabbrica) == prima
 
 
+def prova_copia_rimessa():
+    """Una copia di sicurezza rimessa non riporta indietro il cruscotto: la chiave cambiata dopo la copia resta quella
+    nuova, i dati tolti restano tolti, il permesso nuovo resta. I dati della clinica tornano indietro, e lo storico
+    riparte. Dopo una riparazione, o su un PC nuovo, non si sa com'era il cruscotto: se e' acceso si spegne, lo dice, e
+    si riaccende."""
+    for azione, campi in (('cambia', {'pubblico': 'direzione'}), ('togli', {}), ('spegni', {}),
+                          ('salva', {'org': 'organizzazione-finta', 'permesso': NUOVO}), ('PC nuovo', {})):
+        fabbrica = mondo()
+        CI._azzera()
+        C = programma(fabbrica)
+        imposta(fabbrica, storico_del='2026-12-11')
+        percorso = fabbrica.motore.url.database
+        copia = backup.esegui(percorso, backup.cartella_predefinita(percorso))
+        s = fabbrica()
+        if azione == 'PC nuovo':
+            s.execute(delete(modelli.Impostazione).where(modelli.Impostazione.chiave.startswith('cruscotto_')))
+        else:
+            dice(C, azione, **campi)
+        s.add(modelli.Struttura(nome='Clinica Collina'))
+        s.commit()
+        s.close()
+        prima = {k: v for k, v in impostazioni(fabbrica).items() if k.startswith('cruscotto_')}
+        assert C.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'}
+                      ).status_code == 302
+        s = A.Sessione()
+        assert s.scalar(select(modelli.Struttura).where(modelli.Struttura.nome == 'Clinica Collina')) is None, azione
+        s.close()
+        dopo = impostazioni(A.Sessione)
+        if azione == 'PC nuovo':
+            assert (dopo['cruscotto_acceso'], dopo['cruscotto_errore']) == ('0', CI.DA_UNA_COPIA), dopo
+            continue
+        diverse = {k for k in {*prima, *dopo} if k.startswith('cruscotto_') and prima.get(k, '') != dopo.get(k, '')}
+        assert diverse <= {'cruscotto_storico_del'} and not dopo['cruscotto_storico_del'], (azione, diverse)
+    for acceso, voluto in (('1', ['0', CI.DA_UNA_COPIA]), ('0', ['0', ''])):
+        fabbrica = mondo()
+        C = programma(fabbrica)
+        imposta(fabbrica, acceso=acceso)
+        A.dopo_riparazione()
+        assert leggi(fabbrica, 'acceso', 'errore') == voluto, (acceso, leggi(fabbrica, 'acceso', 'errore'))
+    imposta(fabbrica, errore=CI.DA_UNA_COPIA)
+    assert dice(C, 'accendi') == [('ok', CF.ACCESO)] and leggi(fabbrica, 'acceso', 'errore') == ['1', '']
+
+
 def prova_manda_adesso():
     fabbrica = mondo()
     CI._azzera()
@@ -1948,7 +1994,7 @@ if __name__ == '__main__':
               prova_stato, prova_niente_segreti, prova_configura_si_apre, prova_salva, prova_accendi,
               prova_configura_lucchetto, prova_configura_illeggibili, prova_mostra, prova_cambia,
               prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_errori_di_prima,
-              prova_manda_adesso, prova_configura_togli, prova_salva_mentre_toglie, prova_vedi_e_nomi,
+              prova_copia_rimessa, prova_manda_adesso, prova_configura_togli, prova_salva_mentre_toglie, prova_vedi_e_nomi,
               prova_altra_origine, prova_notifiche,
               prova_lavoro):                 # prova_lavoro per ultima
         prova(f)

@@ -550,6 +550,12 @@
   const SALITA = 650, CAMBIO = 650, RITARDO = 350;          // millesimi di secondo
   const movimenti = {};         // in ogni posto un movimento solo: quello nuovo ferma quello di prima
   let fermo = false, inStampa = false;          // mentre la pagina si ridisegna da sola, e da beforeprint ad afterprint
+  const collegamento = location.href;
+  // il browser puo' scrivere l'indirizzo su ogni foglio, e su Pages li' c'e' la chiave: mentre si stampa si toglie
+  function stampa(si) {
+    inStampa = si;
+    if (PAGES) history.replaceState(null, '', si ? location.pathname : collegamento);
+  }
   const immobile = () => fermo || inStampa || calma.matches || document.hidden;
 
   // l'unico modo di muovere qualcosa dal codice: passo(t), t da 0 a 1, che rallenta alla fine; l'ultimo e' sempre 1
@@ -609,6 +615,8 @@
   const data = iso => ({a: +iso.slice(0, 4), m: NOMI_MESI[+iso.slice(5, 7) - 1], g: +iso.slice(8)});
   const dataIntera = iso => data(iso).g + ' ' + data(iso).m + ' ' + data(iso).a;             // «18 dicembre 2026»
   const dataCorta = iso => data(iso).g + '/' + +iso.slice(5, 7);                             // «18/12»
+  // «al 17», «all'8», «dall'11 dicembre», «dell'8/12»: a e' «a», «da» o «de»
+  const articolo = (a, giorno) => a + (/^(8|11)\b/.test(giorno) ? "ll'" : 'l ') + giorno;
   // i giorni sono date senza ora: si contano in UTC
   const nomeGiorno = iso => GIORNI[new Date(iso + 'T00:00Z').getUTCDay()];
   const spostato = (iso, giorni) => new Date(Date.parse(iso + 'T00:00Z') + giorni * 864e5).toISOString().slice(0, 10);
@@ -800,9 +808,12 @@
   function titoloPeriodo(p) {
     const da = data(p.da), a = data(p.a), solo = p.da === p.a;
     if (stato.scheda === 'mese_scorso') return maiuscola(a.m) + ' ' + a.a;
-    if (stato.scheda === 'mese') return maiuscola(a.m) + ' ' + a.a + (solo ? ', solo il 1°' : ', dal 1° al ' + a.g);
+    if (stato.scheda === 'mese') {
+      return maiuscola(a.m) + ' ' + a.a + (solo ? ', solo il 1°' : ', dal 1° ' + articolo('a', a.g));
+    }
     if (solo) return 'Settimana, solo ' + nomeGiorno(p.a) + ' ' + dataIntera(p.a);
-    return 'Settimana ' + (da.m === a.m ? 'dal ' + da.g + ' al ' + a.g + ' ' + a.m : tratto(p)) + ' ' + a.a;
+    return 'Settimana '
+      + (da.m === a.m ? articolo('da', da.g) + ' ' + articolo('a', a.g) + ' ' + a.m : tratto(p)) + ' ' + a.a;
   }
 
   // ------------------------------------------------------------------ le parti della pagina
@@ -876,12 +887,17 @@
     const pezzi = [crea('b', '', quante + (soldi ? ' e ' + euro(100 * Math.abs(soldi)) + ' ' + piuMeno(soldi) : '')
       + (b === 'anno' ? ' di un anno fa.' : (stato.scheda === 'mese' ? ' degli stessi giorni ' : ' ') + w.di + '.'))];
     if (sommate) {
-      const per = {bene: [], male: [], poco: []};
+      const per = {bene: [], piu: [], male: [], meno: [], poco: []};
       for (const r of sommate) {
         const c = crescita(r.p.ora, r.p[b], 'visite');
-        if (c) per[c.tono].push(r.nome);
+        if (!c) continue;
+        // il colore guarda la media per giorno aperto: qui le visite cambiano, ma solo perche' cambiano i giorni
+        const g = c.tono === 'poco' && Math.abs(c.n) >= POCO.perc && r.p.ora.giorni_aperti - r.p[b].giorni_aperti;
+        per[g ? (g > 0 ? 'piu' : 'meno') : c.tono].push(r.nome);
       }
-      const gruppi = [[per.bene, 'cresce', 'crescono'], [per.male, 'cala', 'calano'],
+      const gruppi = [[per.bene, 'cresce', 'crescono'],
+        [per.piu, 'con più giorni aperti cresce', 'con più giorni aperti crescono'], [per.male, 'cala', 'calano'],
+        [per.meno, 'con meno giorni aperti cala', 'con meno giorni aperti calano'],
         [per.poco, 'resta quasi uguale', 'restano quasi uguali']].filter(([quali]) => quali.length);
       gruppi.forEach(([quali, uno, tanti], i) => {
         const verbo = quali.length > 1 ? tanti : uno;
@@ -925,7 +941,8 @@
           const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
           return [i > 0 && (i === senza.length - 1 ? ', e ' : ', '), isola(r.nome),
             !r.p.ora.giorni_aperti ? ', che in questo periodo non ha aperto'
-              : dal > con.p[k].da ? ', che ha numeri dal ' + dataIntera(dal) : ', che in quei giorni non ha numeri'];
+              : dal > con.p[k].da ? ', che ha numeri ' + articolo('da', dataIntera(dal))
+                : ', che in quei giorni non ha numeri'];
         }), '.');
     }
     return pezzi;
@@ -1066,7 +1083,8 @@
     return mesiDi(quali).filter(m => m.mese <= fine.slice(0, 7)).slice(-13).map(m => {
       const x = delPunto(m.soli, m.ora), d = data(x.da), finito = eFinito(x);
       return {quale: m.mese, ora: x, prima: m.anno, corto: d.m.slice(0, 3), anno: d.a, qui: d.m,
-        lungo: (finito ? maiuscola(d.m) : tratto(x)) + ' ' + d.a + (finito && d.g > 1 ? ', dal ' + d.g : '')};
+        lungo: (finito ? maiuscola(d.m) : tratto(x)) + ' ' + d.a
+          + (finito && d.g > 1 ? ', ' + articolo('da', d.g) : '')};
     });
   }
 
@@ -1478,8 +1496,8 @@
     const punti = k => (MISURE[k].punti ? 'punti ' : '');       // nella testa: in ogni riga la larga non ci starebbe
     const nome = m => maiuscola(data(m.da).m) + (data(m.da).a === fine.a ? '' : ' ' + data(m.da).a);
     const quando = (m, k) => (!m.giorni_aperti ? 'chiuso'
-      : !k && !finito ? (fine.g === 1 ? 'solo il 1°' : 'fino al ' + fine.g)
-        : data(m.da).g > 1 ? 'dal ' + data(m.da).g : aperti(m.giorni_aperti));
+      : !k && !finito ? (fine.g === 1 ? 'solo il 1°' : 'fino ' + articolo('a', fine.g))
+        : data(m.da).g > 1 ? articolo('da', data(m.da).g) : aperti(m.giorni_aperti));
     const celle = (r, k) => {
       const prima = crescita(r.ora, r.prima, k), anno = conAnno.includes(k);
       return [td('v ' + taglio(k), MISURE[k].scrivi(r.ora[k]), stretto && crea('small', '', pillola(prima))),
@@ -1498,7 +1516,7 @@
         .filter(x => x && x.incassi_metodo)].map(meseDi).sort()[0];
       const altre = soldi > dal.slice(0, 7)
         && mesi.some((m, k) => k >= inizio && m.mese < soldi && m.ora.pagamenti !== null);
-      return [dal > primo.da && ' ha numeri dal ' + dataIntera(dal),
+      return [dal > primo.da && ' ha numeri ' + articolo('da', dataIntera(dal)),
         altre && ' ha gli incassi da ' + data(soldi).m + ' ' + data(soldi).a,
         chiusi.length > 0 && ' non ha aperto in ' + chiusi.map(m => nome(m).toLowerCase()).join(' e in ')]
         .filter(Boolean).map(x => [isola(r.nome), x]);
@@ -1506,7 +1524,7 @@
     const note = [
       !finito && nome(somme[ultimo]) + ' non è finito' + (!adesso.prima && !adesso.anno ? '.' : ': è confrontato con '
         + (fine.g === 1 ? 'il primo giorno' : 'i primi ' + fine.g + ' giorni') + ' degli altri mesi.'),
-      !primo.da.endsWith('-01') && nome(primo) + ' comincia dal ' + data(primo.da).g
+      !primo.da.endsWith('-01') && nome(primo) + ' comincia ' + articolo('da', data(primo.da).g)
         + ': non si confronta con un mese intero.',
       manca.length > 0 && ['Un mese si confronta solo con le stesse strutture: ',
         ...manca.flatMap((x, i) => [i > 0 && ', ', ...x]), '.'],
@@ -1660,7 +1678,8 @@
 
   const oraDi = ora => Number(ora.slice(11, 13)) + ':' + ora.slice(14, 16);
   // «10:30», e di un altro giorno «20:30 del 10/12»
-  const quandoDi = ora => oraDi(ora) + (ora.slice(0, 10) === oggiItaliano() ? '' : ' del ' + dataCorta(ora.slice(0, 10)));
+  const quandoDi = ora => oraDi(ora)
+    + (ora.slice(0, 10) === oggiItaliano() ? '' : ' ' + articolo('de', dataCorta(ora.slice(0, 10))));
 
   // Una struttura che il giorno di p aveva finito, o non mandava: le manca al piu' l'ultimo invio, che parte fino a
   // mezz'ora dopo la chiusura, a PC magari gia' spento. Non si e' fermata
@@ -1946,8 +1965,7 @@
 
   // ------------------------------------------------------------------ la vista di un periodo
   // il lunedi' la settimana non c'e', il primo del mese il mese: comincerebbero oggi, che non e' finito
-  const APPENA = {settimana: 'La settimana è appena cominciata: i primi numeri arrivano domani',
-    mese: 'Il mese è appena cominciato: i primi numeri arrivano domani'};
+  const APPENA = {settimana: 'La settimana è appena cominciata', mese: 'Il mese è appena cominciato'};
   const COLORI = 'Verde è una buona notizia, rosso no: per i non presentati, i disdetti e le mezze giornate senza '
     + 'medico è meglio scendere. In grigio quello che cambia poco: meno del 2% (o di 1 punto) contando la media per '
     + 'giorno aperto, così un mese con meno giorni non diventa rosso per questo. La differenza fra due percentuali si '
@@ -1964,13 +1982,15 @@
     const rosse = (scelta ? [scelta] : righe).filter(r => r.errori.length).map(notaNonValida);
     const buone = righe.filter(r => !r.errori.length);
     if (!con.length) {
+      const poi = (stato.dati.storico.pacchetto.prossimo || '').slice(0, 10);     // il giorno in cui si manda di nuovo
       const testo = buone.length ? buone.some(r => ha(r.st.periodi, stato.scheda)) && 'nessun dato del periodo'
-        || APPENA[stato.scheda]
+        || APPENA[stato.scheda] + (poi && ': i primi numeri arrivano ' + nomeGiorno(poi) + ' ' + dataCorta(poi))
         : !scelta && 'nessuna struttura da sommare';
       return [testata(), ...rosse, testo && nota('', testo)];
     }
     const creato = stato.dati.storico.pacchetto.creato.slice(0, 10);
-    mettiOra('dati ', creato === oggiItaliano() ? 'fino a ieri' : 'fino al ' + dataCorta(spostato(creato, -1)));
+    mettiOra('dati ', creato === oggiItaliano() ? 'fino a ieri'
+      : 'fino ' + articolo('a', dataCorta(spostato(creato, -1))));
     // shortcut: le date sono quelle della prima struttura con il periodo, perche' il programma fa i periodi una volta
     // sola per tutte (pacchetto_storico li calcola con periodi(oggi)); se le strutture arriveranno da programmi
     // diversi, quelle con altre date andranno lasciate fuori dalle somme
@@ -2026,9 +2046,10 @@
   let perso = null;       // il comando che aveva il fuoco e nella vista di adesso non c'e': il suo tipo e il suo posto
   function disegna() {    // la vista scelta si rifa' da capo: mai elementi aggiunti a quelli di prima
     const storico = leggiStorico(), maiVista = disegni === 0;
-    // si apre su Mese o, se non c'e' (il primo del mese), su Mese scorso; una scelta fatta resta
+    // si apre su Mese o, se non ha ancora un giorno aperto (i primi del mese), su Mese scorso; una scelta fatta resta
     if (!stato.scelto && storico) {
-      stato.scheda = storico.some(r => !r.errori.length && ha(r.st.periodi, 'mese')) ? 'mese' : 'mese_scorso';
+      stato.scheda = storico.some(r => !r.errori.length && ha(r.st.periodi, 'mese') && r.st.periodi.mese.giorni_aperti)
+        ? 'mese' : 'mese_scorso';
     }
     // di oggi, dopo aver dormito, non si mostra niente finche' non si rilegge
     const tipo = fonte(), dorme = tipo === 'oggi' && haDormito(tipo), letto = dorme ? null : stato.dati[tipo];
@@ -2196,7 +2217,7 @@
     const cambia = stato[che] !== quale || inStampa;
     stato[che] = quale;
     stato.scelto = true;
-    inStampa = false;           // chi sceglie ha finito di stampare: un browser puo' non mandare afterprint
+    if (inStampa) stampa(false);        // chi sceglie ha finito di stampare: un browser puo' non mandare afterprint
     if (cambia) disegna();
     scrollTo(0, 0);
     // per chi ascolta: il titolo e la frase o, senza numeri, il perche'
@@ -2326,12 +2347,12 @@
     let altezza = 0;
     addEventListener('beforeprint', () => {
       altezza = scrollY;
-      inStampa = true;
+      stampa(true);
       ridisegna();
     });
     addEventListener('afterprint', () => {
       if (!inStampa) return;
-      inStampa = false;
+      stampa(false);
       ridisegna();
       scrollTo(0, altezza);
     });

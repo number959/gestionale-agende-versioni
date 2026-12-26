@@ -41,6 +41,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 from flask import url_for
+from sqlalchemy import select
 
 import aggiornamenti
 import comune
@@ -61,8 +62,8 @@ _PERMESSO = re.compile('[A-Za-z0-9_]+')
 # GitHub-Authentication-Token-Expiration, come «2027-03-04 10:00:00 +0100» o «2027-03-04 09:00:00 UTC»
 _SCADENZA = re.compile(r'(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2} (?:UTC|[+-]\d{4})')
 
-PERMESSO_RIFIUTATO = ("GitHub non accetta il permesso: chiedi a Giovanni un permesso nuovo. Se il permesso è nuovo, "
-                      "Giovanni deve ancora approvarlo.")
+PERMESSO_RIFIUTATO = ("GitHub non accetta il permesso, o il nome dell'organizzazione è sbagliato: controlla il nome, o "
+                      "chiedi a Giovanni un permesso nuovo. Se il permesso è nuovo, Giovanni deve ancora approvarlo.")
 SPAZIO_VUOTO = "Lo spazio dei dati su GitHub è vuoto: va creato con «Add a README». Avvisa Giovanni."
 RIFIUTA = "GitHub rifiuta il caricamento nello spazio dei dati: avvisa Giovanni."
 OROLOGIO = "L'orologio di questo PC è sbagliato di %d minuti."
@@ -74,9 +75,13 @@ CERTIFICATO = "il certificato di GitHub non è valido: %s"          # %s = comun
 CONTROLLI = "Un pacchetto non è partito perché non ha passato i controlli. Avvisa Giovanni."
 SCADE = "Il permesso scade il %s: chiedi a Giovanni quello nuovo."    # %s = GG/MM/AAAA
 GUASTO = "Il cruscotto ha avuto un errore del programma: avvisa Giovanni."
+DA_UNA_COPIA = ("il database è stato rimesso da una copia, o riparato. Se dopo quella copia hai cambiato una chiave, "
+                "cambiala di nuovo; poi premi «Accendi».")
+# senza, GitHub scrive in ogni invio il nome e l'email di chi ha creato il permesso, e il progetto dei dati e' pubblico
+AUTORE = {'name': 'Cruscotto', 'email': 'cruscotto@example.invalid'}
 README = "Dati del cruscotto del gruppo, chiusi a chiave: si leggono solo con il collegamento giusto.\n"
 # lo stato (stato); %s di un'ora = «10:30» se è di oggi, «10:30 del 10/12» se no
-NON_TOLTI = "Spento, ma i dati sono ancora su internet: %s"
+NON_TOLTI = "Spento, ma non sono riuscito a togliere i dati da internet: %s"
 TOGLIERE = "Spento: tolgo i dati da internet appena GitHub risponde."
 SPENTO_ERRORE = "Spento: %s"
 SPENTO = "Spento: non manda niente."
@@ -190,7 +195,8 @@ def carica(org, permesso, file, da_zero=False):
             raise _errore_http(e, primo)
         except urllib.error.URLError as e:
             if isinstance(e.reason, ssl.SSLCertVerificationError):
-                raise ErroreCaricamento(CERTIFICATO % comune.spiega_certificato(e.reason), True)
+                # di solito e' un antivirus che controlla la rete: non passa da solo, e va fra le notifiche
+                raise ErroreCaricamento(CERTIFICATO % comune.spiega_certificato(e.reason), False)
             if isinstance(e.reason, (TimeoutError, socket.timeout)):
                 raise ErroreCaricamento(NON_RISPONDE, True)
             raise ErroreCaricamento(NON_RAGGIUNGIBILE, True)
@@ -212,7 +218,8 @@ def carica(org, permesso, file, da_zero=False):
     base, _ = chiama('GET', 'commits/' + ref, None, 'tree', 'sha')
     voci = [{'path': nome, 'mode': '100644', 'type': 'blob', 'content': file[nome]} for nome in sorted(file)]
     albero, _ = chiama('POST', 'trees', {'tree': voci} if da_zero else {'base_tree': base, 'tree': voci}, 'sha')
-    commit, _ = chiama('POST', 'commits', {'message': 'Dati del cruscotto', 'tree': albero, 'parents': []}, 'sha')
+    commit, _ = chiama('POST', 'commits', {'message': 'Dati del cruscotto', 'tree': albero, 'parents': [],
+                                           'author': AUTORE}, 'sha')
     chiama('PATCH', 'refs/heads/main', {'sha': commit, 'force': True}, 'object', 'sha')
     return scadenza
 
@@ -523,6 +530,33 @@ def chiedi_invio(adesso, subito=False):
     _stato.update(chiesto=True, chiesto_alle=adesso)
     sveglia()
     return True
+
+
+# ============================================================ una copia di sicurezza rimessa
+def istantanea(s):
+    """Le impostazioni del cruscotto come sono adesso, per copia_rimessa: tutte tranne i numeri delle stanze, che
+    seguono le stanze della copia."""
+    return {r.chiave: r.valore for r in s.scalars(select(modelli.Impostazione))
+            if r.chiave.startswith('cruscotto_') and r.chiave != 'cruscotto_stanze'}
+
+
+def copia_rimessa(fabbrica, prima=None):
+    """Dopo una copia di sicurezza rimessa (chi chiama tiene gia' fermi i salvataggi) il cruscotto resta com'era prima,
+    istantanea(): con la copia ripartivano i numeri chiusi con la chiave appena cambiata, o quelli tolti da internet.
+    Se com'era non si sa (una riparazione, un PC dove non c'era ancora) ed e' acceso si spegne, e dice che cosa
+    guardare."""
+    s = fabbrica()
+    try:
+        if prima and prima.get('cruscotto_org'):
+            for chiave in {**istantanea(s), **prima}:
+                modelli.scrivi_impostazione(s, chiave, prima.get(chiave, ''))
+            _scrivi(s, 'storico_del', '')       # i giorni passati sono quelli della copia: lo storico si rimanda
+        elif _leggi(s, 'acceso') == '1':
+            _scrivi(s, 'acceso', '0')
+            _scrivi(s, 'errore', DA_UNA_COPIA)
+        s.commit()
+    finally:
+        s.close()
 
 
 # ============================================================ per Configura
