@@ -963,9 +963,8 @@ La pagina si rinnova da sola ogni minuto (ricarica il proprio contenuto con `fet
 sfarfallio); con `?schermo=1` («Modo schermo») niente menu e caratteri grandi, per il secondo
 monitor. Il JSON ha gli stessi numeri: solo conteggi, orari, nomi di stanze e medici, mai un paziente
 (una prova lo controlla con i nomi inventati). Per vedere la pagina com'è in un giorno di lavoro mentre è
-domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`:
-le prove la passano, e per le immagini della guida si è usato un gestionale di prova con
-`live.datetime` fermo a un martedì alle 10:40.
+domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`: le prove la passano, e per le
+immagini della guida si è usato un gestionale di prova con `live.datetime` fermo a un martedì alle 10:40.
 
 **Riepilogo del periodo** (dalla 1.12.2; `ambulatori.riepilogo_periodo`, menu *Ambulatori → Riepilogo
 del periodo*, `/ambulatori/riepilogo`, `.xlsx` e `.json`): il riepilogo «non live», com'è andato un
@@ -1840,73 +1839,100 @@ struttura.
 
 ## Cruscotto online (in costruzione)
 
-I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica. Numeri, invio e pagina
-sono fatti, nel ramo `lavoro-cruscotto`, non ancora in una versione (che cosa manca: *Cose aperte* nel
-`PASSAGGIO_DI_CONSEGNE.md`). Finché nessuno lo accende, dal PC non esce niente.
+I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica: vanno su GitHub, un
+sito di fuori, chiusi a chiave, e li apre solo chi ha il collegamento. Numeri, invio e pagina sono fatti, nel ramo
+`lavoro-cruscotto`, non ancora in una versione (che cosa manca: *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`). Finché
+nessuno lo accende, dal PC non esce niente.
 
 **Che cosa c'è nella pagina.** Cinque viste, per tutte le strutture insieme o per una sola:
 
 - **Oggi**: gli appuntamenti per stato, quelli da confermare del prossimo giorno, le mezze giornate senza medico da oggi
-  a 7 giorni dopo;
-- **Settimana** e **Mese**, fino a ieri, **Settimana scorsa** e **Mese scorso**: si preme uno dei numeri in alto e si
-  vede la sua linea; sotto, la crescita struttura per struttura, mese per mese, giorno per giorno, gli altri numeri,
-  come hanno pagato e le stanze.
+  a 7 giorni dopo e, giorno per giorno, le visite delle ultime settimane;
+- **Settimana** e **Mese**, fino a ieri, **Settimana scorsa** e **Mese scorso**: si preme uno dei numeri in alto e sotto
+  si vede la sua linea, gli ultimi 13 mesi e, più chiari, quelli di un anno prima (in *Settimana* e *Settimana scorsa*,
+  e finché ci sono meno di 6 mesi di numeri, le ultime 13 settimane da sole). Poi la crescita struttura per struttura,
+  mese per mese, giorno per giorno, gli altri numeri, come hanno pagato e le stanze.
 
-Il Reparto non vede incassi. L'aspetto, chiaro o scuro, è quello del dispositivo; sul PC si cambia in fondo al menu.
-«Come si contano», in fondo alla pagina, spiega ogni numero.
+Chi ha il collegamento del Reparto non vede gli incassi. L'aspetto, chiaro o scuro, è quello del dispositivo; sul PC si
+cambia in fondo al menu. «Come si contano», in fondo alla pagina, spiega ogni numero.
 
-**Come si legge la crescita.** Oggi si confronta con lo stesso giorno della settimana prima; un periodo con gli stessi
-giorni del periodo prima e di un anno prima (le settimane, di 52 settimane prima); il mese scorso con i mesi interi.
-Verde è meglio, rosso è peggio, grigio è quasi uguale.
+**Come si legge la crescita.** Si confrontano gli stessi giorni. *Oggi*: con lo stesso giorno della settimana prima.
+*Settimana* e *Settimana scorsa*: con la settimana prima e con 52 settimane prima. *Mese*: con il mese prima e con un
+anno prima. *Mese scorso*, che è finito: con tutto il mese prima e con lo stesso mese di un anno prima.
 
-- **«—»**: un confronto giusto non c'è. In quei giorni la struttura non lavorava ancora con il programma o era chiusa,
-  un mese è cominciato a metà, o si partirebbe da zero. Tutte le strutture insieme si confrontano solo se nei due
-  periodi hanno lavorato le stesse: una riga dice chi manca.
-- **Gli incassi di tutte insieme** sono di chi segna i pagamenti; chi non li segna ha «—».
+Verde è meglio, rosso è peggio, grigio cambia poco. Il colore guarda la media per giorno aperto: un mese con meno giorni
+di lavoro può avere un −7% in grigio.
+
+- **«—»**: manca un confronto giusto. Nei giorni con cui si confronta la struttura non lavorava ancora con il programma,
+  o aveva cominciato a metà mese, o era chiusa; oppure quel numero era zero. Tutte le strutture insieme si confrontano
+  solo se nei due periodi hanno lavorato le stesse: una riga dice chi manca.
+- **Gli incassi di tutte insieme** sono la somma delle sole strutture che segnano i pagamenti; accanto alle altre c'è
+  «—», non zero.
 - **Le visite** sono gli appuntamenti con l'arrivo segnato: se quelli passati non si segnano, sembrano calare. Si
   segnano da *Chiusura* (vedi *La giornata*).
 
-**Quando i dati non arrivano.** Da acceso il programma manda i numeri ogni mezz'ora, da mezz'ora prima dell'apertura a
-mezz'ora dopo la chiusura. Se mancano, la pagina su internet lo dice:
+**Quando i dati non arrivano.** Da acceso il programma manda i numeri ogni mezz'ora, nei giorni in cui la struttura è
+aperta o ha appuntamenti, da mezz'ora prima dell'apertura a mezz'ora dopo la chiusura. Se mancano, la pagina su internet
+lo dice, in *Oggi* con un'etichetta sotto il nome della struttura, o con una nota in alto:
 
-- **«in ritardo: dati delle 10:30»** (sabbia): i dati attesi mancano da più di un quarto d'ora. I numeri restano nelle
-  somme. Si aspetta: il programma riprova da solo.
+- **«in ritardo: dati delle 10:30»** (giallo chiaro): i dati attesi mancano da più di un quarto d'ora. I numeri restano
+  nei totali di tutte le strutture insieme. Si aspetta: il programma riprova da solo.
 - **«ferma dalle 10:30»** (rosso, e in alto «Centro Nord non manda dalle 10:30»): i dati attesi mancano da più di due
-  ore. I numeri delle 10:30 si vedono, ma fuori dalle somme. Si guarda che il PC della struttura sia acceso e il
-  programma aperto; poi, su quel PC, *Configura → Cruscotto online*: la riga in alto dice perché non manda e che cosa
-  serve. Sistemato quello, si preme *Manda adesso*.
-- **«giornata finita · ultimi dati delle 20:30»** (grigio): per oggi la struttura non manda più. Va bene così.
-- **«nessun dato di oggi»**: la struttura è fuori dalle somme. Con «primo invio atteso alle 7:30» si aspetta; dopo può
-  diventare in ritardo o ferma, con il giorno: «ferma dalle 20:30 del 10/12».
+  ore. I numeri delle 10:30 si vedono, ma non sono nei totali. Si guarda che il PC del programma (uno solo, per tutte le
+  strutture) sia acceso e il programma aperto. Poi, su quel PC, si apre *Configura → Cruscotto online*: in alto c'è
+  scritto se è spento o che cosa ferma gli invii; il perché degli altri errori è in fondo, in *Ultimi invii*. Sistemato
+  quello, o se non c'è nessun errore, si preme *Manda adesso*.
+- **«dati non validi: non li mostro»** (rosso): i numeri della struttura non passano i controlli della pagina. Non si
+  vedono e non sono nei totali. Si avvisa Giovanni.
+- **«giornata finita · ultimi dati delle 20:30»** (grigio): per oggi la struttura non manda più. Se l'ora è mezz'ora
+  dopo la chiusura va bene così. Se è prima, il PC è stato spento presto o gli ultimi invii non sono riusciti: quei
+  numeri arrivano con il primo invio del prossimo giorno di lavoro, fra i giorni passati.
+- **«nessun dato di oggi»**: oggi non è ancora arrivato niente, e la struttura non è nei totali. Con «primo invio atteso
+  alle 7:30» o «in ritardo» si aspetta; con «ferma dalle 20:30 del 10/12» (il giorno dell'ultimo invio) si fa come per
+  «ferma».
 - **«settimana e mese fermi a 10/12»**: mancano i numeri dei giorni passati, che partono una volta al giorno. Si fa come
-  per una struttura ferma.
+  per «ferma».
 - **«in attesa di dati più nuovi di quelli delle 10:30»**: internet ha dato una copia vecchia. Si aspetta qualche
   minuto.
 - **«l'ora di questi dati è nel futuro…»**: è sbagliato l'orologio di chi guarda, o del PC che manda. Si corregge l'ora.
 
 **Che cosa esce dal PC.** Solo i numeri di una lista chiusa, con il nome della struttura:
 
-- ogni mezz'ora: gli appuntamenti di oggi per stato, quelli da confermare, le mezze giornate senza medico;
-- una volta al giorno: gli appuntamenti per stato di ogni giorno, dal primo del mese scorso; di 26 mesi, di 13
-  settimane, dei quattro periodi e dei loro due confronti anche i giorni aperti e i minuti di turno e occupati; dei
-  periodi e dei confronti anche mezze giornate, stanze e interventi di sala;
-- solo per la Direzione, quanto è stato incassato e in quanti pagamenti, e nei quattro periodi con che cosa.
+- ogni mezz'ora: gli appuntamenti di oggi per stato, quelli da confermare, le mezze giornate senza medico, e tre orari:
+  quando sono stati fatti i numeri, quando parte il prossimo invio, quando finisce la giornata della struttura;
+- una volta al giorno:
+  - di ogni giorno, dal primo del mese scorso a ieri: gli appuntamenti per stato;
+  - di ogni mese (gli ultimi 26, con quello in corso) e di ogni settimana (le ultime 13): gli appuntamenti per stato, i
+    giorni aperti, i minuti di turno e quelli occupati;
+  - dei quattro periodi, e degli stessi giorni del periodo prima e di un anno prima: le stesse cose e le mezze giornate,
+    anche stanza per stanza, e gli interventi di sala;
+  - solo per la Direzione: quanto è stato incassato e in quanti pagamenti, **giorno per giorno** e per ogni settimana,
+    mese e periodo; nei quattro periodi anche con quale modo di pagamento.
 
 Non escono mai nomi e dati dei pazienti, nomi dei medici, nomi veri delle stanze (sono «Stanza 1», «Stanza 2»…), testi
-liberi, orari delle singole visite, incassi di oggi.
+liberi, orari delle singole visite, incassi di oggi. Un numero piccolo può però dire qualcosa a chi sa già chi è venuto:
+un solo pagamento in un giorno è quanto ha pagato quella persona. Per questo i collegamenti si danno a pochi (i rischi
+sono nella sezione 9 del progetto `2026-12-13-cruscotto-fhir-design.md`).
 
 **Configura → Cruscotto online:**
 
-- **Accendere**: l'organizzazione GitHub e il permesso, *Salva*, poi *Accendi*. «Vedi cosa viene mandato» mostra tutto
-  quello che esce.
-- **Mostra il collegamento**, dopo il primo invio riuscito, dà l'indirizzo con la chiave dentro e il suo QR. Chi lo ha
-  vede i numeri: si dà solo di persona.
-- **Cambia la chiave**, se il collegamento è in mano a chi non deve averlo: quello di prima non apre più i dati nuovi.
-- **Togli i dati da internet** li toglie da GitHub, che per un po' può tenerne una copia chiusa a chiave, e spegne. Si
-  fa anche **prima di cambiare organizzazione**, aspettando che siano tolti: se no restano in quella di prima.
+- **Accendere**: si scrivono il nome dell'organizzazione GitHub (lo spazio su internet dove vanno i numeri) e il
+  permesso (il codice che lascia scrivere lì): li dà Giovanni. Poi *Salva* e *Accendi*; il primo invio parte al prossimo
+  orario, o subito con *Manda adesso*. «Vedi cosa viene mandato» mostra tutto quello che esce.
+- **Mostra il collegamento**, dopo il primo invio riuscito, dà l'indirizzo con la chiave dentro e il suo QR. I
+  collegamenti sono due, ognuno con il suo pulsante: quello della **Direzione** mostra anche gli incassi, quello del
+  **Reparto** no. Chi ne ha uno vede i numeri: si dà solo di persona, mai per email o chat; anche la foto del QR è una
+  chiave.
+- **Cambia la chiave**, se un collegamento è in mano a chi non deve averlo: quello di prima non apre più i dati nuovi
+  (chi ha tenuto una copia di quelli vecchi li apre ancora). A chi lo usava e può vedere i numeri si dà quello nuovo, di
+  persona.
+- **Spegni** ferma gli invii, ma i dati già mandati restano su internet: chi ha un collegamento li vede ancora. Per
+  toglierli c'è **Togli i dati da internet**: li toglie da GitHub, che per un po' può tenerne una copia chiusa a chiave,
+  e spegne. Si fa anche **prima di cambiare organizzazione**, e si aspetta che in *Ultimi invii*, in fondo alla pagina,
+  ci sia «dati tolti da internet»: se no restano in quella di prima.
 - Il permesso e le chiavi si leggono solo su quel PC e con quell'utente di Windows: altrove si incolla un permesso nuovo
   e si cambiano le chiavi.
-- Un errore che ferma gli invii, o il permesso che scade entro 30 giorni, si vede anche nelle notifiche.
+- Un errore che ferma gli invii e, da acceso, il permesso che scade entro 30 giorni si vedono anche nelle notifiche.
 
 **Sul PC del programma**, e solo lì, la stessa pagina si apre anche a cruscotto spento:
 `http://127.0.0.1:5000/cruscotto-online/` per la Direzione, con in fondo `?pubblico=reparto` per il Reparto, o con
@@ -1914,8 +1940,9 @@ liberi, orari delle singole visite, incassi di oggi.
 
 **Le prove**: `prove_cruscotto_online.py` (i numeri), `prove_cruscotto_invio.py` (chiavi, invio a un GitHub finto e
 *Configura*) e, nel browser, `prove_cruscotto_online_browser.py` (la pagina). Questa vuole il gestionale di prova in ora
-italiana (su Linux `TZ=Europe/Rome python strumenti/demo.py --porta N`). Gli esempi su cui programma e pagina devono
-dire la stessa cosa non si cambiano a mano: li scrive
+italiana: su Windows basta il PC in ora italiana, su Linux si avvia con
+`TZ=Europe/Rome python strumenti/demo.py --porta N`. Gli esempi su cui programma e pagina devono dare la stessa risposta
+(`strumenti/cruscotto_vettori.json`) non si cambiano a mano: si cambia il generatore e si rilancia
 `python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`.
 
 ## Cose da fare, notifiche e tasti

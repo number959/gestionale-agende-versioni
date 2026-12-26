@@ -651,12 +651,18 @@ Codici ufficiali delle strutture, se ci sono, si aggiungeranno come secondo `ide
 
 ## 9 · Riservatezza
 
-**Nella prima versione** (solo i numeri del nostro programma, vedi la nota in cima) lo strumento del gruppo, il pubblico
-Prova, i timbri e l'elenco firmato, di cui si parla qui sotto, non ci sono. Per la riservatezza cambia questo: le chiavi
-dei due collegamenti, Direzione e Reparto, stanno sul PC della clinica, protette da Windows, e chi usa quel PC con
-quell'utente può mostrare i collegamenti; il programma non controlla la pagina pubblicata, e una pagina falsa allo
-stesso indirizzo non si riconosce; le stanze sono «Stanza 1», «Stanza 2»… e il nome non si cambia (decisioni D1, D7 e
-D16 del piano del passo 2).
+**Nella prima versione** (solo i numeri del nostro programma, vedi la nota in cima) non ci sono lo strumento del gruppo,
+il pubblico Prova, i timbri, l'elenco firmato e i controlli sulla pagina pubblicata (nemmeno `integrity`). Dove qui
+sotto se ne parla come di una protezione, quella protezione oggi manca. Restano questi rischi:
+
+- le chiavi dei due collegamenti, Direzione e Reparto, stanno sul PC della clinica, protette da Windows (la tabella qui
+  sotto dice che sul PC non ci sono: sarà vero solo con lo strumento del gruppo). Chi usa quel PC con quell'utente può
+  mostrare un collegamento e portarselo via: da fuori vede i numeri finché non si cambia la chiave;
+- chi riesce a cambiare la pagina pubblicata può prendere la chiave di chi la apre e leggere i numeri. Il programma non
+  la controlla, e chi guarda non se ne accorge;
+- chi ha un collegamento e anche il permesso di scrivere su GitHub può mettere numeri falsi, e la pagina li mostra.
+
+Le stanze sono «Stanza 1», «Stanza 2»… e il nome non si cambia (decisioni D1, D7 e D16 del piano del passo 2).
 
 **9.1 Chi può attaccare.** Si protegge, in ordine: i pazienti (nessun loro dato esce, nemmeno chiuso); i numeri del
 gruppo (solo chi ha il collegamento del suo pubblico); la verità dei numeri (nessuno scrive a nome di una struttura); il
@@ -717,9 +723,11 @@ impostazioni e segreti; indirizzo, telefono ed email delle strutture; tariffari;
      settimane: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo per la Direzione, quanto è
      stato incassato e in quanti pagamenti. Ogni periodo porta anche gli stessi numeri del periodo prima e di un anno
      prima, stanze comprese; degli incassi solo il totale. **Il rischio che cambia, detto giusto:** chi ha un
-     collegamento vede due anni di totali per mese invece di soli due mesi di giorni, e li trova tutti in una busta
-     sola. Un mese, una settimana o una stanza con pochi appuntamenti o pochi pagamenti può far riconoscere una persona
-     anche un anno o due dopo. Giovanni ha chiesto la crescita; quanti mesi escono è una **scelta nostra**.
+     collegamento vede, oltre ai giorni dal primo del mese scorso a ieri, due anni di totali per mese, e li trova tutti
+     in una busta sola. Un mese, una settimana o una stanza con pochi appuntamenti o pochi pagamenti può far riconoscere
+     una persona anche un anno o due dopo. Dove lavora un medico solo, i totali dicono quanto ha lavorato lui, mese per
+     mese, per due anni e, nel collegamento della Direzione, quanto ha incassato la struttura. Giovanni ha chiesto la
+     crescita; quanti mesi escono è una **scelta nostra**.
 - **Alternativa, scartata da Giovanni** (domanda 5): soglia 3, con i numeri da 1 a 2 di stati, stanze e metodi uniti in
   «altri» perché le somme restino giuste; circa una giornata e una versione 1.1 del formato, per poca protezione.
   Prima dell'accensione chi segue la privacy nel gruppo, che Giovanni indica, legge la sezione 9.

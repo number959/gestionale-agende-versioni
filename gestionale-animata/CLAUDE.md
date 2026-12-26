@@ -226,22 +226,22 @@ temporanea.
   che cominciano con «=», che altrimenti diventano formule).
 - Riepilogo live (dalla 1.12): tutto in `live.py`; il JSON di `/riepilogo-live.json` contiene solo
   conteggi, orari, stanze e medici, mai un dato di pazienti (`prove_112.py` lo controlla con i nomi
-  inventati): chi aggiunge un campo lo tiene così. La pagina si rinnova con `fetch` di se stessa
-  ogni minuto; `?schermo=1` toglie il menu.
-  Dalla 1.12.2 gli appuntamenti attivi di oggi sono in quattro gruppi che devono sommare al totale
-  (`live.stato_visita`: fatto, in corso, da segnare, da fare), anche stanza per stanza: un gruppo
-  nuovo si aggiunge lì e in `prove_112.py`, che controlla le somme a dieci ore diverse. Le frasi
-  (`riassunto` e `frase` di ogni stanza) e le posizioni della linea del tempo (`linea`, `asse`, in
-  percento) le calcola `live.py`, non la pagina. Nei rettangoli delle visite solo orario e stato,
-  mai nomi. I conti sono solo delle stanze della pagina (`stanze_della`, senza sale operatorie), così
-  le stanze sommano al totale; una stanza è «chiusa» solo se la struttura chiude e lei non ha turni
-  né appuntamenti (un turno di un giorno nel festivo la apre). Le classi di questa pagina e del
-  riepilogo del periodo hanno il prefisso `gr-` (`gr-fatto`, `gr-in-corso`, `gr-turno`…) e `quando-`,
-  perché `turno`, `in-corso` e `adesso` esistono già in altre pagine con un altro aspetto; nel tema
-  scuro le eccezioni (asse, mezze giornate tratteggiate) sono ripetute in `tema-scuro-correzioni.css`,
-  perché le regole generate con `html.scuro` vincerebbero. Sulla pagina le notifiche non si chiedono
-  (`gestionale.js`, `body.pagina-live`): non viste, risulterebbero viste anche nelle altre pagine.
-  Dopo la mezzanotte il rinnovo vede un altro `data-giorno` e ricarica tutta la pagina.
+  inventati): chi aggiunge un campo lo tiene così. La pagina si rinnova con `fetch` di se stessa ogni
+  minuto; `?schermo=1` toglie il menu. Dalla 1.12.2 gli appuntamenti attivi di oggi sono in quattro
+  gruppi che devono sommare al totale (`live.stato_visita`: fatto, in corso, da segnare, da fare),
+  anche stanza per stanza: un gruppo nuovo si aggiunge lì e in `prove_112.py`, che controlla le somme a
+  dieci ore diverse. Le frasi (`riassunto` e `frase` di ogni stanza) e le posizioni della linea del
+  tempo (`linea`, `asse`, in percento) le calcola `live.py`, non la pagina. Nei rettangoli delle visite
+  solo orario e stato, mai nomi. I conti sono solo delle stanze della pagina (`stanze_della`, senza
+  sale operatorie), così le stanze sommano al totale; una stanza è «chiusa» solo se la struttura chiude
+  e lei non ha turni né appuntamenti (un turno di un giorno nel festivo la apre). Le classi di questa
+  pagina e del riepilogo del periodo hanno il prefisso `gr-` (`gr-fatto`, `gr-in-corso`, `gr-turno`…) e
+  `quando-`, perché `turno`, `in-corso` e `adesso` esistono già in altre pagine con un altro aspetto;
+  nel tema scuro le eccezioni (asse, mezze giornate tratteggiate) sono ripetute in
+  `tema-scuro-correzioni.css`, perché le regole generate con `html.scuro` vincerebbero. Sulla pagina le
+  notifiche non si chiedono (`gestionale.js`, `body.pagina-live`): non viste, risulterebbero viste
+  anche nelle altre pagine. Dopo la mezzanotte il rinnovo vede un altro `data-giorno` e ricarica tutta
+  la pagina.
 - Riepilogo del periodo (dalla 1.12.2): `ambulatori.riepilogo_periodo`, `/ambulatori/riepilogo` (`.xlsx`,
   `.json`). Ore di turno = turni effettivi della stanza uniti (`unisci_intervalli`); ore occupate = la
   parte dei turni coperta dagli appuntamenti in `STATI_OCCUPANO` (il non presentato tiene il posto, il
@@ -270,9 +270,10 @@ temporanea.
 - Cruscotto online (in costruzione, ramo `lavoro-cruscotto`): i pacchetti in `cruscotto_online.py`, le buste e i segreti
   in `cruscotto_busta.py`, l'invio in `cruscotto_invio.py`, *Configura → Cruscotto online* in `cruscotto_configura.py`,
   la pagina in `static/cruscotto_online/`. Che cosa fa è nel `LEGGIMI.md`. Le regole:
-  - dal PC escono solo i numeri della lista chiusa, mai nomi di pazienti, medici o stanze né testi liberi. La lista è lo
-    schema di `controlla_pacchetto`, ripetuto uguale nella pagina (`CruscottoOnline.controlla`): un numero nuovo va in
-    tutti e due e nei vettori (`strumenti/genera_cruscotto_vettori.py`, da rilanciare: il JSON mai a mano);
+  - dal PC escono solo i numeri della lista chiusa e, unico testo scritto a mano, il nome della struttura: mai nomi di
+    pazienti, medici o stanze né testi liberi. La lista è lo schema di `controlla_pacchetto`, ripetuto uguale nella
+    pagina (`CruscottoOnline.controlla`): un numero nuovo va in tutti e due e nei vettori
+    (`strumenti/genera_cruscotto_vettori.py`, da rilanciare: il JSON mai a mano);
   - al Reparto mai un incasso, nemmeno la parola o «€»;
   - il testo dei dati mai come HTML: solo `createElement`, `createElementNS` e `textContent`, mai `innerHTML` e simili;
     script, stili e caratteri mai da fuori (la regola CSP nel `<meta>`);
@@ -281,8 +282,9 @@ temporanea.
   - `cryptography` si importa solo in `cruscotto_busta.py`, dentro le funzioni: senza, il programma parte lo stesso;
   - chiavi, permesso e collegamenti mai in `gestionale.log` o negli errori; nelle prove solo inventati, e mai il GitHub
     vero;
-  - `nomi_stanze`, e quindi lo storico, prende da sé `LUCCHETTO`, che non è rientrante, e salva: mai chiamarli tenendolo
-    o con modifiche in sospeso.
+  - `nomi_stanze` (la chiama anche `pacchetto_storico`) prende da sé `LUCCHETTO`, che non è rientrante, e salva: mai
+    chiamare una delle due con `LUCCHETTO` già preso (il programma si ferma) o con modifiche non ancora salvate
+    (salverebbe anche quelle).
   Le prove: `prove_cruscotto_online.py`, `prove_cruscotto_invio.py`, `prove_cruscotto_online_browser.py`.
 - Popup dell'aggiornamento (dalla 1.12.6): `aggiornamenti.popup_aggiornamento` decide, `_popup_aggiornamento.html` lo
   mostra (incluso nei due `base.html`); solo con `installato()`, mai nella dashboard (`live.*`), nelle stampe, nella
