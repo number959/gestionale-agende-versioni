@@ -535,7 +535,8 @@ noscript { display: block; padding: 16px; }
    solo in fondo */
 @media print {
   .lato, .alto, .telefono, .basso { display: none !important; }
-  .cornice { display: block; }
+  .cornice { display: block; min-height: 0; }
+  .pagina { padding-bottom: 0; }
   body { padding: 0; }
   .andamento, tr { break-inside: avoid; }
   .testa, .blocco { break-after: avoid; }

@@ -33,27 +33,38 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - toni: CruscottoOnline.crescita sui casi del progetto; frase: le due righe sotto il titolo, parola per parola;
 - gruppo_senza_confronto: una struttura senza l'anno prima: le altre hanno la crescita, «Tutte insieme» e la striscia
   no, e una riga dice quale manca e da quando; chiusa_per_tutto_il_periodo: lo stesso con una struttura che non ha mai
-  aperto in un periodo solo dei due, e tutte chiuse; giorni_aperti_diversi: una chiude un giorno in piu' delle altre;
+  aperto in un periodo solo dei due, e tutte chiuse; se era chiusa in tutti e due le altre si confrontano lo stesso;
+  giorni_aperti_diversi: una chiude un giorno in piu' delle altre;
+- chi_c_e_nel_gruppo: una struttura mai usata, o cominciata dopo il periodo, dice «nessun dato del periodo» e non entra
+  nelle somme ne' nei confronti; incassi_del_gruppo: quelli di tutte insieme sono di chi segna i pagamenti, si
+  confrontano se nei due periodi li segnavano le stesse, e la riga sotto dice chi manca; al Reparto niente di questo;
 - da_segnare: la nota del periodo e una per ogni confronto, dal 2% in su, con il nome di chi ci arriva da sola;
-- numero_che_manca: una struttura senza turni, un periodo senza visite, i pagamenti cominciati dopo: «—», mai uno zero;
+- numero_che_manca: una struttura senza turni, un periodo senza visite, i pagamenti cominciati dopo: «—», mai uno zero,
+  che invece ha chi li segna e non ne ha avuti;
 - apertura: su Mese o, se non c'e', su Mese scorso; una scelta non la cambia una lettura nuova, nemmeno una rotta;
   primo_di_lunedi: il 1° che e' lunedi', Settimana e Mese dicono che sono appena cominciati;
 - una_struttura: senza il gruppo Strutture, la riga «Tutte insieme» e la scelta sul telefono; nomi_lunghi: otto
   strutture con nomi di 80 caratteri senza spazi; larghezze: da 360 a 1920 px, nelle cinque viste, per la Direzione e il
   Reparto, con ogni <details> aperto, con milioni di euro al mese e con la finestra che cambia a pagina aperta: niente
-  scorre di lato, nessuna tabella e' tagliata e nelle schede strette nessun nome di misura e' spezzato;
+  scorre di lato, nessuna tabella e' tagliata e nelle schede strette nessun nome di misura e' spezzato; con migliaia di
+  visite al giorno quello che non sta in una scheda si puo' scorrere;
 - mesi_come_i_dati, giorni_come_i_dati, altri_come_i_dati, pagati_come_i_dati, stanze_come_i_dati: le schede sotto la
   crescita, riga per riga, con i colori, le barre e le note, sono quelle che la prova calcola da se' dallo storico, nei
   quattro periodi, per tutte e per ogni struttura: con i dati del programma di prova e con quelli inventati (tre
-  strutture, tre cominciate in giorni diversi, il primo del mese), della Direzione e del Reparto, anche sul telefono;
+  strutture, tre cominciate in giorni diversi, il primo del mese), della Direzione e del Reparto, anche sul telefono.
+  Fra loro devono tornare: i giorni sommano alla striscia, e la riga di un mese che e' il periodo ha i suoi numeri;
 - con i numeri scritti qui: mese_a_meta (cominciata il 12 ottobre o in questo mese), mese_chiuso (agosto senza giorni
-  aperti), struttura_nuova_nei_mesi (una comincia a marzo, o una sola e' chiusa per tutto agosto), domenica (la sua
-  colonna c'e' solo se ci sono visite), stanza_nuova (nei confronti non c'era: «—»), pagati (i modi, i centesimi,
-  «nessun pagamento nel periodo»), i giorni prima che si segnassero i pagamenti; «Giorno per giorno» anche in Oggi, se
-  lo storico ha tutte le strutture che si guardano; «I numeri di ogni giorno» resta aperto, con il fuoco, dopo una
-  lettura nuova; su carta un titolo non resta solo in fondo a un foglio;
-- ascolto_e_stampa, aspetto, tastiera: la riga per chi ascolta, la carta senza cornice e con la tabella che ci sta,
-  chiaro e scuro, il fuoco (anche dopo «Aggiorna») e, dove il menu ha solo le icone, il nome accanto;
+  aperti), struttura_nuova_nei_mesi (una comincia a marzo, o una sola e' chiusa per tutto agosto), giorni_che_contano
+  (prima dell'inizio solo quelli che hanno qualcosa), domenica (la sua colonna c'e' solo se ci sono visite, e una
+  settimana a meta' non c'e'), stanza_nuova (nei confronti non c'era: «—»), pagati (i modi, i centesimi, «nessun
+  pagamento nel periodo»), i giorni prima che si segnassero i pagamenti; «Giorno per giorno» anche in Oggi, se lo
+  storico ha tutte le strutture che si guardano; «I numeri di ogni giorno» resta aperto, con il fuoco, dopo una lettura
+  nuova;
+- stampa: nei PDF la pagina c'e' tutta, senza fogli bianchi (senza pdftotext questo non si guarda, e la prova lo dice),
+  un titolo non resta solo in fondo a un foglio, e dopo la pagina e' quella di prima;
+- ascolto_e_stampa, aspetto, tastiera: la riga per chi ascolta, la carta senza cornice e con la vista rifatta una volta
+  prima e una dopo, chiaro e scuro, il fuoco (anche dopo «Aggiorna», una finestra che cambia e la stampa) e, dove il
+  menu ha solo le icone, il nome accanto;
 - linea_come_i_dati: nei quattro periodi, per tutte e per ogni struttura, nelle quattro misure, ogni punto della linea
   (letto dal cartello e da quello che sente chi ascolta, con le frecce), i due numeri in fondo e le altezze disegnate
   sono quelli che la prova calcola da se', e la curva non va oltre i suoi punti; cosi' anche le linee piccole.
@@ -72,7 +83,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   <details> aperti, ci sono «incass» o «€»; con una chiave «incassi» in una struttura la sua nota rossa dice solo «dati
   non validi», senza il motivo; uno storico della Direzione dato al Reparto, e uno del Reparto dato alla Direzione:
   «dati non validi»;
-- come_si_contano: in fondo alla pagina una nota per numero e per parola della crescita;
+- come_si_contano: in fondo alla pagina una nota per numero e per parola della crescita, e di chi sono gli incassi di
+  tutte insieme;
 - vettori_js: CruscottoOnline.controlla da' lo stesso verdetto di controlla_pacchetto su ogni vettore e, per
   «prossimo» e «fine giornata» sbagliati (passo 2), le stesse parole;
 - ogni 120 secondi si rilegge oggi.json, e lo storico solo se manca, se non si può mostrare o se è di un altro giorno
@@ -116,6 +128,7 @@ from zoneinfo import ZoneInfo
 from playwright.sync_api import TimeoutError as Scaduto, sync_playwright
 
 import cruscotto_busta      # solo per chiudere le buste: il database del programma non si apre
+import prove_pdf as PP
 
 B = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:5000').rstrip('/')
 PAGINA = B + '/cruscotto-online/'
@@ -302,22 +315,87 @@ def valori(x):
 
 
 def insieme(blocchi):
-    """La somma dei blocchi di piu' strutture, None se a una manca; i giorni aperti sono quelli di chi ne ha di piu'."""
-    if None in blocchi:
-        return None
-    s = {c: sum(x[c] for x in blocchi) for c in ('minuti_turno', 'minuti_occupati')}
-    s.update(da=blocchi[0]['da'], a=blocchi[0]['a'], giorni_aperti=max(x['giorni_aperti'] for x in blocchi),
-             appuntamenti={c: sum(x['appuntamenti'][c] for x in blocchi) for c in STATI})
-    if all('incassi_metodo' in x for x in blocchi):
-        s['incassi_metodo'] = {m: {'cent': sum(x['incassi_metodo'][m]['cent'] for x in blocchi)} for m in METODI}
-    if all('incassato' in x for x in blocchi):
-        s['incassato'] = {'cent': sum(x['incassato']['cent'] for x in blocchi)}
+    """La somma dei blocchi di piu' strutture: gli incassi di quelle che li hanno, i giorni aperti di chi ne ha di
+    piu'."""
+    s = {c: sum(x.get(c, 0) for x in blocchi) for c in ('minuti_turno', 'minuti_occupati', 'libere')}
+    s.update(da=min(x['da'] for x in blocchi), a=blocchi[0]['a'],
+             giorni_aperti=max(x['giorni_aperti'] for x in blocchi),
+             appuntamenti={c: sum(x['appuntamenti'][c] for x in blocchi) for c in STATI},
+             interventi={'fatti': sum(x['interventi']['fatti'] for x in blocchi if 'interventi' in x)})
+    cent = [valori(x)['incasso'] for x in blocchi]
+    if any(c is not None for c in cent):
+        s['incassato'] = {'cent': sum(c or 0 for c in cent)}
     return s
 
 
+def lavorano(blocchi):
+    """Chi c'e' in un tempo: i nomi delle strutture che hanno aperto almeno un giorno. blocchi: {nome: blocco, o None}.
+    """
+    return {n for n, x in blocchi.items() if x and x['giorni_aperti']}
+
+
+def incassano(blocchi):
+    return {n for n in lavorano(blocchi) if valori(blocchi[n])['incasso'] is not None}
+
+
+def sommati(blocchi):
+    """La somma di chi c'e' o, se erano chiuse tutte, dei loro zeri."""
+    return insieme([blocchi[n] for n in blocchi if n in lavorano(blocchi)] or [x for x in blocchi.values() if x])
+
+
+def confronto(ora, prima):
+    """Con che cosa si confrontano i blocchi ora: la somma di prima, se nei due tempi c'erano le stesse strutture (o se
+    adesso sono chiuse tutte); senza gli incassi se non li segnavano le stesse. None se non si puo'."""
+    if not lavorano(prima) or lavorano(ora) not in (lavorano(prima), set()):
+        return None
+    s = sommati(prima)
+    if incassano(ora) and incassano(prima) not in (incassano(ora), set()):
+        del s['incassato']
+    return s
+
+
+def incassi_saputi(st):
+    """I giorni di cui si sanno gli incassi di una struttura: quelli che hanno un pagamento, e tutti da quando li segna.
+    Li segna dalla prima settimana che li ha o, se nei sette giorni prima c'e' gia' un pagamento, da quello; da un mese
+    che li ha, se e' finito prima ancora o se quelle settimane non ci sono (poi e' stata chiusa)."""
+    giorni = {date.fromisoformat(g['data']): g['incassi']['numero'] for g in st['giorni']}
+    pagati = {d for d, n in giorni.items() if n}
+    settimane, mesi = [[(date.fromisoformat(x['da']), date.fromisoformat(x['a'])) for x in st[c] if 'incassato' in x]
+                       for c in ('settimane', 'mesi')]
+    vicino = (settimane[0][0] if settimane else max(giorni) + UN_GIORNO) - 7 * UN_GIORNO
+    da = [x for x, _ in settimane[:1]] + [d for d in pagati if d >= vicino] \
+        + [x for x, a in mesi[:1] if not settimane or a < vicino]
+    return pagati | {d for d in giorni if da and d >= min(da)}
+
+
+def del_periodo(st, k):
+    """Il periodo k di una struttura come si deve vedere: None se manca, o se fino ad allora non c'e' mai stato niente
+    (ne' un mese cominciato, ne' un appuntamento o un pagamento di prova); se fino ad allora non segnava i pagamenti,
+    senza gli incassi, che non sono zero."""
+    x = st['periodi'].get(k)
+    if not x:
+        return None
+    nel = [g for g in st['giorni'] if x['da'] <= g['data'] <= x['a']]
+    if not (any(m['da'] <= x['a'] for m in st['mesi'])
+            or any(g['appuntamenti']['totale'] or 'incassi' in g and g['incassi']['numero'] for g in nel)):
+        return None
+    if 'incassi_metodo' in x and not incassi_saputi(st) & {date.fromisoformat(g['data']) for g in nel}:
+        return {c: v for c, v in x.items() if c != 'incassi_metodo'}
+    return x
+
+
+def gruppo(quali, k):
+    """Il periodo k delle strutture quali, insieme: {'ora': la somma, 'prima' e 'anno': i confronti, o None}; None se
+    non ne resta nessuna."""
+    ora = {st['nome']: del_periodo(st, k) for st in quali}
+    ora = {n: x for n, x in ora.items() if x}
+    return {'ora': insieme(list(ora.values())),
+            **{b: confronto(ora, {n: x.get(b) for n, x in ora.items()}) for b in ('prima', 'anno')}} if ora else None
+
+
 def spaiate(ora, allora):
-    """Se una struttura c'e' in uno solo dei due periodi, o giorni, e in tutti e due c'e' qualcuno: tutte insieme non si
-    confrontano. ora e allora: di ogni struttura i giorni aperti, o gli appuntamenti; con 0 li' non c'e'."""
+    """In Oggi: se una struttura ha appuntamenti in uno solo dei due giorni, e in tutti e due ne ha qualcuna, tutte
+    insieme non si confrontano. ora e allora: gli appuntamenti di ogni struttura."""
     return any(ora) and any(allora) and [n > 0 for n in ora] != [n > 0 for n in allora]
 
 
@@ -409,19 +487,13 @@ def giorni_diversi(k, x):
 
 def attesa_periodo(storico, k, i=0):
     """Quello che la vista del periodo k deve mostrare, calcolato qui dallo storico, per la voce n. i del menu (0: tutte
-    le strutture insieme). Le strutture devono essere buone; quelle senza il periodo hanno solo la loro riga."""
+    le strutture insieme). Le strutture devono essere buone; quelle che nel periodo non ci sono hanno solo la loro
+    riga."""
     nomi = [st['nome'] for st in storico['strutture']]
     scelta = nomi[i - 1] if i else None
     misure = [m for m in MISURE if m != 'incasso' or storico['pubblico'] == 'direzione']
-    righe, blocchi = [], {}
-    for st in storico['strutture']:
-        x = st['periodi'].get(k)
-        blocchi[st['nome']] = x and {'ora': x, 'prima': x.get('prima'), 'anno': x.get('anno')}
-    con = [x for x in blocchi.values() if x]
-    tutte = {base: insieme([x[base] for x in con]) for base in ('ora', 'prima', 'anno')}
-    for base in ('prima', 'anno'):
-        if tutte[base] and spaiate([x['ora']['giorni_aperti'] for x in con], [x[base]['giorni_aperti'] for x in con]):
-            tutte[base] = None
+    righe, tutte = [], gruppo(storico['strutture'], k)
+    blocchi = {st['nome']: gruppo([st], k) for st in storico['strutture']}
     guarda = blocchi[scelta] if scelta else tutte
     if len(blocchi) > 1:
         blocchi['Tutte insieme'] = tutte
@@ -440,26 +512,27 @@ def attesa_periodo(storico, k, i=0):
                 c = crescita(ora, valori(x[base]), m)
                 riga.append('%s%s %s' % c[1:] if c else '—')
         righe.append(riga)
-    ora, striscia = valori(guarda['ora']), []
-    for m in misure:
+    ora, striscia = guarda and valori(guarda['ora']), []
+    for m in misure if guarda else ():
         crescite = [('%s%s %s' % (c[0], detto, c[3])) for detto, c in (
             (base == 'anno' and ANNO or su(k, guarda['prima'], True), crescita(ora, valori(guarda[base]), m))
             for base in ('anno', 'prima') if guarda[base]) if c]
         cosa = 'visita fatta' if m == 'visite' and ora[m] == 1 else MISURE[m][1]
         striscia.append([m, scritto(ora[m], m), cosa, crescite])
     return {'sopra': '%s · %s' % (NOMI_VISTE[k], scelta or (nomi[0] if len(nomi) == 1 else 'Tutte le strutture')),
-            'titolo': titolo_di(k, guarda['ora']), 'striscia': striscia, 'crescita': righe}
+            'titolo': titolo_di(k, tutte['ora']), 'striscia': striscia, 'crescita': righe}
 
 
 def controlla_periodo(pg, storico, k, prova, i=0):
     """La vista del periodo k (gia' scelta, con la voce n. i delle strutture): il titolo con le date, la striscia e la
-    tabella come li calcola la prova o, se nessuna struttura ha il periodo, «… appena cominciata». Da' quello che si
-    vede."""
+    tabella come li calcola la prova o, se nessuna struttura ha il periodo, «… appena cominciata», e se nessuna lo ha
+    mai usato «nessun dato del periodo». Da' quello che si vede."""
     detto = '%s, %s, %s' % (prova, NOMI_VISTE[k], 'struttura n. %d' % i if i else 'tutte')
     v = pg.evaluate(LEGGI)
-    if not any(k in st['periodi'] for st in storico['strutture']):
-        ok(detto + ': senza il periodo si legge «%s», e nessun numero' % APPENA[k],
-           v['avvisi'] == [APPENA[k]] and not v['striscia'] and not v['crescita'], v)
+    if not gruppo(storico['strutture'], k):
+        testo = 'nessun dato del periodo' if any(k in st['periodi'] for st in storico['strutture']) else APPENA[k]
+        ok(detto + ': senza il periodo si legge «%s», e nessun numero' % testo,
+           v['avvisi'] == [testo] and not v['striscia'] and not v['crescita'], v)
         return v
     attesa = attesa_periodo(storico, k, i)
     if not v['larga']:      # le schede strette: senza «Tutte insieme», e i giorni aperti stanno sotto il nome
@@ -621,6 +694,11 @@ def uguale(d, **cambi):
                      cent=100000), **cambi)
 
 
+def vuota(d):
+    """Una giornata di una struttura che non usa il programma: aperta, e senza niente."""
+    return uguale(d, fatti=0, non_presentati=0, turno=0, occupati=0, libere=4, pagamenti=0, cent=None)
+
+
 def varia(i, d):
     """Una giornata della struttura n. i, che cambia da un giorno all'altro ma e' sempre quella: da un anno all'altro le
     visite della prima crescono, quelle della seconda calano, quelle della terza restano quasi uguali."""
@@ -658,26 +736,35 @@ def date_dei_periodi(oggi):
     return uscita
 
 
-def storico_di(oggi, strutture, pubblico='direzione'):
+def storico_di(oggi, strutture, pubblico='direzione', inizio={}):
     """Lo storico del giorno oggi, fatto dai giorni come lo fa il programma: i periodi con i confronti, 26 mesi e 13
-    settimane. strutture: {nome: di}, dove di(data) da' la giornata, o None prima che la struttura avesse numeri; con
-    cent None la cassa non si usava ancora."""
+    settimane. strutture: {nome: di}, dove di(data) da' la giornata, o None prima che la struttura usasse il programma;
+    con cent None la cassa non si usava ancora. Una struttura comincia dal primo appuntamento, o da inizio[nome] se il
+    programma prende quelli di prima per prove; se non ne ha mai avuti non ha ne' mesi, ne' settimane, ne' confronti."""
     uscita = []
     for nome, di in strutture.items():
         giorni, d = {}, mesi_prima(oggi.replace(day=1), 25)
         while d < oggi:
-            giorni[d] = di(d)
+            giorni[d] = di(d) or vuota(d)
             d += UN_GIORNO
-        dal = min(d for d in giorni if giorni[d])
+        dal = inizio.get(nome) or min((d for d, g in giorni.items() if any(
+            g[c] for c in ('fatti', 'non_presentati', 'disdetti', 'da_segnare'))), default=None)
+        cassa = max((d for d, g in giorni.items() if g['aperto'] and g['cent'] is None), default=date.min) + UN_GIORNO
+
+        def aperti(da, a):
+            return [d for d, g in giorni.items() if da <= d <= a and g['aperto']]
+
+        def coperto(da, a, quando):     # cominciato al piu' tardi il primo giorno aperto; se e' tutto chiuso no
+            return quando is not None and quando <= (aperti(da, a) or [date.min])[0]
 
         def somma(da, a, mese=False):
-            nel = [g for d, g in giorni.items() if da <= d <= a and g]
+            nel = [g for d, g in giorni.items() if da <= d <= a]
             s = {c: sum(g[c] or 0 for g in nel) for c in VOCI_GIORNO}
             stati = [s[c] for c in ('fatti', 'non_presentati', 'disdetti', 'da_segnare')] + [0]
             app = dict(zip(STATI, [sum(stati)] + stati))
             x = dict(da=da.isoformat(), a=a.isoformat(), giorni_aperti=s['aperto'], appuntamenti=app,
                      minuti_turno=s['turno'], minuti_occupati=s['occupati'])
-            if all(g['cent'] is not None for g in nel):
+            if coperto(da, a, cassa):
                 x['incassato'] = {'numero': s['pagamenti'], 'cent': s['cent']}
             if not mese:
                 occupazione = dict(minuti_turno=s['turno'], minuti_occupati=s['occupati'], mezze=s['mezze'],
@@ -693,21 +780,23 @@ def storico_di(oggi, strutture, pubblico='direzione'):
             x['incassi_metodo'] = dict({m: {'numero': 0, 'cent': 0} for m in METODI},
                                        pos={'numero': s['pagamenti'], 'cent': s['cent']})
             for base, date_base in zip(('prima', 'anno'), basi):
-                if date_base[0] >= dal:
+                if coperto(*date_base, dal):
                     x[base] = somma(*date_base)[0]
             periodi[k] = x
         mesi, settimane, ieri = [], [], oggi - UN_GIORNO
         for n in range(25, -1, -1):
             da = mesi_prima(oggi.replace(day=1), n)
-            if da <= ieri and fine_mese(da) >= dal:
-                mesi.append(somma(max(da, dal), min(fine_mese(da), ieri), True)[0])
+            a = min(fine_mese(da), ieri)
+            if dal and max(da, dal) <= a:
+                mesi.append(somma(dal if aperti(da, a) and not coperto(da, a, dal) else da, a, True)[0])
         for n in range(12, -1, -1):
             da = ieri - (ieri.weekday() + 7 * n) * UN_GIORNO
-            if da >= dal:
-                settimane.append(somma(da, min(da + 6 * UN_GIORNO, ieri), True)[0])
+            a = min(da + 6 * UN_GIORNO, ieri)
+            if dal and dal <= (aperti(da, a) or [da])[0]:
+                settimane.append(somma(da, a, True)[0])
         uscita.append({'nome': nome, 'periodi': periodi, 'mesi': mesi, 'settimane': settimane, 'giorni': [
             {'data': d.isoformat(), 'appuntamenti': somma(d, d, True)[0]['appuntamenti'],
-             'incassi': {'numero': (g or CHIUSO)['pagamenti'], 'cent': (g or CHIUSO)['cent'] or 0}}
+             'incassi': {'numero': g['pagamenti'], 'cent': g['cent'] or 0}}
             for d, g in giorni.items() if d >= mesi_prima(oggi.replace(day=1), 1)]})
     p = {'formato': 1, 'tipo': 'storico', 'pubblico': 'direzione', 'creato': oggi.isoformat() + 'T06:00',
          'prossimo': None, 'strutture': uscita}
@@ -793,39 +882,42 @@ def in_euro(cent, pagamenti):
 
 
 def attesa_mesi(quali, pubblico, chi, stretta):
-    """«Mese per mese» delle strutture quali, sommate: gli ultimi 13 mesi, dal piu' nuovo, o None senza mesi. Un mese
-    finito si confronta con quello prima e con lo stesso di un anno prima, se c'erano le stesse strutture e tutte per il
-    mese intero; quello in corso con gli stessi giorni, che stanno nel periodo «mese». Una che in un mese non ha aperto
-    in quel mese non c'e', se le altre hanno aperto."""
-    per = [{x['da'][:7]: x for x in st['mesi']} for st in quali]
-    mesi = sorted(set().union(*per))
+    """«Mese per mese» delle strutture quali, sommate: gli ultimi 13 mesi, dal piu' nuovo, o None senza mesi. Quello in
+    corso e quello scorso, che sono anche dei periodi, hanno i numeri e i confronti della striscia; i giorni aperti
+    invece da quando la struttura ha cominciato, a meno che la striscia non abbia delle visite di prima. Gli altri si
+    confrontano, se sono interi, con quello prima e con lo stesso di un anno prima. Una che in un mese non ha aperto in
+    quel mese non c'e', se le altre hanno aperto."""
+    blocchi = {m: {st['nome']: x for st in quali for x in st['mesi'] if x['da'][:7] == m}
+               for m in sorted({x['da'][:7] for st in quali for x in st['mesi']})}
+    mesi = list(blocchi)
     if not mesi:
         return None
-    blocchi = {m: [x[m] for x in per if m in x] for m in mesi}
-    blocchi = {m: [x for x in v if x['giorni_aperti']] or v for m, v in blocchi.items()}
-    somme = {m: insieme(v) for m, v in blocchi.items()}
+    somme = {m: sommati(v) for m, v in blocchi.items()}
     fine = date.fromisoformat(somme[mesi[-1]]['a'])
     in_corso = fine != fine_mese(fine)
+    periodi = {g['ora']['da'][:7]: g for g in (gruppo(quali, k) for k in ('mese', 'mese_scorso')) if g}
 
-    def confronto(m, quanti):
-        if in_corso and m == mesi[-1]:
-            return insieme([st['periodi']['mese'].get('prima' if quanti == 1 else 'anno') for st, x in zip(quali, per)
-                            if m in x])
-        altro = mesi_prima(date.fromisoformat(m + '-01'), quanti).isoformat()[:7]
-        return somme[altro] if altro in somme and all(
-            (x.get(m) in blocchi[m]) == (x.get(altro) in blocchi[altro]) for x in per) and all(
+    def di_prima(m, quanti):
+        if m in periodi:
+            return periodi[m]['prima' if quanti == 1 else 'anno']
+        altro = blocchi.get(mesi_prima(date.fromisoformat(m + '-01'), quanti).isoformat()[:7], {})
+        return confronto(blocchi[m], altro) if all(
             x['da'][8:] == '01' and x['a'] == fine_mese(date.fromisoformat(x['a'])).isoformat()
-            for x in blocchi[m] + blocchi[altro]) else None
+            for v in (blocchi[m], altro) for x in v.values() if x['giorni_aperti']) else None
 
     def nome(m):
         return NOMI_MESI[int(m[5:]) - 1].capitalize() + ('' if m[:4] == str(fine.year) else ' ' + m[:4])
 
     misure = ('visite', 'incasso' if pubblico == 'direzione' else 'occupazione_perc')
-    dal = {m: min(x['da'] for x in v) for m, v in blocchi.items()}
+    dal = {m: x['da'] for m, x in somme.items()}
+    anche_prima = {g['data'][:7] for st in quali for g in st['giorni'] if g['appuntamenti']['fatti']
+                   and not any(x['da'] <= g['data'] for x in st['mesi'])}
     righe = []
     for m in mesi[:-14:-1]:
-        ora = valori(somme[m])
-        righe.append((m, ora, *[{k: crescita(ora, valori(confronto(m, n)), k) for k in misure} for n in (1, 12)]))
+        ora = valori(periodi[m]['ora'] if m in periodi else somme[m])
+        if m not in anche_prima:
+            ora['giorni'] = somme[m]['giorni_aperti']
+        righe.append((m, ora, *[{k: crescita(ora, valori(di_prima(m, n)), k) for k in misure} for n in (1, 12)]))
     con_anno = [k for k in misure if any(anno[k] for _, _, _, anno in righe) and not stretta]
     if stretta:
         tabella = [['Mese'] + [MISURE[k][0] for k in misure]] + [
@@ -845,17 +937,22 @@ def attesa_mesi(quali, pubblico, chi, stretta):
         frasi.append(nome(mesi[-1]) + ' non è finito' + (
             ': è confrontato con %s degli altri mesi.' % ('il primo giorno' if fine.day == 1
                                                          else 'i primi %d giorni' % fine.day)
-            if confronto(mesi[-1], 1) or confronto(mesi[-1], 12) else '.'))
+            if di_prima(mesi[-1], 1) or di_prima(mesi[-1], 12) else '.'))
     guardati = mesi[-25 if con_anno else -14:]      # quelli in tabella e quelli con cui si confrontano
     primo = guardati[0]
     if dal[primo][8:] != '01':
         frasi.append('%s comincia dal %d: non si confronta con un mese intero.' % (nome(primo), int(dal[primo][8:])))
     manca = []
-    for st, x in zip(quali, per):
-        if x and min(y['da'] for y in x.values()) > dal[primo]:
-            d = date.fromisoformat(min(y['da'] for y in x.values()))
+    for st in quali:
+        inizio, soldi = [min((x['da'] for x in st['mesi'] if c in x), default='') for c in ('da', 'incassato')]
+        if inizio > dal[primo]:
+            d = date.fromisoformat(inizio)
             manca.append('%s ha numeri dal %d %s %d' % (st['nome'], d.day, NOMI_MESI[d.month - 1], d.year))
-        chiusi = [nome(m).lower() for m in guardati if m in x and x[m] not in blocchi[m]]
+        # chi segna i pagamenti da dopo il suo primo mese, se un'altra li segnava gia'
+        if soldi > max(inizio, dal[primo]) and any(incassano(blocchi[m]) for m in guardati if m < soldi[:7]):
+            manca.append('%s ha gli incassi da %s %s' % (st['nome'], NOMI_MESI[int(soldi[5:7]) - 1], soldi[:4]))
+        chiusi = [nome(m).lower() for m in guardati if st['nome'] in blocchi[m]
+                  and st['nome'] not in lavorano(blocchi[m]) != set()]
         if chiusi:
             manca.append('%s non ha aperto in %s' % (st['nome'], ' e in '.join(chiusi)))
     if manca:
@@ -867,19 +964,24 @@ def attesa_mesi(quali, pubblico, chi, stretta):
 
 
 def attesa_giorni(quali, pubblico, x=None):
-    """«Giorno per giorno» delle strutture quali, sommate, ognuna da quando ha cominciato: le visite delle ultime 7
-    settimane e, con x (il periodo), i numeri di ogni suo giorno, dal piu' nuovo. Prima che almeno una segnasse i
-    pagamenti, gli incassi di un giorno sono «—»."""
+    """«Giorno per giorno» delle strutture quali, sommate: le visite delle ultime 7 settimane e, con x (il periodo), i
+    numeri di ogni suo giorno, dal piu' nuovo. Di ognuna ogni giorno da quando ha cominciato e, prima, quelli che hanno
+    un appuntamento o un pagamento. Gli incassi di un giorno sono di chi li segnava, «—» se nessuna. None se non c'e'
+    niente."""
     per = {}
     for st in quali:
         for g in st['giorni']:
-            if not st['mesi'] or g['data'] >= st['mesi'][0]['da']:
-                per.setdefault(date.fromisoformat(g['data']), []).append(g)
-    visite = {d: sum(g['appuntamenti']['fatti'] for g in v) for d, v in per.items()}
-    # una settimana di cui c'e' solo una domenica senza visite non si mostra
-    lunedi = sorted({d - d.weekday() * UN_GIORNO for d in visite if d.weekday() < 6 or visite[d]})[:-8:-1]
+            if g['appuntamenti']['totale'] or 'incassi' in g and g['incassi']['numero'] \
+                    or any(m['da'] <= g['data'] for m in st['mesi']):
+                per.setdefault(date.fromisoformat(g['data']), {})[st['nome']] = g
+    visite = {d: sum(g['appuntamenti']['fatti'] for g in v.values()) for d, v in per.items()}
+    # non si mostra la settimana cominciata prima dei giorni del pacchetto, che e' solo un pezzo, ne' una di cui c'e'
+    # solo una domenica senza visite
+    primo = date.fromisoformat(min(g['data'] for st in quali for g in st['giorni']))
+    lunedi = sorted({d - d.weekday() * UN_GIORNO for d in visite if d.weekday() < 6 or visite[d]})
+    lunedi = [d for d in lunedi if d >= primo][:-8:-1]
     settimane = [[visite.get(d + n * UN_GIORNO) for n in range(7)] for d in lunedi]
-    colonne, massimo = 6 + any(s[6] for s in settimane), max(n or 0 for s in settimane for n in s)
+    colonne, massimo = 6 + any(s[6] for s in settimane), max((n or 0 for s in settimane for n in s), default=0)
 
     def casella(n):
         return '' if n is None else '– n0' if not n else '%s n%d' % (
@@ -887,36 +989,32 @@ def attesa_giorni(quali, pubblico, x=None):
 
     tabelle = [[['dal'] + [g[:3] for g in GIORNI[:colonne]] + ['totale']] + [
         ['%d %s' % (d.day, NOMI_MESI[d.month - 1][:3])] + [casella(n) for n in s[:colonne]]
-        + [intero(sum(n or 0 for n in s))] for d, s in zip(lunedi, settimane)]]
-    if x:
-        ogni = [['Giorno', 'Visite', 'Non presentati'] + ['Incassato'] * (pubblico == 'direzione')]
-        if pubblico == 'direzione':
-            cassa = min([m['da'] for st in quali for m in st['mesi'] if 'incassato' in m]
-                        + [g['data'] for st in quali for g in st['giorni'] if g['incassi']['numero']] + ['9999'])
-        for d in sorted(per, reverse=True):
-            if not x['da'] <= d.isoformat() <= x['a']:
-                continue
-            riga = ['%s %d/%d' % (GIORNI[d.weekday()][:3], d.day, d.month), intero(visite[d]),
-                    intero(sum(g['appuntamenti']['non_presentati'] for g in per[d]))]
+        + [intero(sum(n or 0 for n in s))] for d, s in zip(lunedi, settimane)]] if lunedi else []
+    ogni = []
+    for d in sorted(per, reverse=True):
+        if x and x['da'] <= d.isoformat() <= x['a']:
+            ogni.append(['%s %d/%d' % (GIORNI[d.weekday()][:3], d.day, d.month), intero(visite[d]),
+                         intero(sum(g['appuntamenti']['non_presentati'] for g in per[d].values()))])
             if pubblico == 'direzione':
-                riga.append('—' if d.isoformat() < cassa else in_euro(*[sum(g['incassi'][c] for g in per[d])
-                                                                        for c in ('cent', 'numero')]))
-            ogni.append(riga)
-        tabelle.append(ogni)
-    return carta('Le visite, settimana per settimana', tabelle, ['I numeri di ogni giorno'] if x else [])
+                soldi = [per[d][st['nome']]['incassi'] for st in quali
+                         if st['nome'] in per[d] and d in incassi_saputi(st)]
+                ogni[-1].append(in_euro(*[sum(s[c] for s in soldi) for c in ('cent', 'numero')]) if soldi else '—')
+    if ogni:
+        tabelle.append([['Giorno', 'Visite', 'Non presentati'] + ['Incassato'] * (pubblico == 'direzione')] + ogni)
+    return carta('Le visite, settimana per settimana', tabelle, ['I numeri di ogni giorno'] * bool(ogni)) if tabelle \
+        else None
 
 
-def attesa_altri(xs, k):
-    """«Altri numeri» di xs, i blocchi del periodo k di ogni struttura."""
-    def somma(blocchi):
-        return {'giorni': max(x['giorni_aperti'] for x in blocchi), 'interventi': sum(
-            x['interventi']['fatti'] for x in blocchi), 'mezze_senza_medico': sum(x['libere'] for x in blocchi),
-            'disdetti': sum(x['appuntamenti']['disdetti'] for x in blocchi)}
+def attesa_altri(g, k):
+    """«Altri numeri» di g, il gruppo() del periodo k."""
+    def conta(x):
+        return {'giorni': x['giorni_aperti'], 'interventi': x['interventi']['fatti'], 'mezze_senza_medico': x['libere'],
+                'disdetti': x['appuntamenti']['disdetti']}
 
-    basi = [b for b in ('prima', 'anno') if all(b in x for x in xs)]
-    ora, confronti = somma(xs), {b: somma([x[b] for x in xs]) for b in basi}
-    testa = ['Che cosa', 'adesso'] + [su(k, xs[0][b]) if b == 'prima' else ANNO for b in basi]
-    return carta(tratto(xs[0]), [[testa] + [
+    basi = [b for b in ('prima', 'anno') if g[b]]
+    ora, confronti = conta(g['ora']), {b: conta(g[b]) for b in basi}
+    testa = ['Che cosa', 'adesso'] + [su(k, g[b]) if b == 'prima' else ANNO for b in basi]
+    return carta(tratto(g['ora']), [[testa] + [
         [nome, intero(ora[c])] + [in_pillola(crescita(ora, confronti[b], c)) for b in basi]
         for c, nome in (('interventi', 'Interventi di sala'), ('mezze_senza_medico', 'Mezze giornate senza medico'),
                         ('disdetti', 'Disdetti'))]])
@@ -924,7 +1022,8 @@ def attesa_altri(xs, k):
 
 def attesa_pagati(xs):
     """«Come hanno pagato» di xs, i blocchi del periodo di ogni struttura (solo la Direzione)."""
-    n, cent = [{m: sum(x['incassi_metodo'][m][c] for x in xs) for m in METODI} for c in ('numero', 'cent')]
+    n, cent = [{m: sum(x['incassi_metodo'][m][c] for x in xs if 'incassi_metodo' in x) for m in METODI}
+               for c in ('numero', 'cent')]
     usati, tutto = [m for m in METODI if n[m]], sum(cent.values())
     if not usati:
         return carta(tratto(xs[0]), [], ['nessun pagamento nel periodo'])
@@ -970,16 +1069,18 @@ def attesa_stanze(quali, k, chi, stretta):
 
 
 def attesa_carte(storico, k, i=0, stretta=False):
-    """Le schede sotto la crescita nella vista del periodo k (None: Oggi), per la voce n. i del menu (0: tutte)."""
+    """Le schede sotto la crescita nella vista del periodo k (None: Oggi), per la voce n. i del menu (0: tutte). I mesi
+    e i giorni sono di tutte, le altre di chi in quel periodo c'e'."""
     quali, pubblico = [storico['strutture'][i - 1]] if i else storico['strutture'], storico['pubblico']
     chi = quali[0]['nome'] if len(quali) == 1 else None
     attese = dict.fromkeys(CARTE_ID)
+    con = [st for st in quali if k and del_periodo(st, k)]
     if k is None:
         attese['giorni'] = attesa_giorni(quali, pubblico)
-    elif k in quali[0]['periodi']:
-        xs = [st['periodi'][k] for st in quali]
+    elif con:
+        xs = [del_periodo(st, k) for st in con]
         attese.update(mesi=attesa_mesi(quali, pubblico, chi, stretta), giorni=attesa_giorni(quali, pubblico, xs[0]),
-                      altri=attesa_altri(xs, k), stanze=attesa_stanze(quali, k, chi, stretta),
+                      altri=attesa_altri(gruppo(quali, k), k), stanze=attesa_stanze(con, k, chi, stretta),
                       pagati=attesa_pagati(xs) if pubblico == 'direzione' else None)
     return attese
 
@@ -1000,6 +1101,18 @@ def diverse(viste, attese):
                     [[len(t) for t in x[p]] for x in (vista, attesa)])
                 for p in attesa if vista[p] != attesa[p]}
     return uscita
+
+
+def non_torna(viste, striscia, mese):
+    """Quello che nella pagina non torna da se', senza guardare i dati: i numeri di ogni giorno sommano a quelli della
+    striscia, e nei mesi la riga mese (il suo nome, o None) ha gli stessi numeri."""
+    numeri, ogni = {MISURE[x[0]][0]: x[1] for x in striscia}, viste['giorni']['tabelle'][-1][1:]
+    soldi = [int(re.sub(r'\D', '', r[3].split('€')[0])) for r in ogni if r[3:] not in ([], ['—'])]
+    somma = {'Visite': intero(sum(int(r[1].replace('.', '')) for r in ogni)),
+             'Incassi': scritto(sum(soldi) if soldi else None, 'incasso')}
+    testa, *righe = viste['mesi']['tabelle'][0] if viste['mesi'] else [[]]
+    letti = [('giorni', somma)] + [('mesi', dict(zip(testa, r))) for r in righe if r[0] == mese]
+    return [(c, x, numeri) for c, x in letti if any(x.get(m, n) != n for m, n in numeri.items())]
 
 
 def con_stanze(storico):
@@ -1104,38 +1217,32 @@ def al_giorno(n, k):
 def punti_attesi(storico, k, i=0):
     """I punti della linea nella vista del periodo k, calcolati qui dallo storico, per la voce n. i del menu (0: tutte):
     di ognuno (il nome, i nomi corti [su PC, sul telefono, un anno prima], il blocco, quello di un anno prima o None)."""
-    tutte = [st for st in storico['strutture'] if k in st['periodi']]
+    tutte = [st for st in storico['strutture'] if del_periodo(st, k)]
     quali, uscita = [storico['strutture'][i - 1]] if i else tutte, []
     fine = quali[0]['periodi'][k]['a']
     corto = lambda d: NOMI_MESI[int(d[5:7]) - 1][:3]                                            # noqa: E731
 
-    def somma(blocchi):         # chi in quel tempo non ha mai aperto non c'e'; se erano chiuse tutte restano i loro zeri
-        return insieme([x for x in blocchi if x['giorni_aperti']] or blocchi)
-
     if k.startswith('settimana') or len({x['da'][:7] for st in tutte for x in st['mesi']}) < 6:
         for lunedi in sorted({x['da'] for st in quali for x in st['settimane'] if x['a'] <= fine}):
-            x = somma([x for st in quali for x in st['settimane'] if x['da'] == lunedi])
+            x = sommati({st['nome']: x for st in quali for x in st['settimane'] if x['da'] == lunedi})
             primo, ultimo = '%d %s' % (int(x['da'][8:]), corto(x['da'])), '%d %s' % (int(x['a'][8:]), corto(x['a']))
             su_pc = primo if x['da'] == x['a'] else '%s–%s' % (
                 primo.split()[0] if corto(x['da']) == corto(x['a']) else primo, ultimo)
             uscita.append(('Settimana ' + tratto(x), [su_pc, primo, None], x, None))
         return uscita
-    in_corso = quali[0]['periodi']['mese'] if 'mese' in quali[0]['periodi'] else {'da': ''}
+    in_corso = gruppo(quali, 'mese')
     for m in sorted({x['da'][:7] for st in quali for x in st['mesi'] if x['da'][:7] <= fine[:7]})[-13:]:
         prima = '%d%s' % (int(m[:4]) - 1, m[4:])
-        ora, base = ([(st['nome'], x) for st in quali for x in st['mesi'] if x['da'][:7] == q] for q in (m, prima))
+        ora, base = [{st['nome']: x for st in quali for x in st['mesi'] if x['da'][:7] == q} for q in (m, prima)]
         nome = NOMI_MESI[int(m[5:]) - 1].capitalize()
-        if m == in_corso['da'][:7]:             # il mese in corso si confronta con gli stessi giorni, se li hanno tutte
-            nome = tratto(in_corso)
-            base = [(st['nome'], st['periodi']['mese']['anno']) for st in quali if 'anno' in st['periodi']['mese']]
-            base = base if len(base) == len(quali) else []
-        # un anno prima c'e' se nei due mesi erano aperte le stesse strutture, tutte dal primo del mese; se quest'anno
-        # erano chiuse tutte si vede lo stesso, senza una crescita
-        aperte = [[n for n, x in y if x['giorni_aperti']] for y in (ora, base)]
-        intere = all(x['da'].endswith('-01') for _, x in ora + base if x['giorni_aperti'])
-        si_vede = base and intere and (aperte[0] == aperte[1] or not aperte[0])
+        if in_corso and m == in_corso['ora']['da'][:7]:         # si confronta con gli stessi giorni
+            nome, anno = tratto(in_corso['ora']), in_corso['anno']
+        else:       # un anno prima c'e' se nei due mesi erano aperte le stesse, tutte dal primo; se quest'anno erano
+            #         chiuse tutte si vede lo stesso, senza una crescita
+            intere = all(x['da'].endswith('-01') for v in (ora, base) for x in v.values() if x['giorni_aperti'])
+            anno = confronto(ora, base) if intere else None
         uscita.append(('%s %s' % (nome, m[:4]), [NOMI_MESI[int(m[5:]) - 1], corto(m), '%s %s' % (corto(m), prima[:4])],
-                       somma([x for _, x in ora]), somma([x for _, x in base]) if si_vede else None))
+                       sommati(ora), anno))
     return uscita
 
 
@@ -1200,6 +1307,8 @@ def scegli_misura(pg, m):
 def controlla_linea(pg, storico, k, i=0, tel=False):
     """La linea della vista che c'e' (il periodo k, la voce n. i delle strutture), premendo i suoi numeri uno a uno: ogni
     punto, i due numeri in fondo e le altezze disegnate sono quelli che calcola la prova. Da' quello che non torna."""
+    if not gruppo([storico['strutture'][i - 1]] if i else storico['strutture'], k):     # nessun dato del periodo
+        return {'striscia': testo_di(pg, '#striscia')} if testo_di(pg, '#striscia') else {}
     if not punti_attesi(storico, k, i):         # nemmeno un punto: niente linea, e c'e' scritto
         detto = testo_di(pg, '#striscia .nota')
         return {} if detto == SENZA_PUNTI and not pg.evaluate(LINEA) else {'senza punti': detto}
@@ -1675,9 +1784,9 @@ with sync_playwright() as p:
     for r in fermi:
         r.continue_()
     pg.wait_for_selector('#vista[aria-busy="false"]')
-    ok('arrivato lo storico, la vista Settimana scorsa si disegna da sola',
-       pg.locator('#striscia').count() == 1 and 'carico i dati' not in testo_di(pg, '#vista')
-       and voci(pg, '.lato [aria-label="Periodo"]')[1] == ['Settimana scorsa'], testo_di(pg, '#vista')[:200])
+    controlla_periodo(pg, storico, 'settimana_scorsa', 'arrivato lo storico, la vista si disegna da sola')
+    scelto = voci(pg, '.lato [aria-label="Periodo"]')[1]
+    ok('e nel menu è ancora scelta Settimana scorsa', scelto == ['Settimana scorsa'], scelto)
     pg.unroute('**/dati/storico-direzione.json')
 
     # --------------------------------------------------------------------------------- oggi_contro_la_settimana_prima
@@ -1834,16 +1943,19 @@ with sync_playwright() as p:
         visti[k] = controlla_periodo(pg, inv, k, 'senza confronti')
     ok('senza confronti: Settimana, 6,2% di non presentati a Centro Nord (1 su 16, arrotondato come il Riepilogo), '
        '50,0% a Centro Sud, 18,2% insieme (4 su 22, dalle somme); con 0 minuti di turno le stanze sono «—»; 12000 '
-       'centesimi «120 €»',
+       'centesimi «120 €», e «—» dove non si è mai segnato un pagamento',
        visti['settimana']['crescita'] == [['Centro Nord', '15', '120 €', '6,2%', '37,9%'],
-                                          ['Centro Sud', '3', '0 €', '50,0%', '—'],
+                                          ['Centro Sud', '3', '—', '50,0%', '—'],
                                           ['Tutte insieme', '18', '120 €', '18,2%', '37,9%']], visti['settimana'])
-    ok('senza confronti: Settimana scorsa, 8077 centesimi sono «81 €» e, dove nessuno doveva venire, i non presentati '
-       '«—»',
-       visti['settimana_scorsa']['crescita'][:2] == [['Centro Nord', '1', '81 €', '0,0%', '37,9%'],
-                                                     ['Centro Sud', '0', '0 €', '—', '—']], visti['settimana_scorsa'])
-    ok('senza confronti: nessuna crescita, nessuna frase, nessuna riga su chi manca',
-       all(not any(x[3] for x in v['striscia']) and v['frase'] is v['manca'] is None for v in visti.values()), visti)
+    ok('senza confronti: Settimana scorsa, 8077 centesimi sono «81 €»; Centro Sud, che non ha ancora avuto niente, '
+       '«nessun dato del periodo»',
+       visti['settimana_scorsa']['crescita'] == [
+           ['Centro Nord', '1', '81 €', '0,0%', '37,9%'], ['Centro Sud', 'nessun dato del periodo'],
+           ['Tutte insieme', '1', '81 €', '0,0%', '37,9%']], visti['settimana_scorsa'])
+    sotto = 'Centro Sud non segna i pagamenti: negli incassi non c\'è.'
+    ok('senza confronti: nessuna crescita e nessuna frase; sotto solo chi non segna i pagamenti, dove ha dei numeri',
+       all(not any(x[3] for x in v['striscia']) and v['frase'] is None for v in visti.values())
+       and [v['manca'] for v in visti.values()] == [sotto, None] * 2, visti)
     # gli euro: oltre 2^46 · 100 centesimi cent / 100 puo' sbagliare, e la pagina scrive «—»; un conteggio oltre il piu'
     # grande intero esatto anche (due strutture con 2^53 - 1 visite)
     minuti, tante = {'minuti_turno': 60, 'minuti_occupati': 30, 'mezze': 2, 'libere': 0}, (2 ** 53 - 1, 0, 0, 0, 0)
@@ -2008,8 +2120,7 @@ with sync_playwright() as p:
 
     # ------------------------------------------------------------------------------------- chiusa_per_tutto_il_periodo
     # Settimana scorsa e' dal 7 al 13 dicembre, quella prima dal 30 novembre al 6: aperta, una struttura fa 60 visite alla
-    # settimana, e un anno fa 48. La riga di tutte insieme, la frase e la riga sotto sono scritte a mano. Il programma un
-    # confronto senza giorni aperti non lo manda; se c'e', la pagina fa lo stesso
+    # settimana, e un anno fa 48. La riga di tutte insieme, la frase e la riga sotto sono scritte a mano
     def ferma_dal(da, a):
         return lambda d: dict(CHIUSO) if da <= d <= a else cresce(d)
 
@@ -2021,30 +2132,24 @@ with sync_playwright() as p:
                '50,0%', '—', '=0,0punti poco']
     in_piu = '36 visite e 3.600 € in più di un anno fa. Crescono Centro Nord, Centro Sud e Poliambulatorio Mare.'
     non_ha = 'Centro Nord in questo periodo non ha aperto' + senza_confronto
-    in_quei_giorni = 'Sulla settimana prima manca Centro Nord, che in quei giorni non ha numeri.'
-    for detto, strutture_di, come_il_programma, riga, frase, manca in (
-            ('una', [adesso, cresce, cresce], True, senza, None, non_ha),
-            ('due', [adesso, adesso, cresce], True, ['60', '—', '—', '6.000 €'] + senza[4:], None,
+    in_tutte_e_due = (['120', '=0,0%0 poco', '—', '12.000 €', '=0,0%0 € poco', '—', '9,1%', '=0,0punti poco', '—',
+                       '50,0%', '=0,0punti poco', '—'],
+                      'Le stesse visite della settimana prima. Restano quasi uguali Centro Sud e Poliambulatorio Mare.',
+                      'Su un anno fa manca Centro Nord, che in questo periodo non ha aperto.')
+    for detto, strutture_di, riga, frase, manca in (
+            ('una', [adesso, cresce, cresce], senza, None, non_ha),
+            ('due', [adesso, adesso, cresce], ['60', '—', '—', '6.000 €'] + senza[4:], None,
              'Centro Nord e Centro Sud in questo periodo non hanno aperto' + senza_confronto),
-            ('una, solo nella settimana prima', [allora, cresce, cresce], True, un_anno, in_piu, in_quei_giorni),
-            ('una, solo nella settimana prima, con il confronto a zero', [allora, cresce, cresce], False, un_anno, in_piu,
-             in_quei_giorni),
-            ('una, anche nella settimana prima', [sempre, cresce, cresce], True, senza, None, non_ha),
-            ('una, anche nella settimana prima, con il confronto a zero', [sempre, cresce, cresce], False,
-             ['120', '=0,0%0 poco', '—', '12.000 €', '=0,0%0 € poco', '—', '9,1%', '=0,0punti poco', '—', '50,0%',
-              '=0,0punti poco', '—'],
-             'Le stesse visite della settimana prima. Restano quasi uguali Centro Sud e Poliambulatorio Mare.',
-             'Su un anno fa manca Centro Nord, che in questo periodo non ha aperto.'),
-            ('tutte', [adesso] * 3, True, ['0', '—', '—', '0 €'] + ['—'] * 8, None, None),
+            ('una, solo nella settimana prima', [allora, cresce, cresce], un_anno, in_piu,
+             'Sulla settimana prima manca Centro Nord, che in quei giorni non ha numeri.'),
+            ('una, anche nella settimana prima', [sempre, cresce, cresce], *in_tutte_e_due),
+            # da piu' delle 13 settimane dello storico: i pagamenti li segnava, e i suoi incassi sono 0, non «—»
+            ('una, da giugno', [ferma_dal(date(2026, 6, 1), domenica), cresce, cresce], *in_tutte_e_due),
+            ('tutte', [adesso] * 3, ['0', '—', '—', '0 €'] + ['—'] * 8, None, None),
             ('una, e nessuna ha con che cosa confrontarsi',
-             [lambda d: dict(CHIUSO) if d >= lunedi else None, dal(lunedi), dal(lunedi)], True,
+             [lambda d: dict(CHIUSO) if d >= lunedi else dal(date(2026, 12, 5))(d), dal(lunedi), dal(lunedi)],
              ['120', '12.000 €', '9,1%', '50,0%'], None, None)):
         s = storico_di(VENERDI, dict(zip(TRE, strutture_di)))
-        for st in s['strutture']:
-            for x in st['periodi'].values():
-                for base in ('prima', 'anno'):
-                    if come_il_programma and base in x and not x[base]['giorni_aperti']:
-                        del x[base]
         q = con_storico(br, err, s)
         scheda(q, 2)
         v = controlla_periodo(q, s, 'settimana_scorsa', 'chiusa_per_tutto_il_periodo, ' + detto)
@@ -2154,6 +2259,9 @@ with sync_playwright() as p:
        'presentati a Poliambulatorio Mare e gli incassi su un anno fa di tutte sono «—»',
        nord[5].startswith('▲') and nord[6] == '—' and sud[10:] == ['—'] * 3 and mare[1] == '0'
        and mare[7:10] == ['—'] * 3 and insieme_tre[6] == '—', v['crescita'])
+    ok('numero_che_manca: Poliambulatorio Mare, che segna i pagamenti e non ne ha avuti, ha 0 €, e nel gruppo conta',
+       mare[4:7] == ['0 €', '▼−100,0%−14.000 € male', '▼−100,0%−15.000 € male']
+       and insieme_tre[4:6] == ['30.000 €', '▼−28,6%−12.000 € male'], (mare, insieme_tre))
     ok('numero_che_manca: la frase parla solo delle visite', re.match(r'150 visite in meno di un anno fa\. ', v['frase']),
        v['frase'])
     for i, k, sotto in ((1, 'incasso', ['su novembre']), (2, 'occupazione_perc', []), (3, 'non_presentati_perc', [])):
@@ -2381,21 +2489,21 @@ with sync_playwright() as p:
         [['Struttura per struttura', 'I prossimi giorni', 'Giorno per giorno'],
          ['Oggi, struttura per struttura', 'I prossimi giorni, struttura per struttura', 'Visite di ogni giorno'],
          0]], nomi_visti)
-    # un foglio A4 in piedi e' piu' stretto della tabella larga: la vista si rifa' prima di stampare, e dopo torna com'era
-    q.evaluate("""() => { window.fogli = []; window.carta = matchMedia('print');
-        carta.addEventListener('change', e => fogli.push([e.matches, !document.querySelector('.schede-strutture')])); }""")
-    q.pdf(format='A4')
-    ok('ascolto_e_stampa: su un foglio A4 in piedi al posto della tabella larga, che non ci sta, c\'è quella stretta',
-       q.evaluate('fogli') == [[True, False], [False, True]], q.evaluate('fogli'))
-    q.evaluate('() => { fogli.length = 0; }')
-    q.pdf(format='A4', landscape=True)
-    ok('ascolto_e_stampa: su un foglio coricato, dove ci sta, resta quella larga',
-       q.evaluate('fogli') == [[True, True], [False, True]], q.evaluate('fogli'))
+    # la vista si rifa' prima di stampare, larga quanto un A4 in piedi qualunque sia il foglio, e poi quando e' finita
+    q.evaluate("""() => { const v = document.querySelector('#vista'), rifai = v.replaceChildren; let quante = 0;
+        window.fogli = [];
+        v.replaceChildren = (...parti) => { quante += 1; rifai.apply(v, parti); };
+        for (const quando of ['beforeprint', 'afterprint']) addEventListener(quando, () =>
+            fogli.push([quante, !document.querySelector('.schede-strutture')])); }""")
+    for coricato in (False, True):
+        q.pdf(format='A4', landscape=coricato)
+    in_piedi, dopo, coricata, fine = q.evaluate('fogli')
+    ok('ascolto_e_stampa: per la stampa la vista si rifà una volta sola, su un foglio in piedi o coricato, con la '
+       'tabella stretta, che ci sta sempre; mentre si stampa sta ferma, e dopo torna com\'era',
+       [in_piedi, dopo] == [[1, False], [2, True]] and [coricata[1], fine] == [False, [coricata[0] + 1, True]],
+       (in_piedi, dopo, coricata, fine))
     scuro = q.evaluate('getComputedStyle(document.body).color')
-    # Firefox copia la pagina larga com'e' nella finestra, senza dirle com'e' il foglio: qui lo fa anche Chromium
-    q.evaluate('() => { fogli.length = 0; }')
     q.emulate_media(media='print')
-    aspetta(q, '.schede-strutture')
     cornice = [q.locator(s).is_visible() for s in ('.lato', '.alto', '.telefono', '.basso', '#vista')]
     riga, colore = q.evaluate("""() => [getComputedStyle(document.querySelector('#crescita tr')).breakInside,
         getComputedStyle(document.body).color]""")
@@ -2403,10 +2511,6 @@ with sync_playwright() as p:
        'e i colori sono quelli chiari anche con l\'aspetto scuro',
        cornice == [False] * 4 + [True] and riga == 'avoid' and colore == 'rgb(18, 36, 74)' != scuro,
        (cornice, riga, colore, scuro))
-    q.emulate_media(media='null')
-    aspetta(q, 'section#crescita')
-    ok('ascolto_e_stampa: dove il foglio non si sa (Firefox) c\'è quella stretta, e dopo torna la larga',
-       q.evaluate('fogli') == [[True, False], [False, True]], q.evaluate('fogli'))
     q.context.close()
     q = con_storico(br, err, storico_di(primo, TRE))
     scheda(q, 3)
@@ -2496,6 +2600,19 @@ with sync_playwright() as p:
         ok('tastiera: «Aggiorna» con Invio, a lettura finita il fuoco ' + detto,
            q.evaluate(fuoco)[0] == ('mese' if altrove else 'aggiorna'), q.evaluate(fuoco))
     q.context.close()
+    # la tabella larga ha un bottone per struttura, quella stretta no: il fuoco resta sullo stesso comando
+    q, visti = con_storico(br, err, tre['direzione']), {}
+    for sel in ('#giorni summary', '.linea', '#striscia [data-misura=incasso]'):
+        q.focus(sel)
+        for detto, fai in (('1330 px', lambda: q.set_viewport_size({'width': 1330, 'height': 900})),
+                           ('1440 px', lambda: q.set_viewport_size({'width': 1440, 'height': 900})),
+                           ('stampa', lambda: q.pdf(format='A4'))):
+            fai()
+            aspetta(q, '.schede-strutture' if detto == '1330 px' else 'section#crescita')
+            visti[sel, detto] = q.evaluate('s => document.querySelector(s) === document.activeElement', sel)
+    ok('tastiera: se la finestra cambia, e dopo la stampa, il fuoco resta su «I numeri di ogni giorno», sulla linea o '
+       'sul numero dov\'era', all(visti.values()), [k for k in visti if not visti[k]])
+    q.context.close()
 
     # con le sole icone il nome si legge accanto: un title sarebbe un attributo fatto con i dati
     q = con_storico(br, err, tre['direzione'], larga=1024, alta=380)
@@ -2535,7 +2652,8 @@ with sync_playwright() as p:
     # ------------------ mesi_come_i_dati, giorni_come_i_dati, altri_come_i_dati, pagati_come_i_dati, stanze_come_i_dati
     def come_i_dati(q, s, prova, stretta=False):
         """In ogni periodo, per tutte insieme e per ogni struttura, le schede sotto la crescita sono quelle che la prova
-        calcola dallo storico s. stretta: sul telefono, dove pero' una tabella larga che ci sta resta larga."""
+        calcola dallo storico s, e tornano da se'. stretta: sul telefono, dove pero' una tabella larga che ci sta resta
+        larga."""
         trovate = {c: [] for c in CARTE_ID}
         for i, k in enumerate(PERIODI, 1):
             scheda(q, i)
@@ -2547,10 +2665,16 @@ with sync_playwright() as p:
                                and viste[c]['tabelle'][0][0] == larghe[c]['tabelle'][0][0]})
                 for c, che in diverse(viste, attese).items():
                     trovate[c].append((k, n, che))
+                striscia = q.evaluate(LEGGI)['striscia']
+                for c, *che in non_torna(viste, striscia, k.startswith('mese') and NOMI_MESI[int(
+                        s['strutture'][0]['periodi'][k]['da'][5:7]) - 1].capitalize()) if striscia else ():
+                    trovate[c].append((k, n, 'non torna da se\'', che))
         pagati = 'ogni modo di pagamento con la sua parte, e il totale' if s['pubblico'] == 'direzione' \
             else 'al Reparto la scheda non c\'è'
-        for c, detto in zip(CARTE_ID, ('gli ultimi 13 mesi con le loro crescite, e la nota',
-                                       'le settimane con i loro colori, e i numeri di ogni giorno',
+        for c, detto in zip(CARTE_ID, ('gli ultimi 13 mesi con le loro crescite, e la nota; quello del periodo è come '
+                                       'la striscia',
+                                       'le settimane con i loro colori, e i numeri di ogni giorno, che sommano alla '
+                                       'striscia',
                                        'interventi, mezze giornate senza medico e disdetti', pagati,
                                        'ogni stanza con le sue crescite, mai sommate')):
             ok('%s_come_i_dati, %s: %s' % (c, prova, detto), not trovate[c], (len(trovate[c]), trovate[c][:1]))
@@ -2624,19 +2748,29 @@ with sync_playwright() as p:
     ok('giorni: prima che la struttura segnasse i pagamenti l\'incassato è «—», dopo una domenica è 0,00 €; per tutte '
        'insieme la somma di quelle che li segnano', visti == [due_insieme, da_sola], visti)
     q.context.close()
+    # e un pagamento di prova di 80 € il 2 novembre: vale per il suo giorno, non per quelli dopo. Un'altra li segna
+    # davvero da quel giorno, un lunedi': la domenica prima non si sanno ancora
+    nov_2 = date(2026, 11, 2)
+    s = storico_di(VENERDI, {
+        'Centro Nord': lambda d: uguale(d, pagamenti=1, cent=8000) if d == nov_2 else dal_10['Centro Nord'](d),
+        'Centro Sud': lambda d: uguale(d) if d >= nov_2 else uguale(d, pagamenti=0, cent=None)})
+    q, visti = con_storico(br, err, s), []
+    for i, n in ((3, 1), (4, 1), (4, 2)):
+        scheda(q, i)
+        scegli(q, n)
+        visti.append([r[-1] for r in leggi_carta(q, 'giorni')['tabelle'][1][1:]])
+    ok('giorni: un pagamento di prova di 80 € il 2 novembre è nel suo giorno, e fino al 9 dicembre gli incassi sono '
+       '«—», mai «0,00 €»', visti[:2] == [da_sola, ['—'] * 28 + ['80,00 €1 pagamento', '—']], visti)
+    da_lunedi_2 = ['0,00 €0 pagamenti' if g in (8, 15, 22, 29) else '1.000,00 €10 pagamenti' for g in range(30, 1, -1)]
+    ok('giorni: chi segna i pagamenti da lunedì 2 novembre domenica 1° ha «—», e nelle domeniche dopo 0,00 €',
+       visti[2] == da_lunedi_2 + ['—'], visti[2])
+    q.context.close()
 
     # -------------------------------------------------------------------------------------------------- mese_chiuso
     def chiusa_ad_agosto(*anni):
         return lambda d: dict(CHIUSO) if d.month == 8 and d.year in anni else uguale(d)
 
-    def con_chiusure(strutture_di):
-        """storico_di, dove pero' un mese senza giorni aperti non ha gli incassi: cosi' lo manda il programma."""
-        s = storico_di(VENERDI, strutture_di)
-        for x in [x for st in s['strutture'] for x in st['mesi'] if not x['giorni_aperti']]:
-            del x['incassato']
-        return s
-
-    s = con_chiusure({'Centro Nord': chiusa_ad_agosto(2026)})
+    s = storico_di(VENERDI, {'Centro Nord': chiusa_ad_agosto(2026)})
     for larga, attese in ((1440, [['Agosto', 'chiuso', '0', '—', '—', '—', '—', '—'],
                                   ['Settembre', '26', '260', '—', '=0,0% poco', '26.000 €', '—', '=0,0% poco']]),
                           (390, [['Agostochiuso', '0—', '——'], ['Settembre26 giorni aperti', '260—', '26.000 €—']])):
@@ -2647,7 +2781,8 @@ with sync_playwright() as p:
         ok('mese_chiuso, %d px: agosto senza giorni aperti è «chiuso», e né lui né settembre hanno la crescita sul mese '
            'prima; niente «NaN», «Infinity» o «−100,0%%»' % larga, righe == attese and not strani, (righe, strani))
         q.context.close()
-    q = con_storico(br, err, con_chiusure(dict.fromkeys(('Centro Nord', 'Centro Sud'), chiusa_ad_agosto(2026))))
+    s = storico_di(VENERDI, dict.fromkeys(('Centro Nord', 'Centro Sud'), chiusa_ad_agosto(2026)))
+    q = con_storico(br, err, s)
     v = leggi_carta(q, 'mesi')
     righe = [r for r in v['tabelle'][0] if r[0] in ('Agosto', 'Settembre')]
     ok('mese_chiuso: se ad agosto erano chiuse tutte, per tutte insieme è come per una sola, e la nota non le nomina',
@@ -2696,7 +2831,7 @@ with sync_playwright() as p:
             # sul telefono la crescita su un anno fa non c'e': chi manca solo li' non serve dirlo
             ('chiusa ad agosto di un anno prima', chiusa_ad_agosto(2025), 390, in_due, None, sotto),
             ('cominciata il 10 aprile 2025', dal(date(2025, 4, 10)), 390, in_due, None, sotto)):
-        q = con_storico(br, err, con_chiusure({'Centro Nord': uguale, 'Centro Sud': sud}), larga=larga)
+        q = con_storico(br, err, storico_di(VENERDI, {'Centro Nord': uguale, 'Centro Sud': sud}), larga=larga)
         v = leggi_carta(q, 'mesi')
         righe = v['tabelle'][0][1:]
         visti = [r for r in righe if r[0].startswith('Agosto')], v['note'], vuoti and [
@@ -2706,21 +2841,187 @@ with sync_playwright() as p:
            visti == ([agosto], [non_finito + nota_sud], vuoti), visti)
         q.context.close()
 
-    # -------------------------------------------------------------------------------------------------------- domenica
-    il_2 = date(2026, 12, 2)
-    for detto, oggi, lavorata, riga, colonna in (
-            ('il 29 novembre', VENERDI, date(2026, 11, 29), ['23 nov'] + ['10 n4'] * 6 + ['4 n2', '64'], True),
-            ('il 1° novembre, che è di 7 settimane prima', VENERDI, date(2026, 11, 1), None, False),
-            ('il 1° novembre, viste il 2 dicembre', il_2, date(2026, 11, 1), ['26 ott'] + [''] * 6 + ['4 n2', '4'],
-             True),
-            ('mai, viste il 2 dicembre', il_2, None, None, False)):
-        s = storico_di(oggi, {'Centro Nord': lambda d, x=lavorata: dict(uguale(d), aperto=1, fatti=4) if d == x
-                              else uguale(d)})
+    q = con_storico(br, err, storico_di(VENERDI, {'Clinica Collina': collina, 'Centro Nord': uguale}), larga=390)
+    v = [r[0] for r in leggi_carta(q, 'mesi')['tabelle'][0] if r[0].startswith('Marzo')]
+    ok('struttura_nuova_nei_mesi: la prima della lista ha cominciato il 12 marzo, ma marzo di tutte insieme comincia '
+       'dal 1°', v == ['Marzo26 giorni aperti'], v)
+    q.context.close()
+
+    # ------------------------------------------------------------------------------------------- chi_c_e_nel_gruppo
+    # Una struttura che non usa ancora il programma in un periodo non c'e', ne' nelle somme ne' nei confronti. Le altre
+    # due fanno 150 visite e 15.000 € nel mese, 140 e 14.000 nei primi 17 giorni di novembre, 120 e 12.000 un anno fa
+    s = con_stanze(storico_di(VENERDI, {'Centro Nord': cresce, 'Centro Sud': cresce, 'Poliambulatorio Mare': vuota}))
+    q = con_storico(br, err, s)
+    v, mesi = controlla_periodo(q, s, 'mese', 'chi_c_e_nel_gruppo, una mai usata'), leggi_carta(q, 'mesi')
+    ok('chi_c_e_nel_gruppo: una mai usata ha «nessun dato del periodo», e le altre due insieme si confrontano come '
+       'senza di lei', v['crescita'][2:] == [['Poliambulatorio Mare', 'nessun dato del periodo'], [
+           'Tutte insieme', '300', '▲+7,1%+20 poco', '▲+25,0%+60 bene', '30.000 €', '▲+7,1%+2.000 € poco',
+           '▲+25,0%+6.000 € bene', '9,1%', '=0,0punti poco', '▼−2,0punti bene', '50,0%', '=0,0punti poco',
+           '=0,0punti poco']] and (v['frase'], v['manca']) == (
+               '60 visite e 6.000 € in più di un anno fa. Crescono Centro Nord e Centro Sud. Su novembre: +20 visite '
+               '(+7,1%), con 1 giorno aperto in più.', None), v)
+    ok('chi_c_e_nel_gruppo: anche nei mesi, dove dicembre ha i numeri della striscia, e nella linea',
+       mesi['tabelle'][0][1] == ['Dicembre', '15', '300', '▲+7,1% poco', '▲+25,0% bene', '30.000 €', '▲+7,1% poco',
+                                 '▲+25,0% bene']
+       and not any('—' in r for r in mesi['tabelle'][0]) and mesi['note'] == [non_finito]
+       and not controlla_linea(q, s, 'mese'), (mesi, controlla_linea(q, s, 'mese')))
+    come_i_dati(q, s, 'una mai usata')
+    scheda(q, 3)
+    scegli(q, 3)
+    v = q.evaluate(LEGGI)
+    ok('chi_c_e_nel_gruppo: scelta lei, «nessun dato del periodo» e nessun numero suo',
+       v['avvisi'] == ['nessun dato del periodo'] and not v['striscia'] and not any(q.evaluate(CARTE).values()), v)
+    q.context.close()
+    q, visti = con_storico(br, err, storico_di(VENERDI, dict.fromkeys(TRE, vuota))), []
+    for i in range(5):
+        scheda(q, i)
+        visti.append((q.evaluate(LEGGI)['avvisi'], [c for c, x in q.evaluate(CARTE).items() if x]))
+    ok('chi_c_e_nel_gruppo: se non ne è usata nessuna ogni periodo dice «nessun dato del periodo», e in Oggi «Giorno '
+       'per giorno» non c\'è', visti == [([], [])] + [(['nessun dato del periodo'], [])] * 4, visti)
+    q.context.close()
+    s = con_stanze(storico_di(VENERDI, {'Centro Nord': cresce, 'Clinica Collina': dal(date(2026, 12, 10))}))
+    q = con_storico(br, err, s)
+    come_i_dati(q, s, 'una cominciata dopo il mese scorso')
+    scheda(q, 4)
+    scegli(q, 0)
+    v, viste = controlla_periodo(q, s, 'mese_scorso', 'chi_c_e_nel_gruppo, una cominciata dopo'), q.evaluate(CARTE)
+    ok('chi_c_e_nel_gruppo: una cominciata dopo il periodo lì non c\'è, e non toglie il confronto all\'altra',
+       [r[1:4] for r in v['crescita']] == [['250', '▼−7,4%−20 poco', '▲+25,0%+50 bene'], ['nessun dato del periodo'],
+                                           ['250', '▼−7,4%−20 poco', '▲+25,0%+50 bene']] and v['manca'] is None, v)
+    ok('chi_c_e_nel_gruppo: c\'è nelle settimane e nei mesi da quando ha cominciato',
+       viste['giorni']['tabelle'][0][1] == ['14 dic'] + ['20 n4'] * 4 + ['', '', '80']
+       and [r[:3] for r in viste['mesi']['tabelle'][0][1:3]] == [['Dicembre', '15', '220'], ['Novembre', '25', '250']],
+       (viste['giorni'], viste['mesi']))
+    q.context.close()
+
+    # -------------------------------------------------------------------------------------------- incassi_del_gruppo
+    # Gli incassi di tutte insieme sono di chi segna i pagamenti, e si confrontano se nei due periodi li segnavano le
+    # stesse. Le visite no: qui ognuna ne fa come sopra, e sono sempre 450 su 420 e su 360
+    def cassa_dal(primo_):
+        return lambda d: cresce(d) if d >= primo_ else dict(cresce(d), pagamenti=0, cent=None)
+
+    mai, da_marzo_2, dal_10_12 = (cassa_dal(d) for d in (VENERDI, date(2026, 3, 2), date(2026, 12, 10)))
+    non_segna = 'Poliambulatorio Mare non segna i pagamenti: negli incassi non c\'è.'
+    un_anno_fa = 'Su un anno fa gli incassi non si confrontano: Centro Sud '
+    nei_mesi = ' Un mese si confronta solo con le stesse strutture: Centro Sud ha gli incassi da marzo 2026.'
+    for detto, strutture_di, incassi, sotto, nota_mesi in (
+            ('una non li segna', (cresce, cresce, mai), ['30.000 €', '▲+7,1%+2.000 € poco', '▲+25,0%+6.000 € bene'],
+             non_segna, ''),
+            ('due non li segnano', (cresce, mai, mai), ['15.000 €', '▲+7,1%+1.000 € poco', '▲+25,0%+3.000 € bene'],
+             'Centro Sud e Poliambulatorio Mare non segnano i pagamenti: negli incassi non ci sono.', ''),
+            ('non li segna nessuna', (mai, mai, mai), ['—'] * 3, None, ''),
+            ('una li segna da marzo', (cresce, da_marzo_2, cresce), ['45.000 €', '▲+7,1%+3.000 € poco', '—'],
+             un_anno_fa + 'non segnava ancora i pagamenti.', nei_mesi),
+            ('li segnano tutte da marzo', (da_marzo_2,) * 3, ['45.000 €', '▲+7,1%+3.000 € poco', '—'], None, ''),
+            ('una dal 10 dicembre', (cresce, cresce, dal_10_12), ['37.000 €', '—', '—'],
+             'Gli incassi non si confrontano: Poliambulatorio Mare non segnava ancora i pagamenti.', ''),
+            ('una da marzo e una dal 10 dicembre', (cresce, da_marzo_2, dal_10_12), ['37.000 €', '—', '—'],
+             un_anno_fa + 'e Poliambulatorio Mare non segnavano ancora i pagamenti. Su novembre gli incassi non si '
+             'confrontano: Poliambulatorio Mare non segnava ancora i pagamenti.', nei_mesi),
+            ('una da marzo e una mai', (cresce, da_marzo_2, mai), ['30.000 €', '▲+7,1%+2.000 € poco', '—'],
+             non_segna + ' ' + un_anno_fa + 'non segnava ancora i pagamenti.', nei_mesi)):
+        s = con_stanze(storico_di(VENERDI, dict(zip(TRE, strutture_di))))
         q = con_storico(br, err, s)
+        v, note = controlla_periodo(q, s, 'mese', 'incassi_del_gruppo, ' + detto), leggi_carta(q, 'mesi')['note']
+        ok('incassi_del_gruppo, %s: tutte insieme %s; %s' % (detto, ' '.join(incassi), sotto or 'nessuna riga sotto'),
+           v['crescita'][-1][1:7] == ['450', '▲+7,1%+30 poco', '▲+25,0%+90 bene'] + incassi and v['manca'] == sotto
+           and note == [non_finito + nota_mesi], (v['crescita'][-1], v['manca'], note))
+        come_i_dati(q, s, 'gli incassi, ' + detto)
+        if detto == 'una da marzo e una mai':
+            scheda(q, 3)
+            scegli(q, 0)
+            ok('incassi_del_gruppo: nella riga sotto i nomi stanno dentro <bdi>',
+               q.locator('#manca bdi').all_text_contents() == ['Poliambulatorio Mare', 'Centro Sud'])
+            ok('incassi_del_gruppo: nella linea, prima di marzo, ci sono solo gli incassi di chi li segnava',
+               not controlla_linea(q, s, 'mese'), controlla_linea(q, s, 'mese'))
+            mesi = {r[0]: r[5] for r in leggi_carta(q, 'mesi')['tabelle'][0][1:]}
+            ok('incassi_del_gruppo: e così nei mesi: febbraio, 24 giorni di una, e marzo, 26 giorni di due',
+               (mesi['Febbraio'], mesi['Marzo']) == ('24.000 €', '52.000 €'), mesi)
+            scegli(q, 3)
+            v, viste = controlla_periodo(q, s, 'mese', 'incassi_del_gruppo', 3), q.evaluate(CARTE)
+            ok('incassi_del_gruppo: scelta quella che non li segna gli incassi sono «—» dappertutto, mai «0 €»',
+               v['striscia'][1] == ['incasso', '—', 'incassati', []] and v['manca'] is None
+               and {r[5] for r in viste['mesi']['tabelle'][0][1:]} == {r[3] for r in viste['giorni']['tabelle'][1][1:]}
+               == {'—'} and viste['pagati']['note'] == ['nessun pagamento nel periodo'], (v, viste))
+        q.context.close()
+    q = con_storico(br, err, storico_di(VENERDI, {'Centro Sud': da_marzo_2}))
+    v = leggi_carta(q, 'mesi')
+    ok('incassi_del_gruppo: una sola, che li segna da marzo, su un anno fa ha la colonna delle visite e non quella '
+       'degli incassi', v['tabelle'][0][0] == ['Mese', 'Giorni aperti', 'Visite', 'sul mese prima', ANNO, 'Incassi',
+                                         'sul mese prima'] and v['note'] == [non_finito], v)
+    q.context.close()
+    s = storico_di(VENERDI, dict(zip(TRE, (cresce, da_marzo_2, mai))), 'reparto')
+    q, pulito = con_storico(br, err, s), []
+    for i in range(5):
+        scheda(q, i)
+        pulito.append((q.evaluate(SENZA_INCASSI), 'pagament' in q.content().lower(), q.evaluate(LEGGI)['manca']))
+    ok('incassi_del_gruppo: al Reparto niente di tutto questo, nemmeno le parole', pulito == [(True, False, None)] * 5,
+       pulito)
+    q.context.close()
+
+    # ------------------------------------------------------------------------------------------- giorni_che_contano
+    # Centro Nord lavora dal 30 novembre, ma nelle prime settimane l'inizio puo' uscire piu' avanti di quello vero, qui
+    # il 7 dicembre: i giorni di prima con qualcosa ci sono lo stesso, quelli vuoti no. E cosi' accanto a una mai usata
+    def lavorati(d):
+        return uguale(d, fatti=30, non_presentati=0, pagamenti=30, cent=240000) \
+            if d >= date(2026, 11, 30) and d.weekday() < 5 else None
+
+    calendario = [['7 dic'] + ['30 n4'] * 3 + ['', '', '', '90'], ['30 nov'] + ['30 n4'] * 5 + ['', '150']]
+    di_un_giorno = ['30', '0', '2.400,00 €30 pagamenti']
+    for detto, strutture_di in (('da sola', {'Centro Nord': lavorati}),
+                                ('accanto a una mai usata', {'Centro Nord': lavorati, 'Centro Sud': vuota})):
+        s = storico_di(date(2026, 12, 10), strutture_di, inizio={'Centro Nord': date(2026, 12, 7)})
+        q, visti = con_storico(br, err, s), []
+        for i in (3, 4):
+            scheda(q, i)
+            viste = q.evaluate(CARTE)
+            visti.append(([x[1] for x in q.evaluate(LEGGI)['striscia'][:2]], viste['giorni']['tabelle'][0][1:],
+                          viste['giorni']['tabelle'][1][1:], viste['mesi']['tabelle'][0][1:]))
+        dicembre = [['Dicembre', '8', '210', '—', '16.800 €', '—']]
+        ok('giorni_che_contano, %s: i giorni della tabella sommano alla striscia, 210 visite e 16.800 €, senza il '
+           'sabato e la domenica vuoti; nel mese scorso c\'è solo il 30 novembre' % detto, visti == [
+               (['210', '16.800 €'], calendario, [[g + '/12'] + di_un_giorno for g in (
+                   'mer 9', 'mar 8', 'lun 7', 'ven 4', 'gio 3', 'mer 2', 'mar 1')], dicembre),
+               (['30', '2.400 €'], calendario, [['lun 30/11'] + di_un_giorno], dicembre)], visti)
+        q.context.close()
+    # un pagamento di prova di domenica 1° novembre, e poi piu' niente: un giorno solo, e nessuna settimana intera
+    s = storico_di(VENERDI, {'Centro Nord': lambda d: dict(CHIUSO, pagamenti=1, cent=8000) if d == date(2026, 11, 1)
+                             else None})
+    q = con_storico(br, err, s)
+    scheda(q, 4)
+    v, viste = controlla_periodo(q, s, 'mese_scorso', 'giorni_che_contano, un pagamento di prova'), q.evaluate(CARTE)
+    ok('giorni_che_contano, solo un pagamento di prova: è nella striscia e nella tabella dei giorni, e senza una '
+       'settimana intera il calendario non c\'è', v['striscia'][1][1] == '80 €' and viste['giorni']['tabelle'] == [
+           [['Giorno', 'Visite', 'Non presentati', 'Incassato'], ['dom 1/11', '0', '0', '80,00 €1 pagamento']]],
+       (v, viste['giorni']))
+    scheda(q, 0)
+    ok('giorni_che_contano, solo un pagamento di prova: in Oggi, senza quella tabella, la scheda non resta vuota',
+       q.evaluate(CARTE)['giorni'] is None, q.evaluate(CARTE)['giorni'])
+    q.context.close()
+
+    # -------------------------------------------------------------------------------------------------------- domenica
+    # i giorni del pacchetto partono dal primo del mese prima: la settimana cominciata prima non c'e', perche' il suo
+    # totale sarebbe un pezzo con l'aria di essere intero; e nemmeno quella di cui c'e' solo una domenica senza visite
+    def aperta(domenica_):
+        return lambda d: dict(uguale(d), aperto=1, fatti=4) if d == domenica_ else uguale(d)
+
+    novembre = ['30 nov', '23 nov', '16 nov', '9 nov', '2 nov']
+    for detto, oggi, di, riga, attese in (
+            ('una domenica aperta, il 29 novembre', VENERDI, aperta(date(2026, 11, 29)),
+             ['23 nov'] + ['10 n4'] * 6 + ['4 n2', '64'], ['14 dic', '7 dic'] + novembre),
+            ('una aperta 7 settimane prima', VENERDI, aperta(date(2026, 11, 1)), None, ['14 dic', '7 dic'] + novembre),
+            ('una aperta il 1° novembre, viste il 2 dicembre', date(2026, 12, 2), aperta(date(2026, 11, 1)), None,
+             novembre),
+            ('viste il 2 ottobre, e il 1° settembre è martedì', date(2026, 10, 2), uguale, None,
+             ['28 set', '21 set', '14 set', '7 set']),
+            ('cominciata lunedì 2 novembre, viste il 20', date(2026, 11, 20), dal(date(2026, 11, 2)), None,
+             ['16 nov', '9 nov', '2 nov'])):
+        q = con_storico(br, err, storico_di(oggi, {'Centro Nord': di}))
         testa, *righe = leggi_carta(q, 'giorni')['tabelle'][0]
-        ok('domenica, visite %s: la colonna %s' % (detto, 'c\'è, e il totale le conta' if colonna else 'non c\'è'),
-           ('dom' in testa) == colonna and (riga in righe if riga else '26 ott' not in [r[0] for r in righe])
-           and len(righe) == (7 if oggi == VENERDI else 5 + colonna), (testa, righe))
+        ok('domenica, %s: le settimane sono intere, e la domenica %s' % (detto, 'c\'è, e il totale la conta' if riga
+                                                                         else 'non c\'è'),
+           [r[0] for r in righe] == attese and ('dom' in testa) == bool(riga) and (riga is None or riga in righe),
+           (testa, righe))
         q.context.close()
 
     # ---------------------------------------------------------------------------------------------------- stanza_nuova
@@ -2747,6 +3048,27 @@ with sync_playwright() as p:
            gruppi == [[n, 'rowgroup', 8 if larga > 820 else 3, 'BDI'] for n in TRE]
            and 'insieme' not in testo_di(q, '#stanze tbody'), gruppi)
         q.context.close()
+    # una nuova in mezzo all'elenco (la 2), e una che non c'e' piu' (la 11): la «Stanza 10», che era la seconda, si
+    # confronta con se' stessa
+    in_mezzo, righe = json.loads(json.dumps(ricchi['direzione'])), []
+    for x in in_mezzo['strutture'][0]['periodi'].values():
+        for k in {'prima', 'anno'} & set(x):
+            x[k]['stanze'].append(dict(x[k]['stanze'].pop(1), nome='Stanza 11'))
+    for s in (ricchi['direzione'], in_mezzo):
+        q = con_storico(br, err, s)
+        scegli(q, 1)
+        righe.append({r[0]: r for r in leggi_carta(q, 'stanze')['tabelle'][0][1:]})
+        q.context.close()
+    con_tutte, v = righe
+    ok('stanza_nuova: anche in mezzo all\'elenco ha «—» lei sola, e le altre le stesse crescite di sempre',
+       [x.count('—') for x in v['Stanza 2']] == [0, 0, 1, 1, 0, 1, 1, 0]
+       and {**v, 'Stanza 2': None} == {**con_tutte, 'Stanza 2': None}, (v, con_tutte))
+    # 150 visite in 15 giorni aperti su 140 in 14: ogni giorno le stesse
+    q = con_storico(br, err, storico_di(VENERDI, {'Centro Nord': uguale}))
+    v = leggi_carta(q, 'stanze')['tabelle'][0][1]
+    ok('stanze: +7,1% di visite con un giorno aperto in più, e ogni giorno le stesse, resta grigio',
+       v == ['Stanza 1', '150', '▲+7,1% poco', '=0,0% poco', '50,0%'] + ['=0,0 punti poco'] * 2 + ['15 su 60'], v)
+    q.context.close()
 
     # -------------------------------------------------------------------------- pagati, i numeri scritti qui; senza mesi
     servi(pg, inv, 'storico-direzione.json')
@@ -2823,10 +3145,40 @@ with sync_playwright() as p:
        not any(v.values()) and q.locator('#striscia').count() == 1, v)
     q.context.close()
 
-    # --------------------------------------------------------- su carta un titolo non resta solo in fondo a un foglio
+    # ----------------------------------------------------------------------------------------------------------- stampa
+    # Chromium conta i fogli e poi li riempie: se in mezzo la pagina cresce la fine si perde. Un foglio bianco avanza se
+    # una pagina corta vuol essere alta come lo schermo, o per lo spazio in fondo. Il testo dei PDF si legge come in
+    # prove_report_sale.py
+    for come, s, larga, margine, fine in (
+            ('appena aperta', ricchi['direzione'], 1440, '1cm', 'Come si contano'),
+            ('con tutto aperto', ricchi['direzione'], 390, '1cm', 'che lascia fuori i non presentati.'),
+            ('corta e senza margini', storico_di(primo, TRE), 1440, '0', 'Come si contano')):
+        stanze_ = [x['nome'] for st in s['strutture'] for x in st['periodi'].get('mese', {}).get('stanze', [])]
+        q = con_storico(br, err, s, larga=larga)
+        scheda(q, 3)
+        if come == 'con tutto aperto':
+            q.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")
+        prima = q.evaluate(VISTA)
+        for coricato in (False, True):
+            pdf = q.pdf(format='A4', landscape=coricato,
+                        margin=dict.fromkeys(('top', 'bottom', 'left', 'right'), margine))
+            detto = 'stampa, da %d px, %s, su un foglio %s' % (larga, come, 'coricato' if coricato else 'in piedi')
+            if not PP.PDFTOTEXT:
+                print('%s: saltata: manca pdftotext, il testo dei fogli non si legge' % detto)
+                continue
+            testo_ = PP.testo(pdf, '-layout')
+            fogli = testo_.split('\f')[:-1]
+            ok('%s: ci sono tutte le stanze di tutte le strutture e la pagina fino all\'ultima parola, senza i menu e '
+               'senza fogli bianchi' % detto, re.findall(r'^\s*(Stanza \d+)', testo_, re.M) == stanze_
+               and 'Come si contano' in testo_ and ' '.join(testo_.split()).endswith(fine)
+               and 'Aggiorna' not in testo_ and all(x.strip() for x in fogli),
+               (len(fogli), len(re.findall(r'^\s*Stanza', testo_, re.M)), testo_.split()[-8:]))
+        ok('stampa, da %d px, %s: dopo, la pagina è quella di prima' % (larga, come), q.evaluate(VISTA) == prima)
+        q.context.close()
+    # un titolo non resta solo in fondo a un foglio
     q = con_storico(br, err, ricchi['direzione'])
+    q.evaluate("dispatchEvent(new Event('beforeprint'))")
     q.emulate_media(media='print')
-    aspetta(q, '.schede-strutture')         # la vista si rifa' per il foglio
     v = q.evaluate("""() => [...document.querySelectorAll('#mesi, #giorni, #altri, #pagati, #stanze')]
         .flatMap(s => [...s.querySelectorAll('.testa, .blocco')])
         .map(e => [e.firstElementChild.textContent, getComputedStyle(e).breakAfter])""")
@@ -2860,6 +3212,20 @@ with sync_playwright() as p:
             fuori[k] = q.evaluate(FUORI)
         ok('larghezze, %d px, con milioni di euro al mese: niente scorre di lato e nessuna tabella è tagliata' % larga,
            not any(fuori.values()), fuori)
+        q.context.close()
+    # con migliaia di visite al giorno, anche la domenica, e a dicembre con cento volte i disdetti e i pagamenti di
+    # prima, una tabella puo' non starci: allora scorre dentro la scheda
+    tante = {n: lambda d, di=di: {
+        c: v if c == 'aperto' else v * (10000 if c in ('disdetti', 'pagamenti') and d >= date(2026, 12, 1) else 100)
+        for c, v in di(d - (d.weekday() == 6) * UN_GIORNO).items()} for n, di in TRE.items()}
+    for larga in (360, 390, 768, 820, 1024, 1200, 1280, 1330, 1400, 1440):
+        q, fuori = con_storico(br, err, con_stanze(storico_di(VENERDI, tante)), larga=larga), {}
+        for i, k in enumerate(VISTE):
+            scheda(q, i)
+            fuori[k] = [x for x in q.evaluate(FUORI) if 'gira' not in x[0].split()]
+        testa = leggi_carta(q, 'giorni')['tabelle'][0][0]
+        ok('larghezze, %d px, con migliaia di visite al giorno: quello che esce dalla scheda si può scorrere' % larga,
+           'dom' in testa and not any(fuori.values()), (testa, fuori))
         q.context.close()
 
     # ---------------------------------------------------------------------------------------------- linea_come_i_dati
@@ -3298,7 +3664,7 @@ with sync_playwright() as p:
     # la pagina che si ridisegna da sola durante l'apertura: subito tutto al suo posto
     for detto, fai, altro in (
             ('la finestra più stretta', lambda q: q.set_viewport_size({'width': 1200, 'height': 900}), dict(larga=1200)),
-            ('la stampa', lambda q: q.emulate_media(media='print'), None)):
+            ('la stampa', lambda q: q.pdf(format='A4'), {})):
         q = in_moto(br, err, s)
         q.clock.run_for(250)
         q.evaluate("document.querySelector('#striscia').dataset.vecchia = '1'")
@@ -3306,19 +3672,15 @@ with sync_playwright() as p:
         q.wait_for_selector('#striscia:not([data-vecchia])')
         visti = [q.evaluate(VISTA), q.evaluate(MOSSI)]
         q.clock.run_for(2000)
-        if altro:
-            ferma = con_storico(br, err, s, **altro)
-            uguale_a = visti[0] == ferma.evaluate(VISTA)
-            ferma.context.close()
-        else:
-            uguale_a = q.evaluate(grandi) == [x[1] for x in attesa['striscia']]
+        ferma = con_storico(br, err, s, **altro)
+        uguale_a = visti[0] == ferma.evaluate(VISTA)
+        ferma.context.close()
         ok('movimento_fermo, %s durante l\'apertura: subito i numeri giusti, e niente si muove' % detto,
            (uguale_a, visti[1], q.evaluate(VISTA) == visti[0]) == (True, [], True),
            (uguale_a, visti[1], q.evaluate(VISTA) == visti[0]))
-        if altro:
-            scala = [x[1] for x in q.evaluate(mossi_da, [numeri_premuti, 2]) if x[0] == 'appare']
-            ok('movimento_fermo: e dopo, premendo un numero, la scala nuova compare sfumando come sempre',
-               scala == ['nuova'], scala)
+        scala = [x[1] for x in q.evaluate(mossi_da, [numeri_premuti, 2]) if x[0] == 'appare']
+        ok('movimento_fermo, %s: e dopo, premendo un numero, la scala nuova compare sfumando come sempre' % detto,
+           scala == ['nuova'], scala)
         q.context.close()
     # l'aspetto cambia i colori tutti insieme, senza sfumare e senza rifare niente
     q = in_moto(br, err, s)
@@ -3421,7 +3783,7 @@ with sync_playwright() as p:
                  'mezze giornate senza medico', 'occupazione delle stanze', 'visite', 'interventi di sala', 'incassi',
                  'giorni aperti', 'crescita', 'punti', 'quando non c\'è un confronto', '—']
     apri(pg, PAGINA + '?pubblico=reparto')
-    viste_note = [pg.locator('.come-si-contano dt').all_text_contents()]
+    viste_note, note_reparto = [pg.locator('.come-si-contano dt').all_text_contents()], testo_di(pg, '.come-si-contano')
     apri(pg)
     viste_note.append(pg.locator('.come-si-contano dt').all_text_contents())
     ok('come_si_contano: una nota per numero e per parola della crescita; al Reparto tutte tranne gli incassi',
@@ -3432,6 +3794,9 @@ with sync_playwright() as p:
                                'orario finito senza esito', 'anche gli interventi delle sale operatorie', 'incassi',
                                'il Riepilogo del periodo, non come la pagina Statistiche, che lascia fuori i non '
                                'presentati')), nota)
+    ok('come_si_contano: gli incassi di tutte insieme sono di chi segna i pagamenti; al Reparto questo non c\'è',
+       'Quelli di tutte insieme sono delle strutture che segnano i pagamenti' in nota
+       and 'pagament' not in note_reparto.lower(), (nota, note_reparto))
 
     # ----------------------------------------------------------------------------------------------------- vettori_js
     # i vettori passano come testo e si leggono con JSON.parse nella pagina: con un dict Playwright farebbe di
@@ -3480,9 +3845,9 @@ with sync_playwright() as p:
     with pg2.expect_request('**/dati/storico-direzione.json'):
         pg2.clock.run_for(121000)
     finito(pg2)
-    ok('dopo 120 secondi la pagina rilegge anche lo storico che manca, e la vista mostra il periodo',
-       sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#striscia').count() == 1
-       and RETE not in testo_di(pg2, '#vista'), (letti2[n:], testo_di(pg2, '#vista')[:200]))
+    ok('dopo 120 secondi la pagina rilegge anche lo storico che manca',
+       sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'], letti2[n:])
+    controlla_periodo(pg2, storico, 'settimana_scorsa', 'riletto lo storico che mancava')
     # uno storico che arriva ma non si può mostrare (qui un testo che non è JSON) si rilegge anche lui dopo 120 secondi
     servi(pg2, 'questo non è un pacchetto', 'storico-direzione.json')
     pg2.click('#aggiorna')
@@ -3493,9 +3858,9 @@ with sync_playwright() as p:
     with pg2.expect_request('**/dati/oggi.json'):
         pg2.clock.run_for(121000)
     finito(pg2)
-    ok('uno storico che non si può mostrare: dopo 120 secondi la pagina lo rilegge, e la vista mostra il periodo',
-       sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'] and pg2.locator('#striscia').count() == 1,
-       (letti2[n:], testo_di(pg2, '#vista')[:200]))
+    ok('uno storico che non si può mostrare: dopo 120 secondi la pagina lo rilegge',
+       sorted(letti2[n:]) == ['oggi.json', 'storico-direzione.json'], letti2[n:])
+    controlla_periodo(pg2, storico, 'settimana_scorsa', 'riletto lo storico che non si poteva mostrare')
     scheda(pg2, 0)
     prima_letti = len(letti2)
     with pg2.expect_request('**/dati/oggi.json'):
@@ -3604,9 +3969,8 @@ with sync_playwright() as p:
        and online == locale, (testo_di(p1, '#pubblico'), online, locale))
     for i, k in enumerate(PERIODI):
         scheda(p1, i + 1)
-        v = controlla_periodo(p1, dati['direzione'], k, 'pages_direzione')
-    incassato = [x[1] for x in v['striscia'] if x[0] == 'incasso']
-    ok('pages_direzione: gli incassi del mese scorso ci sono', '€' in ''.join(incassato), incassato)
+        controlla_periodo(p1, dati['direzione'], k, 'pages_direzione')
+    ok('pages_direzione: degli incassi si parla', not p1.evaluate(SENZA_INCASSI))
     ok('pages_direzione: window.CruscottoOnline ha solo le sue quattro funzioni; la chiave non è lì né in window',
        p1.evaluate("""() => [Object.keys(CruscottoOnline).sort(), Object.values(CruscottoOnline).map(v => typeof v),
            Object.getOwnPropertyNames(window).filter(n => window[n] instanceof CryptoKey)]""")
@@ -3632,6 +3996,7 @@ with sync_playwright() as p:
        and sorted(visto.raw) == ['reparto-oggi.json', 'reparto-storico.json'],
        (testo_di(p1, '#pubblico'), nomi, visto.raw, pulito))
     pulita(p1, visto, 'pages_reparto')
+    dati['direzione'] = tre['direzione']        # con i numeri del mese scorso, che il programma di prova non ha
 
     # ------------------------------------------------ i controlli d'avvio: ognuno ferma tutto prima di leggere i dati
     giusto, k, b64u = frammento('direzione'), cruscotto_busta.testo_chiave(CHIAVI['direzione']), cruscotto_busta._b64u
