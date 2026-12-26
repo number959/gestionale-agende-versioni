@@ -480,3 +480,44 @@ sue prove, con queste differenze per la pagina nuova.
 
 Dopo il Compito 5 la revisione finale di tutto il passo 2, con i minori rimandati del registro di lavoro, e una correzione
 sola.
+
+## Difetti piccoli lasciati così (26 dicembre 2026)
+
+Visti nelle revisioni; per chi rilegge nessuno andava corretto prima di pubblicare. Quelli del programma e quelli rimasti
+dopo la rilettura finale sono in fondo al piano del passo 2, «Rimandate e non fatte».
+
+- Il file delle prove nel browser (6.066 righe) e cruscotto.js (circa 2.450) sono cresciuti molto e non sono divisi.
+- WebKit: «ResizeObserver loop completed…» nella console in una prova; larghezza 1400 px con milioni di euro al mese:
+  1 px di troppo; `cheCiSta` lascia passare 1 px.
+- Se il mouse sta fermo mentre la linea si ridisegna e poi salta fuori senza passarci, il cartello resta aperto fino
+  al movimento dopo (visto solo con Playwright in WebKit, un mouse vero passa).
+- «dal 1 marzo 2026» senza «1°» (`dataIntera`), mentre il titolo dice «dal 1° al 17».
+- In Safari con la finestra bassa il nome accanto a un'icona nascosta appare spostato.
+- Se si apre Oggi mentre arriva lo storico, la sua entrata si ferma subito.
+- La linea piccola di un anno prima ha meno di 3:1 di contrasto sulle righe colorate (lasciato così).
+- Sul telefono una pagina corta scorre 72 px vuoti; le pastiglie vanno su tre righe; sotto i 360 px la striscia si
+  sovrappone.
+- Schede strette: con circa 90 milioni di euro al mese il numero esce.
+- Un mese con i turni messi prima dell'inizio: Direzione «dal 16», Reparto «25 giorni aperti»; e le «Stanze occupate»
+  della Direzione contate da prima delle date scritte.
+- Numeri che cambiano quando un mese o una settimana non è più un periodo (gli incassi di un mese chiuso o cominciato
+  a segnarli a metà, la settimana in cui una struttura ha cominciato): commento shortcut: in `mesiDi`.
+- Una struttura chiusa un anno fa con degli incassi in quei giorni: il programma non manda i suoi numeri di allora, e
+  la crescita sembra più alta (shortcut: in `confronto`).
+- Se a non confrontarsi sono le visite, per qualche visita in un giorno di chiusura, c'è solo «—», senza una riga che
+  dica perché.
+- Con un browser che non manda `afterprint` la pagina resta disposta come sulla carta fino alla prima scelta; in
+  Firefox un titolo può restare in fondo a un foglio con le sue righe su quello dopo.
+- Un dispositivo con l'orologio avanti di oltre 10 minuti vede ritardi che non ci sono; nell'ora del cambio d'ora i
+  confronti sbagliano di 60 minuti (shortcut:).
+- Dopo due ore di fermo i dati nuovi si vedono al più 10 minuti dopo; un risveglio con la prima lettura non riuscita
+  riprova dopo 10 minuti, mentre la nota dice «riprovo tra poco».
+- Durante la lettura del risveglio, chi era sceso in fondo vede spazio vuoto; stampando una pagina appena svegliata
+  esce «carico i dati…».
+- In due casi rari («Aggiorna» premuto dopo l'ultimo invio, orologio indietro di oltre 10 minuti) «oggi» si rilegge
+  ogni 2 minuti anche di notte (deciso così).
+- Se `getRegistrations()` non risponde la pagina resta ferma; la pagina sul PC smette di aspettare dopo 30 secondi, e
+  lo storico con due anni pieni ne prende circa 8 (da misurare in clinica).
+- I giorni dei periodi sono quelli della prima struttura (shortcut:).
+- Con una struttura chiusa per tutto un mese e un'altra appena nata, la nota di «Mese per mese» nomina solo quella
+  nuova: i «—» del mese in cui era chiusa la prima restano senza motivo.
