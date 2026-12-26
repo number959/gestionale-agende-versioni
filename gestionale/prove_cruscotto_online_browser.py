@@ -98,7 +98,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   dopo «Aggiorna» con gli stessi dati «oggi» ogni 2 minuti e lo storico no; subito in_primo_piano, se e' ora, e
   torna_la_rete, se una lettura non era riuscita. Con l'ora italiana, anche se il dispositivo e' in un altro fuso:
   in_ritardo (dopo un quarto d'ora: pastiglia sabbia, i numeri nella somma), non_manda (dopo due ore: pastiglia e nota
-  rosse, fuori dalla somma), senza_rete (non si dice che qualcuno e' fermo, ma di quando sono i suoi numeri),
+  rosse, fuori dalla somma), senza_rete (non si dice che qualcuno e' fermo, ma di quando sono i suoi numeri; lo stesso
+  se in un'altra scheda si sono gia' visti dati piu' nuovi),
   giornata_finita, ferma_dalla_mattina, nessun_dato_di_oggi e nessun_dato_in_ritardo, storico_non_di_oggi,
   settimana_ferma, con le pastiglie nelle due tabelle di Oggi e il colore del punto in alto, anche sul telefono.
   giorno_per_giorno: i giorni passati di chi e' fermo contano, e il sottotitolo lo dice. Chi ascolta sente una volta
@@ -1431,7 +1432,8 @@ def pulita(pg, visto, prova, host=(urlsplit(CRUSCOTTO).hostname, urlsplit(RAW).h
 
 
 with sync_playwright() as p:
-    br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
+    # quelli di GitHub sono finti: una richiesta che sfugge alle prove trova un proxy che non c'e', e non esce in rete
+    br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None, args=['--proxy-server=127.0.0.1:9'])
     ctx = contesto(br)
     pg = ctx.new_page()
     err, letti, dialoghi = [], [], []
@@ -4207,6 +4209,16 @@ with sync_playwright() as p:
     ok('ascolto: quello che ci ha scritto una scelta, invece, resta', visti[0] == visti[1]
        and visti[0].startswith(tutte + ' (Centro Nord in ritardo). ') and visti[2] == 'dati delle 12:00', visti)
     pulita(p1, visto, 'ascolto, la riga si svuota')
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    visti = []
+    for quando in (ore(11, 16), ore(11, 56)):
+        vai_alle(p1, quando)
+        visti.append([testo_di(p1, '#detto'), p1.evaluate(ritardi)['righe'][0][1]])
+        manda(buste, due('11T11:00', '11T11:30'))
+    ok('ascolto: se arrivano dati più nuovi, ma già in ritardo anche loro, la riga con l\'ora di prima si svuota',
+       visti == [['Centro Nord in ritardo: dati delle 10:30', tardi], ['', ['in ritardo: dati delle 11:00', 'sabbia']]],
+       visti)
+    pulita(p1, visto, 'ascolto, dati più nuovi già in ritardo')
     # i primi numeri arrivano gia' in ritardo: non e' una cosa che cambia mentre si guarda
     p1, visto, buste = pagina_alle(ore(11, 20), due('11T10:00', '11T10:30'), script=(
         "localStorage.setItem('cruscotto-visto-direzione-oggi', '2026-12-11T10:30');"))
@@ -4451,6 +4463,16 @@ with sync_playwright() as p:
     controlla_ritardi(p1, 'copia_vecchia: la nota prende anche il posto di un avviso', note=altra, **niente)
     ok('copia_vecchia: prima c\'era l\'avviso che non c\'è nessun dato', visti == ['nessun dato ancora'], visti)
     pulita(p1, visto, 'copia_vecchia, un\'altra scheda')
+    p1, visto, buste = pagina_alle(ore(10, 31), due(), vista=3)
+    p1.evaluate("localStorage.setItem('cruscotto-visto-direzione-storico', '2026-12-11T09:00')")
+    prima = testo_di(p1, '#striscia')
+    manda(buste, due(), dict(storico_11, creato='2026-12-11T08:00'))
+    p1.click('#aggiorna')
+    finito(p1)
+    visti = [testo_di(p1, '#striscia'), p1.evaluate(ritardi)['note']]
+    ok('copia_vecchia: lo stesso lo storico: nella vista di un periodo restano i numeri di prima, con la nota',
+       prima and visti == [prima, [['in attesa di dati più nuovi di quelli delle 9:00', 'sabbia']]], (prima, visti))
+    pulita(p1, visto, 'copia_vecchia, un\'altra scheda, lo storico')
     # quello che si ricorda non ferma la pagina: un testo rovinato, o un'ora che deve ancora venire
     for ricordo in ('domani', '2099-01-01T00:00'):
         p1, visto, buste = pagina_alle(ore(10, 31), due(), script=(
@@ -4591,16 +4613,16 @@ with sync_playwright() as p:
     # la pagina ha dormito, e la lettura con cui si sveglia non finisce: intanto non puo' dire per buoni i dati di prima
     def appesa(p1, quando=None, quali='*'):
         """Da qui in avanti le letture restano appese, tutte o quelle di un file; con quando il telefono si riaccende a
-        quell'ora. Da' come lasciarle andare, che poi aspetta la fine."""
+        quell'ora. Da' come lasciarle andare, o farle fallire con 'abort', che poi aspetta la fine."""
         fermi = []
 
         def tieni(r):
             fermi.append(r)
 
-        def lascia():
+        def lascia(come='fallback'):
             p1.unroute(RAW + quali, tieni)
             for r in fermi:
-                r.fallback()
+                getattr(r, come)()
             finito(p1)
         # prima finisce quello che la pagina aveva ancora da fare: i caratteri, che rifanno la vista, e il secondo di prima
         p1.evaluate('() => document.fonts.ready.then(() => null)')
@@ -4822,6 +4844,43 @@ with sync_playwright() as p:
     visti.append(testo_di(p1, '#detto'))
     ok('torna_la_rete: al risveglio chi ascolta non sente di nessuno che non manda', visti == [True, True, ''], visti)
     pulita(p1, visto, 'senza_rete, al risveglio')
+    # in un'altra scheda si sono gia' visti i dati delle 13:30, e GitHub da' ancora quelli delle 13:00: stanno mandando
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.evaluate(zitta)
+    p1.evaluate("localStorage.setItem('cruscotto-visto-direzione-oggi', '2026-12-11T13:30')")
+    manda(buste, due('11T13:00', '11T13:30'))
+    vai_alle(p1, ore(13, 33))
+    controlla_ritardi(p1, 'senza_rete: nessuno è fermo nemmeno se in un\'altra scheda si sono già visti dati più nuovi',
+                      **dict(nord_vecchi, note=[['in attesa di dati più nuovi di quelli delle 13:30', 'sabbia']]))
+    visti = testo_di(p1, '#detto')
+    manda(buste, due('11T13:30', '11T14:00'))
+    vai_alle(p1, ore(13, 35))
+    controlla_ritardi(p1, 'senza_rete: allora si riprova dopo 2 minuti, e non 10', ora='dati delle 13:30')
+    ok('senza_rete: e chi ascolta non sente di nessuno che non manda', visti == '', visti)
+    pulita(p1, visto, 'senza_rete, un\'altra scheda')
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    vai_alle(p1, ore(13, 1))
+    buste['direzione-storico.json'] = None
+    p1.click('#aggiorna')
+    finito(p1)
+    controlla_ritardi(p1, 'senza_rete: se non si legge solo lo storico Centro Nord è ferma lo stesso', **nord_ferma)
+    pulita(p1, visto, 'senza_rete, solo lo storico')
+    # la rete torna mentre si sta ancora leggendo, e quella lettura non riesce
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    with p1.expect_request(RAW + 'direzione-oggi.json'):        # se no potrebbe partire dopo, e riuscire
+        lascia = appesa(p1, ore(15))
+    manda(buste, due('11T15:00', '11T15:30'))
+    p1.evaluate(torna)
+    lascia('abort')
+    controlla_ritardi(p1, 'torna_la_rete: se torna mentre si legge si rilegge appena quella lettura è finita',
+                      ora='dati delle 15:00')
+    visti, buste['direzione-oggi.json'] = [letture(visto)], None
+    p1.click('#aggiorna')
+    p1.wait_for_timeout(300)
+    visti.append(letture(visto))
+    ok('torna_la_rete: anche allora solo il file che non si era letto, e una volta sola, anche se poi la rete manca di '
+       'nuovo', visti == [[3, 1], [4, 2]], visti)
+    pulita(p1, visto, 'torna_la_rete, mentre si legge')
     for i, nome in enumerate(('direzione-oggi.json', 'direzione-storico.json')):
         p1, visto, buste = pagina_alle(ore(10, 31), due())
         visti = [p1.evaluate(torna)]

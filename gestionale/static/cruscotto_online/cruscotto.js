@@ -1523,6 +1523,9 @@
   let ultimoGiro = Date.now();              // non in ora italiana: a ottobre torna indietro con l'orologio giusto
   // diRado: due ore dopo il prossimo invio. Da li' si riprova ogni 10 minuti e non 2: GitHub ha un limite che non dice
   const diRado = {oggi: Infinity, storico: Infinity}, passo = tipo => (minutiAdesso() > diRado[tipo] ? 10 : 2);
+  // l'ultima lettura di «oggi» non e' riuscita, o ha dato una copia piu' vecchia di quella gia' vista: se una struttura
+  // si e' fermata non si sa, si sa solo di quando sono i suoi numeri
+  const nonSiSa = () => stato.rete.oggi || visto.oggi !== null;
 
   const oraDi = ora => Number(ora.slice(11, 13)) + ':' + ora.slice(14, 16);
   // «10:30», e di un altro giorno «20:30 del 10/12»
@@ -1549,8 +1552,7 @@
     const ora = minutiAdesso(), oggi = oggiItaliano(), diOggi = p.creato.slice(0, 10) === oggi;
     const prossimo = diOggi ? p.prossimo : atteso(st, p);
     const ritardo = prossimo === null ? -Infinity : ora - minuti(prossimo);
-    // se l'ultima lettura non e' riuscita non si sa se si e' fermata: si sa solo di quando sono i suoi numeri
-    const ferma = {tono: 'grave', testo: (stato.rete.oggi ? 'dati delle ' : 'ferma dalle ') + quandoDi(p.creato)};
+    const ferma = {tono: 'grave', testo: (nonSiSa() ? 'dati delle ' : 'ferma dalle ') + quandoDi(p.creato)};
     if (!diOggi) {
       if (ritardo > FERMA) return ferma;
       const niente = 'nessun dato di oggi';
@@ -1579,7 +1581,7 @@
     if (righe.length === 1 && righe[0].come) testa.querySelector('h1').after(pastiglia(righe[0].come));
     if (!PAGES || righe.length < 2) return testa;
     const fuori = righe.filter(r => !sommate.includes(r)).flatMap((r, i) => [i ? ', ' : 'senza ', isola(r.nome),
-      ': ' + (!r.diOggi ? perche(r, 'di oggi') : stato.rete.oggi ? 'dati vecchi' : 'ferma')]);
+      ': ' + (!r.diOggi ? perche(r, 'di oggi') : nonSiSa() ? 'dati vecchi' : 'ferma')]);
     const tardi = elenco(sommate.filter(r => r.come && r.come.tono === 'sabbia').map(r => r.nome));
     if (fuori.length || tardi.length) {
       testa.firstChild.append(crea('span', '', ' (', ...fuori, fuori.length > 0 && tardi.length > 0 && '; ', ...tardi,
@@ -1594,10 +1596,10 @@
       : {nome: r.nome, come: {tono: 'grave', testo: perche(r, 'di oggi')}})))))));
 
   // Per chi ascolta: una struttura che da quando si guarda va in ritardo, o si ferma, si dice una volta sola
-  // Senza la rete non si sa se e' ferma: si dice con la prima lettura che riesce. La riga resta finche' e' vera
-  let detta = null, nomiDetti = [];
+  // Se non si sa se e' ferma si dice con la prima lettura che riesce. La riga resta finche' e' vera
+  let detta = null, nomiDetti = [], oraDetta = '';
   function annuncia(righe, p) {
-    const tono = r => (r.come && r.come.tono === 'grave' && stato.rete.oggi ? toni.get(r.nome) : r.come && r.come.tono);
+    const tono = r => (r.come && r.come.tono === 'grave' && nonSiSa() ? toni.get(r.nome) : r.come && r.come.tono);
     const nuove = t => righe.filter(r => tono(r) === t && toni.has(r.nome) && toni.get(r.nome) !== t);
     const ferme = nuove('grave'), tardi = nuove('sabbia');
     righe.forEach(r => toni.set(r.nome, tono(r)));
@@ -1606,9 +1608,10 @@
     if (frasi.length) {
       detta = crea('span', '', ...frasi.flatMap((f, i) => (i ? ['. ', ...f] : f)));
       nomiDetti = ferme.concat(tardi).map(r => r.nome);
+      oraDetta = p.creato;
       cornice.detto.replaceChildren(detta);
-    } else if (detta && !righe.some(r => nomiDetti.includes(r.nome)
-      && (tono(r) === 'sabbia' || (tono(r) === 'grave' && !stato.rete.oggi)))) {
+    } else if (detta && (oraDetta !== p.creato || !righe.some(r => nomiDetti.includes(r.nome)
+      && (tono(r) === 'sabbia' || (tono(r) === 'grave' && !nonSiSa()))))) {
       detta.remove();           // se intanto ha scritto scegli, detta non e' gia' piu' nella pagina
     }
   }
@@ -1686,6 +1689,7 @@
     const ultima = [ricordo, prima && prima.creato].filter(buona).sort().pop();
     if (ultima && p.creato < ultima) {
       visto[tipo] = ultima;
+      prossima[tipo] = ora + 2;         // anche con numeri di ore fa: di piu' nuovi ce ne sono
       if (!prima) stato.dati[tipo] = null;
       return;
     }
@@ -1737,7 +1741,7 @@
     const conNumeri = righe.filter(r => r.diOggi), ferme = righe.filter(r => r.come && r.come.tono === 'grave');
     const diOggi = righe.length > 1 ? conNumeri.filter(r => !ferme.includes(r)) : conNumeri;
     const rosse = righe.filter(r => r.errori.length).map(notaNonValida)
-      .concat(ferme.length && !stato.rete.oggi ? nota('grave', ...nonMandano(ferme, p)) : []);
+      .concat(ferme.length && !nonSiSa() ? nota('grave', ...nonMandano(ferme, p)) : []);
     const titolo = maiuscola(giorno) + ' ' + dataIntera(oggi);
     annuncia(righe, p);
     if (!conNumeri.length && righe.some(r => r.come)) {
@@ -1964,6 +1968,7 @@
   // (Oggi non aspetta lo storico) se e' quello della vista scelta; lo storico anche in Oggi, che ci legge lo stesso
   // giorno della settimana prima.
   const soloNumeri = letto => JSON.stringify(letto, (k, x) => (k === 'creato' || k === 'prossimo' ? undefined : x));
+  let tornata = false;          // la rete e' tornata mentre si leggeva
   function aggiorna(conStorico, conOggi) {
     // se la rete e' lenta, dopo un secondo la vista guarda che ore sono, senza aspettare la fine della lettura
     if (PAGES) setTimeout(rifai, 1000);
@@ -1991,7 +1996,15 @@
       // spento, il bottone ha perso il fuoco: ci torna, se intanto non e' andato altrove
       if (premuto && document.activeElement === document.body) premuto.focus({preventScroll: true});
       occupata();
+      if (tornata) tornaLaRete();
     });
+  }
+
+  // Torna la rete: quello che non si era riuscito a leggere si rilegge subito o, se si sta leggendo, appena finito
+  function tornaLaRete() {
+    const r = stato.rete;
+    tornata = inCorso;
+    if (!inCorso && (r.oggi || r.storico) && vista.isConnected) aggiorna(r.storico, r.oggi);
   }
 
   // ------------------------------------------------------------------ la cornice
@@ -2161,11 +2174,7 @@
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && vista.isConnected) controllo(true);     // una pagina che si e' fermata resta ferma
       });
-      // torna la rete: quello che non si era riuscito a leggere si rilegge subito
-      addEventListener('online', () => {
-        const r = stato.rete;
-        if ((r.oggi || r.storico) && vista.isConnected) aggiorna(r.storico, r.oggi);
-      });
+      addEventListener('online', tornaLaRete);
       return;
     }
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
