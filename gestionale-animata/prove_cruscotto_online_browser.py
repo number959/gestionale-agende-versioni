@@ -4426,6 +4426,9 @@ with sync_playwright() as p:
             for r in fermi:
                 r.fallback()
             finito(p1)
+        # prima finisce quello che la pagina aveva ancora da fare: i caratteri, che rifanno la vista, e il secondo di prima
+        p1.evaluate('() => document.fonts.ready.then(() => null)')
+        p1.clock.run_for(1000)
         p1.route(RAW + quali, tieni)
         if quando:
             p1.clock.set_system_time(quando)
