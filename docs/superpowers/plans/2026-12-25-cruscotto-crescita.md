@@ -389,6 +389,26 @@ Le regole, oltre al progetto e alla pagina di prova:
 - [ ] **Passo 5:** copia nell'animata; tutte le prove nelle due cartelle, con il browser.
 - [ ] **Passo 6:** commit («Cruscotto online: mese per mese, giorno per giorno, le stanze»).
 
+### Dopo le revisioni dei Compiti 3 e 4 (26 dicembre): le regole che cambiano
+
+Decise da chi coordina sui rilievi dei revisori, per l'albero unito. Dove dicono altro, valgono queste.
+
+1. **I giorni.** Un giorno prima dell'inizio resta se ha qualcosa, un appuntamento o un pagamento; uno vuoto conta solo da
+   quando la struttura ha cominciato. I giorni sommano sempre alla striscia.
+2. **Gli incassi di un giorno** si sanno dalla prima settimana che ha `incassato` o, nei sette giorni prima, dal primo
+   pagamento; più indietro solo nei giorni che ne hanno uno. Se no «—».
+3. **Su carta** la pagina si ridisegna una volta prima della stampa e una dopo, e in mezzo nessun altro la ridisegna.
+4. **Il calendario** non ha la settimana cominciata prima del primo giorno dello storico: sarebbe un pezzo. Vale al posto della
+   regola «la domenica solo se ci sono visite» per quella settimana.
+5. **Ogni tabella** che può essere più larga della scheda scorre dentro la scheda.
+6. **Il fuoco**, dopo un ridisegno, torna allo stesso comando: per tipo, poi per posto.
+7. **Il gruppo.** Una struttura mai usata non entra nelle somme né nei confronti; una chiusa in tutti e due i periodi non toglie il
+   confronto alle altre. La riga nomina solo chi c'è in uno solo dei due. Una funzione sola per striscia, tabella, mesi e linea.
+8. **Gli incassi del gruppo** sono di chi segna i pagamenti, e si confrontano se nei due periodi li segnavano le stesse; una riga
+   dice chi non li segna, o da poco. Chi non li ha mai segnati ha «—», non «0 €».
+9. **Le righe dei mesi** che sono anche un periodo (quello in corso e quello scorso) hanno gli stessi numeri della striscia.
+10. Senza giorni la scheda «Giorno per giorno» non c'è, e senza righe non c'è «I numeri di ogni giorno».
+
 ### Compito 5: ritmo, ritardi, giornata finita, ultimo visto; documenti
 
 È il Compito 7 del piano del passo 2 (`2026-12-14-cruscotto-online-passo-2.md`): valgono le sue regole, i suoi testi e le

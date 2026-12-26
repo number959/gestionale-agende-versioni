@@ -72,8 +72,8 @@ Si apre su **Mese** (il primo del mese, quando non c'è ancora: Mese scorso). Da
    confronti, e nella stessa scheda **la linea della crescita**: si preme un numero e la linea diventa la sua.
 3. «La crescita, struttura per struttura», con una linea piccola sotto ogni nome.
 4. «Mese per mese»: la tabella degli ultimi 13 mesi, dal più nuovo.
-5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già; da aprire, i numeri di ogni giorno del
-   periodo (per la Direzione anche pagamenti e incassi).
+5. «Giorno per giorno»: le visite per settimana, dai giorni che lo storico ha già, senza la settimana di cui ha solo un
+   pezzo; da aprire, i numeri di ogni giorno del periodo (per la Direzione anche pagamenti e incassi).
 6. «Altri numeri»: interventi di sala, mezze giornate senza medico, disdetti.
 7. Solo Direzione, «Come hanno pagato»: gli incassi del periodo per modo di pagamento (scelta di Giovanni del 13/12).
 8. «Le stanze», in tutti e quattro i periodi.
@@ -157,8 +157,12 @@ Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partit
   confronta solo con gli stessi giorni.
 - **Tutte le strutture insieme** si confrontano solo quando nei due periodi ci sono le stesse strutture, tutte intere; se no
   «—», e una riga dice quale struttura manca e da quando ha numeri. Una struttura chiusa per tutto un periodo in quel periodo
-  non c'è: una in ferie non deve sembrare un calo del gruppo. Vale nelle tabelle, nella linea, nei mesi e in Oggi, dove al
-  posto dei giorni aperti contano gli appuntamenti del giorno.
+  non c'è: una in ferie non deve sembrare un calo del gruppo; chiusa in tutti e due non toglie il confronto alle altre. Una
+  mai usata non conta, e la sua riga dice «nessun dato del periodo». Vale nelle tabelle, nella linea, nei mesi e in Oggi,
+  dove al posto dei giorni aperti contano gli appuntamenti del giorno.
+- **Gli incassi di tutte insieme** sono quelli delle strutture che segnano i pagamenti, e si confrontano solo se nei due
+  periodi li segnavano le stesse. Sotto la frase una riga dice chi non li segna, o li segna da poco: «Poliambulatorio Mare non
+  segna i pagamenti: negli incassi non c'è.»
 - **Percentuali.** I numeri crescono in percento; non presentati e occupazione, che sono già percentuali, in punti. Con zero
   da cui partire non c'è percentuale: «—». Dal 1000% in su «12 volte» invece di «+1.100,0%».
 - **Il colore dice se è una buona notizia**, non se il numero sale: meno non presentati, meno disdetti e meno mezze giornate
@@ -166,7 +170,8 @@ Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partit
 - **Grigio** quello che cambia poco: meno del 2%, o di 1 punto. Si guarda la **media per giorno aperto**, così un mese con
   due giorni in meno non diventa rosso per questo. Se la media e il numero vanno in direzioni opposte, è grigio.
 - **Quello che manca non è zero.** L'occupazione di una struttura senza turni, i non presentati di un mese senza visite, gli
-  incassi di prima che si segnassero i pagamenti: «—», mai «0» o «0,0%». Non hanno crescita e la frase non ne parla.
+  incassi di prima che si segnassero i pagamenti o di chi non li ha mai segnati: «—», mai «0», «0 €» o «0,0%». Non hanno
+  crescita e la frase non ne parla.
 - Dove i giorni aperti non sono gli stessi, la pagina lo scrive: «4 giorni aperti: 1 in più della settimana prima».
 
 ## I dati
