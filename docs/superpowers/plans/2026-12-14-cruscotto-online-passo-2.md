@@ -998,6 +998,10 @@ Ognuna dice perché e quanto costa se è sbagliata.
 - D26 (25/12/2026): da acceso, un permesso nuovo o un'organizzazione diversa fanno partire subito un invio. Perché: se no
   lo stato direbbe «Acceso: non riesco a mandare da un'ora. C'è internet?» fino al prossimo orario, proprio a chi ha
   appena sistemato (provato). Se sbagliata: un invio in più.
+- D27 (25/12/2026): «Accendi», un permesso nuovo e un'organizzazione nuova scrivono nell'elenco degli invii una riga
+  riuscita, e lo stesso fanno «Cambia la chiave» e «Togli i dati da internet»: gli errori di prima non contano più.
+  Perché: lo stato guarda gli errori in cima all'elenco, e a chi ha appena sistemato direbbe ancora «Acceso: non riesco
+  a mandare da un'ora. C'è internet?». Se sbagliata: un guasto che c'è ancora si vede solo al prossimo invio.
 
 ## Fuori da questo passo
 
@@ -1013,4 +1017,38 @@ Ognuna dice perché e quanto costa se è sbagliata.
 
 ## Decisioni prese durante il lavoro e cose rimandate
 
-(Si copiano qui dal registro di lavoro alla fine, come nel passo 1.)
+Dai due registri di lavoro, che git non tiene. Le regole della crescita, con i perché, sono nel suo progetto
+(`docs/superpowers/specs/2026-12-25-cruscotto-crescita-design.md`).
+
+Decise:
+
+- Una stanza tiene il suo numero anche se diventa una sala o si toglie; una nuova prende il più grande più uno.
+  Perché: così «Stanza 2» resta la stessa. Se sbagliata: numeri che saltano.
+- Se i numeri delle stanze salvati nel database sono rovinati, si rifanno da capo. Perché: un'impostazione rotta non
+  deve fermare gli invii. Se sbagliata: una stanza può cambiare numero.
+- Il nome dell'organizzazione lo controlla «Salva»; `collegamento()` si fida di quello salvato. Se sbagliata: un nome
+  strano cambierebbe il sito del collegamento, che porta la chiave.
+- Un permesso con caratteri che GitHub non usa si rifiuta prima di chiamarlo. Perché: `http.client` lo scriverebbe nel
+  suo errore. Se sbagliata: un permesso buono rifiutato, se un giorno GitHub usa altri caratteri.
+- Un orario conta come fatto già prima del giro. Perché: un giro che si rompe non si ripete ogni minuto. Se sbagliata:
+  si aspetta il prossimo orario.
+- `hide_parameters=True` in `modelli.py`, per tutto il programma. Perché: un errore del database scriveva nel registro
+  anche i valori, dati dei pazienti compresi. Se sbagliata: errori meno facili da capire.
+- `servizi.Regole` legge solo i turni delle date chieste, in tutto il programma. Perché: con molti turni salvati lo
+  storico era più lento dei 30 secondi che la pagina aspetta. Se sbagliata: lo dicono le prove delle due cartelle.
+- `gestionale.spec` prende tutti i codici a barre di `reportlab`. Perché: senza, il QR cade solo nel programma
+  installato. Se sbagliata: qualche file in più.
+- `strumenti/demo.py` ha una cartella di dati per ogni porta. Perché: due programmi di prova insieme si cancellavano il
+  database. Se sbagliata: qualche cartella in più fra i file temporanei.
+- Su Windows si prova all'unione o al passo 3. Perché: il ramo è fuori dalle prove automatiche apposta. Se sbagliata:
+  un guasto solo di Windows si vede più tardi.
+
+Rimandate e non fatte, oltre a quelle di *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`:
+
+- `LICENZE.txt`: le parti in Rust di `cryptography` sono openssl-sys e pem (MIT), asn1 e asn1_derive (BSD-3-Clause) e
+  una parte Unicode-3.0; da guardare anche l'anno di pycparser;
+- lo storico letto dalla pagina sul PC: se in clinica ci mette più di 10 secondi, dare 90 secondi solo a lui;
+- sul GitHub vero: un'organizzazione con le maiuscole, la data in cui scade il permesso, il ramo riscritto a ogni invio.
+  `raw` tiene ogni file per 5 minuti (visto il 25/12 su un file pubblico): un invio si può vedere con quel ritardo;
+- `prove_15.py`, `i_thread`: guarda l'esito prima che il lavoro in sottofondo lo scriva, e con il PC carico qualche
+  volta cade. Non è di questo ramo.

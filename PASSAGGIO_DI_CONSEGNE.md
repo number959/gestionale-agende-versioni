@@ -109,22 +109,16 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
-- **Il cruscotto online, passo 1 (14 dicembre 2026): fatto nel ramo `lavoro-cruscotto`, non unito al principale e non
-  pubblicato.** Il cruscotto del gruppo, da aprire un giorno anche fuori dalla clinica; nella prima versione solo i
-  numeri del nostro programma (il progetto in `docs/superpowers/specs/2026-12-13-cruscotto-fhir-design.md`, con la
-  nota in cima sulla prima versione, e il piano del passo 1 in
-  `docs/superpowers/plans/2026-12-13-cruscotto-online-passo-1.md`).
-  Il passo 1: `cruscotto_online.py` prepara tre pacchetti JSON con i soli numeri di una lista chiusa («oggi», uguale per
-  tutti, e lo storico della Direzione, con gli incassi, e del Reparto, senza), controllati prima di uscire; la pagina
-  `/cruscotto-online/` (`static/cruscotto_online/`) li mostra, con la scheda Oggi e le quattro dei periodi, e con
-  `?pubblico=reparto` è la pagina del Reparto. Risponde solo sul PC del programma e niente va su internet. È nelle due
-  cartelle, con `prove_cruscotto_online.py`, `prove_cruscotto_online_browser.py` e i vettori di
-  `strumenti/cruscotto_vettori.json`; i dettagli nei LEGGIMI (*Cruscotto online (in costruzione)*). Tutte le prove
-  nelle due cartelle il 14/12/2026: senza browser 29 raccolte su 29 in tutte e due; nel browser 12 su 14 nella normale
-  e 14 su 16 nell'animata, perché `prove_110_browser.py` e `prove_112_browser.py` cadono anche senza questo ramo, per
-  la data e per le notifiche del gestionale di prova. Cosa manca, cosa non è stato provato e i controlli che cadono:
-  vedi *Cose aperte*. Il passo 2 (la cifratura e l'invio su GitHub) è fatto a metà, nello stesso ramo: vedi anche lui in
-  *Cose aperte*.
+- **Il cruscotto online (26 dicembre 2026): i passi 1 e 2 fatti nel ramo `lavoro-cruscotto`, non uniti al principale e
+  non pubblicati.** I numeri del gruppo in una pagina da aprire anche fuori dalla clinica; nella prima versione solo
+  quelli del nostro programma. Ci sono i pacchetti con i soli numeri di una lista chiusa (alla Direzione anche gli
+  incassi, al Reparto no), le buste chiuse a chiave e l'invio su GitHub, *Configura → Cruscotto online* e la pagina, con
+  la crescita e i ritardi. È spento finché nessuno lo accende, e i numeri sono andati finora solo a un GitHub finto.
+  Come funziona, e le prove: *Cruscotto online (in costruzione)* nel `LEGGIMI.md`; che cosa manca: *Cose aperte*.
+  I progetti, in `docs/superpowers/specs/`: `2026-12-13-cruscotto-fhir-design.md`, con la nota in cima sulla prima
+  versione, e `2026-12-25-cruscotto-crescita-design.md` per l'aspetto e la crescita. I piani, in
+  `docs/superpowers/plans/`: `2026-12-13-cruscotto-online-passo-1.md`, `2026-12-14-cruscotto-online-passo-2.md` e
+  `2026-12-25-cruscotto-crescita.md`.
 - **Versione 1.12.10, pronta e non pubblicata (12 dicembre 2026): l'accesso dagli altri PC.** Nel ramo `lavoro-accessi`,
   nato dal principale alla 1.12.9 (e33f9e6): si unisce al principale e si pubblica solo con il via di Giovanni. È la
   richiesta del 22/11 («dammi la possibilità di scegliere quale modulo rendere disponibile sugli altri PC della rete in
@@ -456,6 +450,17 @@ fatto, non richiesto per ora).
   15, righe da 15; con 30 e 20, da 10), alte in proporzione al tempo. Senza turni a fasce
   proprie il programma deve restare identico alla 1.9.1, e `prove_110.py` lo controlla con le
   funzioni della 1.9.1 copiate e ferme dentro la prova.
+- **Il cruscotto online dice se si cresce, con l'aspetto del programma nuovo** (25 dicembre 2026). Giovanni: «Voglio
+  delle tabelle che indicano la crescita». Per questo la pagina confronta ogni periodo con quello prima e con un anno
+  prima, e dal PC escono anche i totali di 26 mesi e 13 settimane: quanti, l'abbiamo scelto noi, e a Giovanni va detto
+  prima di accendere (vedi *Cose aperte*). L'aspetto è quello che ha scelto il 21 novembre per la 1.13; la linea e il
+  movimento li ha chiesti lui («C'è del motion design? I grafici che indicano la crescita quelli con la linea no?»).
+  Della pagina di prova ha detto «Mi piace ok»: da allora
+  `docs/superpowers/specs/2026-12-25-cruscotto-crescita/prova.html` è vincolante.
+- **Le telefonate del centralino (3CX) nel cruscotto, dopo la pubblicazione** (25 dicembre 2026): una cosa alla volta.
+  Solo totali per struttura, mai numeri di telefono né numeri per operatore; la chiave dell'API si scrive nel programma,
+  mai in chat né nel repository. Da chiedere a Giovanni: quale edizione di 3CX, se il centralino è in cloud o in
+  clinica, quali numeri guarda.
 - **Le prove servono quanto il codice.** Ogni difetto trovato diventa una prova che lo
   riproduce. Le prove nuove si verificano introducendo apposta un errore nel codice (un
   "mutante") e controllando che la prova lo segnali.
@@ -1295,47 +1300,53 @@ piccoli, o il file nella conversazione).
 
 ## Cose aperte
 
-- **Il cruscotto online, dopo il passo 1** (14 dicembre 2026, ramo `lavoro-cruscotto`). Il passo 1 (i numeri e la pagina
-  in locale, vedi *Stato alla consegna*) non è unito al principale e non è pubblicato. Mancano:
-  1. *il passo 2*, fatto a metà (14 dicembre 2026; il piano:
-     `docs/superpowers/plans/2026-12-14-cruscotto-online-passo-2.md`). Fatti e mandati sul ramo i Compiti 1-4 (da
-     107ab58 a 4ffe2fc): la busta chiusa con AES-256-GCM e le chiavi
-     protette con DPAPI (`cruscotto_busta.py`), gli orari fissi di invio e i numeri delle stanze salvati, il caricamento
-     su GitHub (`cruscotto_invio.py`, provato solo con un GitHub finto su 127.0.0.1) e il lavoro in sottofondo che manda
-     ogni 30 minuti. Tutte le prove: 30 raccolte su 30 nelle due cartelle. Ci si è fermati qui su richiesta di Giovanni.
-     Finché non c'è la pagina in *Configura* nessuno può accenderlo: il lavoro in sottofondo resta spento e non manda
-     niente. Restano il Compito 5 (*Configura → Cruscotto online* e le notifiche), il 6 (la pagina apre le buste su
-     GitHub Pages), il 7 (ritmo e ritardi nella pagina, documenti) e la revisione finale di tutto il ramo, con queste
-     correzioni piccole trovate dalle revisioni: la busta accetta solo chiavi di 32 byte; nelle prove il DPAPI finto
-     guarda se cifra o decifra, e il controllo dell'import di cryptography guarda davvero «dentro una funzione»; numeri
-     di stanza doppi, scritti a mano nel database, non devono bloccare lo storico; prove per il taglio della finestra a
-     mezzanotte, la finestra vuota e i festivi; le strutture attive lette una volta sola per i 62 giorni; una prova per
-     «il numero più grande + 1» delle stanze; il commento sui numeri delle stanze tolte (SQLite può ridare lo stesso id);
-     un rinvio di GitHub con un indirizzo rotto deve dare «permesso rifiutato»; una `Date` senza fuso va letta come
-     UTC; due prove per il tempo scaduto in connessione e per un corpo tagliato; il commento di `ATTESA_RETE` (vale per
-     ogni attesa, non per tutta la chiamata); nelle prove il risveglio del lavoro in sottofondo e il lucchetto provati
-     davvero; un piccolo lucchetto per «Manda adesso»; l'esito riuscito che ricontrolla anche organizzazione e permesso
-     prima di scrivere; la riprova più recente invece della prima; un errore inatteso nel togliere i dati che si veda
-     nello stato. Gli appunti del lavoro (`.superpowers/`) non sono nel repository: questo elenco li sostituisce.
-     Note di prima, ancora valide: con lo storico preso da GitHub la pagina dovrà dire «storico non di oggi», invece
-     di «fino a ieri», se il suo «creato» non è di
-     oggi, e dopo la mezzanotte rileggerlo meno spesso: ora il giro dei 120 secondi lo rilegge finché non arriva quello
-     del giorno nuovo, e da GitHub possono volerci fino a 30 minuti. La fascia prende le date dalla prima struttura
-     (`cruscotto.js`, il commento `shortcut:` della fascia), ma strutture di programmi diversi possono avere altre date;
-  2. *il passo 3*: la versione, il Setup e la pubblicazione, solo con il via del committente. Prima di pubblicare:
-     `strumenti/prove_installato.py` deve contare 4 lavori in sottofondo, non 3 (c'è quello del cruscotto); in
-     `static/icone/LICENZE.txt` anche le parti in Rust di cryptography; l'eseguibile deve portare dentro cryptography e
-     `_cffi_backend`.
-  Non è stato provato: su Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» parte da sola
-  solo sui rami `ccr-*`, ma si può lanciare a mano sul ramo: ora, prima del gestionale di prova, mette Windows in ora
-  italiana con `tzutil`, come il PC della clinica, perché la prova nel browser del cruscotto la vuole, e questo non è
-  ancora stato provato), su Safari e Firefox (solo Chromium), e quanto ci mette lo storico sul database della clinica
-  (si fa a ogni richiesta, con i giorni dal primo del mese scorso a ieri). Quando `lavoro-accessi` (l'accesso dagli
-  altri PC) e `lavoro-cruscotto` si uniscono, le rotte `/cruscotto-online/` vanno nel censimento degli accessi
-  (`accessi.CENSIMENTO`), con gli incassi (`dati/storico-direzione.json`) solo a chi ha la cassa.
-  I nomi delle strutture del gestionale di prova (da `seed.py`) non sono inventati: per le immagini del cruscotto prese
-  dal gestionale di prova vanno prima rinominate in una copia del suo database (per il passo 1 sono diventate Centro
-  Nord e Centro Sud). Quei nomi non si scrivono mai.
+- **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`). I passi 1 e 2 sono finiti (vedi
+  *Stato alla consegna*). Per metterlo in una versione mancano:
+  1. *l'unione con `lavoro-accessi`*, che è la 1.12.10 (l'accesso dagli altri PC). Nel censimento degli accessi
+     (`accessi.CENSIMENTO`) le cinque rotte del cruscotto (`cruscotto_configura.pagina` e, di `cruscotto_online`,
+     `pagina`, `file_pagina`, `carattere` e `dati`) vanno come Sistema, cioè solo dal PC principale, e così le notifiche
+     `cruscotto-…` (`AREA_NOTIFICHE`): provato il 25 dicembre in un'unione di prova. Dagli altri PC il cruscotto si
+     guarda con il suo collegamento. Il censimento non basta per dare gli incassi solo a chi ha la cassa: i tre file dei
+     numeri hanno la stessa rotta, e *Configura → Cruscotto online* mostra il collegamento della Direzione;
+  2. *lo script che prepara la pagina da pubblicare* (`strumenti/pagina_cruscotto.py`: copia in una cartella nuova i
+     file da caricare su GitHub, e non pubblica niente): è fatto, nel ramo locale `lavoro-cruscotto-strumento`, da
+     unire;
+  3. *l'eseguibile e il Setup*: da costruire con `cryptography` dentro e da provare in Wine, installando sopra la
+     1.12.9. Un eseguibile di prova dell'animata, fatto e aperto in Wine il 25 dicembre, prima della pagina nuova, è
+     partito: il cruscotto si è acceso, e chiavi e permesso sono stati salvati con la protezione di Windows (DPAPI). Da
+     sistemare: `strumenti/prove_installato.py` deve contare 4 lavori in sottofondo, non 3; in
+     `static/icone/LICENZE.txt` le parti in Rust di `cryptography` (quali: in fondo al piano del passo 2); da guardare
+     il QR nel programma installato;
+  4. *con Giovanni*: l'organizzazione su GitHub, il permesso, il progetto dei dati (`dati-1`) e quello della pagina
+     (`cruscotto`); la settimana di prova sul suo PC;
+  5. *il suo via, due volte*: per mettere la pagina su internet e per pubblicare la versione.
+
+  **Da dire a Giovanni prima di accendere:**
+
+  - dal PC escono i totali di 26 mesi per struttura, per la Direzione anche gli incassi: quanti mesi, l'abbiamo scelto
+    noi, e non gli è ancora stato detto chiaro;
+  - le chiavi stanno sul PC della clinica (D1 del piano del passo 2): chi usa quel PC con quell'utente può mostrare un
+    collegamento e portarselo via, e il collegamento funziona da fuori, su qualsiasi telefono, finché non si cambia la
+    chiave;
+  - chi riuscisse a cambiare la pagina su GitHub potrebbe prendere le chiavi di chi la apre, e dalla pagina non ce ne si
+    accorge (D16);
+  - chi segue la privacy nel gruppo lo indica lui, e prima che si accenda legge la sezione 9 del progetto
+    `2026-12-13-cruscotto-fhir-design.md`.
+
+  **Non provato:** Windows (le prove del cruscotto sono girate solo su Linux; «Prove su Windows» si lancia a mano sul
+  ramo, e prima del browser mette Windows in ora italiana con `tzutil`: nemmeno questo è mai girato), un iPhone e un
+  Safari veri, un lettore di schermo, il vero GitHub, il database della clinica. Lì si misura anche quanto ci mette il
+  programma a preparare lo storico (i numeri dei giorni e dei mesi passati): oltre 30 secondi la pagina sul PC non lo
+  mostra; il rimedio, da usare già sopra i 10, è in fondo al piano del passo 2.
+
+  **Resta aperto nel codice:** se il browser non risponde quando gli si chiede dei service worker
+  (`getRegistrations()`), la pagina resta ferma; i giorni dei periodi sono quelli della prima struttura, e strutture di
+  programmi diversi potrebbero averne altri (il commento `shortcut:` in `cruscotto.js`). Le altre cose rimandate, e le
+  decisioni prese durante il lavoro, sono in fondo al piano del passo 2.
+
+  **I nomi per le immagini:** quelli delle strutture del gestionale di prova (da `seed.py`) non sono inventati: prima
+  delle immagini del cruscotto si cambiano in una copia del suo database, con Centro Nord e Centro Sud. Quei nomi non si
+  scrivono mai.
 
 - **Tre controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
   cruscotto, sul principale con la correzione della data di `prove_112.py` (b260faa), con un gestionale di prova appena
@@ -1354,7 +1365,8 @@ piccoli, o il file nella conversazione).
      Dal 14 al 20 dicembre la settimana prossima è quella del 24: quel giorno la mattina è senza il medico dei dati di
      prova e il pomeriggio è «chiusa».
   Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure, e niente notifiche sopra la griglia
-  prima del passaggio del mouse. Non sono state toccate in questo ramo.
+  prima del passaggio del mouse. Non sono state toccate in questo ramo. Cadono solo in certi giorni: il 25 dicembre sono
+  passate tutte, ma in giorni come quelli qui sopra cadranno ancora.
   Nel gestionale di prova, nella matrice degli ambulatori del punto 3, il 25 e il 26/12 restano «libera» e non «chiusa»:
   «Chiusa nei giorni festivi» è spenta di base (`modelli.py:140`) e `strumenti/demo.py` chiude solo il 24. È la regola
   del principale, non un difetto.

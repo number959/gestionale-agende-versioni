@@ -962,11 +962,9 @@ ultime tre ore e chi era arrivato stamattina senza essere segnato non stava da n
 La pagina si rinnova da sola ogni minuto (ricarica il proprio contenuto con `fetch`, senza
 sfarfallio); con `?schermo=1` («Modo schermo») niente menu e caratteri grandi, per il secondo
 monitor. Il JSON ha gli stessi numeri: solo conteggi, orari, nomi di stanze e medici, mai un paziente
-(una prova lo controlla con i nomi inventati) ed è il formato pensato per alimentare un giorno il
-cruscotto su internet (vedi le proposte nel `PASSAGGIO_DI_CONSEGNE.md`). Per vedere la pagina com'è in
-un giorno di lavoro mentre è domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`:
-le prove la passano, e per le immagini della guida si è usato un gestionale di prova con
-`live.datetime` fermo a un martedì alle 10:40.
+(una prova lo controlla con i nomi inventati). Per vedere la pagina com'è in un giorno di lavoro mentre è
+domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`: le prove la passano, e per le
+immagini della guida si è usato un gestionale di prova con `live.datetime` fermo a un martedì alle 10:40.
 
 **Riepilogo del periodo** (dalla 1.12.2; `ambulatori.riepilogo_periodo`, menu *Ambulatori → Riepilogo
 del periodo*, `/ambulatori/riepilogo`, `.xlsx` e `.json`): il riepilogo «non live», com'è andato un
@@ -1841,66 +1839,111 @@ struttura.
 
 ## Cruscotto online (in costruzione)
 
-Il cruscotto del gruppo: i numeri di ogni struttura in una pagina che un giorno si potrà aprire anche fuori dalla
-clinica. Si fa in tre passi. Il **passo 1** è fatto, nel ramo `lavoro-cruscotto`, e non è ancora in una versione: il
-programma prepara i numeri e una pagina li mostra, **solo su questo PC**. Niente è pubblicato, e niente va su internet
-finché il cruscotto resta spento: del passo 2 ci sono già l'invio su GitHub e la sua pagina in *Configura*.
+I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica: vanno su GitHub, un
+sito di fuori, chiusi a chiave, e li apre solo chi ha il collegamento. Numeri, invio e pagina sono fatti, nel ramo
+`lavoro-cruscotto`, non ancora in una versione (che cosa manca: *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`). Finché
+nessuno lo accende, dal PC non esce niente.
 
-- **I numeri** (`cruscotto_online.py`): tre pacchetti JSON con i soli numeri di una lista chiusa, presi dai conti che il
-  programma fa già (riepilogo del periodo, riepilogo live, cassa). «Oggi», uguale per tutti: per ogni struttura gli
-  appuntamenti di oggi nei cinque stati (fatti, non presentati, disdetti, da segnare, da fare), quanti sono da
-  confermare nel prossimo giorno con appuntamenti e le mezze giornate dei prossimi giorni (quante e quante senza
-  medico). Lo «storico» della Direzione: i giorni dal primo del mese scorso a ieri e quattro periodi (questa settimana,
-  la settimana scorsa, questo mese, il mese scorso) con gli appuntamenti, l'occupazione dei turni, le mezze giornate,
-  le stanze (chiamate «Stanza 1», «Stanza 2»…), gli interventi di sala e gli incassi, per giorno di pagamento e per
-  modo di pagamento; quello del Reparto è uguale ma senza nessun incasso. Mai nomi o dati di pazienti, nomi di medici,
-  nomi veri delle stanze, testi liberi, orari delle singole visite, incassi di oggi. Ogni pacchetto si fa a ogni
-  richiesta ed esce solo se passa `controlla_pacchetto` (lo schema fisso e le regole dei numeri, per esempio i cinque
-  stati che sommano al totale); se un salvataggio lo prende a metà si rifà una volta, poi la risposta è un errore, con
-  una riga nel registro.
-- **La pagina** (`static/cruscotto_online/`: `index.html`, `cruscotto.css`, `cruscotto.js`; niente librerie e niente da
-  internet): la scheda Oggi, con un riquadro per struttura e la fascia «Gruppo» con le somme, e le schede Settimana,
-  Sett. scorsa, Mese e Mese scorso; i filtri per struttura, «Aggiorna», quattro stili (Clinica, Notturno, Carta,
-  Contrasto) e in fondo «Come si contano». Rilegge oggi ogni 2 minuti, e lo storico quando manca, quando non si può
-  mostrare o quando è di un altro giorno. Rifà gli stessi controlli del programma: una struttura con dati che non vanno
-  è in rosso, senza numeri, e resta fuori dalle somme.
-- **Gli indirizzi**: `http://127.0.0.1:5000/cruscotto-online/` (la Direzione) e `/cruscotto-online/?pubblico=reparto`
-  (il Reparto, senza incassi). La Direzione si apre solo con l'indirizzo nudo o con proprio `?pubblico=direzione`;
-  qualunque altra cosa, anche un indirizzo scritto male, dà il Reparto. I pacchetti sono
-  `/cruscotto-online/dati/oggi.json`, `dati/storico-direzione.json` e `dati/storico-reparto.json`. Rispondono solo su
-  questo PC, perché il programma ascolta solo su 127.0.0.1.
-- **Configura → Cruscotto online** (`cruscotto_configura.py`; l'invio è in `cruscotto_invio.py`, le chiavi in
-  `cruscotto_busta.py`): si scrivono l'organizzazione GitHub e il permesso, e si preme *Accendi*. Da acceso il programma
-  manda i numeri su GitHub ogni 30 minuti, nelle ore di apertura, chiusi a chiave: una chiave per la Direzione, una per
-  il Reparto. La pagina dice com'è andato l'ultimo invio, elenca gli ultimi 20 e fa vedere tutto quello che esce dal PC,
-  con i nomi delle strutture e delle stanze come si leggono sul cruscotto. L'elenco segna anche quando si accende,
-  quando si salva un permesso nuovo o un'organizzazione nuova, quando si cambia una chiave e quando si chiede di
-  togliere i dati: da quel momento gli errori di prima non contano più.
-  *Mostra il collegamento* dà l'indirizzo con
-  la chiave dentro e il suo QR, da dare solo di persona; si può solo dopo il primo invio riuscito, perché con il nome
-  sbagliato la chiave andrebbe alla pagina di un'altra organizzazione. *Cambia la chiave* chiude i dati nuovi con una
-  chiave nuova: il collegamento di prima non li apre più e va dato quello nuovo. *Togli i dati da internet* li toglie da
-  GitHub e spegne. **Prima di cambiare organizzazione** si preme *Togli i dati da internet* e si aspetta che siano
-  tolti (fino ad allora un nome nuovo non si salva): se no i dati restano in quella di prima, chiusi a chiave.
-  Il permesso non si rivede più, e la chiave si vede
-  solo dentro il collegamento: nel database li protegge Windows, e su un altro PC o con un altro utente non si leggono
-  (lì si incolla un permesso nuovo e si cambiano le chiavi). Un errore che ferma gli invii e, da acceso, il permesso che
-  scade entro 30 giorni si vedono anche nelle notifiche delle altre pagine. Le prove: `prove_cruscotto_invio.py`, con un
-  GitHub finto su 127.0.0.1.
-- **Le prove**: `prove_cruscotto_online.py` (21 prove: i numeri contro il riepilogo del periodo e la cassa, il Reparto
-  senza incassi, nessun dato personale con una paziente, medici e stanze «trappola», i controlli, gli indirizzi, la
-  pagina senza HTML scritto dai dati) e, nel browser sul gestionale di prova, `prove_cruscotto_online_browser.py` (142
-  controlli: i numeri della pagina uguali a quelli dei pacchetti, le somme, i quattro periodi, i nomi strani, il
-  Reparto senza «incass» né «€» nemmeno nel codice della pagina, la rilettura ogni 2 minuti, il telefono, nessun
-  errore JavaScript e nessuna violazione della CSP). La prova nel browser vuole il gestionale di prova in ora italiana:
-  su Linux `TZ=Europe/Rome python strumenti/demo.py --porta N`, su Windows il PC in ora italiana, come quello della
-  clinica. Il controllo del programma e quello della pagina devono dire la
-  stessa cosa sugli stessi esempi: i 63 vettori di `strumenti/cruscotto_vettori.json`, scritti da
-  `strumenti/genera_cruscotto_vettori.py`. Il file non si cambia a mano: si cambia il generatore, lo si rilancia
-  (`python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`) e si rifanno le prove.
+**Che cosa c'è nella pagina.** Cinque viste, per tutte le strutture insieme o per una sola:
 
-Mancano il resto del passo 2 (la pagina che apre i dati fuori dalla clinica, su GitHub Pages) e il passo 3 (la
-versione, il Setup e la pubblicazione): vedi *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`.
+- **Oggi**: gli appuntamenti per stato, quelli da confermare del prossimo giorno, le mezze giornate senza medico da oggi
+  a 7 giorni dopo e, giorno per giorno, le visite delle ultime settimane;
+- **Settimana** e **Mese**, fino a ieri, **Settimana scorsa** e **Mese scorso**: si preme uno dei numeri in alto e sotto
+  si vede la sua linea, gli ultimi 13 mesi e, più chiari, quelli di un anno prima (in *Settimana* e *Settimana scorsa*,
+  e finché ci sono meno di 6 mesi di numeri, le ultime 13 settimane da sole). Poi la crescita struttura per struttura,
+  mese per mese, giorno per giorno, gli altri numeri, come hanno pagato e le stanze.
+
+Chi ha il collegamento del Reparto non vede gli incassi. L'aspetto, chiaro o scuro, è quello del dispositivo; sul PC si
+cambia in fondo al menu. «Come si contano», in fondo alla pagina, spiega ogni numero.
+
+**Come si legge la crescita.** Si confrontano gli stessi giorni. *Oggi*: con lo stesso giorno della settimana prima.
+*Settimana* e *Settimana scorsa*: con la settimana prima e con 52 settimane prima. *Mese*: con il mese prima e con un
+anno prima. *Mese scorso*, che è finito: con tutto il mese prima e con lo stesso mese di un anno prima.
+
+Verde è meglio, rosso è peggio, grigio cambia poco. Il colore guarda la media per giorno aperto: un mese con meno giorni
+di lavoro può avere un −7% in grigio.
+
+- **«—»**: manca un confronto giusto. Nei giorni con cui si confronta la struttura non lavorava ancora con il programma,
+  o aveva cominciato a metà mese, o era chiusa; oppure quel numero era zero. Tutte le strutture insieme si confrontano
+  solo se nei due periodi hanno lavorato le stesse: una riga dice chi manca.
+- **Gli incassi di tutte insieme** sono la somma delle sole strutture che segnano i pagamenti; accanto alle altre c'è
+  «—», non zero.
+- **Le visite** sono gli appuntamenti con l'arrivo segnato: se quelli passati non si segnano, sembrano calare. Si
+  segnano da *Chiusura* (vedi *La giornata*).
+
+**Quando i dati non arrivano.** Da acceso il programma manda i numeri ogni mezz'ora, nei giorni in cui la struttura è
+aperta o ha appuntamenti, da mezz'ora prima dell'apertura a mezz'ora dopo la chiusura. Se mancano, la pagina su internet
+lo dice, in *Oggi* con un'etichetta sotto il nome della struttura, o con una nota in alto:
+
+- **«in ritardo: dati delle 10:30»** (giallo chiaro): i dati attesi mancano da più di un quarto d'ora. I numeri restano
+  nei totali di tutte le strutture insieme. Si aspetta: il programma riprova da solo.
+- **«ferma dalle 10:30»** (rosso, e in alto «Centro Nord non manda dalle 10:30»): i dati attesi mancano da più di due
+  ore. I numeri delle 10:30 si vedono, ma non sono nei totali. Si guarda che il PC del programma (uno solo, per tutte le
+  strutture) sia acceso e il programma aperto. Poi, su quel PC, si apre *Configura → Cruscotto online*: in alto c'è
+  scritto se è spento o che cosa ferma gli invii; il perché degli altri errori è in fondo, in *Ultimi invii*. Sistemato
+  quello, o se non c'è nessun errore, si preme *Manda adesso*.
+- **«dati non validi: non li mostro»** (rosso): i numeri della struttura non passano i controlli della pagina. Non si
+  vedono e non sono nei totali. Si avvisa Giovanni.
+- **«giornata finita · ultimi dati delle 20:30»** (grigio): per oggi la struttura non manda più. Se l'ora è mezz'ora
+  dopo la chiusura va bene così. Se è prima, il PC è stato spento presto o gli ultimi invii non sono riusciti: quei
+  numeri arrivano con il primo invio del prossimo giorno di lavoro, fra i giorni passati.
+- **«nessun dato di oggi»**: oggi non è ancora arrivato niente, e la struttura non è nei totali. Con «primo invio atteso
+  alle 7:30» o «in ritardo» si aspetta; con «ferma dalle 20:30 del 10/12» (il giorno dell'ultimo invio) si fa come per
+  «ferma».
+- **«settimana e mese fermi a 10/12»**: mancano i numeri dei giorni passati, che partono una volta al giorno. Si fa come
+  per «ferma».
+- **«in attesa di dati più nuovi di quelli delle 10:30»**: internet ha dato una copia vecchia. Si aspetta qualche
+  minuto.
+- **«l'ora di questi dati è nel futuro…»**: è sbagliato l'orologio di chi guarda, o del PC che manda. Si corregge l'ora.
+
+**Che cosa esce dal PC.** Solo i numeri di una lista chiusa, con il nome della struttura:
+
+- ogni mezz'ora: gli appuntamenti di oggi per stato, quelli da confermare, le mezze giornate senza medico, e tre orari:
+  quando sono stati fatti i numeri, quando parte il prossimo invio, quando finisce la giornata della struttura;
+- una volta al giorno:
+  - di ogni giorno, dal primo del mese scorso a ieri: gli appuntamenti per stato;
+  - di ogni mese (gli ultimi 26, con quello in corso) e di ogni settimana (le ultime 13): gli appuntamenti per stato, i
+    giorni aperti, i minuti di turno e quelli occupati;
+  - dei quattro periodi, e degli stessi giorni del periodo prima e di un anno prima: le stesse cose e le mezze giornate,
+    anche stanza per stanza, e gli interventi di sala;
+  - solo per la Direzione: quanto è stato incassato e in quanti pagamenti, **giorno per giorno** e per ogni settimana,
+    mese e periodo; nei quattro periodi anche con quale modo di pagamento.
+
+Non escono mai nomi e dati dei pazienti, nomi dei medici, nomi veri delle stanze (sono «Stanza 1», «Stanza 2»…), testi
+liberi, orari delle singole visite, incassi di oggi. Un numero piccolo può però dire qualcosa a chi sa già chi è venuto:
+un solo pagamento in un giorno è quanto ha pagato quella persona. Per questo i collegamenti si danno a pochi (i rischi
+sono nella sezione 9 del progetto `2026-12-13-cruscotto-fhir-design.md`).
+
+**Configura → Cruscotto online:**
+
+- **Accendere**: si scrivono il nome dell'organizzazione GitHub (lo spazio su internet dove vanno i numeri) e il
+  permesso (il codice che lascia scrivere lì): li dà Giovanni. Poi *Salva* e *Accendi*; il primo invio parte al prossimo
+  orario, o subito con *Manda adesso*. «Vedi cosa viene mandato» mostra tutto quello che esce.
+- **Mostra il collegamento**, dopo il primo invio riuscito, dà l'indirizzo con la chiave dentro e il suo QR. I
+  collegamenti sono due, ognuno con il suo pulsante: quello della **Direzione** mostra anche gli incassi, quello del
+  **Reparto** no. Chi ne ha uno vede i numeri: si dà solo di persona, mai per email o chat; anche la foto del QR è una
+  chiave.
+- **Cambia la chiave**, se un collegamento è in mano a chi non deve averlo: quello di prima non apre più i dati nuovi
+  (chi ha tenuto una copia di quelli vecchi li apre ancora). A chi lo usava e può vedere i numeri si dà quello nuovo, di
+  persona.
+- **Spegni** ferma gli invii, ma i dati già mandati restano su internet: chi ha un collegamento li vede ancora. Per
+  toglierli c'è **Togli i dati da internet**: li toglie da GitHub, che per un po' può tenerne una copia chiusa a chiave,
+  e spegne. Si fa anche **prima di cambiare organizzazione**, e si aspetta che in *Ultimi invii*, in fondo alla pagina,
+  ci sia «dati tolti da internet»: se no restano in quella di prima.
+- Il permesso e le chiavi si leggono solo su quel PC e con quell'utente di Windows: altrove si incolla un permesso nuovo
+  e si cambiano le chiavi.
+- Un errore che ferma gli invii e, da acceso, il permesso che scade entro 30 giorni si vedono anche nelle notifiche.
+
+**Sul PC del programma**, e solo lì, la stessa pagina si apre anche a cruscotto spento:
+`http://127.0.0.1:5000/cruscotto-online/` per la Direzione, con in fondo `?pubblico=reparto` per il Reparto, o con
+`dati/oggi.json`, `dati/storico-direzione.json` e `dati/storico-reparto.json` per i numeri da soli.
+
+**Le prove**: `prove_cruscotto_online.py` (i numeri), `prove_cruscotto_invio.py` (chiavi, invio a un GitHub finto e
+*Configura*) e, nel browser, `prove_cruscotto_online_browser.py` (la pagina). Questa vuole il gestionale di prova in ora
+italiana: su Windows basta il PC in ora italiana, su Linux si avvia con
+`TZ=Europe/Rome python strumenti/demo.py --porta N`. Gli esempi su cui programma e pagina devono dare la stessa risposta
+(`strumenti/cruscotto_vettori.json`) non si cambiano a mano: si cambia il generatore e si rilancia
+`python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`.
 
 ## Cose da fare, notifiche e tasti
 
