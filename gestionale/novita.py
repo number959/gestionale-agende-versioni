@@ -13,6 +13,14 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.12.10', [
+        dict(titolo='Il programma anche dagli altri PC della clinica',
+             testo='Dal PC della segreteria, in Configura → Impostazioni → Aree e accessi, si può accendere l\'accesso dagli '
+                   'altri PC della rete della clinica: ogni persona entra con il suo nome e la sua password e trova solo le '
+                   'parti che le sono state date, da guardare o anche da modificare. Di partenza è spento: finché non lo si '
+                   'accende non cambia niente, e questo PC apre sempre tutto senza password, come prima.',
+             guida='altri-pc'),
+    ]),
     ('1.12.9', [
         dict(titolo='La pianificazione delle sale anche del giorno e della settimana',
              testo='La pianificazione delle sale operatorie si scarica anche per un giorno e per una settimana, dal lunedì '

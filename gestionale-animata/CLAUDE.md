@@ -6,7 +6,8 @@ e WhatsApp ai pazienti, turni del personale (dalla 1.8), Dove si fa (dalla 1.9: 
 struttura del gruppo si fa una prestazione, per indirizzarci il paziente), le fasce di ogni
 turno (dalla 1.10: la programmazione dell'ambulatorio, la prestazione occupa fasce intere). Lo
 usa una persona sola, sul PC Windows 11 della segreteria, tutto in locale (Flask + SQLite,
-waitress su 127.0.0.1:5000). Internet serve solo in uscita, per le email (la casella della
+waitress su 127.0.0.1:5000; dalla 1.12.10, se lo si accende, anche dagli altri PC della rete della clinica, con nome e
+password: vedi *Accesso dagli altri PC* sotto). Internet serve solo in uscita, per le email (la casella della
 clinica, qualsiasi server SMTP dalla 1.9.1), WhatsApp (Meta) e per scaricare gli aggiornamenti
 («Aggiorna adesso», dalle versioni su GitHub).
 
@@ -91,7 +92,10 @@ partenza), `prove_110_browser.py` (le fasce dei turni sul martedi della prova),
 `prove_112_browser.py` (la pianificazione degli ambulatori: mette e toglie un turno, scarica i due Excel),
 `prove_tariffari_browser.py` (il prezzo del tariffario nella prenotazione, carica ed elimina un tariffario),
 `prove_cruscotto_online_browser.py` (la pagina del cruscotto online sui pacchetti del gestionale di prova e su pacchetti
-inventati; non cambia i dati), nell'animata
+inventati; non cambia i dati),
+`prove_accessi_browser.py` (dalla 1.12.10: *Aree e accessi* dal PC, l'accesso dalla rete acceso su una porta libera, mai
+la 5080, un utente, poi da un'altra scheda sull'indirizzo della rete accesso, password nuova, nota salvata, «Solo
+guardare», Pazienti negata, Esci; alla fine tutto come prima), nell'animata
 `prove_animazioni.py` e `prove_icone_animate.py`, e per ultima `prove_16_browser.py`, che
 cambia l'indirizzo degli aggiornamenti. Le prove nel browser salvano dati: sempre su un
 gestionale di prova, mai su quello vero.
@@ -117,7 +121,9 @@ Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `pr
 pianificazione delle sale operatorie contro un oracolo minuto per minuto, dalla 1.12.9 anche ogni giorno e ogni
 settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono),
 `prove_cruscotto_online.py` (il cruscotto online, passo 1: i pacchetti contro il riepilogo del periodo e la cassa,
-nessun dato personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli indirizzi) e
+nessun dato personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli indirizzi),
+`prove_accessi.py` (dalla 1.12.10: l'accesso dagli altri PC, dal censimento delle pagine al programma vero in un processo
+a parte, ogni prova con il suo gemello; aiuta `prove_messaggi.py`, che non è una raccolta) e
 `campagna.py` (casi generati con oracoli e
 invarianti). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`.
@@ -127,6 +133,11 @@ temporanea.
 
 ## Regole tecniche da non rompere
 
+- Mai `import app` o `from app import …` da un modulo del programma, nemmeno dentro una funzione: nell'eseguibile (e con
+  `python app.py`) app.py gira come «__main__» e quell'import ne carica una seconda copia, con tutte le pagine a 500.
+  Quello che serve arriva con `collega(...)`/`installa(...)` da app.py (`accessi.installa(app, ses, LUCCHETTO, lambda:
+  Sessione)`); `prove_accessi.py` lo controlla (`a_nessun_modulo_importa_app`, `y_come_l_eseguibile`). Le prove e gli
+  strumenti importano app: loro sono il «__main__».
 - Ogni salvataggio usa il lucchetto condiviso (`LUCCHETTO`); in `invii.py` il lucchetto
   si tiene solo per scrivere nella coda, mai durante l'invio, e la sessione non deve avere
   modifiche in sospeso fuori dal lucchetto.
@@ -274,6 +285,21 @@ temporanea.
   nuovo si aggiunge nello schema, nella pagina e nei vettori (`strumenti/genera_cruscotto_vettori.py`, poi rilanciato:
   `strumenti/cruscotto_vettori.json` non si cambia a mano). `prove_cruscotto_online.py` e
   `prove_cruscotto_online_browser.py`; vedi *Cruscotto online (in costruzione)* nel `LEGGIMI.md`.
+- Accesso dagli altri PC della rete (dalla 1.12.10, `accessi.py`, dal ramo della 1.13 senza il menu nuovo): spento di
+  partenza; il PC principale (127.0.0.1:5000) senza accesso e con le pagine di prima. Acceso da *Configura → Impostazioni
+  → Aree e accessi* (`/configura/accessi`), il programma ascolta anche su 0.0.0.0:<porta della rete> (5080) con un server
+  suo (`AscoltoRete`). Ogni pagina nuova (funzione di Flask) ha la sua area in `accessi.CENSIMENTO` (una che manca dalla
+  rete è rifiutata come il Sistema, e `prove_accessi.py` cade); un Excel, un PDF o un documento nuovo va anche in
+  `REGISTRA_LETTURE`, una notifica nuova ha una chiave con un prefisso di `AREA_NOTIFICHE`. Il Sistema mai dalla rete,
+  anche le sue parti dentro una pagina (`SISTEMA_DENTRO`). Nei modelli `puo('area')` e `puo_cambiare('area')` (sul PC
+  sempre veri), scritti al posto di una riga vuota o dentro una riga, così sul PC l'HTML resta identico; quello che è
+  di un'altra parte resta di quella anche dentro le pagine e gli Excel (importi solo con la Cassa, pazienti nelle
+  statistiche solo con Pazienti o Agenda: `cruscotto.togli_colonne`, `servizi.esporta_giorno(con_cassa=, con_pazienti=)`).
+  «Solo guardare»: `segna_moduli` mette `data-solo-guardare` sui moduli che l'utente non può salvare e `gestionale.js`
+  li spegne (una parte che salva con `fetch` usa `accessi.solo_guardare`, come la griglia dei turni, e mostra il motivo
+  del 403). Il menu non si tocca: una voce di una parte non data porta alla pagina 403 con «Torna alle pagine
+  disponibili». Utenti e sessioni fra le impostazioni e accanto al database (nessuna tabella nuova); una copia rimessa
+  non riporta indietro gli accessi (`accessi-rete.json`); la rete non deve mai fermare l'avvio del PC principale.
 - Popup dell'aggiornamento (dalla 1.12.6): `aggiornamenti.popup_aggiornamento` decide, `_popup_aggiornamento.html` lo
   mostra (incluso nei due `base.html`); solo con `installato()`, mai nella dashboard (`live.*`), nelle stampe, nella
   guida e nella pagina degli aggiornamenti. Il pulsante è il POST di «Aggiorna adesso», nient'altro.

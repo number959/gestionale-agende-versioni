@@ -234,9 +234,11 @@ def zona_messaggi(pg):
 
 def messaggi(pg):
     """Il testo dei messaggi del programma in cima alla pagina («Impostazioni salvate», «Persona eliminata»), ''
-    se non ce ne sono."""
+    se non ce ne sono. Nella 1.12 la zona non ha ancora il suo ruolo (arriva con la 1.13): lì i riquadri .avvisi."""
     zona = zona_messaggi(pg)
-    return zona.inner_text() if zona.count() else ''
+    if zona.count():
+        return zona.inner_text()
+    return ' '.join(pg.locator('.avvisi').all_inner_texts())
 
 
 def nella_zona(pg, testo, errore):

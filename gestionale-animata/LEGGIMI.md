@@ -2030,6 +2030,62 @@ dell'errore del server (il disco pieno e il database occupato con il loro messag
 Per le prove: `GESTIONALE_PORTA` cambia la porta del programma (al PC della clinica non c'è: le
 prove non toccano mai la 5000).
 
+## Accesso dagli altri PC della rete
+
+Dalla 1.12.10 (richiesta di Giovanni del 22/11/2026: «dammi la possibilità di scegliere quale modulo rendere
+disponibile sugli altri PC della rete in locale a quale utente e quale no»). Fatto nel ramo della 1.13
+(`ccr-interfaccia`, 22/11) e portato nella 1.12 senza il menu nuovo. Tutto sta in `accessi.py`; la guida è *Far usare il
+programma dagli altri PC* (gruppo Configurazione).
+
+**Per chi lo usa.** È spento di partenza: il PC della segreteria apre il programma da http://127.0.0.1:5000 come
+sempre, senza password e con tutte le pagine (con l'accesso spento le pagine sono quelle della 1.12.9; in più solo il
+bottone «Aree e accessi» in Impostazioni e la guida nuova). Si accende dal PC della segreteria, *Configura →
+Impostazioni → Aree e accessi*: la spunta «Gli altri PC della rete possono aprire il programma», la porta (5080 di
+partenza) e Salva. Da quel momento il programma ascolta anche su tutte le schede di rete del PC, su quella porta, e la
+pagina dice l'indirizzo da aprire negli altri PC (`http://NOME-DEL-PC:5080/`, o con i numeri del PC). La prima volta
+Windows chiede se il programma può usare la rete: «Reti private» sì, «Reti pubbliche» no, «Consenti accesso» (serve un
+amministratore). Se lì si è premuto «Annulla» o «No», Windows blocca il programma: i comandi per togliere le regole che
+bloccano e mettere quella giusta sono nella pagina, in «Per l'assistenza».
+
+Poi gli utenti: uno per persona, con un nome e una password per il primo accesso (al primo accesso la persona ne
+sceglie una sua: almeno 10 caratteri, non fra quelle che si indovinano subito). Per ognuna delle 12 parti (Agenda,
+Pazienti, Segreteria, Cassa, Sala operatoria, Turni, Ambulatori e dashboard, Statistiche e report, Dove si fa, Email e
+WhatsApp, Anagrafiche, Guida e aiuto): «non disponibile», «solo guardare» (pagine e file sì, salvataggi no: i bottoni per
+salvare sono spenti) o «guardare e modificare». Il Sistema (aggiornamenti, copie e ripristino, controllo del programma,
+impostazioni, casella email e WhatsApp, questa pagina) resta sempre e solo sul PC della segreteria. Dall'altro PC si
+entra con nome e password; sotto il menu si vede con quale nome si è entrati, con «La mia password» ed «Esci». Il menu è
+quello di sempre: una parte non data risponde con una pagina in italiano che dice a chi chiedere, con «Torna alle pagine
+disponibili». Quello che è di un'altra parte resta di quella anche dentro le pagine: per esempio importi e incassi solo
+con la Cassa, nelle statistiche e nelle esportazioni i nomi dei pazienti solo con Pazienti o Agenda. Il collegamento è in
+chiaro (http): va bene solo nella rete interna del personale, mai in una Wi-Fi aperta ai pazienti o da fuori. Gli schermi
+della dashboard, con la spunta del Modo schermo, aprono `http://NOME-DEL-PC:5080/riepilogo-live?schermo=1` senza
+password e senza Caddy (con l'accesso spento Caddy funziona come prima).
+
+**Come funziona dentro** (i dettagli e il perché di ogni scelta nel ramo della 1.13: `piano/ESECUZIONE.md`, *Accessi
+dalla rete*, e il suo LEGGIMI):
+- *Dalla rete* è una richiesta arrivata dalla presa della rete (`AscoltoRete`, un secondo server di waitress con fili e
+  limiti suoi, acceso e spento a programma aperto), con un'intestazione di un portiere (X-Forwarded-For e simili: per
+  questo `app.crea_server` non le toglie più) o da un indirizzo non del PC. Sul PC principale la guardia non fa niente.
+- *La guardia* (`controlla_accesso`): ogni pagina ha la sua area in `CENSIMENTO` (una che manca è rifiutata come il
+  Sistema, e `prove_accessi.py` cade); «solo guardare» lascia passare solo GET e HEAD; le parti del Sistema dentro una
+  pagina in `SISTEMA_DENTRO`, un modulo che vale anche per un'altra area in `ANCHE_PER`. La pianificazione delle sale
+  (1.12.8 e 1.12.9) è di Statistiche e report, e la sua tendina nella Sala c'è solo con quella parte.
+- *Utenti e sessioni* fra le impostazioni (`rete_utenti`, con l'impronta della password di werkzeug: nessuna tabella
+  nuova, lo schema resta il 12); sessioni sul server (`sessioni-rete.json`), chiave dei cookie casuale per
+  installazione (`chiave-sessione` accanto al database), tentativi sbagliati bloccati per PC e nome, registro per giorno
+  in `accessi/` accanto al database.
+- *Una copia rimessa non riporta indietro gli accessi*: utenti, password e accensione restano quelli di prima del
+  ripristino o della riparazione (`accessi-rete.json` accanto al database, fuori dalle copie).
+- Con l'accesso anche: la password salvata della casella email si toglie se cambiano server, porta, sicurezza o utente
+  (`invii.casella_cambiata`); un Excel caricato troppo grande una volta scompattato si rifiuta
+  (`comune.controlla_excel_compresso`) e Importa da Excel lo legge in sola lettura (`importa._leggi_foglio`).
+- *Mai «import app» da un modulo del programma*: nell'eseguibile app.py gira come «__main__» e l'import ne caricherebbe
+  una seconda copia, con tutte le pagine a 500 (revisione del 22/11). Quello che serve arriva con
+  `accessi.installa(app, ses, LUCCHETTO, lambda: Sessione)`.
+- Rispetto al ramo della 1.13 restano fuori il menu che mostra solo le pagine dell'utente, la linguetta «Aree e accessi»
+  di Configura e la ricerca rapida nascosta a chi non ha nessuna delle sue pagine (sono del menu nuovo); la riga di chi è
+  entrato sta sotto il menu (nella 1.12 le pagine non hanno `<main>`), con lo stile nel modello `_utente_rete.html`.
+
 ## Dove stanno i dati
 
 `%LOCALAPPDATA%\GestionaleAgende\agende.db`, insieme a `gestionale.log`. Il programma
@@ -2136,6 +2192,7 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `novita.py` | Le novità di ogni versione (pagina Novità, notifica, file delle versioni) |
 | `sala.py` | Checklist pre-operatoria, pagina Sala, lista operatoria, posti letto, giorni di sala dei chirurghi |
 | `report_sale.py` | La pianificazione delle sale operatorie (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9): Excel compilato, PDF e modello vuoto del mese |
+| `accessi.py` | L'accesso dagli altri PC della rete (dalla 1.12.10): aree e livelli, censimento delle pagine, guardia, utenti, sessioni, tentativi, registro, secondo ascolto sulla rete, pagina «Aree e accessi», accesso e password (`templates/accessi.html`, `accesso.html`, `accesso_password.html`, `_utente_rete.html`) |
 | `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
@@ -2664,6 +2721,17 @@ python prove_guida_browser.py http://127.0.0.1:5000   # 53 controlli nel browser
 python prove_sicurezza_browser.py http://127.0.0.1:5000   # 5 controlli: moduli mandati da un altro sito
 python prove_animazioni.py http://127.0.0.1:5000   # 51 controlli sulle animazioni
 python prove_icone_animate.py http://127.0.0.1:5000   # 14 controlli sulle icone animate
+python prove_accessi.py      # 58 prove sull'accesso dagli altri PC (dalla 1.12.10, dal ramo della 1.13): il censimento
+                             # di ogni pagina, la matrice area × livello × pagina × metodo dalla rete e dal PC, le pagine
+                             # di ogni area con gli indirizzi che i loro script chiedono, i modi di arrivare dalla rete,
+                             # Sistema, Modo schermo, sessioni, tentativi, registro (anche i PDF della pianificazione
+                             # delle sale), password, scritture e letture fra aree, le prese vere e il programma vero
+                             # come «__main__» in un processo a parte; la tendina della pianificazione nella Sala solo
+                             # con Statistiche e report; ogni prova con il suo gemello
+python prove_accessi_browser.py http://127.0.0.1:5001   # 40 controlli: dal PC «Aree e accessi», accesso acceso su
+                             # una porta libera (mai la 5080), un utente; da un'altra scheda sull'indirizzo della rete
+                             # accesso, password nuova, nota salvata, Turni e Cassa da guardare, Sala con le caselle
+                             # spente, Pazienti negata, Esci; alla fine tutto come prima
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 

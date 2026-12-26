@@ -29,7 +29,7 @@ import time
 
 QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-SENZA_BROWSER = ['prove.py', 'prove2.py', 'prove100.py', 'prove200.py', 'prove_14.py', 'prove_143.py',
+SENZA_BROWSER = ['prove_accessi.py', 'prove.py', 'prove2.py', 'prove100.py', 'prove200.py', 'prove_14.py', 'prove_143.py',
                  'prove_145.py', 'prove_146.py', 'prove_anagrafiche.py', 'prove_funzioni.py', 'prove_guida.py',
                  'prove_personalizzazione.py', 'prove_15.py', 'prove_16.py', 'prove_17.py', 'prove_18.py',
                  'prove_19.py', 'prove_191.py', 'prove_110.py', 'prove_autoriparazione.py', 'prove_111.py', 'prove_111_importa.py', 'prove_111_turni.py',
@@ -39,7 +39,8 @@ SENZA_BROWSER = ['prove.py', 'prove2.py', 'prove100.py', 'prove200.py', 'prove_1
 NEL_BROWSER = ['prove_guida_browser.py', 'prove_sicurezza_browser.py', 'prove_animazioni.py', 'prove_icone_animate.py',
                'prove_tendine_browser.py', 'prove_15_browser.py', 'prove_17_browser.py', 'prove_18_browser.py',
                'prove_19_browser.py', 'prove_191_browser.py', 'prove_110_browser.py', 'prove_112_browser.py',
-               'prove_tariffari_browser.py', 'prove_report_sale_browser.py', 'prove_cruscotto_online_browser.py',
+               'prove_tariffari_browser.py', 'prove_report_sale_browser.py', 'prove_accessi_browser.py',
+               'prove_cruscotto_online_browser.py',
                'prove_16_browser.py']
 
 
