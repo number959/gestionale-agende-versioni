@@ -44,8 +44,9 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - da_segnare: la nota del periodo e una per ogni confronto, dal 2% in su, con il nome di chi ci arriva da sola;
 - numero_che_manca: una struttura senza turni, un periodo senza visite, i pagamenti cominciati dopo: «—», mai uno zero,
   che invece ha chi li segna e non ne ha avuti;
-- apertura: su Mese o, se non c'e', su Mese scorso; una scelta non la cambia una lettura nuova, nemmeno una rotta;
-  primo_di_lunedi: il 1° che e' lunedi', Settimana e Mese dicono che sono appena cominciati;
+- apertura: su Mese o, se non ha ancora un giorno aperto, su Mese scorso; una scelta non la cambia una lettura nuova,
+  nemmeno una rotta; primo_di_lunedi: il 1° che e' lunedi', Settimana e Mese dicono che sono appena cominciati, e
+  quando arrivano i primi numeri; date_con_l_apostrofo: «all'8» e «dall'11»;
 - una_struttura: senza il gruppo Strutture, la riga «Tutte insieme» e la scelta sul telefono; nomi_lunghi: otto
   strutture con nomi di 80 caratteri senza spazi; larghezze: da 360 a 1920 px, nelle cinque viste, per la Direzione e il
   Reparto, con ogni <details> aperto, con milioni di euro al mese e con la finestra che cambia a pagina aperta: niente
@@ -114,8 +115,9 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   index.html, invece, in un browser che va non si vede nemmeno per un attimo. Restano al posto dei numeri di quel
   file, e la pagina riprova dopo 2 minuti: la chiave nuova non ancora usata, un formato piu' nuovo, nessun dato, la
   rete che manca; una busta rotta da' «dati non validi» e l'altro file si vede lo stesso. Un collegamento nuovo
-  incollato nella stessa scheda ricarica la pagina, anche ferma. Ogni prova finisce guardando gli indirizzi chiesti (la
-  chiave non c'e' mai, e la pagina non dice il suo nel Referer), gli errori JavaScript e della CSP;
+  incollato nella stessa scheda ricarica la pagina, anche ferma. pages_stampa: sui fogli l'indirizzo della pagina esce
+  senza la chiave. Ogni prova finisce guardando gli indirizzi chiesti (la chiave non c'e' mai, e la pagina non dice il
+  suo nel Referer), gli errori JavaScript e della CSP;
 - pages_service_worker: si chiede di toglierlo e non si aspetta, anche se si blocca o non riesce; se il browser non dice
   se c'e', la pagina si apre lo stesso. Ferma senza collegamento, la pagina non chiede mai i file della Direzione;
 - su Pages, con i pacchetti che dicono quando arriva il prossimo e quando finisce la giornata. ritmo: ognuno si rilegge
@@ -174,8 +176,7 @@ PERIODI = ('settimana', 'settimana_scorsa', 'mese', 'mese_scorso')
 VISTE = ('oggi',) + PERIODI                                                     # le voci del menu, nel loro ordine
 NOMI_VISTE = {'oggi': 'Oggi', 'settimana': 'Settimana', 'settimana_scorsa': 'Settimana scorsa', 'mese': 'Mese',
               'mese_scorso': 'Mese scorso'}
-APPENA = {'settimana': 'La settimana è appena cominciata: i primi numeri arrivano domani',
-          'mese': 'Il mese è appena cominciato: i primi numeri arrivano domani'}
+APPENA = {'settimana': 'La settimana è appena cominciata', 'mese': 'Il mese è appena cominciato'}
 METODI = ('contanti', 'pos', 'bonifico', 'assegno', 'altro')
 # le misure della striscia e della tabella, nell'ordine: come si chiamano nella tabella e nella striscia
 MISURE = {'visite': ('Visite', 'visite fatte'), 'incasso': ('Incassi', 'incassati'),
@@ -523,16 +524,21 @@ def tratto(x):
         else '%d %s – %s' % (da.day, NOMI_MESI[da.month - 1], fine)
 
 
+def articolo(a, giorno):
+    """«al 17», «all'8», «dall'11 dicembre», «dell'8/12»: a e' «a», «da» o «de»."""
+    return a + ("ll'%s" if re.match(r'(8|11)\b', str(giorno)) else 'l %s') % giorno
+
+
 def titolo_di(k, x):
     """«Dicembre 2026, dal 1° al 17», «Novembre 2026», «Settimana dal 14 al 17 dicembre 2026»."""
     da, a = date.fromisoformat(x['da']), date.fromisoformat(x['a'])
     if k.startswith('mese'):
-        fino = '' if k == 'mese_scorso' else ', solo il 1°' if da == a else ', dal 1° al %d' % a.day
+        fino = '' if k == 'mese_scorso' else ', solo il 1°' if da == a else ', dal 1° ' + articolo('a', a.day)
         return '%s %d%s' % (NOMI_MESI[a.month - 1].capitalize(), a.year, fino)
     if da == a:
         return 'Settimana, solo %s %s %d' % (GIORNI[a.weekday()], tratto(x), a.year)
     if da.month == a.month:
-        return 'Settimana dal %d al %d %s %d' % (da.day, a.day, NOMI_MESI[a.month - 1], a.year)
+        return 'Settimana %s %s %s %d' % (articolo('da', da.day), articolo('a', a.day), NOMI_MESI[a.month - 1], a.year)
     return 'Settimana %s %d' % (tratto(x), a.year)
 
 
@@ -603,6 +609,9 @@ def controlla_periodo(pg, storico, k, prova, i=0):
     v = pg.evaluate(LEGGI)
     if not gruppo(storico['strutture'], k):
         testo = 'nessun dato del periodo' if any(k in st['periodi'] for st in storico['strutture']) else APPENA[k]
+        if testo == APPENA.get(k) and storico['prossimo']:      # il primo invio del prossimo giorno in cui si manda
+            d = date.fromisoformat(storico['prossimo'][:10])
+            testo += ': i primi numeri arrivano %s %d/%d' % (GIORNI[d.weekday()], d.day, d.month)
         ok(detto + ': senza il periodo si legge «%s», e nessun numero' % testo,
            v['avvisi'] == [testo] and not v['striscia'] and not v['crescita'], v)
         return v
@@ -989,8 +998,9 @@ def attesa_mesi(quali, pubblico, chi, stretta):
     con_anno = [k for k in misure if any(anno[k] for _, _, _, anno in righe) and not stretta]
     if stretta:
         tabella = [['Mese'] + [MISURE[k][0] for k in misure]] + [
-            [nome(m) + ('chiuso' if not ora['giorni'] else ('solo il 1°' if fine.day == 1 else 'fino al %d' % fine.day)
-                        if in_corso and m == mesi[-1] else 'dal %d' % ora['dal'] if ora['dal'] > 1
+            [nome(m) + ('chiuso' if not ora['giorni'] else
+                        ('solo il 1°' if fine.day == 1 else 'fino ' + articolo('a', fine.day))
+                        if in_corso and m == mesi[-1] else articolo('da', ora['dal']) if ora['dal'] > 1
                         else '1 giorno aperto' if ora['giorni'] == 1 else '%d giorni aperti' % ora['giorni'])]
             + [scritto(ora[k], k) + in_pillola(prima[k]) for k in misure] for m, ora, prima, _ in righe]
     else:       # «punti» sta nella testa, non in ogni riga
@@ -1009,13 +1019,14 @@ def attesa_mesi(quali, pubblico, chi, stretta):
     guardati = mesi[-25 if con_anno else -14:]      # quelli in tabella e quelli con cui si confrontano
     primo = guardati[0]
     if dal[primo][8:] != '01':
-        frasi.append('%s comincia dal %d: non si confronta con un mese intero.' % (nome(primo), int(dal[primo][8:])))
+        frasi.append('%s comincia %s: non si confronta con un mese intero.'
+                     % (nome(primo), articolo('da', int(dal[primo][8:]))))
     manca = []
     for st in quali:
         inizio = min((x['da'] for x in st['mesi']), default='')
         if inizio > dal[primo]:
             d = date.fromisoformat(inizio)
-            manca.append('%s ha numeri dal %d %s %d' % (st['nome'], d.day, NOMI_MESI[d.month - 1], d.year))
+            manca.append('%s ha numeri %s %s %d' % (st['nome'], articolo('da', d.day), NOMI_MESI[d.month - 1], d.year))
         # la prima riga con i suoi incassi: un mese che li ha, o quello di un giorno di cui si sanno. Si dice se viene
         # dopo il suo primo mese, e prima ce n'erano gia' di un'altra
         soldi = min([x['da'][:7] for x in st['mesi'] if 'incassato' in x] + [
@@ -1357,7 +1368,8 @@ def punti_attesi(storico, k, i=0):
         if in_corso and m == in_corso['ora']['a'][:7]:
             nome = '%s %s' % (tratto(x), m[:4])
         else:
-            nome = '%s %s' % (mese.capitalize(), m[:4]) + (', dal %d' % int(x['da'][8:])) * (x['da'][8:] > '01')
+            nome = '%s %s' % (mese.capitalize(), m[:4]) \
+                + (', ' + articolo('da', int(x['da'][8:]))) * (x['da'][8:] > '01')
         if m in striscia:               # il mese in corso si confronta con gli stessi giorni
             anno = striscia[m]['anno']
         else:       # un anno prima c'e' se nei due mesi erano aperte le stesse, tutte dal primo; se quest'anno erano
@@ -2180,6 +2192,9 @@ with sync_playwright() as p:
     def dal(primo, **cambi):
         return lambda d: uguale(d, **cambi) if d >= primo else None
 
+    def chiusa_nel(anno):           # dal 1° al 7 dicembre di quell'anno
+        return lambda d: dict(CHIUSO) if (d.year, d.month) == (anno, 12) and d.day < 8 else uguale(d)
+
     def questa_settimana(visite):
         return lambda d: uguale(d, fatti=visite if d >= VENERDI - 4 * UN_GIORNO else 10)
 
@@ -2219,7 +2234,17 @@ with sync_playwright() as p:
              'Mare. Su novembre: +30 visite (+7,1%), con 1 giorno aperto in più.'),
             ('quattro strutture', [cresce, cresce, uguali, uguali], 3,
              '60 visite e 6.000 € in più di un anno fa. Crescono Centro Nord e Centro Sud, restano quasi uguali '
-             'Poliambulatorio Mare e Clinica Collina. Su novembre: +40 visite (+7,1%), con 1 giorno aperto in più.')):
+             'Poliambulatorio Mare e Clinica Collina. Su novembre: +40 visite (+7,1%), con 1 giorno aperto in più.'),
+            # la media per giorno aperto e' la stessa, le visite no: dal 1° al 7 dicembre sei giorni aperti in meno
+            ('meno giorni aperti', [chiusa_nel(2026), cresce], 3,
+             '30 visite e 3.000 € in meno di un anno fa. Cresce Centro Sud, con meno giorni aperti cala Centro Nord. '
+             'Su novembre: −40 visite (−14,3%), con 1 giorno aperto in più.'),
+            ('meno giorni aperti, in due', [chiusa_nel(2026)] * 2, 3,
+             '120 visite e 12.000 € in meno di un anno fa. Con meno giorni aperti calano Centro Nord e Centro Sud. '
+             'Su novembre: −100 visite (−35,7%), con 5 giorni aperti in meno.'),
+            ('più giorni aperti', [chiusa_nel(2025), uguali], 3,
+             '60 visite e 6.000 € in più di un anno fa. Con più giorni aperti cresce Centro Nord, resta quasi uguale '
+             'Centro Sud. Su novembre: +20 visite (+7,1%), con 1 giorno aperto in più.')):
         s = storico_di(VENERDI, dict(zip(('Centro Nord', 'Centro Sud', 'Poliambulatorio Mare', 'Clinica Collina'),
                                          strutture_di)))
         q = con_storico(br, err, s)
@@ -2250,8 +2275,8 @@ with sync_playwright() as p:
            and [[ANNO in c for c in x[3]] for x in v['striscia']] == [[False]] * 4
            and v['manca'] == 'Su un anno fa manca Clinica Collina, che ha numeri dal 12 marzo 2026.', (su_un_anno, v))
         ok('gruppo_senza_confronto, %d px: la frase parte da novembre, che ce l\'hanno tutte' % larga,
-           v['frase'] == '30 visite e 3.000 € in più degli stessi giorni di novembre. Restano quasi uguali Centro Nord, '
-                         'Centro Sud e Clinica Collina.', v['frase'])
+           v['frase'] == '30 visite e 3.000 € in più degli stessi giorni di novembre. Con più giorni aperti crescono '
+                         'Centro Nord, Centro Sud e Clinica Collina.', v['frase'])
         scheda(q, 3)
         detto = 'Mese · Tutte le strutture. Dicembre 2026, dal 1° al 17. %s %s' % (v['frase'], v['manca'])
         ok('gruppo_senza_confronto, %d px: chi ascolta sente anche quale manca' % larga, testo_di(q, '#detto') == detto,
@@ -2466,9 +2491,12 @@ with sync_playwright() as p:
     # il 2 novembre 2026 e' lunedi': il mese e' solo domenica 1, con tutte le strutture chiuse
     s = storico_di(date(2026, 11, 2), {'Centro Nord': cresce, 'Centro Sud': cala})
     q = con_storico(br, err, s)
+    aperta_su = testo_di(q, '#titolo')
+    scheda(q, 3)
     v = controlla_periodo(q, s, 'mese', 'numero_che_manca, nessun giorno aperto')
-    ok('numero_che_manca, nessun giorno aperto: «Novembre 2026, solo il 1°», nessuna crescita e nessuna frase',
-       v['titolo'] == 'Novembre 2026, solo il 1°' and v['frase'] is None and not any(x[3] for x in v['striscia']), v)
+    ok('numero_che_manca, nessun giorno aperto: si apre su Mese scorso; Mese si può scegliere, «Novembre 2026, solo il '
+       '1°», senza crescite e senza frase', aperta_su == 'Ottobre 2026' and v['titolo'] == 'Novembre 2026, solo il 1°'
+       and v['frase'] is None and not any(x[3] for x in v['striscia']), (aperta_su, v))
     q.context.close()
 
     # ------------------------------------------------------------------------------------- apertura, in alto a destra
@@ -2536,6 +2564,34 @@ with sync_playwright() as p:
     ok('primo_di_lunedi, il giorno dopo: «Settimana, solo lunedì 1 marzo 2027»',
        controlla_periodo(q, martedi, 'settimana', 'primo_di_lunedi, il giorno dopo')['titolo']
        == 'Settimana, solo lunedì 1 marzo 2027', testo_di(q, '#titolo'))
+    q.context.close()
+    # lunedi' 7 dicembre: domani e' festa e non si manda
+    s = dict(storico_di(date(2026, 12, 7), TRE), prossimo='2026-12-09T07:30')
+    q = con_storico(br, err, s)
+    scheda(q, 1)
+    v = q.evaluate(LEGGI)
+    ok('appena_cominciata: i primi numeri arrivano il prossimo giorno in cui si manda, non per forza domani',
+       v['avvisi'] == ['La settimana è appena cominciata: i primi numeri arrivano mercoledì 9/12'], v['avvisi'])
+    q.context.close()
+    # «al 17» ma «all'8» e «all'11»: il 9/12 la pagina arriva all'8, e Clinica Collina ha cominciato l'11 novembre
+    s = storico_di(date(2026, 12, 9), dict(TRE, **{
+        'Clinica Collina': lambda d: uguale(d) if d >= date(2026, 11, 11) else None}))
+    q = con_storico(br, err, s, quando=alle(date(2026, 12, 10)))
+    v = q.evaluate(LEGGI)
+    scegli(q, 4)
+    scritte = [v['titolo'], v['ora'], v['manca'], *q.evaluate(CARTE)['mesi']['note']]
+    scheda(q, 1)
+    scritte.append(testo_di(q, '#titolo'))
+    q.context.close()
+    q = con_storico(br, err, s, larga=390)
+    scegli(q, 1)
+    scritte.append(q.evaluate(CARTE)['mesi']['tabelle'][0][1][0])
+    ok("date_con_l_apostrofo: «all'8» e «dall'11», nei titoli, nelle note e nelle tabelle", scritte == [
+        "Dicembre 2026, dal 1° all'8", "dati fino all'8/12",
+        "Su un anno fa manca Clinica Collina, che ha numeri dall'11 novembre 2026. "
+        "Su novembre manca Clinica Collina, che ha numeri dall'11 novembre 2026.",
+        "Dicembre non è finito. Novembre comincia dall'11: non si confronta con un mese intero.",
+        "Settimana dal 7 all'8 dicembre 2026", "Dicembrefino all'8"], scritte)
     q.context.close()
 
     # -------------------------------------------------------------------------------------------------- una_struttura
@@ -4964,6 +5020,19 @@ with sync_playwright() as p:
        and p1.locator('#striscia').count() == 1, titoli)
     pulita(p1, visto, 'pages_cambio_frammento')
 
+    # ----------------------- pages_stampa: sul foglio il browser scrive l'indirizzo della pagina, dove c'e' la chiave
+    # solo gli avvisi della stampa: pdf() legge l'indirizzo prima di beforeprint, la stampa vera dopo (provata a mano)
+    p1 = ctx.new_page()
+    visto = pages(p1, buone, giusto)
+    aperta(p1)
+    indirizzi = [p1.evaluate('quando => { dispatchEvent(new Event(quando)); return location.href; }', quando)
+                 for quando in ('beforeprint', 'afterprint', 'beforeprint')]
+    scheda(p1, 4)               # un browser che non dice quando ha finito
+    indirizzi.append(p1.evaluate('location.href'))
+    ok('pages_stampa: mentre si stampa l\'indirizzo è senza la chiave; dopo, o alla prima scelta, il collegamento è di '
+       'nuovo intero', indirizzi == [CRUSCOTTO, CRUSCOTTO + giusto] * 2, indirizzi)
+    pulita(p1, visto, 'pages_stampa')
+
     # ------------------------------- il ritmo delle letture e i ritardi, su Pages: oggi e' venerdi' 11/12/2026
     # Centro Nord manda fino alle 20:30 (fine_giornata), Centro Sud oggi non manda (null) o manda fino a fine_sud. creato
     # e prossimo sono del pacchetto, come li scrive il programma: valgono per tutte e due
@@ -5389,8 +5458,8 @@ with sync_playwright() as p:
             ['Centro Nord', nord, ''], ['Centro Sud', sud, '']]))
 
     def di_ieri_alle(ora):
-        return (['nessun dato di oggi · in ritardo: dati delle %s del 11/12' % ora, 'sabbia'],
-                ['ferma dalle %s del 11/12' % ora, 'rosso'])
+        return (['nessun dato di oggi · in ritardo: dati delle %s dell\'11/12' % ora, 'sabbia'],
+                ['ferma dalle %s dell\'11/12' % ora, 'rosso'])
 
     domenica, lunedi = date(2026, 12, 13), date(2026, 12, 14)
     alle_7_30, da_lunedi = ([atteso + x + 'alle 7:30', 'grigio'] for x in ('', 'lunedì 14/12 '))
@@ -5427,7 +5496,7 @@ with sync_playwright() as p:
         if len(casi) == 5:
             due_nomi = 'Centro Nord e Centro Sud '
             ok(prova + ': chi ascolta non sente niente finché non è in ritardo il primo invio', [d for d in detti if d] == [
-                due_nomi + 'in ritardo: dati delle 20:00 del 11/12', due_nomi + 'non mandano dalle 20:00 del 11/12']
+                due_nomi + 'in ritardo: dati delle 20:00 dell\'11/12', due_nomi + 'non mandano dalle 20:00 dell\'11/12']
                and not detti[0] + detti[1], detti)
         pulita(p1, visto, prova)
     # alle 7:31 lo storico e' gia' quello nuovo e «oggi» ancora la copia di prima, che GitHub puo' dare per qualche minuto
@@ -5452,7 +5521,7 @@ with sync_playwright() as p:
     senza_numeri(p1, 'ultimo_invio_perso: insieme una ferma e una in ritardo', nord, sud)
     detto = testo_di(p1, '#detto')
     ok('ascolto: se nello stesso momento una è ferma e una in ritardo, di ognuna si sente la sua', detto
-       == 'Centro Nord non manda dalle 10:30 del 11/12. Centro Sud in ritardo: dati delle 10:30 del 11/12', detto)
+       == 'Centro Nord non manda dalle 10:30 dell\'11/12. Centro Sud in ritardo: dati delle 10:30 dell\'11/12', detto)
     pulita(p1, visto, 'ultimo_invio_perso, una ferma e una in ritardo')
 
     # -------------------------------------------------------------------------------- copia_vecchia, senza_localstorage
@@ -5726,7 +5795,7 @@ with sync_playwright() as p:
     visti = nel_frattempo()
     p1.clock.run_for(29000)         # 30 secondi: la pagina lascia la lettura
     finito(p1)
-    vecchi, ferma_10 = ['dati delle 10:30 del 11/12', 'rosso'], di_ieri_alle('10:30')[1]
+    vecchi, ferma_10 = ['dati delle 10:30 dell\'11/12', 'rosso'], di_ieri_alle('10:30')[1]
     controlla_ritardi(p1, 'lettura_appesa: se poi la lettura non riesce, si dice solo di quando sono i dati', **dict(
         niente, sopra=fuori, righe=[['Centro Nord', vecchi, ''], ['Centro Sud', vecchi, '']], note=[[RETE, 'rosso']]))
     visti += nel_frattempo()
@@ -5736,7 +5805,8 @@ with sync_playwright() as p:
     senza_numeri(p1, 'lettura_appesa: quando una lettura riesce, e i dati sono ancora quelli, sono ferme', ferma_10,
                  ferma_10)
     ok('lettura_appesa: chi ascolta lo sente solo allora', visti == ['Oggi', '', 'Sabato 12 dicembre 2026', '']
-       and nel_frattempo() == ['Sabato 12 dicembre 2026', 'Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12'],
+       and nel_frattempo() == ['Sabato 12 dicembre 2026',
+                               'Centro Nord e Centro Sud non mandano dalle 10:30 dell\'11/12'],
        (visti, nel_frattempo()))
     pulita(p1, visto, 'lettura_appesa, il giorno dopo')
     # «oggi» e' quello di venerdi' senza l'ultimo invio, e lo storico, che dice quando si manda di nuovo ed e' piu' grande,
