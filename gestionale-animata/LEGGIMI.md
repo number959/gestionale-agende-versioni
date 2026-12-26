@@ -1837,12 +1837,12 @@ in Excel (un foglio di riepilogo e uno per medico) o, se il medico ha l'email, s
 con il messaggio già scritto. Si può scegliere un medico solo e, con più sedi, la
 struttura.
 
-## Cruscotto online (in costruzione)
+## Cruscotto online
 
-I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica: vanno su GitHub, un
-sito di fuori, chiusi a chiave, e li apre solo chi ha il collegamento. Numeri, invio e pagina sono fatti, nel ramo
-`lavoro-cruscotto`, non ancora in una versione (che cosa manca: *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`). Finché
-nessuno lo accende, dal PC non esce niente.
+Dalla 1.12.11. I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica: vanno
+su GitHub, un sito di fuori, chiusi a chiave, e li apre solo chi ha il collegamento. Si accende da *Configura →
+Cruscotto online*: finché nessuno lo accende, dal PC non esce niente. Per chi lo usa c'è la guida «I numeri del gruppo
+sul telefono».
 
 **Che cosa c'è nella pagina.** Cinque viste, per tutte le strutture insieme o per una sola:
 
@@ -1944,6 +1944,12 @@ italiana: su Windows basta il PC in ora italiana, su Linux si avvia con
 `TZ=Europe/Rome python strumenti/demo.py --porta N`. Gli esempi su cui programma e pagina devono dare la stessa risposta
 (`strumenti/cruscotto_vettori.json`) non si cambiano a mano: si cambia il generatore e si rilancia
 `python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`.
+
+Sull'eseguibile, con il Python di Windows: `strumenti/prova_cruscotto_installato.py` (spento e acceso, un invio senza
+internet, permesso e chiavi protetti da Windows, niente di segreto nel registro, le chiavi di un altro PC).
+
+**La pagina su internet** è fatta con gli stessi file di quella del programma: `python strumenti/pagina_cruscotto.py
+CARTELLA` li copia in una cartella nuova, con le licenze. Non pubblica niente: su GitHub li carica a mano chi pubblica.
 
 ## Cose da fare, notifiche e tasti
 
@@ -2238,12 +2244,14 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `accessi.py` | L'accesso dagli altri PC della rete (dalla 1.12.10): aree e livelli, censimento delle pagine, guardia, utenti, sessioni, tentativi, registro, secondo ascolto sulla rete, pagina «Aree e accessi», accesso e password (`templates/accessi.html`, `accesso.html`, `accesso_password.html`, `_utente_rete.html`) |
 | `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
+| `cruscotto_online.py`, `static/cruscotto_online/` | Il cruscotto online (dalla 1.12.11): i numeri che escono dal PC, con i loro controlli, e la pagina, la stessa sul PC e su internet |
+| `cruscotto_busta.py`, `cruscotto_invio.py`, `cruscotto_configura.py` | Del cruscotto online: le chiavi e le buste chiuse a chiave; quando e come si manda a GitHub; la pagina *Configura → Cruscotto online* (`templates/cruscotto_online.html`) |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
 | `static/turni.js` | La griglia dei turni come un foglio di calcolo, la scelta del turno, annulla e rifai, la vista del giorno, lo schema a rotazione |
 | `dovesifa.py` | Dove si fa: lettura del database delle prestazioni (Excel), importazione con l'anteprima, ricerca, scheda della struttura con il messaggio per il paziente, registro dei pazienti indirizzati, recapiti |
 | `static/dove.js` | La ricerca mentre si scrive, la scheda della struttura, copia, WhatsApp, email e stampa, il registro con Annulla, il paziente scelto |
 | `strumenti/catalogo_prova.py` | Un database delle prestazioni inventato, fatto come quello vero, per la prova e per le prove |
-| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni; dalla 1.12.8 ReportLab, BSD, e charset-normalizer, MIT, le librerie dei PDF dentro l'eseguibile) |
+| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni; dalla 1.12.8 ReportLab, BSD, e charset-normalizer, MIT, le librerie dei PDF dentro l'eseguibile; dalla 1.12.11 cryptography, con OpenSSL e le altre parti che porta con sé) |
 | `importa.py` | Importazione da Excel e CSV: riconoscimento, anteprima, esecuzione |
 | `marchio.py` | Controllo e pulizia del logo, colore proposto, contrasto |
 | `servizi.py` | Griglia (con le fasce dei turni), turni effettivi (assenze, chiusure, festivi), conflitti (fasce intere), disponibilità, statistiche, export in Excel |
@@ -2259,6 +2267,7 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `strumenti/cerca_dati_veri.py` | Prima di consegnare: niente dei file veri della clinica deve essere finito nel progetto |
 | `strumenti/wine/` | Costruire, installare e provare eseguibile e Setup su Linux, in un Windows finto (Wine) |
 | `strumenti/prove_installato.py`, `strumenti/prova_aggiorna_adesso.py` | Prove sul programma installato e su «Aggiorna adesso» per intero |
+| `strumenti/prova_cruscotto_installato.py`, `strumenti/pagina_cruscotto.py`, `strumenti/genera_cruscotto_vettori.py` | Del cruscotto online: le prove sull'eseguibile, i file della pagina da mettere su internet, gli esempi su cui programma e pagina danno la stessa risposta |
 | `strumenti/consegna.py` | Divide i file grandi in pezzi da mandare in una chat, con `RICOMPONI.bat` |
 | `seed.py` | Dati finti per le prove e le dimostrazioni |
 | `gestionale.spec` | Ricetta PyInstaller per l'eseguibile |

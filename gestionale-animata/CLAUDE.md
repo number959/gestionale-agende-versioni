@@ -278,7 +278,7 @@ temporanea.
   usano nomi e prezzi inventati. Il prezzo proposto nella prenotazione: convenzione, poi tariffario del medico
   (`prezzi_dei_medici`, chiave `medico:<id>` in `cassa.mappa_tariffe`), poi listino; un pacchetto non vale come prezzo
   della seduta. Un medico o una prestazione usati da un tariffario non si eliminano. `prove_tariffari.py`.
-- Cruscotto online (in costruzione, ramo `lavoro-cruscotto`): i pacchetti in `cruscotto_online.py`, le buste e i segreti
+- Cruscotto online (dalla 1.12.11): i pacchetti in `cruscotto_online.py`, le buste e i segreti
   in `cruscotto_busta.py`, l'invio in `cruscotto_invio.py`, *Configura → Cruscotto online* in `cruscotto_configura.py`,
   la pagina in `static/cruscotto_online/`. Che cosa fa è nel `LEGGIMI.md`. Le regole:
   - dal PC escono solo i numeri della lista chiusa e, unico testo scritto a mano, il nome della struttura: mai nomi di
@@ -455,7 +455,9 @@ con `costruisci.sh`, messa in una cartella del Windows finto, e
 delle email sull'eseguibile: `python strumenti/prova_email_installato.py --certificato DIR
 --database <agende.db del programma>`, con finti server di posta su 127.0.0.1 (cambia le
 impostazioni email: solo nel Windows finto; per gli invii riusciti con SSL e STARTTLS il
-programma va avviato con `SSL_CERT_FILE` sul certificato scritto in DIR). Per aggiornare la
+programma va avviato con `SSL_CERT_FILE` sul certificato scritto in DIR). Il cruscotto online
+sull'eseguibile: `strumenti/prova_cruscotto_installato.py` con il Python del Windows finto e il
+percorso dell'eseguibile (dati suoi, niente internet). Per aggiornare la
 clinica: «Aggiorna adesso» dal programma, oppure il Setup nuovo avviato sopra il vecchio; non
 serve disinstallare.
 
