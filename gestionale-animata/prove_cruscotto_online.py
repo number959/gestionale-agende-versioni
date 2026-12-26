@@ -1502,7 +1502,8 @@ def prova_pagina_prima_dello_script():
 
 def prova_contrasto():
     """I colori scritti in cruscotto.css: ogni testo contro ogni fondo su cui sta, almeno 4,5 a 1, nell'aspetto chiaro e
-    in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi."""
+    in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi. Le due linee della crescita, almeno
+    3 a 1 sulla scheda e sul verde e sul rosso che ci sono in mezzo."""
     fondi = {'testo': 'fondo superficie menu incasso tinta', 'medio': 'fondo superficie menu incasso',
              'tenue': 'fondo superficie menu incasso tinta chiuso', 'blu-testo': 'superficie menu incasso tinta',
              'su-pieno': 'blu blu-premuto', 'bene': 'superficie incasso tinta bene-fondo',
@@ -1514,11 +1515,25 @@ def prova_contrasto():
     assert set(colori[1]) <= set(colori[0]), 'un colore solo nello scuro: %s' % (set(colori[1]) - set(colori[0]))
     usati = set(re.findall(r'(?<![\w-])color:\s*([^;}]+)', css))
     assert usati == {'inherit'} | {'var(--%s)' % testo for testo in fondi}, usati
+    tinte = re.findall(r'\.tracce \.(?:piu|meno) { fill: var\(--(\w+)\); opacity: (\.\d+); }', css)
+    assert [tinta for tinta, _ in tinte] == ['verde', 'male'], tinte
+
+    def velato(colore, fondo, quanto):
+        """Il colore che si vede con sopra a fondo un colore trasparente."""
+        due = zip(*([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (colore, fondo)))
+        return '#' + ''.join('%02X' % round(quanto * a + (1 - quanto) * b) for a, b in due)
+
     for aspetto, scritti in (('chiaro', colori[0]), ('scuro', {**colori[0], **colori[1]})):
         for testo, dove in fondi.items():
             for fondo in dove.split():
                 c = marchio.contrasto(scritti[testo], scritti[fondo])
                 assert c >= 4.5, '%s: %s su %s è %.2f' % (aspetto, testo, fondo, c)
+        scheda = scritti['superficie']
+        for linea in ('linea', 'passato'):
+            for detto, fondo in [('la scheda', scheda)] + [(tinta, velato(scritti[tinta], scheda, float(quanto)))
+                                                           for tinta, quanto in tinte]:
+                c = marchio.contrasto(scritti[linea], fondo)
+                assert c >= 3, '%s: --%s su %s è %.2f' % (aspetto, linea, detto, c)
 
 
 if __name__ == '__main__':
