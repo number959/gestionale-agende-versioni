@@ -76,7 +76,7 @@ CONTROLLI = "Un pacchetto non è partito perché non ha passato i controlli. Avv
 SCADE = "Il permesso scade il %s: chiedi a Giovanni quello nuovo."    # %s = GG/MM/AAAA
 GUASTO = "Il cruscotto ha avuto un errore del programma: avvisa Giovanni."
 DA_UNA_COPIA = ("il database è stato rimesso da una copia, o riparato. Se dopo quella copia hai cambiato una chiave, "
-                "cambiala di nuovo; poi premi «Accendi».")
+                "cambiala di nuovo; poi, se vuoi ancora i numeri su internet, premi «Accendi».")
 # senza, GitHub scrive in ogni invio il nome e l'email di chi ha creato il permesso, e il progetto dei dati e' pubblico
 AUTORE = {'name': 'Cruscotto', 'email': 'cruscotto@example.invalid'}
 README = "Dati del cruscotto del gruppo, chiusi a chiave: si leggono solo con il collegamento giusto.\n"
@@ -543,15 +543,15 @@ def istantanea(s):
 def copia_rimessa(fabbrica, prima=None):
     """Dopo una copia di sicurezza rimessa (chi chiama tiene gia' fermi i salvataggi) il cruscotto resta com'era prima,
     istantanea(): con la copia ripartivano i numeri chiusi con la chiave appena cambiata, o quelli tolti da internet.
-    Se com'era non si sa (una riparazione, un PC dove non c'era ancora) ed e' acceso si spegne, e dice che cosa
-    guardare."""
+    Se com'era non si sa (una riparazione, un PC dove non c'era ancora) si spegne, e dice che cosa guardare: anche se
+    era gia' spento, perche' «Accendi» userebbe le chiavi della copia."""
     s = fabbrica()
     try:
         if prima and prima.get('cruscotto_org'):
             for chiave in {**istantanea(s), **prima}:
                 modelli.scrivi_impostazione(s, chiave, prima.get(chiave, ''))
             _scrivi(s, 'storico_del', '')       # i giorni passati sono quelli della copia: lo storico si rimanda
-        elif _leggi(s, 'acceso') == '1':
+        elif _leggi(s, 'acceso') == '1' or _leggi(s, 'chiave_direzione'):
             _scrivi(s, 'acceso', '0')
             _scrivi(s, 'errore', DA_UNA_COPIA)
         s.commit()

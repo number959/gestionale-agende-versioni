@@ -1984,7 +1984,8 @@
     if (!con.length) {
       const poi = (stato.dati.storico.pacchetto.prossimo || '').slice(0, 10);     // il giorno in cui si manda di nuovo
       const testo = buone.length ? buone.some(r => ha(r.st.periodi, stato.scheda)) && 'nessun dato del periodo'
-        || APPENA[stato.scheda] + (poi && ': i primi numeri arrivano ' + nomeGiorno(poi) + ' ' + dataCorta(poi))
+        || APPENA[stato.scheda] + (poi >= oggiItaliano()         // passato, se il PC si e' fermato
+          ? ': i primi numeri arrivano ' + nomeGiorno(poi) + ' ' + dataCorta(poi) : '')
         : !scelta && 'nessuna struttura da sommare';
       return [testata(), ...rosse, testo && nota('', testo)];
     }
@@ -2132,6 +2133,8 @@
     const p = crea('p', 'messaggio', testo);
     p.setAttribute('role', 'alert');
     document.body.appendChild(p);
+    addEventListener('beforeprint', () => stampa(true));       // la chiave puo' esserci anche qui, tutta
+    addEventListener('afterprint', () => stampa(false));
   }
 
   // Una lettura alla volta: se la precedente non e' finita, questa si salta. Ogni pacchetto si disegna appena arriva

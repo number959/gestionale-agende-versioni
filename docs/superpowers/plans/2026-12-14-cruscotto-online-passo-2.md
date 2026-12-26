@@ -159,7 +159,7 @@ CONTROLLI = "Un pacchetto non è partito perché non ha passato i controlli. Avv
 SCADE = "Il permesso scade il %s: chiedi a Giovanni quello nuovo."    # %s = GG/MM/AAAA
 GUASTO = "Il cruscotto ha avuto un errore del programma: avvisa Giovanni."
 DA_UNA_COPIA = ("il database è stato rimesso da una copia, o riparato. Se dopo quella copia hai cambiato una chiave, "
-                "cambiala di nuovo; poi premi «Accendi».")
+                "cambiala di nuovo; poi, se vuoi ancora i numeri su internet, premi «Accendi».")
 README = "Dati del cruscotto del gruppo, chiusi a chiave: si leggono solo con il collegamento giusto.\n"
 # lo stato (cruscotto_invio.stato); %s di un'ora = «10:30» se è di oggi, «10:30 del 10/12» se no
 NON_TOLTI = "Spento, ma non sono riuscito a togliere i dati da internet: %s"
@@ -1042,18 +1042,20 @@ Decise:
   installato. Se sbagliata: qualche file in più.
 - `strumenti/demo.py` ha una cartella di dati per ogni porta. Perché: due programmi di prova insieme si cancellavano il
   database. Se sbagliata: qualche cartella in più fra i file temporanei.
-- Su Windows si prova all'unione o al passo 3. Perché: il ramo è fuori dalle prove automatiche apposta. Se sbagliata:
-  un guasto solo di Windows si vede più tardi.
+- Su Windows si prova all'unione (fatto il 26/12/2026: tutto verde). Perché: il ramo è fuori dalle prove automatiche
+  apposta. Se sbagliata: un guasto solo di Windows si vede più tardi.
 - (dalla rilettura finale, 26/12/2026) Una copia di sicurezza rimessa non riporta indietro il cruscotto, come gli
-  accessi dagli altri PC; dopo una riparazione, o su un PC nuovo, com'era non si sa e il cruscotto si spegne. Perché: la
-  chiave cambiata tornava valida, e i dati tolti da internet ripartivano. Se sbagliata: dopo una riparazione va riacceso.
+  accessi dagli altri PC; dopo una riparazione, o su un PC nuovo, com'era non si sa e il cruscotto si spegne, e se era
+  già spento avvisa: le chiavi possono essere quelle vecchie. Lo stesso se poi l'aggiornamento della copia non riesce.
+  Perché: la chiave cambiata tornava valida, e i dati tolti da internet ripartivano. Se sbagliata: dopo una riparazione
+  va riacceso.
 - (idem) Gli invii hanno un autore fisso, «Cruscotto». Perché: senza, GitHub ci scrive il nome e l'email di chi ha creato
   il permesso, e il progetto dei dati è pubblico. Se sbagliata: niente, il resto dell'invio non cambia.
 - (idem) Il certificato di GitHub non valido ferma gli invii e va fra le notifiche; prima era un errore che passa da
   solo. Perché: di solito è un antivirus che controlla la rete, e nessuno lo diceva. Se sbagliata: un avviso in più.
-- (idem) Mentre si stampa la pagina toglie la chiave dal suo indirizzo, e dopo la rimette. Perché: Chrome e Firefox
-  scrivono l'indirizzo su ogni foglio, anche nei PDF. Se sbagliata: con un browser che non dice quando ha finito, la
-  chiave torna solo alla prima scelta, e chi prima ricarica deve riaprire il collegamento.
+- (idem) Mentre si stampa, la pagina (anche quelle di errore) toglie la chiave dal suo indirizzo, e dopo la rimette.
+  Perché: Chrome e Firefox scrivono l'indirizzo su ogni foglio, anche nei PDF. Se sbagliata: con un browser che non dice
+  quando ha finito, la chiave torna solo alla prima scelta, e chi prima ricarica deve riaprire il collegamento.
 - (idem) «I primi numeri arrivano» dice il giorno del prossimo invio, non più «domani»: domani può essere festa.
 
 Rimandate e non fatte, oltre a quelle di *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`:
@@ -1063,6 +1065,9 @@ Rimandate e non fatte, oltre a quelle di *Cose aperte* nel `PASSAGGIO_DI_CONSEGN
   non sa distinguerlo da «Togli i dati da internet»;
 - di una struttura che usa solo la sala operatoria la pagina dice «non ha aperto»: sono gli ambulatori;
 - se l'ultimo invio della sera non riesce, fino al mattino *Configura* scrive «riprovo tra poco»;
+- mentre si rimette una copia, per un secondo o due il lavoro degli invii può leggere le impostazioni della copia: se
+  proprio lì scatta un orario, parte un invio con la chiave di allora; quello di mezz'ora dopo lo copre;
+- in un mese in cui in tutto il gruppo ha lavorato solo la sala operatoria la pagina si apre su Mese scorso;
 - sul GitHub vero: un'organizzazione con le maiuscole, la data in cui scade il permesso, il ramo riscritto a ogni invio.
   `raw` tiene ogni file per 5 minuti (visto il 25/12 su un file pubblico): un invio si può vedere con quel ritardo;
 - `prove_15.py`, `i_thread`: guarda l'esito prima che il lavoro in sottofondo lo scriva, e con il PC carico qualche

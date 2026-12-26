@@ -989,6 +989,10 @@ def dopo_riparazione():
     """Dopo una riparazione a programma aperto (autoripara): il database torna
     alla versione del programma, come dopo un ripristino dalle impostazioni
     (la copia di sicurezza rimessa puo' essere di una versione vecchia)."""
+    try:
+        cruscotto_invio.copia_rimessa(Sessione)     # per primo: il resto puo' non riuscire
+    except Exception:
+        logging.exception('cruscotto online dopo la riparazione')
     _, aggiunte, note = aggiorna_database(Sessione.motore)
     for nota in note:
         logging.info("aggiornamento del database dopo la riparazione: %s", nota)
@@ -1007,7 +1011,6 @@ def dopo_riparazione():
         accessi.applica(app, Sessione)
     except Exception:
         logging.exception('accessi dopo la riparazione')
-    cruscotto_invio.copia_rimessa(Sessione)
 
 
 def avvia_lavori():
@@ -1100,6 +1103,11 @@ def principale():
         # il database si controlla (e se serve si ripara) prima di aprirlo
         riparato = autoripara.all_avvio(percorso_db())
         Sessione = crea_sessione()
+        try:
+            if riparato is not None:
+                cruscotto_invio.copia_rimessa(Sessione)     # per primo: al prossimo avvio non si saprebbe piu'
+        except Exception:
+            logging.exception("cruscotto online: dopo la riparazione")
         if Sessione.versione_precedente is not None and Sessione.versione_precedente > VERSIONE_SCHEMA:
             # un database di una versione piu' nuova (il programma rimesso indietro): funziona, ma va detto
             autoripara.stato['schema_nuovo'] = Sessione.versione_precedente
@@ -1137,11 +1145,6 @@ def principale():
         except Exception:
             logging.exception("autoriparazione: diario")
         s.close()
-        try:
-            if riparato is not None:
-                cruscotto_invio.copia_rimessa(Sessione)     # prima che il suo lavoro cominci
-        except Exception:
-            logging.exception("cruscotto online: dopo la riparazione")
         autoripara.imposta_riavvio(comando_riavvio(), occupato=lambda: bool(aggiornamenti.stato.get('partito')),
                                    ferme=richieste_ferme, risorse=risorse_presenti, fili=FILI)
         avvia_lavori()
