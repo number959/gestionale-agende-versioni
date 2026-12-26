@@ -539,5 +539,7 @@ noscript { display: block; padding: 16px; }
   .pagina { padding-bottom: 0; }
   body { padding: 0; }
   .andamento, tr { break-inside: avoid; }
+  .mira, .cartello, .segno { display: none; }        /* un cartello aperto coprirebbe la linea, o il suo titolo */
+  .andamento .testa { visibility: visible !important; }
   .testa, .blocco { break-after: avoid; }
 }

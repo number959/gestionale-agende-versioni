@@ -61,23 +61,31 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   storico ha tutte le strutture che si guardano; «I numeri di ogni giorno» resta aperto, con il fuoco, dopo una lettura
   nuova;
 - stampa: nei PDF la pagina c'e' tutta, senza fogli bianchi (senza pdftotext questo non si guarda, e la prova lo dice),
-  un titolo non resta solo in fondo a un foglio, e dopo la pagina e' quella di prima;
+  un titolo non resta solo in fondo a un foglio, il cartello aperto non va sulla carta, e dopo la pagina e' quella di
+  prima;
 - ascolto_e_stampa, aspetto, tastiera: la riga per chi ascolta, la carta senza cornice e con la vista rifatta una volta
   prima e una dopo, chiaro e scuro, il fuoco (anche dopo «Aggiorna», una finestra che cambia e la stampa) e, dove il
   menu ha solo le icone, il nome accanto;
 - linea_come_i_dati: nei quattro periodi, per tutte e per ogni struttura, nelle quattro misure, ogni punto della linea
-  (letto dal cartello e da quello che sente chi ascolta, con le frecce), i due numeri in fondo e le altezze disegnate
-  sono quelli che la prova calcola da se', e la curva non va oltre i suoi punti; cosi' anche le linee piccole.
-  linea_settimane: con pochi mesi un punto per settimana; linea_buchi: dove manca un numero la linea si interrompe,
-  tutte insieme hanno «un anno prima» solo se nei due mesi erano aperte le stesse strutture, il verde e il rosso ci sono
-  solo fra due numeri veri, e in nessun attributo c'e' «NaN» o «Infinity»; linea_reparto: tre numeri da premere, e
-  nessun incasso;
+  (letto dal cartello e da quello che sente chi ascolta, con le frecce), i suoi pallini, il punto e i due numeri in
+  fondo, i nomi e gli anni sotto e le altezze disegnate sono quelli che la prova calcola da se', e la curva non va oltre
+  i suoi punti; cosi' anche le linee piccole. linea_settimane: con pochi mesi un punto per settimana;
+- giorni_del_numero: con una struttura che comincia a meta' mese, e prima ha qualche giorno di prova, le date del
+  cartello sono quelle del numero che dice: da sola da quando ha cominciato, insieme alle altre quelle della striscia;
+  e nella tabella dei mesi «dal 16» c'e' solo se prima non c'e' niente;
+- linea_buchi: dove manca un numero la linea si interrompe, tutte insieme hanno «un anno prima» solo se nei due mesi
+  erano aperte le stesse strutture, e gli incassi di chi segna i pagamenti; il verde e il rosso ci sono solo fra due
+  numeri veri, e in nessun attributo c'e' «NaN» o «Infinity»; senza nemmeno una settimana intera si legge perche' la
+  linea non c'e'. linea_reparto: tre numeri da premere, e nessun incasso;
 - due_percentuali: il cartello confronta le medie al giorno e lo dice, le tabelle i totali; cartello: a ogni punto sta
   dentro la scheda, da 360 a 1920 px, e sul telefono non copre la linea; i due numeri in fondo stanno nella scheda anche
-  con un milione di euro al giorno; linea_tastiera: frecce, Inizio, Fine, Esc;
+  con un milione di euro al giorno, e non toccano nessun'altra scritta; col mouse, col dito e con la tastiera dice
+  proprio quel mese, e ci resta aperto quando la pagina si ridisegna da sola; linea_tastiera: frecce, Inizio, Fine, Esc;
 - movimento_apertura, movimento_arriva, movimento_fermo, linea_colori: con l'orologio dei movimenti in mano alla prova.
   La prima volta i numeri salgono in un secondo; dopo 40 cambi di fila la vista e' quella di una pagina aperta li';
-  niente si muove per chi ha chiesto meno movimento, con gli stessi dati, o quando la pagina si ridisegna da sola.
+  niente si muove per chi ha chiesto meno movimento, con gli stessi dati, in Oggi con un numero cambiato, premendo
+  quello che e' gia' scelto, o quando la pagina si ridisegna da sola; finito un movimento non si chiede piu' niente da
+  disegnare. Il verde e il rosso si scambiano a sei decimi della strada, e una linea interrotta riparte da dov'e'.
   Tutte le altre prove chiedono meno movimento, e leggono subito i numeri finali;
 - reparto_senza_incassi: con ?pubblico=reparto in nessuna vista, nemmeno nel codice della pagina, nel titolo o nei
   <details> aperti, ci sono «incass» o «€»; con una chiave «incassi» in una struttura la sua nota rossa dice solo «dati
@@ -391,6 +399,24 @@ def gruppo(quali, k):
     ora = {n: x for n, x in ora.items() if x}
     return {'ora': insieme(list(ora.values())),
             **{b: confronto(ora, {n: x.get(b) for n, x in ora.items()}) for b in ('prima', 'anno')}} if ora else None
+
+
+def nel_mese(quali, k):
+    """Il periodo k, che e' un mese, delle strutture quali insieme, come in una riga dei mesi: i numeri della striscia,
+    con i giorni da quando hanno cominciato se a contare solo quelli viene lo stesso (gli appuntamenti, i pagamenti e,
+    per il Reparto, che guarda le stanze occupate, i turni), se no con tutti. None se non ne resta nessuna."""
+    g, suoi, lo_stesso = gruppo(quali, k), {}, True
+    for st in quali:
+        x = del_periodo(st, k) and st['periodi'][k]
+        mese = suoi[st['nome']] = next((m for m in st['mesi'] if x and m['da'][:7] == x['da'][:7]), None)
+        if x:
+            dopo = [d for d in st['giorni'] if mese and mese['da'] <= d['data'] <= mese['a']]
+            lo_stesso &= sum(d['appuntamenti']['totale'] for d in dopo) == x['appuntamenti']['totale'] and (
+                sum(d['incassi']['numero'] for d in dopo) == sum(m['numero'] for m in x['incassi_metodo'].values())
+                if 'incassi_metodo' in x else bool(mese) and mese['minuti_turno'] == x['minuti_turno'])
+    if g and lo_stesso and any(suoi.values()):
+        g['ora'].update({c: sommati(suoi)[c] for c in ('da', 'giorni_aperti')})
+    return g
 
 
 def spaiate(ora, allora):
@@ -883,10 +909,9 @@ def in_euro(cent, pagamenti):
 
 def attesa_mesi(quali, pubblico, chi, stretta):
     """«Mese per mese» delle strutture quali, sommate: gli ultimi 13 mesi, dal piu' nuovo, o None senza mesi. Quello in
-    corso e quello scorso, che sono anche dei periodi, hanno i numeri e i confronti della striscia; i giorni aperti
-    invece da quando la struttura ha cominciato, a meno che la striscia non abbia delle visite di prima. Gli altri si
-    confrontano, se sono interi, con quello prima e con lo stesso di un anno prima. Una che in un mese non ha aperto in
-    quel mese non c'e', se le altre hanno aperto."""
+    corso e quello scorso, che sono anche dei periodi, hanno i numeri e i confronti della striscia (nel_mese). Gli altri
+    si confrontano, se sono interi, con quello prima e con lo stesso di un anno prima. Una che in un mese non ha aperto
+    in quel mese non c'e', se le altre hanno aperto."""
     blocchi = {m: {st['nome']: x for st in quali for x in st['mesi'] if x['da'][:7] == m}
                for m in sorted({x['da'][:7] for st in quali for x in st['mesi']})}
     mesi = list(blocchi)
@@ -895,7 +920,7 @@ def attesa_mesi(quali, pubblico, chi, stretta):
     somme = {m: sommati(v) for m, v in blocchi.items()}
     fine = date.fromisoformat(somme[mesi[-1]]['a'])
     in_corso = fine != fine_mese(fine)
-    periodi = {g['ora']['da'][:7]: g for g in (gruppo(quali, k) for k in ('mese', 'mese_scorso')) if g}
+    periodi = {g['ora']['da'][:7]: g for g in (nel_mese(quali, k) for k in ('mese', 'mese_scorso')) if g}
 
     def di_prima(m, quanti):
         if m in periodi:
@@ -910,19 +935,16 @@ def attesa_mesi(quali, pubblico, chi, stretta):
 
     misure = ('visite', 'incasso' if pubblico == 'direzione' else 'occupazione_perc')
     dal = {m: x['da'] for m, x in somme.items()}
-    anche_prima = {g['data'][:7] for st in quali for g in st['giorni'] if g['appuntamenti']['fatti']
-                   and not any(x['da'] <= g['data'] for x in st['mesi'])}
     righe = []
     for m in mesi[:-14:-1]:
-        ora = valori(periodi[m]['ora'] if m in periodi else somme[m])
-        if m not in anche_prima:
-            ora['giorni'] = somme[m]['giorni_aperti']
+        x = periodi[m]['ora'] if m in periodi else somme[m]
+        ora = dict(valori(x), dal=int(x['da'][8:]))
         righe.append((m, ora, *[{k: crescita(ora, valori(di_prima(m, n)), k) for k in misure} for n in (1, 12)]))
     con_anno = [k for k in misure if any(anno[k] for _, _, _, anno in righe) and not stretta]
     if stretta:
         tabella = [['Mese'] + [MISURE[k][0] for k in misure]] + [
             [nome(m) + ('chiuso' if not ora['giorni'] else ('solo il 1°' if fine.day == 1 else 'fino al %d' % fine.day)
-                        if in_corso and m == mesi[-1] else 'dal %d' % int(dal[m][8:]) if dal[m][8:] != '01'
+                        if in_corso and m == mesi[-1] else 'dal %d' % ora['dal'] if ora['dal'] > 1
                         else '1 giorno aperto' if ora['giorni'] == 1 else '%d giorni aperti' % ora['giorni'])]
             + [scritto(ora[k], k) + in_pillola(prima[k]) for k in misure] for m, ora, prima, _ in righe]
     else:       # «punti» sta nella testa, non in ogni riga
@@ -1157,9 +1179,11 @@ LINEE = {'visite': ('Visite al giorno', 'visite al giorno', True), 'incasso': ('
          'non_presentati_perc': ('Non presentati', 'non presentati', False),
          'occupazione_perc': ('Stanze occupate', 'di stanze occupate', False)}
 SENZA_PUNTI = 'Per questo periodo non ci sono ancora numeri.'
-# La linea com'e' adesso: il titolo e la frase; ogni punto come lo dice il cartello, andandoci con le frecce (le sue righe,
-# quello che sente chi ascolta, dov'e'); i due numeri in fondo; le righe della scala; i punti da cui passano le due linee,
-# un tratto alla volta; quali delle due, fra un punto e l'altro, vanno piu' in alto o piu' in basso di loro
+SENZA_SETTIMANE = 'La linea comincia con la prima settimana intera.'          # i numeri del periodo ci sono gia'
+# La linea com'e' adesso: il titolo e la frase; ogni punto come lo dice il cartello, andandoci con le frecce (le sue
+# righe, quello che sente chi ascolta, dov'e', i suoi due pallini); il punto e i due numeri in fondo; i nomi e gli anni
+# sotto; le righe della scala; i punti da cui passano le due linee, un tratto alla volta; quali delle due, fra un punto
+# e l'altro, vanno piu' in alto o piu' in basso di loro
 LINEA = """() => {
     const l = document.querySelector('.linea');
     if (!l) return null;
@@ -1179,10 +1203,14 @@ LINEA = """() => {
     for (let i = 0; i < quanti; i++) {
         if (i) tasto('ArrowRight');
         punti.push([[...l.querySelectorAll('.cartello > *')].map(riga), l.getAttribute('aria-valuetext'),
-            dove(l.querySelector('.mira'))[0], +l.getAttribute('aria-valuenow')]);
+            dove(l.querySelector('.mira'))[0], +l.getAttribute('aria-valuenow'),
+            [...l.querySelectorAll('.segno')].filter(e => !e.hidden).map(e => [e.matches('.prima'), dove(e)])]);
     }
     tasto('Escape');
-    return {titolo: testa.querySelector('h2').textContent, frase: testa.querySelector('p').textContent, punti,
+    const punto = l.querySelector('.punto:not(.segno)');
+    return {punto: punto.hidden ? null : dove(punto), nomi: [...l.querySelectorAll('.assi > text')].map(x =>
+            [+x.getAttribute('x'), +x.getAttribute('y'), x.textContent]),
+        titolo: testa.querySelector('h2').textContent, frase: testa.querySelector('p').textContent, punti,
         fondo: [...l.querySelectorAll('.fine')].filter(e => !e.hidden).map(e => e.textContent),
         scala: [...l.querySelectorAll('.assi g line')].map(x => [+x.getAttribute('y1'), x.nextSibling.textContent]),
         ora: tratti('ora'), prima: tratti('prima'), oltre: ['ora', 'prima'].filter(oltre)};
@@ -1193,13 +1221,40 @@ FILI = """() => [...document.querySelectorAll('#crescita svg.filo')].map(s => {
         .map(t => t.split('C').map(n => n.split(',').slice(-2).map(Number)));
     return [s.closest('tr, section').querySelector('h2, .apri, th').firstChild.textContent, tratti('ora'), tratti('prima')];
 })"""
+# Le scritte della linea che si toccano fra loro, premendo i numeri uno a uno, con il cartello chiuso e aperto: il
+# titolo e la frase sopra, riga per riga, la scala, i nomi sotto e i due numeri in fondo. Il cartello sta sopra il
+# disegno: non deve toccare il titolo, la frase e i due numeri
+SCONTRI = """() => [...document.querySelectorAll('#striscia button')].flatMap(premuto => {
+    premuto.click();
+    const l = document.querySelector('.linea'), scontri = [];
+    const righe = e => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        return e.matches('.testa > *') ? [...r.getClientRects()] : [e.getBoundingClientRect()]; };
+    for (const key of ['Escape', 'End']) {
+        l.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+        const pezzi = [...l.parentElement.querySelectorAll('.testa > *, .assi text, .fine, .segue .cartello')]
+            .filter(e => !e.hidden && e.textContent && getComputedStyle(e).visibility === 'visible');
+        pezzi.forEach((a, i) => pezzi.slice(i + 1).forEach(b => {
+            if (a.matches('.assi text') && b.matches('.cartello')) return;
+            for (const r of righe(a)) for (const s of righe(b)) {
+                const largo = Math.min(r.right, s.right) - Math.max(r.left, s.left);
+                const alto = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
+                if (largo > .5 && alto > .5) {
+                    scontri.push([premuto.dataset.misura, a.textContent.slice(-30), b.textContent.slice(0, 30),
+                        Math.round(largo), Math.round(alto)]);
+                }
+            }
+        }));
+    }
+    return scontri; })"""
 # tutto quello che si vede nella vista, senza i numeri d'ordine dei pezzi e senza i segni di come ci si e' arrivati
 VISTA = """() => {
     const v = document.querySelector('#vista').cloneNode(true);
     v.querySelectorAll('.luce').forEach(e => { e.style.transition = ''; });
-    v.querySelectorAll('.tracce').forEach(e => e.classList.remove('nasce', 'scopri', 'compare'));
+    v.querySelectorAll('.tracce').forEach(e => e.classList.remove('scopri', 'compare'));
     v.querySelectorAll('.nuova').forEach(e => e.removeAttribute('class'));
-    return v.innerHTML.replace(/(sopra|sotto|velo|scheda)-\\d+/g, '$1');
+    return v.innerHTML.replace(/ class=""/g, '').replace(/(sopra|sotto|velo|scheda)-\\d+/g, '$1');
 }"""
 # quello che si muove con il foglio di stile, senza i movimenti gia' finiti: 'animazione' o 'transizione', e di che cosa
 MOSSI = """() => document.getAnimations().filter(a => a.playState !== 'finished').map(a =>
@@ -1216,15 +1271,21 @@ def al_giorno(n, k):
 
 def punti_attesi(storico, k, i=0):
     """I punti della linea nella vista del periodo k, calcolati qui dallo storico, per la voce n. i del menu (0: tutte):
-    di ognuno (il nome, i nomi corti [su PC, sul telefono, un anno prima], il blocco, quello di un anno prima o None)."""
+    di ognuno (il nome, i nomi corti [su PC, sul telefono, un anno prima], il blocco, quello di un anno prima o None).
+    Una da sola si conta da quando ha cominciato; piu' d'una, dove il punto e' anche un periodo, hanno i numeri della
+    striscia."""
     tutte = [st for st in storico['strutture'] if del_periodo(st, k)]
     quali, uscita = [storico['strutture'][i - 1]] if i else tutte, []
     fine = quali[0]['periodi'][k]['a']
     corto = lambda d: NOMI_MESI[int(d[5:7]) - 1][:3]                                            # noqa: E731
+    striscia = {g['ora']['da'][:n]: g['ora'] for conta, n, nomi in (
+        (gruppo, 10, ('settimana', 'settimana_scorsa')), (nel_mese, 7, ('mese', 'mese_scorso')))
+        for g in (conta(quali, c) for c in nomi) if g} if len(quali) > 1 else {}
 
     if k.startswith('settimana') or len({x['da'][:7] for st in tutte for x in st['mesi']}) < 6:
         for lunedi in sorted({x['da'] for st in quali for x in st['settimane'] if x['a'] <= fine}):
-            x = sommati({st['nome']: x for st in quali for x in st['settimane'] if x['da'] == lunedi})
+            x = striscia.get(lunedi) or sommati(
+                {st['nome']: x for st in quali for x in st['settimane'] if x['da'] == lunedi})
             primo, ultimo = '%d %s' % (int(x['da'][8:]), corto(x['da'])), '%d %s' % (int(x['a'][8:]), corto(x['a']))
             su_pc = primo if x['da'] == x['a'] else '%s–%s' % (
                 primo.split()[0] if corto(x['da']) == corto(x['a']) else primo, ultimo)
@@ -1234,15 +1295,15 @@ def punti_attesi(storico, k, i=0):
     for m in sorted({x['da'][:7] for st in quali for x in st['mesi'] if x['da'][:7] <= fine[:7]})[-13:]:
         prima = '%d%s' % (int(m[:4]) - 1, m[4:])
         ora, base = [{st['nome']: x for st in quali for x in st['mesi'] if x['da'][:7] == q} for q in (m, prima)]
-        nome = NOMI_MESI[int(m[5:]) - 1].capitalize()
-        if in_corso and m == in_corso['ora']['da'][:7]:         # si confronta con gli stessi giorni
-            nome, anno = tratto(in_corso['ora']), in_corso['anno']
+        x, mese = striscia.get(m) or sommati(ora), NOMI_MESI[int(m[5:]) - 1]
+        if in_corso and m == in_corso['ora']['a'][:7]:          # si confronta con gli stessi giorni
+            nome, anno = '%s %s' % (tratto(x), m[:4]), in_corso['anno']
         else:       # un anno prima c'e' se nei due mesi erano aperte le stesse, tutte dal primo; se quest'anno erano
             #         chiuse tutte si vede lo stesso, senza una crescita
             intere = all(x['da'].endswith('-01') for v in (ora, base) for x in v.values() if x['giorni_aperti'])
             anno = confronto(ora, base) if intere else None
-        uscita.append(('%s %s' % (nome, m[:4]), [NOMI_MESI[int(m[5:]) - 1], corto(m), '%s %s' % (corto(m), prima[:4])],
-                       sommati(ora), anno))
+            nome = '%s %s' % (mese.capitalize(), m[:4]) + (', dal %d' % int(x['da'][8:])) * (x['da'][8:] > '01')
+        uscita.append((nome, [mese, corto(m), '%s %s' % (corto(m), prima[:4])], x, anno))
     return uscita
 
 
@@ -1307,17 +1368,19 @@ def scegli_misura(pg, m):
 def controlla_linea(pg, storico, k, i=0, tel=False):
     """La linea della vista che c'e' (il periodo k, la voce n. i delle strutture), premendo i suoi numeri uno a uno: ogni
     punto, i due numeri in fondo e le altezze disegnate sono quelli che calcola la prova. Da' quello che non torna."""
-    if not gruppo([storico['strutture'][i - 1]] if i else storico['strutture'], k):     # nessun dato del periodo
+    nel_periodo = gruppo([storico['strutture'][i - 1]] if i else storico['strutture'], k)
+    if not nel_periodo:                         # nessun dato del periodo
         return {'striscia': testo_di(pg, '#striscia')} if testo_di(pg, '#striscia') else {}
-    if not punti_attesi(storico, k, i):         # nemmeno un punto: niente linea, e c'e' scritto
-        detto = testo_di(pg, '#striscia .nota')
-        return {} if detto == SENZA_PUNTI and not pg.evaluate(LINEA) else {'senza punti': detto}
+    if not punti_attesi(storico, k, i):         # nemmeno un punto: niente linea, e c'e' scritto perche'
+        numeri_ora, detto = valori(nel_periodo['ora']), testo_di(pg, '#striscia .nota')
+        attesa = SENZA_SETTIMANE if any(numeri_ora[m] for m in LINEE) else SENZA_PUNTI
+        return {} if detto == attesa and not pg.evaluate(LINEA) else {'senza punti': detto}
     diversi = {}
     for m in [m for m in LINEE if m != 'incasso' or storico['pubblico'] == 'direzione']:
         scegli_misura(pg, m)
         attesa, valori_punti = attesa_linea(storico, k, m, i, tel)
         v = pg.evaluate(LINEA)
-        xs = [p[2] for p in v['punti']]
+        xs, segni = [p[2] for p in v['punti']], [p[4] for p in v['punti']]
         if [p[3] for p in v['punti']] != list(range(len(xs))) or xs != sorted(xs):
             diversi[m, 'posti'] = xs
         v['punti'] = [p[:2] for p in v['punti']]
@@ -1330,10 +1393,34 @@ def controlla_linea(pg, storico, k, i=0, tel=False):
             diversi[m, 'scala'] = v['scala'], massimo
         if v['oltre']:
             diversi[m, 'la curva va oltre i suoi punti'] = v['oltre']
+
+        def alto(x):
+            return y0 - (y0 - y1) * float(x) / (cima or 1)
+
         for n, c in enumerate(('ora', 'prima')):
-            disegnati = tratti_attesi(xs, [p[n] for p in valori_punti], lambda x: y0 - (y0 - y1) * x / (cima or 1))
+            disegnati = tratti_attesi(xs, [p[n] for p in valori_punti], alto)
             if not quasi_uguali(v[c], disegnati):
                 diversi[m, 'linea ' + c] = v[c], disegnati
+        # i pallini del punto che si guarda, uno per linea, e il punto in fondo stanno sui loro numeri
+        for x, visti, (o, a) in zip(xs, segni, valori_punti):
+            attesi = [[prima, [x, alto(y)]] for prima, y in ((True, a), (False, o)) if y is not None]
+            if [s[0] for s in visti] != [s[0] for s in attesi] or not quasi_uguali(
+                    [[s[1]] for s in visti], [[s[1]] for s in attesi]):
+                diversi[m, 'i pallini', x] = visti, attesi
+        ultimo = valori_punti[-1][0]
+        if (v['punto'] is None) != (ultimo is None) or ultimo is not None and not quasi_uguali(
+                [[v['punto']]], [[[xs[-1], alto(ultimo)]]]):
+            diversi[m, 'il punto in fondo'] = v['punto'], ultimo
+        # sotto, i nomi: uno ogni tanti, contando dall'ultimo; e l'anno sotto il primo, e dove cambia
+        corti = [c for _, c, _, _ in punti_attesi(storico, k, i)]
+        nomi, anni = [{min(range(len(xs)), key=lambda n: abs(xs[n] - x)): testo for x, y, testo in v['nomi']
+                       if round(y - y0) == giu} for giu in (18, 33)]
+        visti = sorted(nomi)
+        passo = visti[-1] - visti[-2] if len(visti) > 1 else len(xs)
+        di_anno = {n: str(int(corti[n][2][-4:]) + 1) for n in visti if corti[n][2]}
+        if nomi != {n: corti[n][1] for n in range(len(xs) - 1, -1, -passo)} or anni != {
+                n: x for n, x in di_anno.items() if x != di_anno.get(n - passo)}:
+            diversi[m, 'i nomi sotto'] = v['nomi']
     return diversi
 
 
@@ -1375,6 +1462,7 @@ def in_moto(br, err, storico, larga=1440, script='', **altro):
     servi(pg, storico, 'storico-%s.json' % storico['pubblico'])
     servi(pg, oggi_di(VENERDI, storico))
     apri(pg, PAGINA + ('?pubblico=reparto' if storico['pubblico'] == 'reparto' else ''))
+    pg.evaluate('document.fonts.ready.then(() => null)')        # se arrivassero piu' tardi la vista si rimisurerebbe
     return pg
 
 
@@ -3002,15 +3090,16 @@ with sync_playwright() as p:
     # -------------------------------------------------------------------------------------------------------- domenica
     # i giorni del pacchetto partono dal primo del mese prima: la settimana cominciata prima non c'e', perche' il suo
     # totale sarebbe un pezzo con l'aria di essere intero; e nemmeno quella di cui c'e' solo una domenica senza visite
-    def aperta(domenica_):
+    def con_domenica(domenica_):
         return lambda d: dict(uguale(d), aperto=1, fatti=4) if d == domenica_ else uguale(d)
 
     novembre = ['30 nov', '23 nov', '16 nov', '9 nov', '2 nov']
     for detto, oggi, di, riga, attese in (
-            ('una domenica aperta, il 29 novembre', VENERDI, aperta(date(2026, 11, 29)),
+            ('una domenica aperta, il 29 novembre', VENERDI, con_domenica(date(2026, 11, 29)),
              ['23 nov'] + ['10 n4'] * 6 + ['4 n2', '64'], ['14 dic', '7 dic'] + novembre),
-            ('una aperta 7 settimane prima', VENERDI, aperta(date(2026, 11, 1)), None, ['14 dic', '7 dic'] + novembre),
-            ('una aperta il 1° novembre, viste il 2 dicembre', date(2026, 12, 2), aperta(date(2026, 11, 1)), None,
+            ('una aperta 7 settimane prima', VENERDI, con_domenica(date(2026, 11, 1)), None,
+             ['14 dic', '7 dic'] + novembre),
+            ('una aperta il 1° novembre, viste il 2 dicembre', date(2026, 12, 2), con_domenica(date(2026, 11, 1)), None,
              novembre),
             ('viste il 2 ottobre, e il 1° settembre è martedì', date(2026, 10, 2), uguale, None,
              ['28 set', '21 set', '14 set', '7 set']),
@@ -3186,6 +3275,20 @@ with sync_playwright() as p:
         [t, 'avoid'] for t in ['Mese per mese', 'Giorno per giorno', 'Altri numeri', 'Come hanno pagato', 'Le stanze',
                                *TRE]], v)
     q.context.close()
+    # il cartello che si sta leggendo coprirebbe la linea o il suo titolo: resta sullo schermo, e sulla carta non va
+    si_vede = "s => { const e = document.querySelector(s), c = getComputedStyle(e); " \
+              "return e.getClientRects().length > 0 && c.visibility === 'visible' && c.opacity === '1'; }"
+    for larga in (1440, 390):
+        q, visti = con_storico(br, err, ricchi['direzione'], larga=larga), []
+        q.locator('.linea').press('Home')
+        for quando, come in (('beforeprint', 'print'), ('afterprint', 'screen')):
+            q.evaluate("quando => { dispatchEvent(new Event(quando)); }", quando)
+            q.emulate_media(media=come)
+            visti.append([q.evaluate(si_vede, x) for x in ('.cartello', '.mira', '.punto.segno', '.fine', '#t-linea')])
+        ok('stampa, da %d px: con un cartello aperto sulla carta ci sono il titolo e la linea, senza il cartello; '
+           'dopo, sullo schermo, è ancora aperto' % larga,
+           visti == [[False, False, False, True, True], [True, True, True, True, larga == 1440]], visti)
+        q.context.close()
 
     # ------------------------------------------- reparto_senza_incassi e larghezze, con piu' stanze e con tanti soldi
     q, pulito = con_storico(br, err, ricchi['reparto']), []
@@ -3280,6 +3383,17 @@ with sync_playwright() as p:
                               'visite in 15 giorni aperti, un anno prima 120 in 15'] and len(v['punti']) == 13
        and v['fondo'] == ['10,0dicembre', '8,0un anno prima'], v)
     q.context.close()
+    # sotto ci sono i nomi dei mesi che ci stanno, e l'anno dove cambia
+    sotto = {1440: ('dic gen feb mar apr mag giu lug ago set ott nov dic', '2025 2026'),
+             390: ('dic mar giu set dic', '2025 2026')}
+    visti = {}
+    for larga in sotto:
+        q = con_storico(br, err, s, larga=larga)
+        nomi = q.evaluate(LINEA)['nomi']
+        visti[larga] = tuple(' '.join(x[2] for x in nomi if x[2].isdigit() == cifre) for cifre in (False, True))
+        q.context.close()
+    ok('linea_come_i_dati: sotto la linea, su PC tutti e tredici i mesi, sul telefono uno ogni tre, e i due anni',
+       visti == sotto, visti)
 
     # ------------------------------------------------------------------------------------------------ linea_settimane
     for detto, strutture_di, quanti in (
@@ -3301,6 +3415,68 @@ with sync_playwright() as p:
         ok('linea_settimane, un gruppo con %s: nei quattro periodi i punti sono quelli dei dati' % detto, not diversi,
            diversi)
         q.context.close()
+
+    # --------------------------------------------------------------------------------------------- giorni_del_numero
+    # Centro Nord fa 12 visite al giorno. Centro Sud ne fa 9 e comincia a meta' mese, ma prima ha qualche giorno di
+    # prova: i suoi mesi partono da dopo, la striscia li conta. Da sola il cartello dice i suoi giorni, insieme
+    # all'altra i numeri della striscia: 180 + 63 visite, non 180 + 36
+    nord = dal(date(2025, 11, 3), fatti=12)
+    for detto, sud, inizio, visti_da in (
+            ('dal 10 dicembre, contata dal 14', dal(date(2026, 12, 10), fatti=9), date(2026, 12, 14), {
+                (3, 2): ['14–17 dicembre 2026', '9,0 visite al giorno', '36 visite in 4 giorni aperti'],
+                (3, 0): ['1–17 dicembre 2026', '16,2 visite al giorno', '243 visite in 15 giorni aperti'],
+                (1, 0): ['Settimana 14–17 dicembre', '21 visite al giorno', '84 visite in 4 giorni aperti'],
+                (2, 0): ['Settimana 7–13 dicembre', '16,5 visite al giorno', '99 visite in 6 giorni aperti']}),
+            ('dal 10 novembre, contata dal 16', dal(date(2026, 11, 10), fatti=9), date(2026, 11, 16), {
+                (4, 2): ['Novembre 2026, dal 16', '9,0 visite al giorno', '117 visite in 13 giorni aperti'],
+                (4, 0): ['Novembre 2026', '18,5 visite al giorno', '462 visite in 25 giorni aperti']})):
+        s = con_stanze(storico_di(VENERDI, {'Centro Nord': nord, 'Centro Sud': sud}, inizio={'Centro Sud': inizio}))
+        q = con_storico(br, err, s)
+        for (i, n), righe in visti_da.items():
+            scheda(q, i)
+            scegli(q, n)
+            v, striscia = q.evaluate(LINEA)['punti'][-1][:2], testo_di(q, '#striscia .grande')
+            ok('giorni_del_numero, Centro Sud %s, %s, %s: «%s»%s' % (
+                detto, NOMI_VISTE[PERIODI[i - 1]], dette(n), ' · '.join(righe), '' if n else ', come la striscia'),
+               v == [righe, '%s: %s' % (righe[0], ', '.join(righe[1:]))]
+               and (n or striscia == righe[2].split()[0]), (v, striscia))
+        come_i_dati(q, s, 'Centro Sud ' + detto)
+        diversi = {}
+        for i, k in enumerate(PERIODI, 1):
+            scheda(q, i)
+            for n in (1, 2, 0):
+                scegli(q, n)
+                diversi.update(((k, n, c), x) for c, x in controlla_linea(q, s, k, n).items())
+        ok('giorni_del_numero, Centro Sud %s: in ogni vista ogni punto è quello dei dati' % detto, not diversi, diversi)
+        q.context.close()
+    q = con_storico(br, err, storico_di(VENERDI, {'Clinica Collina': collina}))
+    v = q.evaluate(LINEA)['punti'][0][:2]
+    ok('giorni_del_numero: di un mese finito cominciato a metà, «Marzo 2026, dal 12»', v == [
+        ['Marzo 2026, dal 12', '10,0 visite al giorno', '170 visite in 17 giorni aperti'],
+        'Marzo 2026, dal 12: 10,0 visite al giorno, 170 visite in 17 giorni aperti'], v)
+    q.context.close()
+    # in «Mese per mese» il mese scorso ha i numeri della striscia, che parte dal 1°: «dal 16» solo se prima non c'e'
+    # niente, ne' una visita ne' un pagamento ne', per il Reparto, che guarda le stanze occupate, un turno
+    dal_16 = lambda d, **prima: uguale(d) if d >= date(2026, 11, 16) else uguale(d, **dict(             # noqa: E731
+        dict(fatti=0, non_presentati=0, occupati=0, turno=0, pagamenti=0, cent=None), **prima))
+    for detto, di, pubblico, righe in (
+            ('niente', dal_16, 'direzione', (['Novembredal 16', '130—', '13.000 €—'], '13')),
+            ('tre giorni di visite', lambda d: dal_16(d, **dict(fatti=9) if date(2026, 11, 3) <= d < date(2026, 11, 6)
+                                                      else {}), 'direzione',
+             (['Novembre25 giorni aperti', '157—', '13.000 €—'], '25')),
+            ('un pagamento', lambda d: dal_16(d, **dict(pagamenti=1, cent=8000) if d == date(2026, 11, 5) else {}),
+             'direzione', (['Novembre25 giorni aperti', '130—', '13.080 €—'], '25')),
+            ('i turni', lambda d: dal_16(d, turno=960), 'direzione', (['Novembredal 16', '130—', '13.000 €—'], '13')),
+            ('i turni', lambda d: dal_16(d, turno=960), 'reparto',
+             (['Novembre25 giorni aperti', '130—', '26,0%—'], '25'))):
+        s, visti = storico_di(VENERDI, {'Centro Sud': di}, pubblico, inizio={'Centro Sud': date(2026, 11, 16)}), []
+        for larga in (320, 1440):
+            q = con_storico(br, err, s, larga=larga)
+            visti.append(leggi_carta(q, 'mesi')['tabelle'][0][2])
+            q.context.close()
+        ok('giorni_del_numero, %s, cominciata il 16 novembre, e prima %s: nella tabella dei mesi «%s», su PC %s giorni '
+           'aperti' % (pubblico, detto, ' · '.join(righe[0]), righe[1]),
+           visti[0] == righe[0] and visti[1][:2] == ['Novembre', righe[1]], visti)
 
     # --------------------------------------------------------------------------------------------------- linea_buchi
     def salvo(di, quando, che=None):
@@ -3344,6 +3520,9 @@ with sync_playwright() as p:
             ('ad agosto due strutture chiuse', VENERDI, [salvo(cresce, [(2026, 8)]), salvo(cala, [(2026, 8)])], 3, 'visite',
              {8: ['Agosto 2026', '20 un anno prima', 'nessun giorno aperto, un anno prima 520 in 26']},
              ['20dicembre', '20un anno prima']),
+            ('il mese in corso, con una struttura chiusa e una aperta', VENERDI, [cresce, salvo(cala, [(2026, 12)])], 3,
+             'visite', {12: ['1–17 dicembre 2026', '10,0 visite al giorno', '150 visite in 15 giorni aperti']},
+             ['10,0dicembre']),
             ('cominciata il 10 settembre di un anno prima', VENERDI, [dal(date(2025, 9, 10))], 3, 'visite',
              {9: ['Settembre 2026', '10,0 visite al giorno', '260 visite in 26 giorni aperti'],
               10: ['Ottobre 2026', '10,0 visite al giorno', '10,0 un anno prima', '=0,0% poco a parità di giorni',
@@ -3361,6 +3540,19 @@ with sync_playwright() as p:
              [lambda d: uguale(d, cent=None if d < date(2026, 6, 1) else 100000)], 3, 'incasso',
              {5: ['Maggio 2026', 'nessun numero'], 6: ['Giugno 2026', '1.000 € al giorno', '26.000 € in 26 giorni aperti']},
              ['1.000 €dicembre']),
+            # tutte insieme: gli incassi di chi segna i pagamenti, a confronto se un anno prima li segnavano le stesse
+            ('una struttura non segna i pagamenti', VENERDI, [cresce, lambda d: uguale(d, pagamenti=0, cent=None)], 3,
+             'incasso', {11: ['Novembre 2026', '1.000 € al giorno', '800 € un anno prima',
+                              '▲+25,0% bene a parità di giorni',
+                              '25.000 € in 25 giorni aperti, un anno prima 20.000 € in 25'],
+                         12: ['1–17 dicembre 2026', '1.000 € al giorno', '800 € un anno prima',
+                              '▲+25,0% bene a parità di giorni',
+                              '15.000 € in 15 giorni aperti, un anno prima 12.000 € in 15']},
+             ['1.000 €dicembre', '800 €un anno prima']),
+            ('una struttura segna i pagamenti dal 10 dicembre', VENERDI, [uguale, dal_10['Centro Nord']], 3, 'incasso',
+             {11: ['Novembre 2026', '1.000 € al giorno', '1.000 € un anno prima', '=0,0% poco a parità di giorni',
+                   '25.000 € in 25 giorni aperti, un anno prima 25.000 € in 25'],
+              12: ['1–17 dicembre 2026', '1.467 € al giorno', '22.000 € in 15 giorni aperti']}, ['1.467 €dicembre']),
             ('un mese solo, in una settimana sola', VENERDI, [dal(date(2026, 12, 9))], 3, 'visite',
              {0: ['Settimana 14–17 dicembre', '10,0 visite al giorno', '40 visite in 4 giorni aperti']}, ['10,014–17 dic']),
             ('una struttura senza turni', VENERDI, [lambda d: uguale(d, turno=0, occupati=0)], 3, 'occupazione_perc',
@@ -3428,14 +3620,19 @@ with sync_playwright() as p:
        not diversi and q.locator('#crescita svg.filo').count() == 3, diversi)
     q.context.close()
     # nessuna settimana intera e nessun mese abbastanza: la linea non c'e'
-    q = con_storico(br, err, storico_di(VENERDI, {'Centro Nord': dal(date(2026, 12, 16))}))
-    ok('linea_buchi, senza nemmeno un punto: «Per questo periodo non ci sono ancora numeri.», e la linea non c\'è',
-       testo_di(q, '#striscia .nota') == SENZA_PUNTI and not q.evaluate(LINEA) and not q.evaluate(rotti),
-       testo_di(q, '#striscia'))
-    for m in LINEE:
-        scegli_misura(q, m)
-    ok('linea_buchi, senza nemmeno un punto: i numeri si premono lo stesso', q.evaluate(premuti)[0] == ['occupazione_perc'])
-    q.context.close()
+    for detto, di, perche, visite in (
+            ('con due giorni di visite', dal(date(2026, 12, 16)), SENZA_SETTIMANE, '20'),
+            ('con due disdetti e nient\'altro', dal(date(2026, 12, 16), fatti=0, non_presentati=0, disdetti=1, turno=0,
+                                                    occupati=0, pagamenti=0, cent=None), SENZA_PUNTI, '0')):
+        q = con_storico(br, err, storico_di(VENERDI, {'Centro Nord': di}))
+        ok('linea_buchi, senza nemmeno un punto, %s: «%s», e la linea non c\'è' % (detto, perche),
+           testo_di(q, '#striscia .nota') == perche and testo_di(q, '#striscia .grande') == visite
+           and not q.evaluate(LINEA) and not q.evaluate(rotti), testo_di(q, '#striscia'))
+        for m in LINEE:
+            scegli_misura(q, m)
+        ok('linea_buchi, senza nemmeno un punto, %s: i numeri si premono lo stesso' % detto,
+           q.evaluate(premuti)[0] == ['occupazione_perc'])
+        q.context.close()
 
     # -------------------------------------------------------------------------------------------------- linea_reparto
     s = tre['reparto']
@@ -3507,6 +3704,37 @@ with sync_playwright() as p:
     ok('larghezze, 360 px, con un milione di euro al giorno: i due numeri in fondo alla linea stanno nella scheda, accanto '
        'al punto', v == [['1.000.000 €', True, 14], ['900.000 €', True, 14]], v)
     q.context.close()
+    # i due numeri in fondo non toccano nessun'altra scritta: alti e vicini a quelli di un anno prima; con la
+    # percentuale a zero, in un mese o sempre; con una struttura chiusa questa settimana
+    vicini = per_anno((22, 2200), (21, 2100))
+    senza = lambda d: dict(vicini(d), non_presentati=0)                                           # noqa: E731
+    s = storico_di(VENERDI, {'Centro Nord': salvo(vicini, [(2026, 12)], senza),
+                             'Centro Sud': lambda d: senza(d) if d < date(2026, 12, 14) else dict(CHIUSO)})
+    for larga in (360, 390, 819, 860, 900, 1024, 1080, 1440):
+        q, toccano = con_storico(br, err, s, larga=larga), {}
+        for i, k in enumerate(PERIODI, 1):
+            scheda(q, i)
+            for quale in range(3):
+                scegli(q, quale)
+                toccano[k, quale] = q.evaluate(SCONTRI)
+        ok('cartello, %d px: i due numeri in fondo alla linea non toccano nessun\'altra scritta, e le altre nemmeno '
+           'fra loro' % larga, not any(toccano.values()), {c: x for c, x in toccano.items() if x})
+        q.context.close()
+
+    def quasi_zero(anno):
+        """A dicembre di un anno un solo non presentato, di quell'altro nessuno; negli altri mesi tre al giorno."""
+        return lambda d: dict(vicini(d), non_presentati=3 if d.month < 12 else int(d == date(anno, 12, 10)))
+
+    visti = {}
+    for anno in (2026, 2025):
+        q = con_storico(br, err, storico_di(VENERDI, {'Centro Nord': quasi_zero(anno)}))
+        scegli_misura(q, 'non_presentati_perc')
+        visti[anno] = q.evaluate("""() => [...document.querySelectorAll('.linea .fine')].sort((a, b) =>
+            a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(e => e.textContent)""")
+        q.context.close()
+    ok('cartello: dei due numeri in fondo sta sopra il più alto, anche quando sono tutti e due in fondo alla scala',
+       visti == {2026: ['0,3%dicembre', '0,0%un anno prima'], 2025: ['0,3%un anno prima', '0,0%dicembre']}, visti)
+    s = tre['direzione']
     aperto = "() => [document.querySelectorAll('.linea.segue').length, document.querySelector('.cartello h3').textContent]"
     q, fine = con_storico(br, err, s, larga=390), '1–17 dicembre 2026'
     box = q.locator('.linea').bounding_box()
@@ -3518,7 +3746,7 @@ with sync_playwright() as p:
     q.touchscreen.tap(200, 90)
     visti.append(q.evaluate(aperto))
     ok('cartello, col dito: resta aperto, si sposta toccando un altro mese e si chiude toccando altrove',
-       [x[0] for x in visti] == [1, 1, 0] and len({x[1] for x in visti}) == 3 and visti[2][1] == fine, visti)
+       visti == [[1, 'Giugno 2026'], [1, 'Gennaio 2026'], [0, fine]], visti)
     q.dispatch_event('.linea', 'pointerdown', {'clientX': box['x'] + 150, 'pointerType': 'touch'})
     visti = [q.evaluate(aperto)[0], q.evaluate("document.activeElement.matches('.linea')")]
     q.touchscreen.tap(200, 90)
@@ -3532,8 +3760,47 @@ with sync_playwright() as p:
         q.mouse.move(box['x'] + x, box['y'] + y, steps=3)
         visti.append(q.evaluate(aperto))
     ok('cartello, col mouse: segue il puntatore, e fuori dalla linea torna l\'ultimo mese',
-       [x[0] for x in visti] == [1, 1, 0] and len({x[1] for x in visti}) == 3 and visti[2][1] == fine
-       and testo_di(q, '.assi .qui') == 'dic', visti)
+       visti == [[1, 'Marzo 2026'], [1, 'Giugno 2026'], [0, fine]] and testo_di(q, '.assi .qui') == 'dic', visti)
+    # Mentre si legge un mese la pagina si ridisegna da sola: il cartello resta aperto su quel mese, e poi si chiude
+    # come sempre. Col mouse la finestra non si prova: cambiando le misure sotto il puntatore c'e' un altro mese.
+    # Con gli stessi numeri: movimento_fermo
+    rileggi = "() => document.querySelector('#aggiorna').click()"
+    altri_numeri = storico_di(VENERDI, dict(TRE, **{'Centro Nord': cresce}))
+    for come, larga, mese, apre, chiude in (
+            ('col mouse', 1440, 'Marzo 2026', lambda b: p2.mouse.move(b['x'] + 300, b['y'] + 80),
+             lambda: p2.mouse.move(300, 20)),
+            ('col dito', 390, 'Giugno 2026', lambda b: p2.touchscreen.tap(b['x'] + 150, b['y'] + 80),
+             lambda: p2.touchscreen.tap(200, 90)),
+            ('con la tastiera', 1440, 'Dicembre 2025', lambda b: p2.locator('.linea').press('Home'),
+             lambda: p2.keyboard.press('Escape'))):
+        p2, visti = con_storico(br, err, s, larga=larga), {}
+        apre(p2.locator('.linea').bounding_box())
+        servi(p2, altri_numeri, 'storico-direzione.json')
+        for detto, fai in (
+                ('aperto', None),
+                ('altri numeri', lambda: p2.evaluate(rileggi)),
+                ('i caratteri', lambda: p2.evaluate("document.fonts.dispatchEvent(new Event('loadingdone'))")),
+                ('la finestra', lambda: p2.set_viewport_size({'width': larga - 20, 'height': 900}))):
+            if fai and (come, detto) != ('col mouse', 'la finestra'):
+                p2.evaluate("document.querySelector('#striscia').dataset.vecchia = '1'")
+                fai()
+                aspetta(p2, '#striscia:not([data-vecchia])')
+                finito(p2)
+            visti[detto] = p2.evaluate(aperto)
+        chiude()
+        ok('cartello, %s: aperto su %s ci resta se arrivano altri numeri o i caratteri e se cambia la finestra; poi si '
+           'chiude come sempre' % (come, mese),
+           set(map(tuple, visti.values())) == {(1, mese)} and p2.evaluate(aperto) == [0, fine],
+           (visti, p2.evaluate(aperto)))
+        if come == 'con la tastiera':
+            p2.keyboard.press('Home')
+            servi(p2, storico_di(VENERDI, {'Centro Nord': dal(date(2026, 7, 1))}), 'storico-direzione.json')
+            p2.evaluate(rileggi)
+            finito(p2)
+            ok('cartello: se nei numeri nuovi quel mese non c\'è più si chiude, e la linea torna all\'ultimo',
+               p2.evaluate(aperto) == [0, fine] and p2.get_attribute('.linea', 'aria-valuenow') == '5',
+               (p2.evaluate(aperto), p2.get_attribute('.linea', 'aria-valuenow')))
+        p2.context.close()
 
     # ------------------------------------------------------------------------------------------------- linea_tastiera
     q.locator('#striscia button').last.focus()
@@ -3596,6 +3863,31 @@ with sync_playwright() as p:
        and q.locator('[data-vecchia]').count() == 0, (a_meta, q.evaluate(grandi)))
     scheda(q, 4)
     ok('movimento_apertura: la seconda vista non entra più', not q.evaluate(nascita)[0], q.evaluate(nascita))
+    finisci(q)
+    # quante volte la pagina chiede di disegnare un altro momento di un movimento, da qui in poi
+    conta_quadri = """() => {
+        const vero = requestAnimationFrame;
+        window.quadri = 0;
+        window.requestAnimationFrame = f => { quadri += 1; return vero(f); }; }"""
+    q.evaluate(conta_quadri)
+    q.evaluate("document.querySelector('#striscia').dataset.vecchia = '1'")
+    visti = []
+    for arrivano, passo in ((True, 600), (True, 900), (False, 200)):
+        if arrivano:
+            q.evaluate("document.fonts.dispatchEvent(new Event('loadingdone'))")
+        q.clock.run_for(passo)
+        visti.append((q.locator('[data-vecchia]').count(), q.evaluate('quadri')))
+    ok('movimento_apertura: se i caratteri arrivano in due volte la vista si rimisura una volta sola, un secondo dopo '
+       'gli ultimi, e mentre aspetta non chiede niente da disegnare', visti == [(1, 0), (1, 0), (0, 0)], visti)
+    q.context.close()
+    # con i caratteri gia' pronti la vista non si rimisura, e l'apertura finisce da sola
+    q = in_moto(br, err, s, script='document.fonts.addEventListener = () => {};')
+    finisci(q)
+    q.evaluate(conta_quadri)
+    q.clock.run_for(500)
+    visti = q.evaluate(nascita)[1], q.evaluate(VISTA) == arrivata, q.evaluate('quadri')
+    ok('movimento_apertura: anche senza rimisurarla, alla fine la vista è quella di una pagina ferma, la linea di '
+       'quest\'anno si vede e non si chiede più niente da disegnare', visti == ('1', True, 0), visti)
     q.context.close()
 
     # ----------------------------------------------------------------------------------------------- movimento_arriva
@@ -3641,25 +3933,71 @@ with sync_playwright() as p:
         ok('movimento_fermo, %s: i numeri giusti ci sono al primo disegno, e premendo un numero la sua linea; niente si '
            'muove' % detto, visti == [True, [], []] and q.evaluate(VISTA) == premuta, visti)
         q.context.close()
-    # gli stessi numeri letti di nuovo, in un altro momento; poi dei numeri diversi, che si muovono
+    # gli stessi numeri letti di nuovo, in un altro momento, anche mentre si legge un cartello; poi dei numeri diversi,
+    # che si muovono
     q = in_moto(br, err, s)
-    finisci(q)
-    prima = q.evaluate(VISTA)
     servi(q, dict(s, creato='2026-12-18T06:30', prossimo='2026-12-18T07:00'), 'storico-direzione.json')
-    for giro_n in range(2):
+    for giro_n, detto in enumerate(('', ', col cartello aperto su agosto', None)):
+        if giro_n == 1:
+            q.focus('.linea')
+            for _ in range(4):
+                q.keyboard.press('ArrowLeft')
+        elif giro_n == 2:
+            servi(q, altri_numeri, 'storico-direzione.json')
+        finisci(q)
+        prima = q.evaluate(VISTA)
         gira = [x[1] for x in q.evaluate(mossi_da, ['#aggiorna', 0]) if x[0] == 'codice']
         finito(q)
         visti = [q.evaluate(VISTA) == prima, [x for x in senza_colori(q) if x[1] != 'icona']]
         q.clock.run_for(100)
         visti.append(q.evaluate(VISTA) == prima)
-        if giro_n == 0:
-            ok('movimento_fermo: una lettura nuova con gli stessi dati, fatti in un altro momento, non cambia e non muove '
-               'niente; gira solo l\'icona di «Aggiorna»', visti == [True, [], True] and gira == ['icona'], (visti, gira))
-            servi(q, storico_di(VENERDI, dict(TRE, **{'Centro Nord': cresce})), 'storico-direzione.json')
+        if giro_n < 2:
+            ok('movimento_fermo%s: una lettura nuova con gli stessi dati, fatti in un altro momento, non cambia e non '
+               'muove niente; gira solo l\'icona di «Aggiorna»' % detto, visti == [True, [], True] and gira == ['icona']
+               and q.evaluate(aperto) == [giro_n, ('1–17 dicembre 2026', 'Agosto 2026')[giro_n]],
+               (visti, gira, q.evaluate(aperto)))
         else:
-            ok('movimento_fermo: con dei dati diversi, invece, i numeri vanno da quelli di prima ai nuovi',
-               visti[0] is False and q.evaluate(grandi) != [x[1] for x in attesa_periodo(
-                   storico_di(VENERDI, dict(TRE, **{'Centro Nord': cresce})), 'mese')['striscia']], visti)
+            ok('movimento_fermo: con dei dati diversi, invece, i numeri vanno da quelli di prima ai nuovi; il cartello '
+               'resta su agosto', visti[0] is False and q.evaluate(aperto) == [1, 'Agosto 2026']
+               and q.evaluate(grandi) != [x[1] for x in attesa_periodo(altri_numeri, 'mese')['striscia']],
+               (visti, q.evaluate(aperto)))
+    q.context.close()
+    # in Oggi le barre crescono quando si apre, con i primi numeri o scegliendola, e quando si sceglie una struttura;
+    # una lettura con un numero cambiato cambia quello e basta
+    q, fermi = in_moto(br, err, s), []
+    q.unroute('**/dati/oggi.json')
+    q.route('**/dati/oggi.json', lambda r: fermi.append(r))
+    q.goto(PAGINA)
+    q.wait_for_selector('#striscia')
+    q.evaluate(clic, [i_periodi, 0])            # i numeri di Oggi arrivano quando e' gia' scelta: «carico i dati…»
+    fermi[0].fulfill(status=200, content_type='application/json', body=json.dumps(oggi_di(VENERDI, s)))
+    finito(q)
+    visti = [(sum(x[0] == 'cresce' for x in q.evaluate(MOSSI)), q.locator('#vista .barra').count())]
+    for scelta in ([le_strutture, 1], [le_strutture, 0], [i_periodi, 3], [i_periodi, 0]):
+        mossi = q.evaluate(mossi_da, scelta)
+        visti.append((sum(x[0] == 'cresce' for x in mossi), q.locator('#vista .barra').count()))
+    ok('movimento_fermo: in Oggi le barre crescono con i primi numeri, scegliendo una struttura e scegliendo Oggi',
+       all(n == quante for n, quante in visti) and all(visti[n][0] for n in (0, 1, 2, 4)), visti)
+    finisci(q)
+    prima = q.evaluate(grandi)
+    servi(q, oggi_di(VENERDI, s, **{'Centro Nord': (20, 1, 2, 0, 55)}))         # otto visite in piu' di prima
+    q.clock.fast_forward(120000)            # la lettura che la pagina fa da sola ogni due minuti, e chiede solo Oggi
+    finito(q)
+    visti = [x for x in senza_colori(q) if x[1] != 'icona'], prima[1], q.evaluate(grandi)[1]
+    ok('movimento_fermo: in Oggi una lettura con un numero cambiato lo aggiorna, e niente si muove',
+       visti == ([], '39', '47'), visti)
+    # la voce o la struttura gia' scelta: si torna in cima alla pagina, e la vista resta quella che c'e'
+    for detto, n in (('Oggi', 0), ('Mese', 3)):
+        q.evaluate(clic, [i_periodi, n])
+        finisci(q)
+        q.evaluate("document.querySelector('#striscia').dataset.vecchia = '1'")
+        prima, visti = q.evaluate(VISTA), []
+        for scelta in ([i_periodi, n], [le_strutture, 0]):
+            sceso = q.evaluate('() => { scrollTo(0, 300); return scrollY; }')
+            mossi = [x for x in q.evaluate(mossi_da, scelta) if 'color' not in x[0]]
+            visti.append((sceso > 0, mossi, q.evaluate('scrollY'), q.evaluate(VISTA) == prima))
+        ok('movimento_fermo, %s: premendo la voce o la struttura già scelta si torna in cima alla pagina, e niente si '
+           'muove' % detto, visti == [(True, [], 0, True)] * 2, visti)
     q.context.close()
     # la pagina che si ridisegna da sola durante l'apertura: subito tutto al suo posto
     for detto, fai, altro in (
@@ -3695,46 +4033,82 @@ with sync_playwright() as p:
        frecce == [True] * 8 and q.locator('#crescita .c i').count() == 32, frecce)
     finisci(q)
     q.evaluate(clic, [i_periodi, 0])
+    q.evaluate(conta_quadri)
     q.evaluate(clic, [i_periodi, 3])
-    visti = q.evaluate(grandi)
-    ok('movimento_fermo: tornando alla stessa vista i numeri ci sono già', visti == [x[1] for x in attesa_periodo(
-        s, 'mese', 2)['striscia']], visti)
+    visti = q.evaluate(grandi), q.evaluate('quadri')
+    ok('movimento_fermo: tornando alla stessa vista numeri e linee ci sono già, senza niente da disegnare un poco alla '
+       'volta', visti == ([x[1] for x in attesa_periodo(s, 'mese', 2)['striscia']], 0), visti)
     q.context.close()
 
     # --------------------------------------------------------------------------------------------------- linea_colori
+    # la linea in un momento: l'altezza del primo punto; se il verde e il rosso sono scambiati, in lei e nelle quattro
+    # piccole; dove sono i due numeri in fondo; se e' comparsa invece di muoversi
+    com_e = """() => [Number(document.querySelector('.linea .tracce .ora').getAttribute('d').split(/[^-\\d.]+/)[2]),
+        [...document.querySelectorAll('.tracce')].map(t => t.classList.contains('rovescio')),
+        [...document.querySelectorAll('.linea .fine')].map(e =>
+            e.style.transform + getComputedStyle(e).transitionDuration),
+        document.querySelector('.linea .tracce').classList.contains('compare')]"""
+
+    def strada(q):
+        """Un movimento da adesso alla fine, ogni 16 millesimi di secondo: quanta strada ha fatto, e com_e."""
+        passi = []
+        for _ in range(45):
+            passi.append(q.evaluate(com_e))
+            q.clock.run_for(16)
+        return [(p[0] - passi[0][0]) / (passi[-1][0] - passi[0][0] or 1) for p in passi], passi
+
+    def a_sei_decimi(fatta, passi):
+        """Se la strada si fa una volta sola, senza tornare indietro, e in tutte e cinque le linee il verde e il rosso
+        si scambiano a sei decimi."""
+        return fatta == sorted(fatta) and [p[1] for p in passi] == [[f > .6] * 5 for f in fatta]
+
     q = in_moto(br, err, s)
     finisci(q)
-    com_e = """() => { const t = document.querySelector('.linea .tracce'), n = c => t.querySelector(c).getAttribute('d')
-            .split(/[^-\\d.]+/).filter(Boolean).map(Number);
-        return [t.classList.contains('rovescio'), n('.ora')[1], [...document.querySelectorAll('.linea .fine')].map(e =>
-            e.style.transform + getComputedStyle(e).transitionDuration), t.classList.contains('compare')]; }"""
     prima = q.evaluate(com_e)
     q.evaluate(clic, [numeri_premuti, 2])
-    passi = []
-    for _ in range(45):
-        passi.append(q.evaluate(com_e))
-        q.clock.run_for(16)
-    finisci(q)
-    arrivo = q.evaluate(com_e)[1]
-    fatta = [(p[1] - prima[1]) / (arrivo - prima[1]) for p in passi]        # una ogni 16 millesimi di secondo
-    scambio = [p[0] for p in passi].index(True)
-    ok('linea_colori: da visite a non presentati le linee arrivano in poco più di sei decimi di secondo, e il verde e il '
-       'rosso si scambiano una volta sola, quando hanno fatto più di metà strada',
-       not prima[0] and .5 < fatta[scambio] < 1 and 0 < scambio and all(p[0] for p in passi[scambio:])
-       and fatta == sorted(fatta) and fatta[37] < 1 == fatta[44], (scambio, fatta))
+    fatta, passi = strada(q)
+    ok('linea_colori: da visite a non presentati le linee partono da dove sono e arrivano in poco più di sei decimi di '
+       'secondo, e il verde e il rosso si scambiano una volta sola, a sei decimi della strada',
+       passi[0][0] == prima[0] and a_sei_decimi(fatta, passi) and fatta[37] < 1 == fatta[44],
+       [(f, p[1]) for f, p in zip(fatta, passi)])
     ok('linea_colori: i due numeri in fondo vanno subito al loro posto, senza scivolare',
        all(p[2] == passi[0][2] for p in passi) and passi[0][2] != prima[2] and all(x.endswith('0s') for x in passi[0][2]),
        (prima[2], passi[0][2]))
-    scegli_misura(q, 'visite')
-    finisci(q)
     disegno = "() => document.querySelector('.linea .tracce .ora').getAttribute('d')"
+    q.evaluate(clic, [numeri_premuti, 3])
+    q.clock.run_for(200)
+    a_meta = q.evaluate(disegno)
+    q.evaluate(clic, [numeri_premuti, 0])
+    subito, (fatta, _) = q.evaluate(disegno), strada(q)
+    ok('linea_colori: premendo un altro numero a metà strada la linea riparte da dov\'è, senza salti',
+       subito == a_meta and fatta == sorted(fatta) and fatta[1] < .1, (subito == a_meta, fatta))
     mese = q.evaluate(disegno)
     q.evaluate(clic, [i_periodi, 4])
     subito = q.evaluate(disegno), q.evaluate(com_e)[3]
     finisci(q)
     ok('linea_colori: da Mese a Mese scorso, che hanno mesi diversi, la linea nuova è subito al suo posto',
        subito == (q.evaluate(disegno), True) and subito[0] != mese, subito)
+    q.evaluate(clic, [numeri_premuti, 2])
+    q.clock.run_for(64)
+    q.evaluate(clic, [i_periodi, 1])
+    visti = q.evaluate(com_e)[1]
+    ok('linea_colori: se subito dopo la misura si va alle settimane, le linee nuove nascono già con i loro colori',
+       visti == [True] * 5, visti)
     q.context.close()
+    # subito dopo la misura si va anche altrove: i colori che si vedono restano fino a sei decimi della strada nuova
+    for detto, altro in (
+            ('si preme una struttura', lambda: q.evaluate(clic, [le_strutture, 2])),
+            ('arrivano altri numeri', lambda: (servi(q, altri_numeri, 'storico-direzione.json'), q.evaluate(rileggi),
+                                               finito(q)))):
+        q = in_moto(br, err, s)
+        finisci(q)
+        q.evaluate(clic, [numeri_premuti, 2])
+        q.clock.run_for(64)
+        altro()
+        fatta, passi = strada(q)
+        ok('linea_colori: se subito dopo la misura %s, i colori si scambiano a sei decimi della strada nuova' % detto,
+           a_sei_decimi(fatta, passi), [(f, p[1]) for f, p in zip(fatta, passi)])
+        q.context.close()
 
     # ------------------------------------------------------------------------------------------ reparto_senza_incassi
     letti.clear()

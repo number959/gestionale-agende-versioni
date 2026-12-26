@@ -684,7 +684,7 @@
     for (const k of new Set(blocchi.flatMap(b => Object.keys(b)))) {
       if (k === 'stanze' || k === 'prima' || k === 'anno') continue;
       const v = blocchi.filter(b => ha(b, k)).map(b => b[k]);
-      if (k === 'da' || k === 'a') s[k] = v[0];
+      if (k === 'da' || k === 'a') s[k] = v.sort()[0];
       // shortcut: i giorni aperti del gruppo sono quelli della struttura che ne ha di più, servono per il colore, la
       // frase, le medie della linea e la colonna «Giorni aperti» dei mesi; se le strutture chiudono in giorni diversi,
       // vanno mandati dal programma.
@@ -983,35 +983,62 @@
   const meseDi = b => b.da.slice(0, 7);
   // nelle viste della settimana, e finche' i mesi sono pochi, un punto per settimana; se no un punto per mese
   const aSettimane = () => !aMesi() || new Set(delGruppo.flatMap(st => st.mesi.map(meseDi))).size < 6;
-  const intero = m => m.da.endsWith('-01') && spostato(m.a, 1).endsWith('-01');
+  const eFinito = m => spostato(m.a, 1).endsWith('-01');
   // i mesi in cui la struttura ha cominciato a meta' non si confrontano
-  const interi = mesi => mesi.every(m => !lavora(m) || intero(m));
+  const interi = mesi => mesi.every(m => !lavora(m) || m.da.endsWith('-01') && eFinito(m));
+  // prima che una struttura cominci contano solo i giorni che hanno qualcosa
+  const cominciata = (st, g) => st.mesi.length > 0 && g.data >= st.mesi[0].da;
+  const haQualcosa = g => g.appuntamenti.totale > 0 || Boolean(g.incassi && g.incassi.numero);
 
-  // I punti della linea di una o piu' strutture (quali), fino al periodo che si guarda; piu' strutture si sommano.
+  // i numeri e i confronti della striscia nel periodo k, di piu' strutture insieme; null se non c'e' nessuna
+  function delPeriodo(quali, k) {
+    const v = quali.map(st => periodo(st, k)).filter(Boolean);
+    return v.length ? conConfronti(v) : null;
+  }
+
+  // I mesi di una o piu' strutture insieme, dal piu' vecchio, per la tabella e per la linea. blocchi: quelli di ogni
+  // struttura, undefined dove manca; soli: la loro somma, da quando hanno cominciato; ora: i numeri da mostrare, con i
+  // loro giorni; prima e anno: quelli con cui si confrontano. Il mese in corso e quello scorso sono anche un periodo, e
+  // hanno i numeri della striscia, che parte dal 1°; i giorni restano quelli da quando hanno cominciato se prima non
+  // c'e' niente (per il Reparto, che guarda le stanze occupate, nemmeno un turno)
+  function mesiDi(quali) {
+    const periodi = ['mese', 'mese_scorso'].map(k => delPeriodo(quali, k)).filter(Boolean);
+    const mesi = [...new Set(quali.flatMap(st => st.mesi.map(meseDi)))].sort()
+      .map(k => ({mese: k, blocchi: quali.map(st => st.mesi.find(m => meseDi(m) === k))}));
+    const con = (m, altro) => (altro && interi(m.blocchi.concat(altro.blocchi)) ? confronto(m.blocchi, altro.blocchi)
+      : null);
+    return mesi.map((m, k) => {
+      const soli = somma(m.blocchi), p = periodi.find(x => meseDi(x.ora) === m.mese);
+      if (!p) return {...m, soli: soli, ora: soli, prima: con(m, mesi[k - 1]), anno: con(m, mesi[k - 12])};
+      const anchePrima = PUBBLICO === 'reparto' && soli.occupazione_perc !== p.ora.occupazione_perc
+        || quali.some(st => st.giorni.some(g => g.data >= p.ora.da && g.data <= p.ora.a && !cominciata(st, g)
+          && haQualcosa(g)));
+      return {...m, ...p, soli: soli,
+        ora: anchePrima ? p.ora : {...p.ora, da: soli.da, giorni_aperti: soli.giorni_aperti}};
+    });
+  }
+
+  // I punti della linea di una o piu' strutture (quali), fino al periodo che si guarda. Una da sola si conta da quando
+  // ha cominciato; tutte insieme, dove il punto e' anche un periodo, hanno i numeri della striscia.
   // prima: lo stesso mese di un anno prima, null se non c'e' o non si puo' confrontare
   function punti(quali) {
     const fine = quali[0].periodi[stato.scheda].a;
     const giorno = iso => data(iso).g + ' ' + data(iso).m.slice(0, 3);          // «14 dic»
     if (aSettimane()) {
       const lunedi = new Set(quali.flatMap(st => st.settimane.filter(x => x.a <= fine).map(x => x.da)));
+      const periodi = quali.length < 2 ? [] : ['settimana', 'settimana_scorsa'].map(k => delPeriodo(quali, k));
       return [...lunedi].sort().map(da => {
-        const x = somma(quali.map(st => st.settimane.find(s => s.da === da)));
+        const p = periodi.find(x => x && x.ora.da === da);
+        const x = p ? p.ora : somma(quali.map(st => st.settimane.find(s => s.da === da)));
         return {quale: da, ora: x, prima: null, corto: giorno(da), lungo: 'Settimana ' + tratto(x),
           qui: x.da === x.a ? giorno(x.a)
             : (data(x.da).m === data(x.a).m ? data(x.da).g : giorno(x.da)) + '–' + giorno(x.a)};
       });
     }
-    // il mese in corso si confronta con gli stessi giorni di un anno prima: il confronto e' gia' nel periodo
-    const inCorso = quali.map(st => periodo(st, 'mese')), corrente = inCorso.every(Boolean) && conConfronti(inCorso);
-    const di = mese => quali.map(st => st.mesi.find(m => meseDi(m) === mese));
-    const mesi = [...new Set(quali.flatMap(st => st.mesi.map(meseDi)))].sort().filter(m => m <= fine.slice(0, 7));
-    return mesi.slice(-13).map(mese => {
-      const d = data(mese + '-01'), ora = di(mese), prima = di(d.a - 1 + mese.slice(4));
-      const ultimo = corrente && meseDi(corrente.ora) === mese;
-      return {quale: mese, ora: somma(ora), prima: ultimo ? corrente.anno
-        : interi(ora.concat(prima)) ? confronto(ora, prima) : null,
-        corto: d.m.slice(0, 3), anno: d.a, qui: d.m,
-        lungo: (ultimo ? tratto(corrente.ora) : maiuscola(d.m)) + ' ' + d.a};
+    return mesiDi(quali).filter(m => m.mese <= fine.slice(0, 7)).slice(-13).map(m => {
+      const x = quali.length < 2 ? m.soli : m.ora, d = data(x.da), finito = eFinito(x);
+      return {quale: m.mese, ora: x, prima: m.anno, corto: d.m.slice(0, 3), anno: d.a, qui: d.m,
+        lungo: (finito ? maiuscola(d.m) : tratto(x)) + ' ' + d.a + (finito && d.g > 1 ? ', dal ' + d.g : '')};
     });
   }
 
@@ -1109,14 +1136,16 @@
     const nasce = nascono && (!c || c.quali !== quali || c.disegno === disegni);
     const stessa = !nasce && c && c.quali === quali;
     if (!stessa) svg.classList.add(nasce ? 'scopri' : 'compare');
-    viste[posto] = {quali: quali, disegno: disegni, q: stessa ? c.q
+    // misura: quella dei colori che si vedono; un movimento interrotto li lascia a quello nuovo
+    viste[posto] = {quali: quali, disegno: disegni, misura: stessa ? c.misura : stato.misura, q: stessa ? c.q
       : nasce ? {ora: v.ora.map((x, i) => (x === null ? null : v.prima[i] ?? x)), prima: v.prima} : v};
+    verso(svg, viste[posto].misura);
     const vai = (a, ms, cresce) => {
       const da = viste[posto].q, uguale = '' + da.ora + da.prima === '' + a.ora + a.prima;
       mostra(da, cresce ? 0 : 1);
       muovi(posto, uguale && !cresce ? 0 : ms, t => {
-        // il verde e il rosso si scambiano quando le linee sono quasi arrivate
-        if (t > .6) verso(svg, stato.misura);
+        // il verde e il rosso si scambiano a sei decimi della strada
+        if (t > .6) verso(svg, viste[posto].misura = stato.misura);
         mostra(viste[posto].q = frammezzo(da, a, t), cresce ? t : 1);
       }, cresce ? attesa : 0);
     };
@@ -1129,21 +1158,30 @@
     const pp = punti(quali), posto = 'filo ' + (quali === delGruppo ? '' : quali[0].nome), w = 150, h = 34;
     const xs = pp.map((_, i) => 2 + i * (w - 6) / (pp.length - 1 || 1));
     const t = traccia('filo', xs, w, h, x => h - 3 - x * (h - 6));
-    verso(t.svg, stato.misura);
     const vai = inLinea(posto, pp, altezze(pp, stato.misura, true), t.svg, t.mostra);
     linee[posto] = k => vai(altezze(pp, k, true));
     return t.svg;
   }
 
-  // La linea grande, con il cartello che dice ogni punto: si va da uno all'altro con il mouse, il dito o le frecce
-  function andamento(quali) {
+  // La linea grande, con il cartello che dice ogni punto: si va da uno all'altro con il mouse, il dito o le frecce.
+  // conNumeri: se la striscia ne ha, anche prima che ci sia una settimana intera
+  function andamento(quali, conNumeri) {
     const pp = punti(quali), ultimo = pp.length - 1, settimane = aSettimane(), haPrima = pp.some(p => p.prima);
-    if (!pp.length) return crea('p', 'nota', 'Per questo periodo non ci sono ancora numeri.');
+    if (!pp.length) {
+      return crea('p', 'nota', conNumeri ? 'La linea comincia con la prima settimana intera.'
+        : 'Per questo periodo non ci sono ancora numeri.');
+    }
     const box = crea('div', 'linea'), titolo = conId('t-linea', crea('h2')), sotto = crea('p');
     box.tabIndex = 0;
     for (const [k, x] of [['role', 'slider'], ['aria-valuemin', 0], ['aria-valuemax', ultimo],
       ['aria-labelledby', 't-linea']]) box.setAttribute(k, x);
-    let v, qui = ultimo, geo;
+    // la vista di prima c'e' ancora: se la pagina si ridisegna da sola mentre si legge un cartello, resta aperto su
+    // quel mese (o settimana); se nei numeri nuovi non c'e' piu' si chiude
+    const aperta = vista.querySelector('.linea.segue');
+    const letto = aperta && viste.linea.quali.split(',')[aperta.getAttribute('aria-valuenow')];
+    let v, qui = pp.findIndex(p => p.quale === letto), geo;
+    if (qui < 0) qui = ultimo;
+    else box.classList.add('segue');
 
     const intesta = k => {
       const ce = q => pp.some(p => p[q] && LINEE[k].di(p[q]) !== null), [su, giu] = MISURE[k].verso > 0
@@ -1208,6 +1246,8 @@
           : u.m.scrivi(sale < 1 && u.a !== null ? u.a + (u.o - u.a) * sale : u.o);
         if (finePrima && u.a !== null) finePrima.firstChild.textContent = u.m.scrivi(u.a);
       };
+      // un numero in fondo, alto 34, resta fra la frase sopra e i nomi sotto. m: lo spazio in piu' che serve per due
+      const dentro = (z, m) => Math.min(Math.max(z, 17 + m), piano - 14 - m);
       let salita;       // a che punto e' la salita: i due numeri in fondo salgono con lei
       // le linee e il punto in fondo; i due numeri vanno subito al loro posto: a meta' strada si coprirebbero
       const mostra = (q, sale) => {
@@ -1215,9 +1255,10 @@
         punto.hidden = q.ora[ultimo] === null;
         metti(punto, xs[ultimo], y(q.ora[ultimo] ?? 0));
         if (sale !== salita) scritte(salita = sale);
-        let y1 = y(v.ora[ultimo] ?? v.prima[ultimo] ?? 0), y2 = v.prima[ultimo] === null ? null : y(v.prima[ultimo]);
+        const su = y(v.ora[ultimo] ?? v.prima[ultimo] ?? 0);
+        let y1 = dentro(su, 0), y2 = v.prima[ultimo] === null ? null : dentro(y(v.prima[ultimo]), 0);
         if (y2 !== null && Math.abs(y2 - y1) < 38) {
-          const c = (y1 + y2) / 2, s = y1 <= y2 ? 19 : -19;
+          const c = dentro((y1 + y2) / 2, 19), s = su <= y(v.prima[ultimo]) ? 19 : -19;
           y1 = c - s;
           y2 = c + s;
         }
@@ -1250,11 +1291,11 @@
           o !== null && quanti, altri].filter(Boolean).join(', '));
       };
 
-      verso(t.svg, stato.misura);
       box.replaceChildren(assi, t.svg, mira, segnoPrima, segno, cartello, ...[punto, fine, finePrima].filter(Boolean));
       geo = {xs: xs, segna: segna};
       const vai = inLinea('linea', pp, v, t.svg, mostra);
       segna(qui);       // dopo, quando i due numeri in fondo hanno gia' il loro posto: il cartello si misura
+      for (const a of cartello.getAnimations()) a.finish();     // se era gia' aperto non scivola al suo posto
       linee.linea = k => {
         v = altezze(pp, k);
         intesta(k);
@@ -1346,7 +1387,8 @@
     dopo.push(() => posaLuce(true));
     return conId('striscia', crea('section', 'scheda crescente',
       crea('p', 'invito', 'Premi un numero per vedere la sua linea.'),
-      crea('div', 'numeri', crea('i', 'luce'), ...misure().map(uno)), andamento(quali)));
+      crea('div', 'numeri', crea('i', 'luce'), ...misure().map(uno)),
+      andamento(quali, misure().some(k => p.ora[k]))));
   }
 
   // La crescita di ogni struttura e, nella versione larga, di tutte insieme, con la loro linea piccola. righe: [{nome,
@@ -1398,28 +1440,8 @@
   // periodo, con i suoi numeri (x come arrivano, p per la pagina)
 
   function parteMesi(quali, stretto) {          // gli ultimi 13 mesi, dal piu' nuovo
-    const mesi = [...new Set(quali.flatMap(r => r.st.mesi.map(meseDi)))].sort()
-      .map(k => quali.map(r => r.st.mesi.find(m => meseDi(m) === k)));
-    const somme = mesi.map(v => Object.assign(somma(v),
-      {da: v.filter(v.some(lavora) ? lavora : Boolean).map(m => m.da).sort()[0]}));
-    const ultimo = somme.length - 1, fine = data(somme[ultimo].a);
-    const finito = spostato(somme[ultimo].a, 1).endsWith('-01');
-    // i mesi che sono anche un periodo hanno gli stessi numeri della striscia, e quello in corso si confronta con gli
-    // stessi giorni
-    const periodi = {};
-    for (const k of ['mese', 'mese_scorso']) {
-      const v = quali.map(r => periodo(r.st, k)).filter(Boolean);
-      if (v.length) periodi[meseDi(v[0])] = conConfronti(v);
-    }
-    const adesso = !finito && periodi[meseDi(somme[ultimo])] || {};
-    const con = (k, j) => (mesi[j] && interi(mesi[k].concat(mesi[j])) ? confronto(mesi[k], mesi[j]) : null);
-    const righe = somme.map((ora, k) => {
-      const p = periodi[meseDi(ora)];
-      if (!p) return {ora: ora, prima: con(k, k - 1), anno: con(k, k - 12)};
-      // i giorni aperti sono da quando ha cominciato, se la striscia non ha anche delle visite di prima
-      const {giorni_aperti} = p.ora.visite > ora.visite ? p.ora : ora;
-      return {...p, ora: {...p.ora, da: ora.da, giorni_aperti: giorni_aperti}};
-    }).slice(-13).reverse();
+    const mesi = mesiDi(quali.map(r => r.st)), somme = mesi.map(m => m.soli), righe = mesi.slice(-13).reverse();
+    const ultimo = mesi.length - 1, adesso = mesi[ultimo], fine = data(adesso.soli.a), finito = eFinito(adesso.soli);
     const due = ['visite', PUBBLICO === 'direzione' ? 'incasso' : 'occupazione_perc'];
     const conAnno = due.filter(k => !stretto && righe.some(r => crescita(r.ora, r.anno, k)));
     const taglio = k => (k === 'visite' ? '' : 'taglio');
@@ -1438,7 +1460,8 @@
     const inizio = Math.max(0, ultimo - (conAnno.length ? 24 : 13)), primo = somme[inizio];
     const manca = quali.flatMap((r, i) => {
       const dal = r.st.mesi.length ? r.st.mesi[0].da : '';
-      const chiusi = somme.filter((m, k) => k >= inizio && m.giorni_aperti && mesi[k][i] && !lavora(mesi[k][i]));
+      const chiusi = somme.filter((m, k) => k >= inizio && m.giorni_aperti && mesi[k].blocchi[i]
+        && !lavora(mesi[k].blocchi[i]));
       // chi segna i pagamenti da dopo il primo mese che ha: solo se un'altra li segnava gia'
       const soldi = r.st.mesi.find(m => m.incassato), altre = soldi && soldi !== r.st.mesi[0]
         && somme.some((m, k) => k >= inizio && m.da < soldi.da && m.pagamenti !== null);
@@ -1481,7 +1504,7 @@
       const cassa = PUBBLICO === 'direzione' && cassaDa(st);
       for (const g of st.giorni) {
         const pagato = Boolean(g.incassi && g.incassi.numero);
-        if (!pagato && !g.appuntamenti.totale && !(st.mesi.length && g.data >= st.mesi[0].da)) continue;
+        if (!cominciata(st, g) && !haQualcosa(g)) continue;
         giorni.set(g.data, (giorni.get(g.data) || []).concat({appuntamenti: g.appuntamenti,
           ...(cassa && (pagato || g.data >= cassa) && {incassato: g.incassi})}));
       }
@@ -1792,10 +1815,15 @@
     fermo = false;
   }
 
-  // i caratteri possono arrivare un momento dopo i numeri: si aspetta un secondo, per non fermare l'apertura a meta'.
-  // Ha un nome, e non e' scritta dentro l'ascolto, perche' Safari butta via una funzione data solo a document.fonts
+  // i caratteri possono arrivare un momento dopo i numeri: se la pagina si muove si aspetta un secondo, per non fermare
+  // l'apertura a meta'. Ha un nome, e non e' scritta dentro l'ascolto, perche' Safari butta via una funzione data solo
+  // a document.fonts
+  let caratteri;
   function rimisura() {
-    if (disegni) muovi('caratteri', 1, t => t < 1 || ridisegna(), RITARDO + SALITA);
+    clearTimeout(caratteri);
+    if (!disegni) return;
+    if (immobile()) ridisegna();
+    else caratteri = setTimeout(ridisegna, RITARDO + SALITA);
   }
 
   // Un testo al posto di tutta la pagina, che si ferma: niente giri, e se arriva una lettura ancora in viaggio disegna
@@ -1828,7 +1856,8 @@
       stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
       if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
-      if (tipo === 'storico' || fonte() === 'oggi') (nuovi ? disegna : ridisegna)();
+      // in Oggi le barre crescono solo quando si apre: i numeri nuovi prendono il posto di quelli di prima e basta
+      if (tipo === 'storico' || fonte() === 'oggi') (nuovi && !vista.querySelector('#oggi') ? disegna : ridisegna)();
     }).finally(() => {
       inCorso = false;
       cornice.aggiorna.forEach(b => { b.disabled = false; });
@@ -1873,9 +1902,10 @@
   }
 
   function scegli(che, quale) {         // una scelta: 'scheda', la vista, o 'filtro', la struttura
+    const cambia = stato[che] !== quale;
     stato[che] = quale;
     stato.scelto = true;
-    disegna();
+    if (cambia) disegna();
     scrollTo(0, 0);
     // per chi ascolta: il titolo e la frase o, senza numeri, il perche'
     const detti = [...vista.querySelector('.testata').children,
