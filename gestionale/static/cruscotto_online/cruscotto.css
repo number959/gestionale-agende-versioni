@@ -531,15 +531,18 @@ noscript { display: block; padding: 16px; }
   .basso .voce[aria-current] svg { background: var(--tinta); }
 }
 
-/* ---- su carta: solo la vista; la linea e una riga di tabella non si spezzano fra due fogli, un titolo non resta
-   solo in fondo */
+/* ---- su carta: solo la vista; la linea, un titolo e una riga di tabella non si spezzano fra due fogli, un titolo non
+   resta solo in fondo */
 @media print {
   .lato, .alto, .telefono, .basso { display: none !important; }
   .cornice { display: block; min-height: 0; }
   .pagina { padding-bottom: 0; }
   body { padding: 0; }
-  .andamento, tr { break-inside: avoid; }
+  .andamento, .testa, tr { break-inside: avoid; }
   .mira, .cartello, .segno { display: none; }        /* un cartello aperto coprirebbe la linea, o il suo titolo */
   .andamento .testa { visibility: visible !important; }
   .testa, .blocco { break-after: avoid; }
+  /* una dopo l'altra, senza griglie: Firefox non le sa dividere fra due fogli, e quello che non ci sta si perde */
+  .vista, .due, .due > .pila, .schede-strutture { display: block; }
+  .vista > *, .scheda { margin-bottom: 14px; }
 }
