@@ -94,16 +94,22 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
 - pages_service_worker: si chiede di toglierlo e non si aspetta, anche se si blocca o non riesce; se il browser non dice
   se c'e', la pagina si apre lo stesso. Ferma senza collegamento, la pagina non chiede mai i file della Direzione;
 - su Pages, con i pacchetti che dicono quando arriva il prossimo e quando finisce la giornata. ritmo: ognuno si rilegge
-  un minuto dopo il suo prossimo invio e poi ogni 2 minuti, e in_primo_piano subito, se e' ora. Con l'ora italiana,
-  anche se il dispositivo e' in un altro fuso: in_ritardo (dopo un quarto d'ora: pastiglia sabbia, i numeri nella
-  somma), non_manda (dopo due ore: pastiglia e nota rosse, fuori dalla somma), giornata_finita, ferma_dalla_mattina,
-  nessun_dato_di_oggi e nessun_dato_in_ritardo, storico_non_di_oggi, settimana_ferma, con il colore del punto in alto;
-  chi ascolta sente una volta sola chi e' in ritardo o si e' fermato. ultimo_invio_perso: chi spegne il PC alla chiusura
-  non risulta fermo la notte e la domenica: si aspetta il primo invio del giorno in cui si manda di nuovo, che e' scritto
-  nello storico, arrivi prima o dopo di «oggi». lettura_appesa: una pagina che ha dormito, finche' non ha riletto, dice
-  «carico i dati…» e non i numeri di prima. copia_vecchia: un pacchetto piu' vecchio di quello gia' visto non ne prende
-  il posto, nemmeno in una pagina nuova; futuro: un'ora che deve ancora venire si dice e non si ricorda;
-  senza_localstorage la pagina va lo stesso. La pagina del programma di tutto questo non parla;
+  un minuto dopo il suo prossimo invio, poi ogni 2 minuti e, da due ore dopo, ogni 10 (contati in una notte intera);
+  dopo «Aggiorna» con gli stessi dati «oggi» ogni 2 minuti e lo storico no; subito in_primo_piano, se e' ora, e
+  torna_la_rete, se una lettura non era riuscita. Con l'ora italiana, anche se il dispositivo e' in un altro fuso:
+  in_ritardo (dopo un quarto d'ora: pastiglia sabbia, i numeri nella somma), non_manda (dopo due ore: pastiglia e nota
+  rosse, fuori dalla somma), senza_rete (non si dice che qualcuno e' fermo, ma di quando sono i suoi numeri),
+  giornata_finita, ferma_dalla_mattina, nessun_dato_di_oggi e nessun_dato_in_ritardo, storico_non_di_oggi,
+  settimana_ferma, con le pastiglie nelle due tabelle di Oggi e il colore del punto in alto, anche sul telefono.
+  giorno_per_giorno: i giorni passati di chi e' fermo contano, e il sottotitolo lo dice. Chi ascolta sente una volta
+  sola chi e' in ritardo o si e' fermato, e quella riga si svuota quando non e' piu' vera. ultimo_invio_perso: chi
+  spegne il PC alla chiusura non risulta fermo la notte e la domenica: si aspetta il primo invio del giorno in cui si
+  manda di nuovo, che e' scritto nello storico, arrivi prima o dopo di «oggi». lettura_appesa: una pagina che ha
+  dormito, finche' non ha riletto, dice «carico i dati…» e non i numeri di prima, e chi era a meta' pagina ci resta.
+  copia_vecchia: un pacchetto piu' vecchio di quello gia' visto non ne prende il posto, nemmeno in una pagina nuova;
+  futuro: un'ora che deve ancora venire si dice e non si ricorda, e finche' e' cosi' si rilegge ogni 2 minuti;
+  orologio_corretto: se quello del dispositivo torna indietro a pagina aperta si rilegge tutto, ma non quando torna
+  l'ora solare; senza_localstorage la pagina va lo stesso. La pagina del programma di tutto questo non parla;
 - tabelle_aperte: con gli stessi numeri la vista non si rifa', nella pagina del programma e su Pages; una pastiglia o una
   nota che compare non muove i numeri e lascia il fuoco dov'era. righe_da_aprire: alte almeno 24 px;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
@@ -3937,13 +3943,21 @@ with sync_playwright() as p:
         p1.clock.fast_forward(round(quando.timestamp() * 1000 - p1.evaluate('Date.now()')))
         finito(p1)
 
+    def a_passi(p1, da, a):
+        """Da un'ora all'altra 2 minuti alla volta, come a una pagina sveglia: a ogni passo da' l'ora."""
+        while da < a:
+            da += timedelta(minutes=2)
+            vai_alle(p1, da)
+            yield da
+
     def letture(visto):
         return [visto.raw.count('direzione-%s.json' % n) for n in ('oggi', 'storico')]
 
-    # quello che cambia con l'ora: la riga piccola, l'ora dei dati e il suo punto, le note, la pastiglia sotto il titolo,
-    # il primo numero della striscia e, in Oggi, ogni struttura con la sua pastiglia e il suo numero. Il punto ha il nome
-    # del suo colore nel foglio di stile, note e pastiglie quello del loro. posti: ogni pastiglia sta sotto il suo nome o
-    # sotto il titolo, e le note sopra la striscia
+    # quello che cambia con l'ora: la riga piccola, l'ora dei dati e il suo punto (quelli che si vedono: sul telefono
+    # sono altri), le note, la pastiglia sotto il titolo, il primo numero della striscia e, in Oggi, ogni struttura con
+    # la sua pastiglia e il suo numero. Il punto ha il nome del suo colore nel foglio di stile, note e pastiglie quello
+    # del loro. posti: ogni pastiglia sta sotto il suo nome o sotto il titolo, e le note sopra la striscia. prossimi:
+    # anche «I prossimi giorni», se ci sono, hanno le stesse pastiglie
     ritardi = """() => {
         const nomi = {}, prova = document.body.appendChild(document.createElement('i'));
         for (const n of ['verde', 'sabbia', 'sabbia-fondo', 'male', 'errore', 'errore-fondo', 'tenue', 'chiuso']) {
@@ -3956,7 +3970,9 @@ with sync_playwright() as p:
         const scritta = e => e && [e.textContent, {'sabbia su sabbia-fondo': 'sabbia', 'errore su errore-fondo': 'rosso',
             'tenue su chiuso': 'grigio'}[colore(e, 'color') + ' su ' + colore(e, 'backgroundColor')]];
         const sotto = (e, x) => !e || !x || e.getBoundingClientRect().top >= x.getBoundingClientRect().bottom;
-        const ora = uno('#ora'), striscia = uno('#striscia'), delTitolo = uno('.testata .pastiglia');
+        const ora = tutti('.stato').find(e => e.offsetParent) || uno('#ora');
+        const striscia = uno('#striscia'), delTitolo = uno('.testata .pastiglia');
+        const pastiglie = q => tutti(q + ' tbody tr').map(r => scritta(r.querySelector('.pastiglia'))).join(' | ');
         const note = tutti('#vista .avviso'), righe = tutti('#oggi tbody tr').map(r => ({nome: r.querySelector('bdi')
             || r.cells[0], pastiglia: r.querySelector('.pastiglia'), numero: r.cells[1] ? r.cells[1].textContent : ''}));
         return {sopra: uno('.testata .sopra').textContent, ora: ora.hidden ? '' : ora.textContent,
@@ -3964,7 +3980,8 @@ with sync_playwright() as p:
             sotto: scritta(delTitolo), somma: striscia && striscia.querySelector('.grande').textContent,
             righe: righe.map(r => [r.nome.textContent, scritta(r.pastiglia), r.numero]),
             posti: sotto(delTitolo, uno('#titolo')) && righe.every(r => sotto(r.pastiglia, r.nome))
-                && note.every(n => sotto(striscia, n))};
+                && note.every(n => sotto(striscia, n)),
+            prossimi: !uno('#prossimi') || pastiglie('#prossimi') === pastiglie('#oggi')};
     }"""
 
     def righe(nord=None, sud=None, somma='32'):
@@ -3973,7 +3990,7 @@ with sync_playwright() as p:
 
     tutte = 'Oggi · Tutte le strutture'
     normale = {'sopra': tutte, 'ora': 'dati delle 10:30', 'punto': 'verde', 'note': [], 'sotto': None, 'somma': '32',
-               'righe': righe(), 'posti': True}
+               'righe': righe(), 'posti': True, 'prossimi': True}
 
     def controlla_ritardi(p1, prova, **cambi):
         """Adesso la vista e' quella di Oggi di sempre, con questi cambi."""
@@ -4024,6 +4041,14 @@ with sync_playwright() as p:
     ok('ritmo: se il prossimo invio doveva già arrivare si riprova dopo 2 minuti, non a ogni giro', visti == [1, 2],
        visti)
     pulita(p1, visto, 'ritmo, dati in ritardo')
+    p1, visto, buste = pagina_alle(ore(10, 31) + timedelta(seconds=40), due())
+    visti = []
+    for secondi in (29 * 60 + 19, 31):                  # fino alle 11:00:59 e alle 11:01:30
+        p1.clock.run_for(secondi * 1000)
+        finito(p1)
+        visti.append(letture(visto)[0])
+    ok('ritmo: una lettura parte entro 30 secondi dalla sua ora', visti == [1, 2], visti)
+    pulita(p1, visto, 'ritmo, entro 30 secondi')
     p1, visto, buste = pagina_alle(ore(10, 31), due(), dict(storico_11, prossimo='2026-12-11T10:40'))
     vai_alle(p1, ore(10, 41))
     visti = [letture(visto)]
@@ -4035,6 +4060,36 @@ with sync_playwright() as p:
     ok('ritmo: si rilegge solo quello dei due file che è ora di rileggere; dopo «Aggiorna», se i dati sono gli stessi, '
        'tutti e due dopo 2 minuti', visti == [[1, 2], [2, 3], [3, 4]], visti)
     pulita(p1, visto, 'ritmo, «Aggiorna»')
+    # lo storico di stamattina vale fino a domani alle 7:30, anche riletto; «oggi» no: dopo «Manda adesso» GitHub puo'
+    # dare ancora per qualche minuto la copia di prima
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.click('#aggiorna')
+    finito(p1)
+    visti = [letture(visto)] + [letture(visto) for _ in a_passi(p1, ore(10, 31), ore(11, 1))]
+    ok('ritmo: dopo «Aggiorna» con gli stessi dati «oggi» si rilegge ogni 2 minuti, e lo storico, che arriva di nuovo '
+       'domani alle 7:30, non più', visti == [[n, 2] for n in range(2, 18)], visti)
+    pulita(p1, visto, 'ritmo, «Aggiorna» con gli stessi dati')
+    # dalla sera alla mattina con l'ultimo invio perso: ogni 2 minuti sarebbero 331 letture
+    p1, visto, buste = pagina_alle(ore(20, 31), due('11T20:00', '11T20:30'))
+    quante = {quando: letture(visto)[0] for quando in a_passi(p1, ore(20, 31), ore(7, 29, sabato))}
+    visti = [quante[q] for q in (ore(22, 29), ore(22, 31), ore(22, 39), ore(22, 41), ore(7, 29, sabato))]
+    manda(buste, due('12T07:30', '12T08:00', '12T20:30'),
+          dict(storico_11, creato='2026-12-12T07:30', prossimo='2026-12-14T07:30'))
+    for ora, minuto in ((7, 31), (7, 59), (8, 1), (8, 2), (8, 3)):
+        vai_alle(p1, ore(ora, minuto, sabato))
+        visti.append(letture(visto)[0])
+    ok('ritmo: con l\'ultimo invio perso, da due ore dopo quando doveva arrivare «oggi» si rilegge ogni 10 minuti: 115 '
+       'letture dalle 20:31 alle 7:31', visti[:6] == [60, 61, 61, 62, 114, 115], visti)
+    ok('ritmo: la mattina dopo, con i primi dati buoni, torna quello di sempre; lo storico si è letto due volte',
+       visti[5:] == [115, 115, 116, 116, 117] and letture(visto)[1] == 2, (visti, letture(visto)))
+    pulita(p1, visto, 'ritmo, una notte')
+    p1, visto, buste = pagina_alle(ore(12, 57), due())
+    buste['direzione-oggi.json'], visti = None, []
+    for ora, minuto in ((12, 59), (13, 1), (13, 3), (13, 10), (13, 11)):
+        vai_alle(p1, ore(ora, minuto))
+        visti.append(letture(visto)[0])
+    ok('ritmo: ogni 10 minuti anche se la rete manca', visti == [2, 3, 3, 3, 4], visti)
+    pulita(p1, visto, 'ritmo, fermo da ore e senza rete')
 
     # ----------------------------------------------------------------------------------- in_ritardo, non_manda, ascolto
     tardi, ferma = ['in ritardo: dati delle 10:30', 'sabbia'], ['ferma dalle 10:30', 'rosso']
@@ -4077,7 +4132,7 @@ with sync_playwright() as p:
                detti[0].startswith('Oggi · Centro Nord. Venerdì 11 dicembre 2026. ferma dalle 10:30. 14 appuntamenti')
                and detti[1].startswith(nord_ferma['sopra'] + '. Venerdì 11 dicembre 2026. 18 appuntamenti'), detti)
             manda(buste, due('11T15:00', '11T15:30'))
-            vai_alle(p1, ore(15, 5))
+            vai_alle(p1, ore(15, 10))
             controlla_ritardi(p1, 'non_manda: quando i dati tornano, tutto come sempre', ora='dati delle 15:00')
             vai_alle(p1, ore(15, 50))
             ok('ascolto: un altro ritardo si dice di nuovo',
@@ -4100,11 +4155,58 @@ with sync_playwright() as p:
                       note=[['Centro Nord e Centro Sud non mandano dalle 10:30', 'rosso']],
                       righe=righe(ferma, ferma, None))
     v, detto, nomi = p1.evaluate(LEGGI), testo_di(p1, '#detto'), p1.evaluate(dove_sta, 'Centro Nord')
-    ok('non_manda, tutte e due: niente frase, e «I prossimi giorni» senza la somma; una riga sola per chi ascolta; i '
-       'nomi sempre dentro <bdi>', v['frase'] is None and [r[0] for r in v['prossimi']] == ['Centro Nord', 'Centro Sud']
-       and detto == 'Centro Nord e Centro Sud non mandano dalle 10:30' and nomi[0] >= 7 and not (nomi[1] or nomi[2]),
+    ok('non_manda, tutte e due: niente frase, e «I prossimi giorni» senza la somma, con le pastiglie; una riga sola '
+       'per chi ascolta; i nomi sempre dentro <bdi>', v['frase'] is None
+       and [r[0] for r in v['prossimi']] == [n + ferma[0] for n in ('Centro Nord', 'Centro Sud')]
+       and detto == 'Centro Nord e Centro Sud non mandano dalle 10:30' and nomi[0] >= 8 and not (nomi[1] or nomi[2]),
        (v['frase'], v['prossimi'], detto, nomi))
+    sotto = leggi_carta(p1, 'giorni')['sotto']
+    ok('giorno_per_giorno: con tutte e due ferme lo dice di tutte e due',
+       sotto == 'Le visite, settimana per settimana, anche di Centro Nord e Centro Sud', sotto)
     pulita(p1, visto, 'non_manda, tutte e due')
+    # i giorni passati di chi e' fermo sono buoni: «Giorno per giorno» li conta, e lo dice
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    nord_e_sud = storico_11['strutture']
+    for quando, i, quali, anche, somma, prova in (
+            (ore(10, 32), 0, nord_e_sud, '', '18', 'nessuna ferma'),
+            (ore(13, 1), 0, nord_e_sud, ', anche di Centro Nord', '18', 'Centro Nord ferma'),
+            (ore(13, 1), 1, nord_e_sud[:1], '', '15', 'Centro Nord ferma, e si guarda solo lei')):
+        vai_alle(p1, quando)
+        scegli(p1, i)
+        v, attesa = leggi_carta(p1, 'giorni'), attesa_giorni(quali, 'direzione')
+        attesa['sotto'] += anche
+        ok('giorno_per_giorno, %s: il totale di questa settimana è %s; il sottotitolo %s' % (
+            prova, somma, 'finisce con «%s»' % anche if anche else 'è quello di sempre'),
+           v == attesa and v['tabelle'][0][1][-1] == somma, (v, attesa))
+    pulita(p1, visto, 'giorno_per_giorno')
+    # sul telefono l'ora e il suo punto sono altri, senza le prime parole
+    p1, visto, buste = pagina_alle(ore(10, 31), due(), viewport={'width': 390, 'height': 844}, is_mobile=True,
+                                   has_touch=True)
+    controlla_ritardi(p1, 'telefono: il punto verde', ora='10:30')
+    vai_alle(p1, ore(13, 1))
+    controlla_ritardi(p1, 'telefono: con Centro Nord ferma il punto è rosso anche qui', **dict(nord_ferma, ora='10:30'))
+    pulita(p1, visto, 'non_manda, sul telefono')
+    # la riga per chi ascolta resta scritta nella pagina: quando non e' piu' vera si svuota. fine_sud: Centro Sud alle
+    # 11:30 ha finito, e Centro Nord e' ancora in ritardo
+    p1, visto, buste = pagina_alle(ore(10, 31), due(fine_sud='11T11:30'))
+    visti = []
+    for quando, oggi in ((ore(11, 16), None), (ore(11, 31), None), (ore(11, 33), due('11T11:30', '11T12:00')),
+                         (ore(12, 16), None)):
+        if oggi:
+            manda(buste, oggi)
+        vai_alle(p1, quando)
+        visti.append(testo_di(p1, '#detto'))
+    ok('ascolto: la riga resta finché una di quelle che dice è in ritardo o ferma, poi si svuota', visti == [
+        'Centro Nord e Centro Sud in ritardo: dati delle 10:30'] * 2 + ['', 'Centro Nord in ritardo: dati delle 11:30'],
+       visti)
+    scegli(p1, 0)
+    visti = [testo_di(p1, '#detto')]
+    manda(buste, due('11T12:00', '11T12:30'))
+    vai_alle(p1, ore(12, 18))
+    visti += [testo_di(p1, '#detto'), p1.evaluate(ritardi)['ora']]
+    ok('ascolto: quello che ci ha scritto una scelta, invece, resta', visti[0] == visti[1]
+       and visti[0].startswith(tutte + ' (Centro Nord in ritardo). ') and visti[2] == 'dati delle 12:00', visti)
+    pulita(p1, visto, 'ascolto, la riga si svuota')
     # i primi numeri arrivano gia' in ritardo: non e' una cosa che cambia mentre si guarda
     p1, visto, buste = pagina_alle(ore(11, 20), due('11T10:00', '11T10:30'), script=(
         "localStorage.setItem('cruscotto-visto-direzione-oggi', '2026-12-11T10:30');"))
@@ -4268,7 +4370,7 @@ with sync_playwright() as p:
                  alle_7_30, alle_7_30)
     detto = testo_di(p1, '#detto')
     manda(buste, due('12T07:30', '12T08:00', '12T20:30', '12T20:30'), storico_12)
-    vai_alle(p1, ore(7, 33, sabato))
+    vai_alle(p1, ore(7, 41, sabato))
     controlla_ritardi(p1, 'ultimo_invio_perso: poi arriva anche «oggi», e tutto è come sempre', ora='dati delle 7:30')
     ok('ultimo_invio_perso: intanto chi ascolta non sente niente', [detto, testo_di(p1, '#detto')] == ['', ''], detto)
     pulita(p1, visto, 'ultimo_invio_perso, lo storico nuovo')
@@ -4323,6 +4425,16 @@ with sync_playwright() as p:
     controlla_ritardi(p1, 'copia_vecchia: quando arrivano i dati nuovi i numeri tornano', ora='dati delle 11:00')
     ok('copia_vecchia: anche nella vista del periodo', visti == [[], 1], visti)
     pulita(p1, visto, 'copia_vecchia, una pagina nuova')
+    # nello stesso browser il Reparto ha i suoi ricordi: quello che ha visto la Direzione non rende vecchi i suoi dati
+    p1 = dove.new_page()
+    ferma_a(p1, ore(11, 5))
+    visto = pages(p1, chiuse({'oggi': due(), 'reparto': inventato(
+        'reparto', NORD_STORICO, SUD_STORICO, creato='2026-12-11T06:00')}, 'reparto'), frammento('reparto'))
+    aperta(p1)
+    scheda(p1, 0)
+    controlla_ritardi(p1, 'copia_vecchia: i dati delle 10:30 del Reparto si vedono anche dove la Direzione ha visto '
+                          'quelli delle 11:00')
+    pulita(p1, visto, 'copia_vecchia, il Reparto nello stesso browser')
     # in un'altra scheda del browser si sono gia' visti i dati delle 11:30: quelli delle 11:00 sono vecchi anche qui
     p1, visto, buste = pagina_alle(ore(10, 31), due())
     p1.evaluate("localStorage.setItem('cruscotto-visto-direzione-oggi', '2026-12-11T11:30')")
@@ -4330,7 +4442,7 @@ with sync_playwright() as p:
     manda(buste, delle_11)
     vai_alle(p1, ore(11, 40))
     controlla_ritardi(p1, 'copia_vecchia: più nuova di quella che si vede ma non di quella vista in un\'altra scheda: '
-                          'nessun numero, solo la nota', note=altra, **niente)
+                          'restano i numeri di prima, con la nota', **dict(nord_tardi, note=altra))
     buste.clear()
     vai_alle(p1, ore(11, 42))
     visti = [r[0] for r in p1.evaluate(ritardi)['note']]
@@ -4365,6 +4477,43 @@ with sync_playwright() as p:
         p1, visto, buste = pagina_alle(ore(10, 31), due('11T10:%d' % minuto, '11T11:00'))
         controlla_ritardi(p1, 'futuro: ' + detto, ora='dati delle 10:%d' % minuto, note=note)
         pulita(p1, visto, 'futuro, ' + detto)
+    # un orologio indietro di un'ora: qui sono le 8:00 e il PC, che manda ogni mezz'ora, manda i dati delle 9:00. Se si
+    # aspettasse il prossimo invio con quest'orologio la nota sparirebbe, e dei numeri vecchi sembrerebbero buoni
+    invii, senza = ['11T09:00', '11T09:30', '11T10:00', '11T10:30', '11T11:00'], []
+    p1, visto, buste = pagina_alle(ore(8), due(*invii[:2]))
+    for i in range(4):
+        manda(buste, due(*invii[i:i + 2]))
+        da = ore(8) + timedelta(minutes=30 * i)
+        senza += [(q.hour + 1, q.minute) for q in a_passi(p1, da, da + timedelta(minutes=30))
+                  if p1.evaluate(ritardi)['note'] != [[futuro, 'sabbia']]]
+    ok('futuro: con l\'orologio indietro di un\'ora la nota c\'è sempre, perché «oggi» si rilegge ogni 2 minuti',
+       not senza and letture(visto) == [61, 1], (senza, letture(visto)))
+    pulita(p1, visto, 'futuro, un orologio indietro')
+    # un orologio avanti di tre ore, che si corregge a pagina aperta: subito, o dopo il primo giro
+    for giri in (0, 1):
+        p1, visto, buste = pagina_alle(ore(13, 31), due())
+        p1.clock.run_for(giri * 30000)
+        visti = [p1.evaluate(ritardi)['righe'][0][1], letture(visto)]
+        p1.clock.set_system_time(ore(10, 31))
+        p1.clock.run_for(30000)
+        finito(p1)
+        visti.append(letture(visto))
+        controlla_ritardi(p1, 'orologio_corretto: Centro Nord non è ferma (giri %d)' % giri)
+        manda(buste, due('11T11:00', '11T11:30'))
+        vai_alle(p1, ore(11, 1))
+        controlla_ritardi(p1, 'orologio_corretto: e alle 11:01 arrivano i dati nuovi (giri %d)' % giri,
+                          ora='dati delle 11:00')
+        ok('orologio_corretto: tornato indietro di tre ore, la pagina rilegge subito tutti e due i file (giri %d)'
+           % giri, visti == [ferma, [1, 1], [2, 2]], visti)
+        pulita(p1, visto, 'orologio_corretto (giri %d)' % giri)
+    # quando torna l'ora solare le 3:00 diventano le 2:00 (qui l'1:00 UTC), ma l'orologio del dispositivo e' giusto
+    di_ottobre = [json.loads(json.dumps(x).replace('2026-12-11', '2026-10-24').replace('2026-12-12', '2026-10-26'))
+                  for x in (due('11T20:30', '12T07:30'), storico_11)]
+    p1, visto, buste = pagina_alle(alle(date(2026, 10, 25), 0, 59), *di_ottobre)
+    vai_alle(p1, alle(date(2026, 10, 25), 1, 1))
+    ok('orologio_corretto: la notte in cui torna l\'ora solare non si rilegge niente', letture(visto) == [1, 1],
+       letture(visto))
+    pulita(p1, visto, 'orologio_corretto, l\'ora solare')
 
     # ---------------------------------------------------------------------------- storico_non_di_oggi, settimana_ferma
     di_ieri = dict(vecchio, prossimo='2026-12-11T07:30')
@@ -4387,6 +4536,21 @@ with sync_playwright() as p:
                (v['ora'], v['punto'], altre, v['posti']) == (ora, punto, note, True), v)
         pulita(p1, visto, prova)
 
+    p1, visto, buste = pagina_alle(ore(23, 58), due('11T20:30', '12T07:30'), vista=3)
+    visti = [[v[c] for c in ('ora', 'punto')] for v in (p1.evaluate(ritardi), vai_alle(p1, ore(24, 1))
+                                                       or p1.evaluate(ritardi))]
+    ok('storico_non_di_oggi: Mese lasciato aperto passa da solo, a mezzanotte, da «dati fino a ieri» a «dati fino al '
+       '10/12»', visti == [['dati fino a ieri', 'verde'], ['dati fino al 10/12', 'sabbia']], visti)
+    pulita(p1, visto, 'storico_non_di_oggi, la mezzanotte')
+    q, visti = con_storico(br, err, vecchio, oggi=due(), quando=ore(10, 31)), []
+    for i in range(1, 5):
+        scheda(q, i)
+        v = q.evaluate(ritardi)
+        visti.append([v['ora'], v['punto']])
+    ok('storico_non_di_oggi: nella pagina del programma il punto dei periodi resta verde',
+       visti == [['dati fino al 9/12', 'verde']] * 4, visti)
+    q.context.close()
+
     # --------------------------------------------------------------------------------------------------- in_primo_piano
     # la pagina torna a vedersi, o si nasconde: da' se ha cominciato a leggere
     si_vede = """si => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => !si});
@@ -4399,13 +4563,25 @@ with sync_playwright() as p:
     ok('in_primo_piano: tornando a vedersi la pagina legge subito, ma solo se è ora; nascondendosi no',
        visti == [False, False, True] and letture(visto) == [2, 1], (visti, letture(visto)))
     pulita(p1, visto, 'in_primo_piano')
-    # una pagina che si e' fermata (il collegamento sostituito) resta ferma
+    p1, visto, buste = pagina_alle(ore(14), due())
+    visti = []
+    for minuto in (1, 2):
+        p1.clock.set_system_time(ore(14, minuto))
+        visti += [p1.evaluate(si_vede, False), p1.evaluate(si_vede, True)]
+    finito(p1)
+    ok('in_primo_piano: chi torna a vederla non aspetta i 10 minuti di quando è tutto fermo da ore, ne bastano 2',
+       visti == [False, False, False, True] and letture(visto) == [2, 1], (visti, letture(visto)))
+    pulita(p1, visto, 'in_primo_piano, fermo da ore')
+    # una pagina che si e' fermata (il collegamento sostituito) resta ferma, anche se una lettura non era riuscita
     p1, visto, buste = pagina_alle(ore(10, 31), due())
-    buste.update(chiuse({'oggi': due(), 'direzione': storico_11}, 'direzione', 2))
+    buste['direzione-storico.json'] = None
+    p1.click('#aggiorna')
+    finito(p1)
+    buste.update(chiuse({'oggi': due(), 'direzione': storico_11}, 'direzione', 2), **{'direzione-storico.json': None})
     p1.clock.fast_forward(31 * 60000)
     letto, n = messaggio(p1), len(visto.raw)
     p1.clock.set_system_time(ore(15))
-    p1.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    p1.evaluate("document.dispatchEvent(new Event('visibilitychange')), dispatchEvent(new Event('online'))")
     p1.wait_for_timeout(300)
     ok('in_primo_piano: una pagina sostituita resta ferma', letto == SOSTITUITO and len(visto.raw) == n,
        (letto[:200], visto.raw))
@@ -4469,13 +4645,18 @@ with sync_playwright() as p:
     visti = nel_frattempo()
     p1.clock.run_for(29000)         # 30 secondi: la pagina lascia la lettura
     finito(p1)
-    ferma_10 = di_ieri_alle('10:30')[1]
-    controlla_ritardi(p1, 'lettura_appesa: se poi la lettura non riesce, vale quello che si sa', **dict(
-        niente, sopra=fuori, righe=[['Centro Nord', ferma_10, ''], ['Centro Sud', ferma_10, '']],
-        note=[[RETE, 'rosso'], ['Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12', 'rosso']]))
-    ok('lettura_appesa: chi ascolta lo sente solo allora', visti == ['Oggi', ''] and nel_frattempo() == [
-        'Sabato 12 dicembre 2026', 'Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12'], (visti, nel_frattempo()))
+    vecchi, ferma_10 = ['dati delle 10:30 del 11/12', 'rosso'], di_ieri_alle('10:30')[1]
+    controlla_ritardi(p1, 'lettura_appesa: se poi la lettura non riesce, si dice solo di quando sono i dati', **dict(
+        niente, sopra=fuori, righe=[['Centro Nord', vecchi, ''], ['Centro Sud', vecchi, '']], note=[[RETE, 'rosso']]))
+    visti += nel_frattempo()
     lascia()
+    p1.click('#aggiorna')
+    finito(p1)
+    senza_numeri(p1, 'lettura_appesa: quando una lettura riesce, e i dati sono ancora quelli, sono ferme', ferma_10,
+                 ferma_10)
+    ok('lettura_appesa: chi ascolta lo sente solo allora', visti == ['Oggi', '', 'Sabato 12 dicembre 2026', '']
+       and nel_frattempo() == ['Sabato 12 dicembre 2026', 'Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12'],
+       (visti, nel_frattempo()))
     pulita(p1, visto, 'lettura_appesa, il giorno dopo')
     # «oggi» e' quello di venerdi' senza l'ultimo invio, e lo storico, che dice quando si manda di nuovo ed e' piu' grande,
     # non c'e' ancora: la pagina si apre domenica, o si sveglia sabato dopo aver dormito da giovedi'
@@ -4501,7 +4682,7 @@ with sync_playwright() as p:
     finito(p1)
     senza_numeri(p1, 'lettura_appesa: e se la lettura dello storico non riesce', non_si_sa, non_si_sa)
     lascia()
-    vai_alle(p1, ore(7, 3, sabato))
+    vai_alle(p1, ore(7, 11, sabato))
     senza_numeri(p1, 'lettura_appesa: poi lo storico arriva', alle_7_30, alle_7_30)
     ok('lettura_appesa: intanto chi ascolta non sente niente', testo_di(p1, '#detto') == '', testo_di(p1, '#detto'))
     pulita(p1, visto, 'lettura_appesa, solo lo storico')
@@ -4567,6 +4748,93 @@ with sync_playwright() as p:
     controlla_ritardi(p1, 'lettura_appesa: e alle 12:00 non più, anche se due ore non sono passate', **carico)
     lascia()
     pulita(p1, visto, 'lettura_appesa, dopo poco')
+    # chi leggeva a meta' pagina ci resta: «carico i dati…» non la accorcia. Con 'none' il browser non tiene il posto da
+    # solo, come Safari
+    for ancora in ('', 'none'):
+        p1, visto, buste = pagina_alle(ore(10, 31), due(), viewport={'width': 390, 'height': 700}, is_mobile=True,
+                                       has_touch=True)
+        p1.evaluate("""ancora => { document.documentElement.style.overflowAnchor = ancora;
+            document.querySelector('#prossimi').scrollIntoView(); }""", ancora)
+        lascia = appesa(p1, ore(15))
+        visti = [p1.evaluate('scrollY')]
+        p1.clock.run_for(1000)
+        visti += [p1.evaluate(ritardi)['note'], p1.evaluate('scrollY')]
+        manda(buste, due('11T15:00', '11T15:30'))
+        lascia()
+        visti += [p1.evaluate(ritardi)['ora'], p1.evaluate('scrollY'), p1.evaluate(
+            "document.querySelector('#vista').style.minHeight")]
+        ok('lettura_appesa: chi leggeva a metà pagina ci resta, mentre si legge e dopo (overflow-anchor «%s»)' % ancora,
+           visti[0] > 300 and visti[1:] == [carico['note'], visti[0], '15:00', visti[0], ''], visti)
+        pulita(p1, visto, 'lettura_appesa, a metà pagina (overflow-anchor «%s»)' % ancora)
+
+    # -------------------------------------------------------------------------------------- senza_rete, torna_la_rete
+    # la pagina non riesce piu' a leggere: se Centro Nord si e' fermata non lo sa, sa solo di quando sono i suoi numeri
+    vecchi, senza_rete = ['dati delle 10:30', 'rosso'], [[RETE, 'rosso']]
+    nord_vecchi = dict(nord_ferma, sopra=tutte + ' (senza Centro Nord: dati vecchi)', righe=righe(vecchi, None, '18'),
+                       note=senza_rete)
+    # il browser dice che la rete e' tornata: da' se la pagina ha cominciato a leggere
+    torna = "() => { dispatchEvent(new Event('online')); return document.querySelector('#aggiorna').disabled; }"
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.evaluate(zitta)
+    buste['direzione-oggi.json'], detti = None, []
+    for quando in a_passi(p1, ore(10, 31), ore(12, 59)):
+        detti.append(testo_di(p1, '#detto'))
+        p1.evaluate(zitta)
+    controlla_ritardi(p1, 'senza_rete: fino alle 13:00 Centro Nord è in ritardo, come con la rete',
+                      **dict(nord_tardi, note=senza_rete))
+    vai_alle(p1, ore(13, 1))
+    controlla_ritardi(p1, 'senza_rete: dalle 13:01 la pastiglia rossa dice di quando sono i dati, e non che è ferma',
+                      **nord_vecchi)
+    detti.append(testo_di(p1, '#detto'))
+    ok('senza_rete: chi ascolta sente il ritardo, e non che Centro Nord non manda',
+       [d for d in detti if d] == ['Centro Nord in ritardo: dati delle 10:30'], detti)
+    scegli(p1, 1)
+    controlla_ritardi(p1, 'senza_rete, scelta Centro Nord: lo stesso sotto il titolo', sopra='Oggi · Centro Nord',
+                      punto='male', somma='14', sotto=vecchi, note=senza_rete, righe=[['Centro Nord', None, '14']])
+    scegli(p1, 0)
+    visti = []
+    for minuto in (11, 21):                             # la prima lettura che riesce; poi manca ancora, e torna
+        manda(buste, due())
+        p1.evaluate(zitta)
+        p1.evaluate(torna)
+        finito(p1)
+        controlla_ritardi(p1, 'torna_la_rete: i dati sono ancora quelli delle 10:30, e adesso Centro Nord è ferma',
+                          **nord_ferma)
+        visti.append(testo_di(p1, '#detto'))
+        buste['direzione-oggi.json'] = None
+        vai_alle(p1, ore(13, minuto))
+        visti += [testo_di(p1, '#detto'), p1.evaluate(ritardi)['righe'][0][1]]
+    ok('torna_la_rete: chi ascolta lo sente allora, una volta sola; se la rete manca di nuovo la riga si svuota',
+       visti == ['Centro Nord non manda dalle 10:30', '', vecchi, '', '', vecchi], visti)
+    pulita(p1, visto, 'senza_rete, a pagina sveglia')
+    # il telefono ripreso in mano alle 15:00: la prima lettura non riesce, e un momento dopo la rete torna
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.evaluate(zitta)
+    buste['direzione-oggi.json'] = None
+    p1.clock.set_system_time(ore(15))
+    visti = [p1.evaluate(si_vede, True)]
+    finito(p1)
+    controlla_ritardi(p1, 'senza_rete: al risveglio nessuno è fermo finché non si riesce a leggere', **nord_vecchi)
+    manda(buste, due('11T15:00', '11T15:30'))
+    visti.append(p1.evaluate(torna))
+    finito(p1)
+    controlla_ritardi(p1, 'torna_la_rete: i dati nuovi arrivano subito', ora='dati delle 15:00')
+    visti.append(testo_di(p1, '#detto'))
+    ok('torna_la_rete: al risveglio chi ascolta non sente di nessuno che non manda', visti == [True, True, ''], visti)
+    pulita(p1, visto, 'senza_rete, al risveglio')
+    for i, nome in enumerate(('direzione-oggi.json', 'direzione-storico.json')):
+        p1, visto, buste = pagina_alle(ore(10, 31), due())
+        visti = [p1.evaluate(torna)]
+        buste[nome] = None
+        p1.click('#aggiorna')
+        finito(p1)
+        manda(buste, due())
+        visti.append(p1.evaluate(torna))
+        finito(p1)
+        visti += [p1.evaluate(torna), letture(visto)]
+        ok('torna_la_rete: si rilegge subito, una volta sola, il file che non si era letto (%s), e solo quello; con le '
+           'letture a posto niente' % nome, visti == [False, True, False, [3 - i, 2 + i]], visti)
+        pulita(p1, visto, 'torna_la_rete, ' + nome)
 
     # --------------------------------------------------------------------------------------------------- tabelle_aperte
     aperte = """() => [[...document.querySelectorAll('details')].map(d => d.open),
@@ -4639,7 +4907,7 @@ with sync_playwright() as p:
     nuovo = json.loads(json.dumps(dict(storico_11, creato='2026-12-11T10:32')))
     nuovo['strutture'][0]['periodi']['mese']['minuti_occupati'] += 200
     manda(buste, due(), nuovo)
-    vai_alle(p1, ore(9, 33, sabato))
+    vai_alle(p1, ore(9, 41, sabato))
     visti = [p1.evaluate(fermo)]
     finisci(p1)
     visti.append(p1.evaluate(fermo))
