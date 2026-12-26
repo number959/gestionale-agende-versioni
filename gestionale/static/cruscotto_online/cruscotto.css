@@ -34,22 +34,24 @@
 :root {
   color-scheme: light;
   --fondo: #F3F6FA; --superficie: #FFFFFF; --menu: #F8FAFD; --incasso: #EEF2F8; --chiuso: #ECEFF3;
-  --testo: #12244A; --medio: #38455A; --tenue: #5B687C; --riga: #E3E9F4;
+  --testo: #12244A; --medio: #38455A; --tenue: #5B687C; --riga: #E3E9F4; --riga-campo: #B3BDCB;
   --blu: #1C4184; --blu-premuto: #14294F; --tinta: #E7EEF8; --blu-testo: #1C4184; --su-pieno: #FFFFFF;
   --bene: #1B5E20; --bene-fondo: #DFEBDA; --verde: #2E7D32; --male: #B3261E; --male-fondo: #FCE9E7;
   --errore: #8A1C16; --errore-fondo: #FCE9E7; --sabbia: #7A5412; --sabbia-fondo: #F3EEDF;
   --caldo-1: #EEF2F8; --caldo-2: #DDE6F4; --caldo-3: #C9D7EE; --caldo-4: #B4C7E6;
+  --linea: #1C4184; --passato: #6275A1;
   --ombra: 0 1px 2px rgba(18, 36, 74, .04);
 }
 @media screen {
   :root[data-aspetto="scuro"] {
     color-scheme: dark;
     --fondo: #141A21; --superficie: #1C242D; --menu: #181F27; --incasso: #222B35; --chiuso: #2A343F;
-    --testo: #E1E7ED; --medio: #C3CDD7; --tenue: #9AA8B4; --riga: #2E3843;
+    --testo: #E1E7ED; --medio: #C3CDD7; --tenue: #9AA8B4; --riga: #2E3843; --riga-campo: #45525F;
     --blu: #3A62AD; --blu-premuto: #2F5090; --tinta: #26344B; --blu-testo: #A5BDE8;
     --bene: #B5EAB9; --bene-fondo: #2A3E22; --verde: #5FAE64; --male: #E8A8A5; --male-fondo: #3A2624;
     --errore: #E8A8A5; --errore-fondo: #322523; --sabbia: #EAD3AC; --sabbia-fondo: #3B3729;
     --caldo-1: #222B35; --caldo-2: #26344B; --caldo-3: #2D4163; --caldo-4: #35507D;
+    --linea: #A5BDE8; --passato: #7E92BE;
     --ombra: 0 1px 2px rgba(0, 0, 0, .35);
   }
 }
@@ -145,10 +147,126 @@ h1 { font: 500 36px/42px Manrope, Inter, sans-serif; letter-spacing: -.02em; }
   white-space: nowrap;
 }
 .striscia .riga-crescita { flex-wrap: wrap; row-gap: 0; }      /* «su mercoledì scorso» va sotto, dove non ci sta */
-.numeri { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 8px; }
-.numero { position: relative; min-width: 0; padding: 10px 10px 10px 16px; }
+
+/* ---- i numeri che comandano la linea: si preme un numero, la luce ci scivola sotto e la linea cambia forma */
+.invito { padding: 14px 24px 0; font-size: 13px; color: var(--tenue); }
+.numeri {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 8px;
+}
+.numero {               /* in colonna: un bottone mette al centro quello che ha dentro */
+  position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start;
+  min-width: 0; padding: 10px 10px 10px 16px; border: 0; border-radius: 12px; background: none; text-align: left;
+}
+.numero:hover:not([aria-pressed="true"]) .cosa {
+  color: var(--blu-testo); text-decoration: underline; text-underline-offset: 3px;
+}
+.numero[aria-pressed="true"] .cosa { color: var(--blu-testo); }
+.numero[aria-pressed="true"] .c.piena.poco { background: var(--superficie); }
 .numero + .numero::before {
   content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--riga);
+  transition: opacity .2s;
+}
+.numero[aria-pressed="true"]::before, .numero[aria-pressed="true"] + .numero::before { opacity: 0; }
+.luce {
+  position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--tinta);
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .32s, height .32s;
+}
+
+/* ---- la linea della crescita: quest'anno in blu, un anno prima piu' chiara; in mezzo, verde se e' meglio e rosso se
+   e' peggio */
+.andamento { padding: 0 20px 14px; border-top: 1px solid var(--riga); }
+.andamento .testa { padding: 16px 0 4px; }
+.linea { position: relative; touch-action: pan-y; border-radius: 12px; }
+.linea svg, svg.filo { display: block; overflow: visible; }
+.linea svg { position: absolute; left: 0; top: 0; }
+.assi line { stroke: var(--riga); stroke-width: 1; }
+.assi text { fill: var(--tenue); font: 400 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.assi .qui { fill: var(--testo); font-weight: 600; }
+.assi g { animation: appare .35s both; }
+.tracce .ora, .tracce .prima { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tracce .ora { stroke: var(--linea); stroke-width: 3; transition: opacity .25s; }
+.tracce .prima { stroke: var(--passato); stroke-width: 2; }
+.filo .ora { stroke-width: 2; }
+.filo .prima { stroke-width: 1.5; }
+.tracce .piu { fill: var(--verde); opacity: .28; }
+.tracce .meno { fill: var(--male); opacity: .24; }
+.tracce.rovescio .piu { fill: var(--male); opacity: .24; }
+.tracce.rovescio .meno { fill: var(--verde); opacity: .28; }
+.velo-su { stop-color: var(--linea); stop-opacity: .07; }
+.velo-giu { stop-color: var(--linea); stop-opacity: 0; }
+.nasce .ora { opacity: 0; }
+.scopri { animation: scopri .5s cubic-bezier(.45, .05, .25, 1) both; }
+.compare { animation: appare .3s both; }
+.scopri ~ .punto, .scopri ~ .fine { animation: appare .25s .3s both; }
+.punto {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border: 2px solid var(--superficie);
+  border-radius: 50%; background: var(--linea); pointer-events: none;
+}
+.punto.prima { background: var(--passato); }
+.punto.segno { opacity: 0; }
+.fine {                 /* niente transizioni: i due numeri vanno subito al loro posto */
+  position: absolute; left: 0; top: -17px; font-size: 12px; line-height: 15px; color: var(--tenue);
+  white-space: nowrap; pointer-events: none;
+}
+.fine b { display: block; font: 700 16px/19px Manrope, Inter, sans-serif; color: var(--testo); }
+.fine.prima b { font-weight: 600; font-size: 14px; color: var(--medio); }
+.mira {
+  position: absolute; left: 0; top: 0; width: 1px; background: var(--riga-campo); opacity: 0; pointer-events: none;
+}
+.cartello {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 226px; padding: 10px 12px; border: 1px solid var(--riga);
+  border-radius: 12px; background: var(--superficie); box-shadow: 0 6px 20px rgba(18, 36, 74, .13);
+  font-size: 12.5px; line-height: 18px; color: var(--tenue); opacity: 0; pointer-events: none;
+}
+.cartello h3 { margin: 0 0 4px; font: 600 13px/18px Inter, sans-serif; color: var(--testo); }
+.cartello div { display: flex; align-items: baseline; gap: 8px; }
+.cartello div::before {
+  content: ''; flex: none; align-self: center; width: 14px; height: 3px; border-radius: 2px;
+  background: var(--linea);
+}
+.cartello div.prima::before { background: var(--passato); }
+.cartello b {
+  font: 700 15px/20px Manrope, Inter, sans-serif; color: var(--testo); font-variant-numeric: tabular-nums;
+}
+.cartello .prima b { font-weight: 600; font-size: 13.5px; color: var(--medio); }
+.cartello .riga-crescita { min-height: 0; margin: 2px 0 0; }
+.cartello .c i { animation: none; }
+.cartello small { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; }
+.segue .mira, .segue .cartello, .segue .punto.segno {
+  opacity: 1; transition: transform .11s ease-out, opacity .12s;
+}
+.crescita .filo { margin-top: 6px; }
+thead th small { display: block; font-size: 12px; line-height: 16px; }
+
+/* ---- il movimento: breve, una volta sola, mai se chi guarda ha chiesto di no */
+@keyframes entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes appare { from { opacity: 0; } }
+@keyframes scopri {
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to { clip-path: inset(-12px -12px -12px -12px); }
+}
+@keyframes cresce { from { transform: scaleX(0); } }
+@keyframes sale { from { opacity: 0; transform: translateY(6px); } }
+@keyframes scende { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes battito {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 45%, transparent); }
+  to { box-shadow: 0 0 0 7px transparent; }
+}
+.stato.vivo::before { animation: battito 1.5s 3 ease-out; }     /* quando si apre Oggi */
+.prima-volta > * { animation: entra .5s cubic-bezier(.2, .8, .2, 1) both; }
+.prima-volta > :nth-child(2) { animation-delay: .07s; }
+.prima-volta > :nth-child(3) { animation-delay: .14s; }
+.prima-volta > :nth-child(n + 4) { animation-delay: .21s; }
+.barra i { transform-origin: left; animation: cresce .7s .1s cubic-bezier(.2, .8, .2, 1) both; }
+.c i { animation: sale .35s .35s both; }
+.c.giu i { animation-name: scende; }
+.prima-volta .c i { animation-delay: .55s; }
+/* dopo la prima apertura si muovono solo le frecce dei numeri che comandano la linea */
+.vista:not(.prima-volta) .scheda:not(.crescente) .c i { animation: none; }
+.voce, .bottone, .quadro, .apri, tbody tr > * { transition: background-color .15s, color .15s; }
+.ferma, .ferma :not(.nuova) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* ---- i messaggi: al posto dei numeri, o sopra */
@@ -195,7 +313,6 @@ tbody td[colspan] { text-align: left; }       /* perche' una struttura non ha i 
 .crescita th:first-child, .crescita td:first-child { padding-left: 20px; }
 .crescita tr > :last-child { padding-right: 18px; }
 .crescita .c.piena { padding: 0 8px; }
-.crescita tbody th { min-width: 176px; }
 .crescita tbody th, .crescita tbody td { vertical-align: top; }
 .crescita tbody td.v, .crescita tbody th { padding-top: 12px; }
 .crescita tbody .c:not(.piena), .crescita .manca { padding-top: 3px; }
@@ -308,6 +425,7 @@ noscript { display: block; padding: 16px; }
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px;
 }
 .schede-strutture .testa { justify-content: space-between; }
+.schede-strutture .testa .filo { margin: 2px 0; }
 .schede-strutture tbody td, .schede-strutture tbody th { padding: 8px 6px; }
 .schede-strutture thead th { padding: 6px; }
 .schede-strutture th:first-child { padding-left: 16px; }
@@ -351,12 +469,30 @@ noscript { display: block; padding: 16px; }
   .grande { grid-column: 1; grid-row: 2; font-size: 28px; line-height: 34px; }
   .riga-crescita { grid-column: 2; justify-content: flex-end; }
   .riga-crescita span:last-child { order: -1; }
+  .scheda.crescente { display: flex; flex-direction: column; }
+  .crescente .andamento { order: -1; border-top: 0; border-bottom: 1px solid var(--riga); }
+  .invito { padding: 10px 16px 0; }
   .numeri { display: block; padding: 6px; }
   .numero {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 9px 10px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: normal;
+    gap: 0 12px; width: 100%; padding: 9px 10px;
   }
   .numero + .numero::before { left: 10px; right: 10px; top: 0; bottom: auto; width: auto; height: 1px; }
   .numero .grande { font-size: 26px; line-height: 32px; }
+  .andamento { padding: 0 14px 10px; }
+  .andamento .testa { padding: 12px 2px 4px; min-height: 78px; align-content: flex-start; }
+  .andamento:has(.segue) .testa { visibility: hidden; }
+  .cartello {             /* sopra la linea, al posto del titolo, dove il dito non lo copre */
+    top: auto; left: -6px; right: -6px; bottom: 100%; width: auto; padding: 8px 10px; display: flex; flex-wrap: wrap;
+    align-items: baseline; column-gap: 10px; box-shadow: 0 2px 8px rgba(18, 36, 74, .1);
+  }
+  .cartello h3 { flex: 1 0 auto; margin: 0; }
+  .cartello .riga-crescita { margin: 0; }
+  .cartello::before { content: ''; order: 1; flex: 1 0 100%; }
+  .cartello small span { display: none; }
+  .cartello div { order: 2; gap: 6px; white-space: nowrap; }
+  .cartello div::before { width: 10px; }
+  .cartello small { order: 3; flex: 1 0 100%; margin-top: 2px; }
   .vista { gap: 12px; }
   .pagina { padding: 14px 12px 20px; gap: 12px; }
   .testata { padding: 2px 4px 0; }
@@ -376,6 +512,7 @@ noscript { display: block; padding: 16px; }
   .giorni { padding: 0 10px 12px; }
   .altro .barra { width: 48px; }
   td .c { font-size: 12px; }
+  .nota { padding: 10px 16px 12px; }
   .avviso { padding: 12px 16px; }
   .come-si-contano { padding: 0 4px; }
   .come-si-contano dl { grid-template-columns: minmax(0, 1fr); }
@@ -394,11 +531,12 @@ noscript { display: block; padding: 16px; }
   .basso .voce[aria-current] svg { background: var(--tinta); }
 }
 
-/* ---- su carta: solo la vista; una riga di tabella non si spezza fra due fogli, un titolo non resta solo in fondo */
+/* ---- su carta: solo la vista; la linea e una riga di tabella non si spezzano fra due fogli, un titolo non resta
+   solo in fondo */
 @media print {
   .lato, .alto, .telefono, .basso { display: none !important; }
   .cornice { display: block; }
   body { padding: 0; }
-  tr { break-inside: avoid; }
+  .andamento, tr { break-inside: avoid; }
   .testa, .blocco { break-after: avoid; }
 }
