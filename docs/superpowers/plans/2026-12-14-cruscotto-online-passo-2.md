@@ -22,7 +22,7 @@ script `prove_*.py`, un GitHub finto in HTTPS su 127.0.0.1 e Playwright.
 **Progetto:** `docs/superpowers/specs/2026-12-13-cruscotto-fhir-design.md` con la nota in cima (la prima versione ha
 solo i numeri del nostro programma) e il piano del passo 1 (`2026-12-13-cruscotto-online-passo-1.md`: «Fuori da questo
 passo» e le decisioni R1–R12). La busta, il trasporto e i ritmi sono decisi qui, nelle sezioni Formati e Testi e nelle
-decisioni D1–D26 in fondo. Da quel progetto **non** si fanno: buste a chiave pubblica, timbri, elenco firmato, pubblico
+decisioni D1–D27 in fondo. Da quel progetto **non** si fanno: buste a chiave pubblica, timbri, elenco firmato, pubblico
 Prova, FHIR, kit.
 
 ## Vincoli di tutto il lavoro
@@ -145,8 +145,8 @@ CHIAVI_ILLEGGIBILI = ("Le chiavi del cruscotto non si leggono su questo PC o con
 PERMESSO_ILLEGGIBILE = ("Il permesso del cruscotto non si legge su questo PC o con questo utente di Windows: incollane "
                         "uno nuovo in Configura → Cruscotto online.")
 # cruscotto_invio.py
-PERMESSO_RIFIUTATO = ("GitHub non accetta il permesso: chiedi a Giovanni un permesso nuovo. Se il permesso è nuovo, "
-                      "Giovanni deve ancora approvarlo.")
+PERMESSO_RIFIUTATO = ("GitHub non accetta il permesso, o il nome dell'organizzazione è sbagliato: controlla il nome, o "
+                      "chiedi a Giovanni un permesso nuovo. Se il permesso è nuovo, Giovanni deve ancora approvarlo.")
 SPAZIO_VUOTO = "Lo spazio dei dati su GitHub è vuoto: va creato con «Add a README». Avvisa Giovanni."
 RIFIUTA = "GitHub rifiuta il caricamento nello spazio dei dati: avvisa Giovanni."
 OROLOGIO = "L'orologio di questo PC è sbagliato di %d minuti."
@@ -158,9 +158,11 @@ CERTIFICATO = "il certificato di GitHub non è valido: %s"          # %s = comun
 CONTROLLI = "Un pacchetto non è partito perché non ha passato i controlli. Avvisa Giovanni."
 SCADE = "Il permesso scade il %s: chiedi a Giovanni quello nuovo."    # %s = GG/MM/AAAA
 GUASTO = "Il cruscotto ha avuto un errore del programma: avvisa Giovanni."
+DA_UNA_COPIA = ("il database è stato rimesso da una copia, o riparato. Se dopo quella copia hai cambiato una chiave, "
+                "cambiala di nuovo; poi premi «Accendi».")
 README = "Dati del cruscotto del gruppo, chiusi a chiave: si leggono solo con il collegamento giusto.\n"
 # lo stato (cruscotto_invio.stato); %s di un'ora = «10:30» se è di oggi, «10:30 del 10/12» se no
-NON_TOLTI = "Spento, ma i dati sono ancora su internet: %s"
+NON_TOLTI = "Spento, ma non sono riuscito a togliere i dati da internet: %s"
 TOGLIERE = "Spento: tolgo i dati da internet appena GitHub risponde."
 SPENTO_ERRORE = "Spento: %s"
 SPENTO = "Spento: non manda niente."
@@ -1042,12 +1044,25 @@ Decise:
   database. Se sbagliata: qualche cartella in più fra i file temporanei.
 - Su Windows si prova all'unione o al passo 3. Perché: il ramo è fuori dalle prove automatiche apposta. Se sbagliata:
   un guasto solo di Windows si vede più tardi.
+- (dalla rilettura finale, 26/12/2026) Una copia di sicurezza rimessa non riporta indietro il cruscotto, come gli
+  accessi dagli altri PC; dopo una riparazione, o su un PC nuovo, com'era non si sa e il cruscotto si spegne. Perché: la
+  chiave cambiata tornava valida, e i dati tolti da internet ripartivano. Se sbagliata: dopo una riparazione va riacceso.
+- (idem) Gli invii hanno un autore fisso, «Cruscotto». Perché: senza, GitHub ci scrive il nome e l'email di chi ha creato
+  il permesso, e il progetto dei dati è pubblico. Se sbagliata: niente, il resto dell'invio non cambia.
+- (idem) Il certificato di GitHub non valido ferma gli invii e va fra le notifiche; prima era un errore che passa da
+  solo. Perché: di solito è un antivirus che controlla la rete, e nessuno lo diceva. Se sbagliata: un avviso in più.
+- (idem) Mentre si stampa la pagina toglie la chiave dal suo indirizzo, e dopo la rimette. Perché: Chrome e Firefox
+  scrivono l'indirizzo su ogni foglio, anche nei PDF. Se sbagliata: con un browser che non dice quando ha finito, la
+  chiave torna solo alla prima scelta, e chi prima ricarica deve riaprire il collegamento.
+- (idem) «I primi numeri arrivano» dice il giorno del prossimo invio, non più «domani»: domani può essere festa.
 
 Rimandate e non fatte, oltre a quelle di *Cose aperte* nel `PASSAGGIO_DI_CONSEGNE.md`:
 
-- `LICENZE.txt`: le parti in Rust di `cryptography` sono openssl-sys e pem (MIT), asn1 e asn1_derive (BSD-3-Clause) e
-  una parte Unicode-3.0; da guardare anche l'anno di pycparser;
 - lo storico letto dalla pagina sul PC: se in clinica ci mette più di 10 secondi, dare 90 secondi solo a lui;
+- se GitHub risponde per sbaglio «non c'è» (404) i numeri buoni spariscono fino alla lettura dopo, due minuti: la pagina
+  non sa distinguerlo da «Togli i dati da internet»;
+- di una struttura che usa solo la sala operatoria la pagina dice «non ha aperto»: sono gli ambulatori;
+- se l'ultimo invio della sera non riesce, fino al mattino *Configura* scrive «riprovo tra poco»;
 - sul GitHub vero: un'organizzazione con le maiuscole, la data in cui scade il permesso, il ramo riscritto a ogni invio.
   `raw` tiene ogni file per 5 minuti (visto il 25/12 su un file pubblico): un invio si può vedere con quel ritardo;
 - `prove_15.py`, `i_thread`: guarda l'esito prima che il lavoro in sottofondo lo scriva, e con il PC carico qualche

@@ -1861,7 +1861,7 @@ cambia in fondo al menu. «Come si contano», in fondo alla pagina, spiega ogni 
 anno prima. *Mese scorso*, che è finito: con tutto il mese prima e con lo stesso mese di un anno prima.
 
 Verde è meglio, rosso è peggio, grigio cambia poco. Il colore guarda la media per giorno aperto: un mese con meno giorni
-di lavoro può avere un −7% in grigio.
+di lavoro può avere un −7% in grigio, e la frase in alto dice «con meno giorni aperti cala Centro Nord».
 
 - **«—»**: manca un confronto giusto. Nei giorni con cui si confronta la struttura non lavorava ancora con il programma,
   o aveva cominciato a metà mese, o era chiusa; oppure quel numero era zero. Tutte le strutture insieme si confrontano
@@ -1928,7 +1928,7 @@ sono nella sezione 9 del progetto `2026-12-13-cruscotto-fhir-design.md`).
 - **Mostra il collegamento**, dopo il primo invio riuscito, dà l'indirizzo con la chiave dentro e il suo QR. I
   collegamenti sono due, ognuno con il suo pulsante: quello della **Direzione** mostra anche gli incassi, quello del
   **Reparto** no. Chi ne ha uno vede i numeri: si dà solo di persona, mai per email o chat; anche la foto del QR è una
-  chiave.
+  chiave. Su un foglio stampato dalla pagina la chiave non c'è.
 - **Cambia la chiave**, se un collegamento è in mano a chi non deve averlo: quello di prima non apre più i dati nuovi
   (chi ha tenuto una copia di quelli vecchi li apre ancora). A chi lo usava e può vedere i numeri si dà quello nuovo, di
   persona.
@@ -1938,6 +1938,9 @@ sono nella sezione 9 del progetto `2026-12-13-cruscotto-fhir-design.md`).
   ci sia «dati tolti da internet»: se no restano in quella di prima.
 - Il permesso e le chiavi si leggono solo su quel PC e con quell'utente di Windows: altrove si incolla un permesso nuovo
   e si cambiano le chiavi.
+- Una **copia di sicurezza rimessa** (dalla 1.12.11) non cambia il cruscotto: chiavi, permesso e accensione restano quelli
+  di adesso, se no una chiave appena cambiata tornerebbe a funzionare e i dati tolti da internet ripartirebbero. Dopo
+  una riparazione del database, o su un PC dove il cruscotto non c'era ancora, com'era non si sa: si spegne e lo dice.
 - Un errore che ferma gli invii e, da acceso, il permesso che scade entro 30 giorni si vedono anche nelle notifiche.
 
 **Sul PC del programma**, e solo lì, la stessa pagina si apre anche a cruscotto spento:

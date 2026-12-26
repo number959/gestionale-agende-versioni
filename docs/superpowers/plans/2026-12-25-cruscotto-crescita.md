@@ -227,7 +227,8 @@ Le regole, oltre al progetto e alla pagina di prova:
   aperti nel periodo, mentre altre erano aperte, vale come se mancasse: «—», e al posto di quelle righe «Centro Nord in questo
   periodo non ha aperto: tutte insieme non si confrontano.»
 - **Frase.** «178 visite e 17.350 € in più di un anno fa.» (Reparto, o senza gli incassi del confronto: solo le visite; con
-  differenza 0 «Le stesse visite di un anno fa.»), poi chi cresce, chi cala, chi resta quasi uguale, poi il confronto con il
+  differenza 0 «Le stesse visite di un anno fa.»), poi chi cresce, chi cala, chi resta quasi uguale (chi cambia dal 2% in su
+  solo perché cambiano i giorni aperti: «con meno giorni aperti cala Centro Nord»), poi il confronto con il
   periodo prima, con i giorni aperti in più o in meno. Senza un anno fa si parte dal periodo prima; senza nessuno dei due
   niente frase.
 - **Da segnare.** Sotto la frase, nota sabbia (`#F3EEDF`, `#7A5412`; scuro `#3B3729`, `#EAD3AC`) quando `da_segnare` è almeno
@@ -425,7 +426,7 @@ Decise da chi coordina sui rilievi dei revisori, per l'albero unito. Dove dicono
     segnare i pagamenti dopo «non segnava ancora i pagamenti: negli incassi non c'è».
 15. **Su carta**, al posto della regola 3: da `beforeprint` ad `afterprint` ogni disegno è quello della carta, a 670 px e fermo,
     anche con numeri nuovi; la finestra che cambia non ridisegna, una scelta finisce la stampa, e dopo si torna all'altezza
-    dov'era la pagina.
+    dov'era la pagina. Su Pages intanto l'indirizzo, che il browser può scrivere su ogni foglio, è senza la chiave.
 16. **Il fuoco** che non trova il suo comando (nelle schede strette i nomi non si premono) va sul titolo, e torna al comando
     quando c'è di nuovo.
 
