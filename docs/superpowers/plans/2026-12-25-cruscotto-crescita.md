@@ -307,12 +307,16 @@ prova (`muovi`, `cheScorre`, `LINEE`, `punti`, `intero`, `stesse`, `confrontabil
 riscrive:
 - **Punti.** Gli ultimi 13 mesi fino a quello del periodo scelto; in Settimana e Settimana scorsa, e in tutte le viste quando
   il gruppo ha meno di 6 mesi, le settimane fino a quella del periodo. Per il gruppo un punto è la somma delle strutture che
-  ce l'hanno. L'anno prima di un mese chiuso c'è solo se i due mesi sono interi e, per il gruppo, con le stesse strutture
-  aperte; quello del mese in corso è `periodi.mese.anno`.
+  ce l'hanno; se è anche un periodo (il mese in corso, quello scorso, la settimana scorsa) ha i numeri della striscia. Una
+  struttura da sola si conta da quando ha cominciato. Il titolo del cartello ha i giorni del suo numero: «14–17 dicembre
+  2026», «Novembre 2026, dal 16». L'anno prima di un mese chiuso c'è solo se i due mesi sono interi e, per il gruppo, con le
+  stesse strutture aperte; quello del mese in corso è `periodi.mese.anno`.
 - **Valori.** Visite e incassi divisi per i giorni aperti; le percentuali come sono. Un punto con 0 giorni aperti non ha
   valore: la linea si interrompe e riprende, un punto da solo fra due buchi si vede come un pallino, il cartello dice «nessun
   giorno aperto» e, se è l'ultimo, al posto del numero c'è «chiuso». Senza nemmeno un punto la linea non c'è: «Per questo
-  periodo non ci sono ancora numeri.» Un numero che manca con dei giorni aperti è un buco anche lui: «nessun numero» e «—».
+  periodo non ci sono ancora numeri.» o, se la striscia ne ha (si è cominciato a metà settimana), «La linea comincia con la
+  prima settimana intera.» Un numero che manca con dei giorni aperti è un buco anche lui: «nessun numero» e «—». Gli incassi
+  del gruppo sono di chi segna i pagamenti, come nella striscia.
 - **La striscia** diventa di bottoni con `aria-pressed`. Reparto: tre, e «incasso» non è una misura.
 - **Il cartello** e i valori per chi ascolta (`role="slider"`, `aria-valuetext`) dicono le stesse cose.
 - **Un movimento per posto:** quello nuovo ferma quello di prima e parte da quello che si vede. Senza movimento
@@ -320,7 +324,8 @@ riscrive:
   scrive subito l'ultimo valore. La «prima apertura» è il primo disegno con i numeri, non quello dei messaggi di attesa.
 - **Il cartello misura se stesso** per stare in basso: prima di misurarlo, i due numeri in fondo devono avere già il loro posto,
   se no scivolano dall'angolo (`.fine` non ha transizioni).
-- La vista rifatta con gli stessi numeri non si muove.
+- La vista rifatta con gli stessi numeri non si muove, e un cartello aperto resta aperto. In Oggi nemmeno i numeri nuovi fanno
+  ricrescere le barre; una voce o una struttura già scelta, premuta di nuovo, non ridisegna.
 
 - [ ] **Passo 1: le prove che falliscono.** Con pacchetti inventati e l'orologio di `pg.clock`:
   - `linea_come_i_dati`: nei quattro periodi, per il gruppo e per ogni struttura, nelle quattro misure, ogni punto (letto dal
@@ -334,8 +339,8 @@ riscrive:
   - `movimento_fermo`: con `reduced_motion='reduce'` i numeri giusti ci sono al primo disegno e niente si muove; una lettura
     nuova con gli stessi dati non cambia né muove niente; nemmeno la finestra che cambia durante l'apertura, l'aspetto e la
     stampa; scelta una struttura, le frecce delle tabelle restano ferme;
-  - `linea_colori`: da visite a non presentati il verde e il rosso non si scambiano prima che le linee siano quasi arrivate; da
-    Mese a Mese scorso la linea nuova è subito al suo posto;
+  - `linea_colori`: da visite a non presentati il verde e il rosso si scambiano a sei decimi della strada, non prima; da Mese a
+    Mese scorso la linea nuova è subito al suo posto;
   - `due_percentuali`: in Mese scorso, con giorni aperti diversi, il cartello dice «a parità di giorni» e le tabelle no;
   - `cartello`: a ogni punto, a 360, 390, 768, 1280 e 1920 px, sta dentro la scheda, e sul telefono non copre la linea; col dito
     resta finché non si tocca altrove; col mouse fuori torna l'ultimo punto;
@@ -408,6 +413,21 @@ Decise da chi coordina sui rilievi dei revisori, per l'albero unito. Dove dicono
    dice chi non li segna, o da poco. Chi non li ha mai segnati ha «—», non «0 €».
 9. **Le righe dei mesi** che sono anche un periodo (quello in corso e quello scorso) hanno gli stessi numeri della striscia.
 10. Senza giorni la scheda «Giorno per giorno» non c'è, e senza righe non c'è «I numeri di ogni giorno».
+11. **Chi in un periodo non ha aperto non fa crescere il gruppo.** I suoi numeri (un bonifico, dei disdetti, degli
+    interventi) restano nel totale, ma quella misura nel confronto è «—», anche nei mesi e nella linea. Per gli incassi una riga
+    lo dice: «Gli incassi non si confrontano: Centro Sud in questo periodo non ha aperto, ma ne ha.»
+12. **Chi usa solo la sala operatoria** conta per i suoi interventi, con 0 giorni aperti, e non toglie alle altre il confronto
+    delle visite.
+13. **La linea di una struttura sola** prende gli incassi dal periodo, quando il blocco del mese o della settimana non li ha
+    ancora.
+14. **Chi manca.** La frase corta del Compito 2 («… non ha aperto: tutte insieme non si confrontano.») c'è solo se è l'unico
+    motivo di tutti e due i confronti che mancano; se no una frase per confronto, con tutte quelle che mancano. Chi comincia a
+    segnare i pagamenti dopo «non segnava ancora i pagamenti: negli incassi non c'è».
+15. **Su carta**, al posto della regola 3: da `beforeprint` ad `afterprint` ogni disegno è quello della carta, a 670 px e fermo,
+    anche con numeri nuovi; la finestra che cambia non ridisegna, una scelta finisce la stampa, e dopo si torna all'altezza
+    dov'era la pagina.
+16. **Il fuoco** che non trova il suo comando (nelle schede strette i nomi non si premono) va sul titolo, e torna al comando
+    quando c'è di nuovo.
 
 ### Compito 5: ritmo, ritardi, giornata finita, ultimo visto; documenti
 
@@ -424,6 +444,24 @@ sue prove, con queste differenze per la pagina nuova.
   tutte. Le parole accanto non cambiano: il colore non è mai da solo.
 - **Storico non di oggi:** lo dicono già le parole in alto («dati fino al 16/12»), con il punto sabbia; il finale «, storico
   non di oggi» nei titoli non serve.
+- **Dopo le revisioni (26/12/2026)**, in più o al posto delle regole del Compito 7:
+  - regola 2, i dati di un altro giorno: se quel giorno la struttura aveva finito, o non mandava, le manca al più l'ultimo
+    invio, che parte fino a mezz'ora dopo la chiusura, a PC magari già spento. Allora si aspetta il primo invio del giorno in
+    cui si manda di nuovo: il `prossimo` dello storico dello stesso giorno o, con uno storico più nuovo, il suo `creato`; se
+    lo storico non c'è ancora, nessuna ora e nessun ritardo. Così la notte e la domenica non sono rosse (D24);
+  - il risveglio: con i dati in ritardo e una lettura che doveva essere cominciata da più di un minuto (il telefono spento, il
+    PC sospeso), in Oggi c'è «carico i dati…» finché la lettura non finisce; nei periodi restano i numeri con la loro data,
+    senza la nota «fermi». La pagina guarda che ore sono un secondo dopo l'inizio di ogni lettura, senza aspettarne la fine;
+  - chi non riesce a leggere non dice «ferma»: niente nota rossa e niente annuncio, la pastiglia dice «dati delle 10:30» e la
+    riga piccola «(senza Centro Nord: dati vecchi)»;
+  - il ritmo: lo storico riletto uguale (con «Aggiorna») aspetta il suo prossimo invio; con un'ora nel futuro si rilegge
+    ogni 2 minuti; passate due ore dal prossimo invio ogni 10 minuti e non ogni 2, perché GitHub ha un limite che non dice
+    quale; subito quando torna la rete dopo una lettura non riuscita (se si sta leggendo, appena finito), e quando
+    l'orologio torna indietro;
+  - una copia più vecchia di quella già vista, anche in un'altra scheda del browser, non cancella i numeri che si vedono:
+    nemmeno allora si dice «ferma», e si riprova dopo 2 minuti;
+  - la pastiglia c'è anche in «I prossimi giorni»; «Giorno per giorno» in Oggi dice se conta anche chi oggi è fuori dai totali;
+    la riga per chi ascolta si svuota quando il ritardo finisce.
 - **La vista si rifà solo se cambia**, e i `details` aperti restano aperti: qui sono «I numeri di ogni giorno» e «Come si
   contano». `.scorre` non c'è più: le tabelle non sono mai tagliate. Il contrasto è già del Compito 2.
 - **Documenti:** nei due `LEGGIMI.md` la pagina com'è adesso (viste, crescita e quando non c'è, aspetto, ritardi), al posto

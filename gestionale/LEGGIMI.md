@@ -1805,7 +1805,8 @@ di lavoro può avere un −7% in grigio.
   o aveva cominciato a metà mese, o era chiusa; oppure quel numero era zero. Tutte le strutture insieme si confrontano
   solo se nei due periodi hanno lavorato le stesse: una riga dice chi manca.
 - **Gli incassi di tutte insieme** sono la somma delle sole strutture che segnano i pagamenti; accanto alle altre c'è
-  «—», non zero.
+  «—», non zero. Se ne ha una che in quel periodo non ha aperto (un bonifico arrivato dopo), sono nel totale ma non si
+  confrontano, e una riga lo dice.
 - **Le visite** sono gli appuntamenti con l'arrivo segnato: se quelli passati non si segnano, sembrano calare. Si
   segnano da *Chiusura* (vedi *La giornata*).
 
@@ -1819,15 +1820,20 @@ lo dice, in *Oggi* con un'etichetta sotto il nome della struttura, o con una not
   ore. I numeri delle 10:30 si vedono, ma non sono nei totali. Si guarda che il PC del programma (uno solo, per tutte le
   strutture) sia acceso e il programma aperto. Poi, su quel PC, si apre *Configura → Cruscotto online*: in alto c'è
   scritto se è spento o che cosa ferma gli invii; il perché degli altri errori è in fondo, in *Ultimi invii*. Sistemato
-  quello, o se non c'è nessun errore, si preme *Manda adesso*.
+  quello, o se non c'è nessun errore, si preme *Manda adesso* e, nella pagina, *Aggiorna*: può volerci qualche minuto.
 - **«dati non validi: non li mostro»** (rosso): i numeri della struttura non passano i controlli della pagina. Non si
   vedono e non sono nei totali. Si avvisa Giovanni.
 - **«giornata finita · ultimi dati delle 20:30»** (grigio): per oggi la struttura non manda più. Se l'ora è mezz'ora
   dopo la chiusura va bene così. Se è prima, il PC è stato spento presto o gli ultimi invii non sono riusciti: quei
   numeri arrivano con il primo invio del prossimo giorno di lavoro, fra i giorni passati.
-- **«nessun dato di oggi»**: oggi non è ancora arrivato niente, e la struttura non è nei totali. Con «primo invio atteso
-  alle 7:30» o «in ritardo» si aspetta; con «ferma dalle 20:30 del 10/12» (il giorno dell'ultimo invio) si fa come per
-  «ferma».
+- **«nessun dato di oggi»**: oggi non è ancora arrivato niente, e la struttura non è nei totali. La notte, la domenica e
+  nei giorni chiusi è normale. Con «primo invio atteso alle 7:30» o «in ritardo» si aspetta; con «ferma dalle 20:30 del
+  10/12» (il giorno dell'ultimo invio) si fa come per «ferma».
+- **«non riesco a leggere i dati: riprovo tra poco»** (rosso): non risponde internet, di solito quello di chi guarda. La
+  pagina riprova da sola e intanto lascia gli ultimi numeri letti. Se la struttura manda non può saperlo: al posto di
+  «ferma» c'è «dati delle 10:30».
+- **«carico i dati…»** al posto dei numeri, quando si riprende in mano il telefono dopo qualche ora: la pagina legge
+  quelli nuovi, e non mostra i vecchi come se fossero buoni.
 - **«settimana e mese fermi a 10/12»**: mancano i numeri dei giorni passati, che partono una volta al giorno. Si fa come
   per «ferma».
 - **«in attesa di dati più nuovi di quelli delle 10:30»**: internet ha dato una copia vecchia. Si aspetta qualche

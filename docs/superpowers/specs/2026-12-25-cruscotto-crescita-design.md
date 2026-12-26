@@ -131,10 +131,11 @@ Breve, una volta sola, e solo se spiega qualcosa: fa vedere da dove si è partit
 - **Quando si cambia** misura, struttura o periodo, linee e numeri si muovono da quello che si vedeva a quello nuovo, in sei
   decimi di secondo. Un cambio fatto mentre qualcosa si muove parte da lì: comunque si prema, si arriva ai numeri giusti. Se i
   mesi non sono gli stessi (da Mese a Mese scorso) la linea nuova compare al suo posto: scivolando direbbe il falso. Il verde e
-  il rosso si scambiano quando le linee sono quasi arrivate, e i due numeri in fondo vanno subito al loro posto.
+  il rosso si scambiano a sei decimi della strada, e i due numeri in fondo vanno subito al loro posto.
 - Le frecce dei quattro numeri salgono o scendono, le barre crescono, il punto dei dati di Oggi batte tre volte, «Aggiorna»
   gira. Le frecce delle tabelle si muovono solo alla prima apertura.
-- Quando la pagina si ridisegna da sola (finestra più larga o più stretta, telefono girato, stampa, aspetto) niente si muove.
+- Quando la pagina si ridisegna da sola (finestra più larga o più stretta, telefono girato, stampa, aspetto) niente si muove, e
+  un cartello aperto resta aperto sullo stesso mese. In Oggi le barre crescono quando si apre, non a ogni lettura.
 - Niente si muove se i dati non sono cambiati, niente si ripete da solo, e chi nel suo dispositivo ha chiesto meno movimento
   (`prefers-reduced-motion`) vede tutto già al suo posto.
 
