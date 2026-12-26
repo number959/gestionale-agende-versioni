@@ -645,12 +645,18 @@ def ripristina():
         flash('Copia non trovata.', 'errore')
         return redirect(url_for('viste.impostazioni'))
     import accessi
+    import cruscotto_invio
     # gli accessi dagli altri PC di adesso (1.12.10): la copia rimessa non li riporta indietro (accessi.rimetti)
     try:
         accessi_prima = accessi.istantanea(s)
     except Exception:
         logging.exception('accessi prima del ripristino')
         accessi_prima = accessi.dal_file()        # il database di adesso non si legge: quelli dell'ultimo cambio
+    try:
+        cruscotto_prima = cruscotto_invio.istantanea(s)     # e nemmeno il cruscotto online (1.12.11)
+    except Exception:
+        logging.exception('cruscotto online prima del ripristino')
+        cruscotto_prima = None
     s.close()
     esito_accessi = None
     with _lucchetto:
@@ -670,6 +676,10 @@ def ripristina():
             esito_accessi = accessi.rimetti(fabbrica, accessi_prima)
         except Exception:
             logging.exception('accessi dopo il ripristino')
+        try:
+            cruscotto_invio.copia_rimessa(fabbrica, cruscotto_prima)
+        except Exception:
+            logging.exception('cruscotto online dopo il ripristino')
     try:
         if not current_app.config.get('TESTING'):
             accessi.applica(current_app._get_current_object(), _sessionmaker())

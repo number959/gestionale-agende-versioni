@@ -1252,6 +1252,10 @@ def e2e():
     vivo.wait(10)
     pdb = os.path.join(dati, 'agende.db')
     aggiungi_pazienti(pdb, 300, 'Esempietti')
+    c = sqlite3.connect(pdb)
+    c.execute("insert or replace into impostazioni values ('cruscotto_acceso', '1')")
+    c.commit()
+    c.close()
     n = conta(pdb, 'pazienti')
     rovina_pagina(pdb, pagine(pdb, 'ix_appuntamenti_inizio')[0])
     e = programma(base, porta)
@@ -1260,6 +1264,12 @@ def e2e():
     assert autoripara.controlla_database(pdb, completo=True)[0] == 'ok'
     eventi_ = [x['testo'] for x in autoripara.eventi(cartella=dati)]
     assert any('danneggiato' in t and 'senza perdere niente' in t for t in eventi_), eventi_
+    # 1.12.11: il cruscotto online acceso si spegne, prima che il suo lavoro cominci (cruscotto_invio.copia_rimessa)
+    c = sqlite3.connect(pdb)
+    acceso, errore = (c.execute('select valore from impostazioni where chiave = ?', (k,)).fetchone()
+                      for k in ('cruscotto_acceso', 'cruscotto_errore'))
+    c.close()
+    assert acceso == ('0',) and 'riparato' in errore[0], (acceso, errore)
     assert conta(pdb, 'pazienti') == n, 'dati persi'
     passi.append('database rovinato riparato alla riapertura')
     # la pagina del programma vero mostra la riparazione
