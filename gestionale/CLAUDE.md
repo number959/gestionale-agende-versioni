@@ -116,8 +116,9 @@ ambulatori: matrice della settimana contro un oracolo minuto per minuto, program
 Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.12.8: la
 pianificazione delle sale operatorie contro un oracolo minuto per minuto, dalla 1.12.9 anche ogni giorno e ogni
 settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono),
-`prove_cruscotto_online.py` (il cruscotto online, passo 1: i pacchetti contro il riepilogo del periodo e la cassa,
-nessun dato personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli indirizzi) e
+`prove_cruscotto_online.py` (il cruscotto online: i pacchetti contro il riepilogo del periodo e la cassa, nessun dato
+personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli orari di invio, gli indirizzi),
+`prove_cruscotto_invio.py` (le buste, le chiavi, l'invio a un GitHub finto, *Configura → Cruscotto online*) e
 `campagna.py` (casi generati con oracoli e
 invarianti). Alcune delle più vecchie escono con codice 0 anche se qualcosa non va: conta la
 riga finale («0 da sistemare»), ed è quella che legge `tutte_le_prove.py`.
@@ -225,8 +226,8 @@ temporanea.
   che cominciano con «=», che altrimenti diventano formule).
 - Riepilogo live (dalla 1.12): tutto in `live.py`; il JSON di `/riepilogo-live.json` contiene solo
   conteggi, orari, stanze e medici, mai un dato di pazienti (`prove_112.py` lo controlla con i nomi
-  inventati): chi aggiunge un campo lo tiene così, perché è il formato del futuro cruscotto su
-  internet. La pagina si rinnova con `fetch` di se stessa ogni minuto; `?schermo=1` toglie il menu.
+  inventati): chi aggiunge un campo lo tiene così. La pagina si rinnova con `fetch` di se stessa
+  ogni minuto; `?schermo=1` toglie il menu.
   Dalla 1.12.2 gli appuntamenti attivi di oggi sono in quattro gruppi che devono sommare al totale
   (`live.stato_visita`: fatto, in corso, da segnare, da fare), anche stanza per stanza: un gruppo
   nuovo si aggiunge lì e in `prove_112.py`, che controlla le somme a dieci ore diverse. Le frasi
@@ -266,14 +267,23 @@ temporanea.
   usano nomi e prezzi inventati. Il prezzo proposto nella prenotazione: convenzione, poi tariffario del medico
   (`prezzi_dei_medici`, chiave `medico:<id>` in `cassa.mappa_tariffe`), poi listino; un pacchetto non vale come prezzo
   della seduta. Un medico o una prestazione usati da un tariffario non si eliminano. `prove_tariffari.py`.
-- Cruscotto online (in costruzione, ramo `lavoro-cruscotto`, passo 1 fatto): i numeri in `cruscotto_online.py`, la
-  pagina in `static/cruscotto_online/`. Nei pacchetti solo i numeri della lista chiusa (lo schema fisso di
-  `controlla_pacchetto`), mai nomi o dati di pazienti, nomi di medici, nomi veri delle stanze, testi liberi; lo storico
-  del Reparto senza nessun incasso. La pagina rifà gli stessi controlli (`CruscottoOnline.controlla`) e disegna solo con
-  `createElement` e `textContent`: mai `innerHTML` e simili, niente da internet, la regola CSP nel `<meta>`. Un numero
-  nuovo si aggiunge nello schema, nella pagina e nei vettori (`strumenti/genera_cruscotto_vettori.py`, poi rilanciato:
-  `strumenti/cruscotto_vettori.json` non si cambia a mano). `prove_cruscotto_online.py` e
-  `prove_cruscotto_online_browser.py`; vedi *Cruscotto online (in costruzione)* nel `LEGGIMI.md`.
+- Cruscotto online (in costruzione, ramo `lavoro-cruscotto`): i pacchetti in `cruscotto_online.py`, le buste e i segreti
+  in `cruscotto_busta.py`, l'invio in `cruscotto_invio.py`, *Configura → Cruscotto online* in `cruscotto_configura.py`,
+  la pagina in `static/cruscotto_online/`. Che cosa fa è nel `LEGGIMI.md`. Le regole:
+  - dal PC escono solo i numeri della lista chiusa, mai nomi di pazienti, medici o stanze né testi liberi. La lista è lo
+    schema di `controlla_pacchetto`, ripetuto uguale nella pagina (`CruscottoOnline.controlla`): un numero nuovo va in
+    tutti e due e nei vettori (`strumenti/genera_cruscotto_vettori.py`, da rilanciare: il JSON mai a mano);
+  - al Reparto mai un incasso, nemmeno la parola o «€»;
+  - il testo dei dati mai come HTML: solo `createElement`, `createElementNS` e `textContent`, mai `innerHTML` e simili;
+    script, stili e caratteri mai da fuori (la regola CSP nel `<meta>`);
+  - nella pagina i conti e la crescita stanno in un posto solo (`insieme`, `numeriDi`, `confronto`, `crescita`); numeri
+    e linee li muove solo `muovi`;
+  - `cryptography` si importa solo in `cruscotto_busta.py`, dentro le funzioni: senza, il programma parte lo stesso;
+  - chiavi, permesso e collegamenti mai in `gestionale.log` o negli errori; nelle prove solo inventati, e mai il GitHub
+    vero;
+  - `nomi_stanze`, e quindi lo storico, prende da sé `LUCCHETTO`, che non è rientrante, e salva: mai chiamarli tenendolo
+    o con modifiche in sospeso.
+  Le prove: `prove_cruscotto_online.py`, `prove_cruscotto_invio.py`, `prove_cruscotto_online_browser.py`.
 - Popup dell'aggiornamento (dalla 1.12.6): `aggiornamenti.popup_aggiornamento` decide, `_popup_aggiornamento.html` lo
   mostra (incluso nei due `base.html`); solo con `installato()`, mai nella dashboard (`live.*`), nelle stampe, nella
   guida e nella pagina degli aggiornamenti. Il pulsante è il POST di «Aggiorna adesso», nient'altro.

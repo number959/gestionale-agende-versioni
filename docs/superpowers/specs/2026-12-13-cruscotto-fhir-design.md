@@ -651,6 +651,13 @@ Codici ufficiali delle strutture, se ci sono, si aggiungeranno come secondo `ide
 
 ## 9 · Riservatezza
 
+**Nella prima versione** (solo i numeri del nostro programma, vedi la nota in cima) lo strumento del gruppo, il pubblico
+Prova, i timbri e l'elenco firmato, di cui si parla qui sotto, non ci sono. Per la riservatezza cambia questo: le chiavi
+dei due collegamenti, Direzione e Reparto, stanno sul PC della clinica, protette da Windows, e chi usa quel PC con
+quell'utente può mostrare i collegamenti; il programma non controlla la pagina pubblicata, e una pagina falsa allo
+stesso indirizzo non si riconosce; le stanze sono «Stanza 1», «Stanza 2»… e il nome non si cambia (decisioni D1, D7 e
+D16 del piano del passo 2).
+
 **9.1 Chi può attaccare.** Si protegge, in ordine: i pazienti (nessun loro dato esce, nemmeno chiuso); i numeri del
 gruppo (solo chi ha il collegamento del suo pubblico); la verità dei numeri (nessuno scrive a nome di una struttura); il
 programma della clinica (non rallenta, nessuna porta); i siti del gruppo e il progetto delle versioni (non si toccano).
@@ -706,6 +713,13 @@ impostazioni e segreti; indirizzo, telefono ed email delle strutture; tariffari;
      incassi di oggi. **Il rischio, detto giusto:** chi ha il collegamento della Direzione e sa chi è venuto in un
      giorno con pochi pagamenti può ricavare quanto ha pagato e, dal prezzo, spesso quale prestazione; anche per metodo
      una settimana può avere un solo pagamento. Giovanni ha deciso che va bene così (domanda 3).
+  8. La crescita (25/12/2026): per ogni struttura escono anche i totali di 25 mesi finiti, del mese in corso e di 13
+     settimane: appuntamenti per stato, minuti di turno e occupati, giorni aperti e, solo per la Direzione, quanto è
+     stato incassato e in quanti pagamenti. Ogni periodo porta anche gli stessi numeri del periodo prima e di un anno
+     prima, stanze comprese; degli incassi solo il totale. **Il rischio che cambia, detto giusto:** chi ha un
+     collegamento vede due anni di totali per mese invece di soli due mesi di giorni, e li trova tutti in una busta
+     sola. Un mese, una settimana o una stanza con pochi appuntamenti o pochi pagamenti può far riconoscere una persona
+     anche un anno o due dopo. Giovanni ha chiesto la crescita; quanti mesi escono è una **scelta nostra**.
 - **Alternativa, scartata da Giovanni** (domanda 5): soglia 3, con i numeri da 1 a 2 di stati, stanze e metodi uniti in
   «altri» perché le somme restino giuste; circa una giornata e una versione 1.1 del formato, per poca protezione.
   Prima dell'accensione chi segue la privacy nel gruppo, che Giovanni indica, legge la sezione 9.
