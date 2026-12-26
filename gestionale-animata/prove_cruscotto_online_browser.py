@@ -98,9 +98,12 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   anche se il dispositivo e' in un altro fuso: in_ritardo (dopo un quarto d'ora: pastiglia sabbia, i numeri nella
   somma), non_manda (dopo due ore: pastiglia e nota rosse, fuori dalla somma), giornata_finita, ferma_dalla_mattina,
   nessun_dato_di_oggi e nessun_dato_in_ritardo, storico_non_di_oggi, settimana_ferma, con il colore del punto in alto;
-  chi ascolta sente una volta sola chi e' in ritardo o si e' fermato. copia_vecchia: un pacchetto piu' vecchio di quello
-  gia' visto non ne prende il posto, nemmeno in una pagina nuova; futuro: un'ora che deve ancora venire si dice e non si
-  ricorda; senza_localstorage la pagina va lo stesso. La pagina del programma di tutto questo non parla;
+  chi ascolta sente una volta sola chi e' in ritardo o si e' fermato. ultimo_invio_perso: chi spegne il PC alla chiusura
+  non risulta fermo la notte e la domenica: si aspetta il primo invio del giorno in cui si manda di nuovo, che e' scritto
+  nello storico, arrivi prima o dopo di «oggi». lettura_appesa: una pagina che ha dormito, finche' non ha riletto, dice
+  «carico i dati…» e non i numeri di prima. copia_vecchia: un pacchetto piu' vecchio di quello gia' visto non ne prende
+  il posto, nemmeno in una pagina nuova; futuro: un'ora che deve ancora venire si dice e non si ricorda;
+  senza_localstorage la pagina va lo stesso. La pagina del programma di tutto questo non parla;
 - tabelle_aperte: con gli stessi numeri la vista non si rifa', nella pagina del programma e su Pages; una pastiglia o una
   nota che compare non muove i numeri e lascia il fuoco dov'era. righe_da_aprire: alte almeno 24 px;
 - nessun errore JavaScript e nessuna violazione della CSP (il browser le scrive nella console).
@@ -4126,6 +4129,14 @@ with sync_playwright() as p:
     q = con_storico(br, err, storico_11, oggi=due(fine_sud='11T20:30'), quando=ore(23))
     scheda(q, 0)
     controlla_ritardi(q, 'in_ritardo, giornata_finita: la pagina del programma non ne parla, nemmeno alle 23:00')
+    fermi = []
+    q.route('**/dati/oggi.json', lambda r: fermi.append(r))
+    q.click('#aggiorna')
+    scegli(q, 1)
+    scegli(q, 0)
+    controlla_ritardi(q, 'in_ritardo: la pagina del programma, mentre rilegge, tiene i suoi numeri')
+    for r in fermi:
+        r.continue_()
     q.context.close()
 
     # ------------------------------------------------------------------------------ giornata_finita, ferma_dalla_mattina
@@ -4143,8 +4154,11 @@ with sync_playwright() as p:
              due('11T20:30', '11T21:00', fine_sud='11T22:30'), ((ore(20, 31), dict(finita('20:30'), punto='verde')),)),
             ('ferma_dalla_mattina: a fine giornata non torna grigia', due(),
              ((ore(13, 1), nord_ferma), (ore(20, 31), nord_ferma), (ore(23), nord_ferma))),
-            ('ferma_dalla_mattina: chi ha mandato fino alle 18:00 invece sì', due('11T18:00', '11T18:30'),
-             ((ore(20, 31), finita('18:00')),))):
+            ('ferma_dalla_mattina: chi ha mandato fino alle 18:00 invece sì, ma prima è in ritardo',
+             due('11T18:00', '11T18:30'), (
+                 (ore(20, 29), dict(nord_tardi, ora='dati delle 18:00', righe=righe(['in ritardo: dati delle 18:00',
+                                                                                     'sabbia']))),
+                 (ore(20, 31), finita('18:00'))))):
         p1, visto, buste = pagina_alle(casi[0][0] - timedelta(minutes=1), oggi)
         for quando, cambi in casi:
             vai_alle(p1, quando)
@@ -4190,6 +4204,83 @@ with sync_playwright() as p:
        (v['somma'], v['righe'][:1], testo_di(p1, '#titolo'))
        == (None, [['Centro Nord', [atteso + 'alle 7:30', 'grigio'], '']], 'Sabato 12 dicembre 2026'), v)
     pulita(p1, visto, 'nessun_dato_di_oggi, la mezzanotte')
+
+    # ----------------------------------------------------------------------------------------------- ultimo_invio_perso
+    # il PC si spegne alla chiusura, e l'ultimo invio, che parte fino a mezz'ora dopo, non c'e'. Nessuno si e' fermato: dal
+    # giorno dopo si aspetta il primo invio, che e' scritto nello storico di quel giorno
+    def senza_numeri(p1, prova, nord, sud):
+        """Adesso in Oggi ci sono solo i nomi, con queste pastiglie, e la nota di quelle ferme."""
+        ferme = [n for n, q in (('Centro Nord', nord), ('Centro Sud', sud)) if q[1] == 'rosso']
+        nota = [' e '.join(ferme) + (' non mandano' if len(ferme) > 1 else ' non manda') + nord[0][5:], 'rosso']
+        controlla_ritardi(p1, prova, **dict(niente, sopra=fuori, note=[nota] if ferme else [], righe=[
+            ['Centro Nord', nord, ''], ['Centro Sud', sud, '']]))
+
+    def di_ieri_alle(ora):
+        return (['nessun dato di oggi · in ritardo: dati delle %s del 11/12' % ora, 'sabbia'],
+                ['ferma dalle %s del 11/12' % ora, 'rosso'])
+
+    domenica, lunedi = date(2026, 12, 13), date(2026, 12, 14)
+    alle_7_30, da_lunedi = ([atteso + x + 'alle 7:30', 'grigio'] for x in ('', 'lunedì 14/12 '))
+    delle_20, ferma_20 = di_ieri_alle('20:00')
+    senza_ultimo = due('11T20:00', '11T20:30', fine_sud='11T20:30')
+    fino_a_lunedi = dict(storico_11, prossimo='2026-12-14T07:30')               # sabato e domenica non si manda
+    for prova, oggi, storico, casi in (
+            ('ultimo_invio_perso', senza_ultimo, storico_11, (
+                (ore(24, 1), alle_7_30, alle_7_30), (ore(7, 45, sabato), alle_7_30, alle_7_30),
+                (ore(7, 46, sabato), delle_20, delle_20), (ore(9, 30, sabato), delle_20, delle_20),
+                (ore(9, 31, sabato), ferma_20, ferma_20))),
+            ('ultimo_invio_perso, si manda di nuovo lunedì', senza_ultimo, fino_a_lunedi, (
+                (ore(24, 1), da_lunedi, da_lunedi), (ore(11, 0, domenica), da_lunedi, da_lunedi),
+                (ore(7, 45, lunedi), alle_7_30, alle_7_30), (ore(7, 46, lunedi), delle_20, delle_20),
+                (ore(9, 31, lunedi), ferma_20, ferma_20))),
+            # Centro Sud venerdi' non mandava: non doveva niente. Centro Nord fino a due ore dalla fine aveva finito
+            ('ultimo_invio_perso: chi si era fermato la mattina resta fermo', due(), storico_11,
+             ((ore(24, 1), di_ieri_alle('10:30')[1], alle_7_30),)),
+            ('ultimo_invio_perso: chi ha mandato fino alle 18:00 aveva finito', due('11T18:00', '11T18:30'), storico_11,
+             ((ore(24, 1), alle_7_30, alle_7_30),)),
+            ('ultimo_invio_perso: chi ha mandato fino alle 17:30 no', due('11T17:30', '11T18:00'), storico_11,
+             ((ore(24, 1), di_ieri_alle('17:30')[1], alle_7_30),)),
+            ('ultimo_invio_perso, senza lo storico di quel giorno non si sa quando si manda di nuovo', senza_ultimo,
+             dict(storico_11, creato='2026-12-10T07:30', prossimo='2026-12-11T07:30'),
+             ((ore(24, 1), ferma_20, ferma_20),))):
+        p1, visto, buste = pagina_alle(ore(23, 59), oggi, storico)
+        detti = []
+        for quando, nord, sud in casi:
+            p1.evaluate("document.querySelector('#detto').textContent = ''")
+            vai_alle(p1, quando)
+            senza_numeri(p1, '%s, %s alle %d:%02d' % (prova, GIORNI[(quando + timedelta(hours=1)).weekday()],
+                                                     (quando.hour + 1) % 24, quando.minute), nord, sud)
+            detti.append(testo_di(p1, '#detto'))
+        if len(casi) == 5:
+            due_nomi = 'Centro Nord e Centro Sud '
+            ok(prova + ': chi ascolta non sente niente finché non è in ritardo il primo invio', [d for d in detti if d] == [
+                due_nomi + 'in ritardo: dati delle 20:00 del 11/12', due_nomi + 'non mandano dalle 20:00 del 11/12']
+               and not detti[0] + detti[1], detti)
+        pulita(p1, visto, prova)
+    # alle 7:31 lo storico e' gia' quello nuovo e «oggi» ancora la copia di prima, che GitHub puo' dare per qualche minuto
+    p1, visto, buste = pagina_alle(ore(23, 59), senza_ultimo)
+    vai_alle(p1, ore(24, 1))
+    p1.evaluate("document.querySelector('#detto').textContent = ''")
+    storico_12 = dict(storico_11, creato='2026-12-12T07:30', prossimo='2026-12-14T07:30')
+    manda(buste, senza_ultimo, storico_12)
+    vai_alle(p1, ore(7, 31, sabato))
+    senza_numeri(p1, 'ultimo_invio_perso: se la mattina dopo lo storico nuovo arriva prima di «oggi», nessuno è fermo',
+                 alle_7_30, alle_7_30)
+    detto = testo_di(p1, '#detto')
+    manda(buste, due('12T07:30', '12T08:00', '12T20:30', '12T20:30'), storico_12)
+    vai_alle(p1, ore(7, 33, sabato))
+    controlla_ritardi(p1, 'ultimo_invio_perso: poi arriva anche «oggi», e tutto è come sempre', ora='dati delle 7:30')
+    ok('ultimo_invio_perso: intanto chi ascolta non sente niente', [detto, testo_di(p1, '#detto')] == ['', ''], detto)
+    pulita(p1, visto, 'ultimo_invio_perso, lo storico nuovo')
+    # la pagina ha dormito da venerdi' mattina: quando si sveglia una e' gia' ferma e l'altra solo in ritardo
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    vai_alle(p1, ore(8, 0, sabato))
+    sud, nord = di_ieri_alle('10:30')
+    senza_numeri(p1, 'ultimo_invio_perso: insieme una ferma e una in ritardo', nord, sud)
+    detto = testo_di(p1, '#detto')
+    ok('ascolto: se nello stesso momento una è ferma e una in ritardo, di ognuna si sente la sua', detto
+       == 'Centro Nord non manda dalle 10:30 del 11/12. Centro Sud in ritardo: dati delle 10:30 del 11/12', detto)
+    pulita(p1, visto, 'ultimo_invio_perso, una ferma e una in ritardo')
 
     # -------------------------------------------------------------------------------- copia_vecchia, senza_localstorage
     in_attesa = [['in attesa di dati più nuovi di quelli delle 10:30', 'sabbia']]
@@ -4319,6 +4410,160 @@ with sync_playwright() as p:
     ok('in_primo_piano: una pagina sostituita resta ferma', letto == SOSTITUITO and len(visto.raw) == n,
        (letto[:200], visto.raw))
     pulita(p1, visto, 'in_primo_piano, sostituita')
+
+    # --------------------------------------------------------------------------------------------------- lettura_appesa
+    # la pagina ha dormito, e la lettura con cui si sveglia non finisce: intanto non puo' dire per buoni i dati di prima
+    def appesa(p1, quando=None, quali='*'):
+        """Da qui in avanti le letture restano appese, tutte o quelle di un file; con quando il telefono si riaccende a
+        quell'ora. Da' come lasciarle andare, che poi aspetta la fine."""
+        fermi = []
+
+        def tieni(r):
+            fermi.append(r)
+
+        def lascia():
+            p1.unroute(RAW + quali, tieni)
+            for r in fermi:
+                r.fallback()
+            finito(p1)
+        p1.route(RAW + quali, tieni)
+        if quando:
+            p1.clock.set_system_time(quando)
+            p1.evaluate(si_vede, True)
+        return lascia
+
+    def nel_frattempo():
+        return [testo_di(p1, s) for s in ('#titolo', '#detto')]
+
+    carico, zitta = dict(niente, note=[['carico i dati…', None]]), "document.querySelector('#detto').textContent = ''"
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.evaluate(zitta)
+    lascia = appesa(p1, ore(15))
+    p1.clock.run_for(900)
+    controlla_ritardi(p1, 'lettura_appesa: accesa di nuovo alle 15:00, per un secondo la vista non cambia: di solito la '
+                          'lettura è già finita, e niente lampeggia')
+    p1.clock.run_for(100)
+    controlla_ritardi(p1, 'lettura_appesa: poi, al posto dei numeri delle 10:30, «carico i dati…»; e non dice che '
+                          'Centro Nord è ferma, perché ancora non si sa', **carico)
+    visti = nel_frattempo()
+    scegli(p1, 1)
+    controlla_ritardi(p1, 'lettura_appesa: lo stesso scegliendo una struttura', **dict(carico, sopra='Oggi · Centro Nord'))
+    scegli(p1, 0)
+    p1.evaluate(zitta)
+    manda(buste, due('11T15:00', '11T15:30'))
+    lascia()
+    controlla_ritardi(p1, 'lettura_appesa: quando i dati arrivano, tutto come sempre', ora='dati delle 15:00')
+    ok('lettura_appesa: intanto il titolo è solo «Oggi», e chi ascolta non sente di nessun ritardo',
+       visti == ['Oggi', ''] and nel_frattempo() == ['Venerdì 11 dicembre 2026', ''], (visti, nel_frattempo()))
+    pulita(p1, visto, 'lettura_appesa')
+    # il giorno dopo, su un PC che si riaccende con la pagina davanti: il browser non lo dice, se ne accorge il giro
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.evaluate(zitta)
+    lascia = appesa(p1)
+    p1.clock.fast_forward('23:29:00')
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: sabato alle 10:00 i numeri di venerdì non sono più quelli di oggi', **carico)
+    visti = nel_frattempo()
+    p1.clock.run_for(29000)         # 30 secondi: la pagina lascia la lettura
+    finito(p1)
+    ferma_10 = di_ieri_alle('10:30')[1]
+    controlla_ritardi(p1, 'lettura_appesa: se poi la lettura non riesce, vale quello che si sa', **dict(
+        niente, sopra=fuori, righe=[['Centro Nord', ferma_10, ''], ['Centro Sud', ferma_10, '']],
+        note=[[RETE, 'rosso'], ['Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12', 'rosso']]))
+    ok('lettura_appesa: chi ascolta lo sente solo allora', visti == ['Oggi', ''] and nel_frattempo() == [
+        'Sabato 12 dicembre 2026', 'Centro Nord e Centro Sud non mandano dalle 10:30 del 11/12'], (visti, nel_frattempo()))
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, il giorno dopo')
+    # «oggi» e' quello di venerdi' senza l'ultimo invio, e lo storico, che dice quando si manda di nuovo ed e' piu' grande,
+    # non c'e' ancora: la pagina si apre domenica, o si sveglia sabato dopo aver dormito da giovedi'
+    lo_storico, non_si_sa = 'direzione-storico.json', ['nessun dato di oggi', 'grigio']
+    p1, visto, buste = pagina_alle(ore(11, 0, domenica), senza_ultimo, fino_a_lunedi)
+    lascia = appesa(p1, quali=lo_storico)
+    p1.reload()
+    aspetta(p1, '#vista[aria-busy]')
+    scheda(p1, 0)
+    aspetta(p1, '#vista[aria-busy="false"]')
+    senza_numeri(p1, 'lettura_appesa: aperta domenica, prima che arrivi lo storico nessuno è fermo', non_si_sa, non_si_sa)
+    lascia()
+    senza_numeri(p1, 'lettura_appesa: lo storico dice quando si manda di nuovo', da_lunedi, da_lunedi)
+    pulita(p1, visto, 'lettura_appesa, solo lo storico, aperta domenica')
+    p1, visto, buste = pagina_alle(ore(10, 31, venerdi - UN_GIORNO), due('10T10:30', '10T11:00', '10T20:30', '10T20:30'),
+                                   dict(storico_11, creato='2026-12-10T07:30', prossimo='2026-12-11T07:30'))
+    p1.evaluate(zitta)
+    manda(buste, senza_ultimo)
+    lascia = appesa(p1, ore(7, 0, sabato), lo_storico)
+    aspetta(p1, '#vista[aria-busy="false"]')
+    senza_numeri(p1, 'lettura_appesa: lo stesso se la pagina ha lo storico di giovedì', non_si_sa, non_si_sa)
+    p1.clock.run_for(30000)
+    finito(p1)
+    senza_numeri(p1, 'lettura_appesa: e se la lettura dello storico non riesce', non_si_sa, non_si_sa)
+    lascia()
+    vai_alle(p1, ore(7, 3, sabato))
+    senza_numeri(p1, 'lettura_appesa: poi lo storico arriva', alle_7_30, alle_7_30)
+    ok('lettura_appesa: intanto chi ascolta non sente niente', testo_di(p1, '#detto') == '', testo_di(p1, '#detto'))
+    pulita(p1, visto, 'lettura_appesa, solo lo storico')
+    # il PC si riaccende e la pagina si tocca prima del giro: nessuna lettura e' ancora cominciata
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    p1.clock.set_system_time(ore(15))
+    scegli(p1, 1)
+    controlla_ritardi(p1, 'lettura_appesa: «carico i dati…» anche prima che la lettura cominci', **dict(
+        carico, sopra='Oggi · Centro Nord'))
+    pulita(p1, visto, 'lettura_appesa, prima del giro')
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    lascia = appesa(p1)
+    p1.clock.set_system_time(ore(15))
+    p1.click('#aggiorna')
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: lo stesso con «Aggiorna», se la rete è lenta', **carico)
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, con «Aggiorna»')
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    lascia = appesa(p1)
+    p1.click('#aggiorna')
+    p1.clock.run_for(2000)
+    p1.clock.set_system_time(ore(15))
+    p1.evaluate(si_vede, True)
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: lo stesso se la lettura era già in viaggio quando la pagina si è addormentata',
+                      **carico)
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, già in viaggio')
+    # settimana e mese: i numeri restano, con la loro data; che siano fermi si dice solo dopo la lettura
+    p1, visto, buste = pagina_alle(ore(10, 31), due(), vista=1)
+    lascia = appesa(p1, ore(10, 0, lunedi))
+    p1.clock.run_for(1000)
+    for i in (1, 3):
+        if i == 3:
+            scheda(p1, i)
+        v = p1.evaluate(ritardi)
+        ok('lettura_appesa, %s, lunedì alle 10:00: «dati fino al 10/12» in sabbia, e nessuna nota' % NOMI_VISTE[VISTE[i]],
+           (v['ora'], v['punto'], v['note']) == ('dati fino al 10/12', 'sabbia', []) and v['somma'], v)
+    p1.clock.run_for(29000)
+    finito(p1)
+    visti = p1.evaluate(ritardi)['note']
+    ok('lettura_appesa, Mese: la nota c\'è quando la lettura non riesce',
+       visti == [[RETE, 'rosso'], ['settimana e mese fermi a 10/12', 'sabbia']], visti)
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, i periodi')
+    # a pagina sveglia, o se i dati non sono ancora in ritardo, i numeri restano anche mentre si legge. Alle 11:17 la
+    # lettura delle 11:16 puo' essere ancora in viaggio: la pagina non ha dormito
+    p1, visto, buste = pagina_alle(ore(11, 14), due())
+    lascia = appesa(p1, ore(11, 17))
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: a pagina sveglia il ritardo si dice anche mentre si legge, con i suoi numeri',
+                      **nord_tardi)
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, a pagina sveglia')
+    p1, visto, buste = pagina_alle(ore(10, 31), due())
+    lascia = appesa(p1, ore(11, 10))
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: accesa di nuovo alle 11:10, i dati delle 10:30 vanno ancora bene')
+    lascia()
+    lascia = appesa(p1, ore(12))
+    p1.clock.run_for(1000)
+    controlla_ritardi(p1, 'lettura_appesa: e alle 12:00 non più, anche se due ore non sono passate', **carico)
+    lascia()
+    pulita(p1, visto, 'lettura_appesa, dopo poco')
 
     # --------------------------------------------------------------------------------------------------- tabelle_aperte
     aperte = """() => [[...document.querySelectorAll('details')].map(d => d.open),
