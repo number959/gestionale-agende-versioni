@@ -658,20 +658,18 @@ def ripristina():
         logging.exception('cruscotto online prima del ripristino')
         cruscotto_prima = None
     s.close()
-    esito_accessi = None
+    fabbrica, esito_accessi, errore = _sessionmaker(), None, None
     with _lucchetto:
         try:
             sicurezza = backup.ripristina(percorso_db, copia['percorso'], motore, cartella)
             _, aggiunte, _ = aggiorna_database(motore)
-            fabbrica = _sessionmaker()
             nuova = fabbrica()
             try:
                 servizi.dopo_aggiornamento(nuova, aggiunte)
             finally:
                 nuova.close()
         except Exception as e:
-            flash('Ripristino non riuscito: %s' % e, 'errore')
-            return redirect(url_for('viste.impostazioni'))
+            errore = e          # si va avanti: il database puo' essere gia' quello della copia
         try:
             esito_accessi = accessi.rimetti(fabbrica, accessi_prima)
         except Exception:
@@ -685,8 +683,11 @@ def ripristina():
             accessi.applica(current_app._get_current_object(), _sessionmaker())
     except Exception:
         logging.exception('accessi dopo il ripristino')
-    flash('Ripristinata la copia del %s. Il database di prima è stato salvato come %s.' % (
-        copia['quando'].strftime('%d/%m/%Y %H:%M'), os.path.basename(sicurezza)), 'ok')
+    if errore:
+        flash('Ripristino non riuscito: %s' % errore, 'errore')
+    else:
+        flash('Ripristinata la copia del %s. Il database di prima è stato salvato come %s.' % (
+            copia['quando'].strftime('%d/%m/%Y %H:%M'), os.path.basename(sicurezza)), 'ok')
     if esito_accessi:
         flash(accessi.TESTO_RIMESSI if esito_accessi == 'rimessi' else accessi.TESTO_SPENTA % accessi.PERCORSO_PAGINA,
               'ok' if esito_accessi == 'rimessi' else 'avviso')

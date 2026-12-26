@@ -96,6 +96,7 @@ import cruscotto_online as CO  # noqa: E402
 import invii  # noqa: E402
 import modelli  # noqa: E402
 import segreteria  # noqa: E402
+import viste  # noqa: E402
 from sqlalchemy import delete, select, text  # noqa: E402
 from sqlalchemy.exc import OperationalError  # noqa: E402
 
@@ -1771,10 +1772,16 @@ def prova_errori_di_prima():
 def prova_copia_rimessa():
     """Una copia di sicurezza rimessa non riporta indietro il cruscotto: la chiave cambiata dopo la copia resta quella
     nuova, i dati tolti restano tolti, il permesso nuovo resta. I dati della clinica tornano indietro, e lo storico
-    riparte. Dopo una riparazione, o su un PC nuovo, non si sa com'era il cruscotto: se e' acceso si spegne, lo dice, e
-    si riaccende."""
-    for azione, campi in (('cambia', {'pubblico': 'direzione'}), ('togli', {}), ('spegni', {}),
-                          ('salva', {'org': 'organizzazione-finta', 'permesso': NUOVO}), ('PC nuovo', {})):
+    riparte. Anche se poi l'aggiornamento della copia non riesce. Dopo una riparazione, o su un PC nuovo, non si sa
+    com'era il cruscotto: si spegne, se ha gia' le chiavi lo dice, e si riaccende."""
+    def rotta(motore):
+        raise RuntimeError('aggiornamento non riuscito')
+
+    vera = viste.aggiorna_database
+    for azione, campi, aggiorna in (
+            ('cambia', {'pubblico': 'direzione'}, vera), ('togli', {}, vera), ('spegni', {}, vera),
+            ('salva', {'org': 'organizzazione-finta', 'permesso': NUOVO}, vera), ('PC nuovo', {}, vera),
+            ('cambia', {'pubblico': 'direzione'}, rotta), ('PC nuovo', {}, rotta)):
         fabbrica = mondo()
         CI._azzera()
         C = programma(fabbrica)
@@ -1790,8 +1797,14 @@ def prova_copia_rimessa():
         s.commit()
         s.close()
         prima = {k: v for k, v in impostazioni(fabbrica).items() if k.startswith('cruscotto_')}
-        assert C.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'}
-                      ).status_code == 302
+        viste.aggiorna_database = aggiorna
+        try:
+            C.post('/impostazioni/ripristina', data={'nome': os.path.basename(copia), 'conferma': '1'})
+        finally:
+            viste.aggiorna_database = vera
+        with C.session_transaction() as biscotto:
+            detto = biscotto.pop('_flashes')[0][1]
+        assert detto.startswith('Ripristino non riuscito: ') == (aggiorna is rotta), (azione, detto)
         s = A.Sessione()
         assert s.scalar(select(modelli.Struttura).where(modelli.Struttura.nome == 'Clinica Collina')) is None, azione
         s.close()
@@ -1801,12 +1814,20 @@ def prova_copia_rimessa():
             continue
         diverse = {k for k in {*prima, *dopo} if k.startswith('cruscotto_') and prima.get(k, '') != dopo.get(k, '')}
         assert diverse <= {'cruscotto_storico_del'} and not dopo['cruscotto_storico_del'], (azione, diverse)
-    for acceso, voluto in (('1', ['0', CI.DA_UNA_COPIA]), ('0', ['0', ''])):
-        fabbrica = mondo()
-        C = programma(fabbrica)
-        imposta(fabbrica, acceso=acceso)
-        A.dopo_riparazione()
-        assert leggi(fabbrica, 'acceso', 'errore') == voluto, (acceso, leggi(fabbrica, 'acceso', 'errore'))
+    for valori, voluto in (({'acceso': '1'}, ['0', CI.DA_UNA_COPIA]), ({'acceso': '0'}, ['0', CI.DA_UNA_COPIA]),
+                           ({'acceso': '0', 'chiave_direzione': '', 'chiave_reparto': ''}, ['0', ''])):
+        for aggiorna in (vera, rotta):
+            fabbrica = mondo()
+            C = programma(fabbrica)
+            imposta(fabbrica, **valori)
+            A.aggiorna_database = aggiorna
+            try:
+                A.dopo_riparazione()
+            except RuntimeError:
+                assert aggiorna is rotta
+            finally:
+                A.aggiorna_database = vera
+            assert leggi(fabbrica, 'acceso', 'errore') == voluto, (valori, leggi(fabbrica, 'acceso', 'errore'))
     imposta(fabbrica, errore=CI.DA_UNA_COPIA)
     assert dice(C, 'accendi') == [('ok', CF.ACCESO)] and leggi(fabbrica, 'acceso', 'errore') == ['1', '']
 

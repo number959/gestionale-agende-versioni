@@ -116,8 +116,8 @@ italiana, e Windows non capisce Europe/Rome scritto in TZ.
   file, e la pagina riprova dopo 2 minuti: la chiave nuova non ancora usata, un formato piu' nuovo, nessun dato, la
   rete che manca; una busta rotta da' «dati non validi» e l'altro file si vede lo stesso. Un collegamento nuovo
   incollato nella stessa scheda ricarica la pagina, anche ferma. pages_stampa: sui fogli l'indirizzo della pagina esce
-  senza la chiave. Ogni prova finisce guardando gli indirizzi chiesti (la chiave non c'e' mai, e la pagina non dice il
-  suo nel Referer), gli errori JavaScript e della CSP;
+  senza la chiave, anche da una pagina ferma. Ogni prova finisce guardando gli indirizzi chiesti (la chiave non c'e'
+  mai, e la pagina non dice il suo nel Referer), gli errori JavaScript e della CSP;
 - pages_service_worker: si chiede di toglierlo e non si aspetta, anche se si blocca o non riesce; se il browser non dice
   se c'e', la pagina si apre lo stesso. Ferma senza collegamento, la pagina non chiede mai i file della Direzione;
 - su Pages, con i pacchetti che dicono quando arriva il prossimo e quando finisce la giornata. ritmo: ognuno si rilegge
@@ -187,6 +187,7 @@ NON_VALIDI = 'dati non validi: non li mostro'
 # il cruscotto su GitHub Pages: gli indirizzi (tutti finti, li serve pages()), le chiavi e i testi a pagina intera
 ORG = 'organizzazione-finta'
 CRUSCOTTO = 'https://%s.github.io/cruscotto/' % ORG
+STAMPA = 'quando => { dispatchEvent(new Event(quando)); return location.href; }'      # l'indirizzo dopo quell'avviso
 RAW = 'https://raw.githubusercontent.com/%s/dati-1/main/' % ORG
 CHIAVI = {'direzione': bytes(range(32)), 'reparto': bytes(range(32, 64))}
 IFRAME = "Il cruscotto non si apre dentro un'altra pagina."
@@ -2573,6 +2574,13 @@ with sync_playwright() as p:
     ok('appena_cominciata: i primi numeri arrivano il prossimo giorno in cui si manda, non per forza domani',
        v['avvisi'] == ['La settimana è appena cominciata: i primi numeri arrivano mercoledì 9/12'], v['avvisi'])
     q.context.close()
+    # il PC si e' fermato quel lunedi': il venerdi' dopo il giorno detto e' passato
+    q = con_storico(br, err, s, quando=alle(date(2026, 12, 11)))
+    scheda(q, 1)
+    v = q.evaluate(LEGGI)
+    ok('appena_cominciata, con un giorno già passato: non si dice', 'La settimana è appena cominciata' in v['avvisi'],
+       v['avvisi'])
+    q.context.close()
     # «al 17» ma «all'8» e «all'11»: il 9/12 la pagina arriva all'8, e Clinica Collina ha cominciato l'11 novembre
     s = storico_di(date(2026, 12, 9), dict(TRE, **{
         'Clinica Collina': lambda d: uguale(d) if d >= date(2026, 11, 11) else None}))
@@ -4836,6 +4844,9 @@ with sync_playwright() as p:
         letto = messaggio(p1)
         ok('%s: nella pagina solo «%s», e nessuna richiesta dei dati' % (prova, testo), letto == testo and not visto.raw,
            (letto[:200], visto.raw))
+        indirizzi = [p1.evaluate(STAMPA, quando) for quando in ('beforeprint', 'afterprint')]
+        ok(prova + ': stampata, l\'indirizzo è senza la chiave; dopo torna', indirizzi == [CRUSCOTTO, CRUSCOTTO + dopo],
+           indirizzi)
         if 'tolto' in finto:
             ok(prova + ': tolta (unregister)', p1.evaluate('window.tolto === true'))
         if 'replaceChildren' in finto:
@@ -5025,8 +5036,7 @@ with sync_playwright() as p:
     p1 = ctx.new_page()
     visto = pages(p1, buone, giusto)
     aperta(p1)
-    indirizzi = [p1.evaluate('quando => { dispatchEvent(new Event(quando)); return location.href; }', quando)
-                 for quando in ('beforeprint', 'afterprint', 'beforeprint')]
+    indirizzi = [p1.evaluate(STAMPA, quando) for quando in ('beforeprint', 'afterprint', 'beforeprint')]
     scheda(p1, 4)               # un browser che non dice quando ha finito
     indirizzi.append(p1.evaluate('location.href'))
     ok('pages_stampa: mentre si stampa l\'indirizzo è senza la chiave; dopo, o alla prima scelta, il collegamento è di '
