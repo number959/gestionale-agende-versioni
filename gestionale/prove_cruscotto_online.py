@@ -1500,6 +1500,44 @@ def prova_pagina_prima_dello_script():
     assert re.search('<p [^>]*id="troppo-vecchio">%s</p>' % re.escape(TROPPO_VECCHIO), corpo), corpo
 
 
+def prova_pagina_da_pubblicare():
+    """strumenti/pagina_cruscotto.py prepara la cartella da mettere su internet: i file che la pagina chiede, uguali a
+    quelli del programma, le licenze di caratteri e icone, il README, e nient'altro. Una cartella che ha gia' dentro
+    qualcosa resta com'e'."""
+    sys.path.insert(0, os.path.join(CARTELLA, 'strumenti'))
+    import pagina_cruscotto
+    cartella = os.path.join(PROVVISORIA, 'da-pubblicare')
+
+    def dentro():
+        out = {}
+        for dove, _, nomi in os.walk(cartella):
+            for nome in nomi:
+                with open(os.path.join(dove, nome), 'rb') as f:
+                    out[os.path.relpath(os.path.join(dove, nome), cartella).replace(os.sep, '/')] = f.read()
+        return out
+
+    pagina_cruscotto.prepara(cartella)
+    scritti = dentro()
+    chiesti = {'index.html'} | set(re.findall(r'(?:src|href)="([^"]+)"', scritti['index.html'].decode('utf-8')))
+    chiesti |= set(re.findall(r"url\('([^']+)'\)", scritti['cruscotto.css'].decode('utf-8')))
+    assert len(chiesti) == 7 and set(scritti) == chiesti | {'README.md', 'LICENZE.txt', 'fonts/OFL-Inter.txt',
+                                                            'fonts/OFL-Manrope.txt'}, sorted(scritti)
+    client = A.app.test_client()
+    for nome in chiesti:
+        r = client.get('/cruscotto-online/' + nome.replace('index.html', ''))
+        assert r.status_code == 200 and r.data == scritti[nome], nome
+    for licenza in ('ISC License', 'The MIT License'):          # le icone: Lucide, e quelle nate da Feather
+        assert licenza in scritti['LICENZE.txt'].decode('utf-8'), licenza
+    os.remove(os.path.join(cartella, 'cruscotto.js'))
+    try:
+        pagina_cruscotto.prepara(cartella)
+    except SystemExit as e:
+        assert 'non è vuota' in str(e), e
+    else:
+        raise AssertionError('ha scritto in una cartella non vuota')
+    assert set(dentro()) == set(scritti) - {'cruscotto.js'}
+
+
 def prova_contrasto():
     """I colori scritti in cruscotto.css: ogni testo contro ogni fondo su cui sta, almeno 4,5 a 1, nell'aspetto chiaro e
     in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi. Le due linee della crescita, almeno
@@ -1551,7 +1589,8 @@ if __name__ == '__main__':
               prova_finestra, prova_prossimo_orario, prova_primo_del_giorno_dopo, prova_nessun_giorno_di_invio,
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
-              prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script, prova_contrasto):
+              prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script, prova_pagina_da_pubblicare,
+              prova_contrasto):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)
