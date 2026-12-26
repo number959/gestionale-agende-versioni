@@ -474,15 +474,16 @@
       .finally(() => clearTimeout(orologio));
   }
 
-  // Oggi e lo storico del pubblico della pagina. conStorico === false: solo oggi, e lo storico resta null.
+  // Oggi e lo storico del pubblico della pagina. conStorico === false: solo oggi, e lo storico resta null; conOggi ===
+  // false: il contrario.
   // ogni(tipo, letto), se c'e', riceve ogni pacchetto appena arriva ('oggi' o 'storico'): cosi' Oggi non aspetta lo
   // storico, che e' piu' grande.
-  function carica(conStorico, ogni) {
+  function carica(conStorico, ogni, conOggi) {
     const uno = tipo => leggi(tipo).then(letto => {
       if (ogni) ogni(tipo, letto);
       return letto;
     });
-    return Promise.all([uno('oggi'), conStorico === false ? null : uno('storico')])
+    return Promise.all([conOggi === false ? null : uno('oggi'), conStorico === false ? null : uno('storico')])
       .then(([oggi, storico]) => ({oggi: oggi, storico: storico}));
   }
 
@@ -1498,6 +1499,175 @@
           ...g.stanze.map(riga)])))));
   }
 
+  // ------------------------------------------------------------------ il ritmo e i ritardi (solo su GitHub Pages)
+  // Il programma manda «oggi» ogni mezz'ora e lo storico una volta al giorno, e in ognuno scrive quando manda il
+  // prossimo. Le ore sono dell'orologio italiano: si confrontano come minuti, contati come se fossero UTC
+  const OROLOGIO = new Intl.DateTimeFormat('it-IT', {timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const minuti = ora => Date.parse(ora + 'Z') / 6e4;
+  // shortcut: nell'ora del cambio d'ora i confronti sbagliano di 60 minuti; se dà fastidio, mandare anche lo scarto
+  // dall'UTC.
+  function minutiAdesso() {
+    const x = Object.fromEntries(OROLOGIO.formatToParts(new Date()).map(y => [y.type, y.value]));
+    return minuti(x.year + '-' + x.month + '-' + x.day + 'T' + x.hour + ':' + x.minute);
+  }
+  // minuti dopo l'ora del prossimo invio: da li' una struttura e' in ritardo, poi e' ferma. FUTURO: di quanto un
+  // orologio puo' essere avanti senza che si dica
+  const TARDI = 15, FERMA = 120, FUTURO = 10;
+  // prossima: i minuti da cui un pacchetto si rilegge. visto: l'ora del pacchetto piu' nuovo gia' visto, se l'ultimo
+  // letto e' piu' vecchio. toni: come stava ogni struttura l'ultima volta che si e' vista in Oggi
+  const prossima = {oggi: 0, storico: 0}, visto = {oggi: null, storico: null}, toni = new Map();
+  let tonoOra = '', disegnata = '';         // il colore del punto accanto all'ora dei dati, e la firma della vista
+
+  const oraDi = ora => Number(ora.slice(11, 13)) + ':' + ora.slice(14, 16);
+  // «10:30», e di un altro giorno «20:30 del 10/12»
+  const quandoDi = ora => oraDi(ora) + (ora.slice(0, 10) === oggiItaliano() ? '' : ' del ' + dataCorta(ora.slice(0, 10)));
+
+  // Come sta a quest'ora una struttura di «oggi»: che cosa dice la sua pastiglia, e di che colore; null se non c'e'
+  // niente da dire. Vale il primo caso: chi si era fermato prima della fine della giornata resta fermo
+  function comeSta(st, p) {
+    const ora = minutiAdesso(), oggi = oggiItaliano();
+    const ritardo = p.prossimo === null ? -Infinity : ora - minuti(p.prossimo);
+    const ferma = {tono: 'grave', testo: 'ferma dalle ' + quandoDi(p.creato)};
+    if (p.creato.slice(0, 10) !== oggi) {
+      if (ritardo > FERMA) return ferma;
+      const niente = 'nessun dato di oggi';
+      if (ritardo > TARDI) return {tono: 'sabbia', testo: niente + ' · in ritardo: dati delle ' + quandoDi(p.creato)};
+      if (p.prossimo === null) return {tono: '', testo: niente};
+      const g = p.prossimo.slice(0, 10);
+      return {tono: '', testo: niente + ' · primo invio atteso '
+        + (g === oggi ? '' : nomeGiorno(g) + ' ' + dataCorta(g) + ' ') + 'alle ' + oraDi(p.prossimo)};
+    }
+    if (st.fine_giornata === null) return null;         // oggi non manda: niente da aspettare
+    const fine = minuti(st.fine_giornata);
+    if (ora >= fine && (p.prossimo === null || fine <= minuti(p.prossimo) + FERMA)) {
+      return {tono: 'finita', testo: 'giornata finita · ultimi dati delle ' + oraDi(p.creato)};
+    }
+    if (ritardo > FERMA) return ferma;
+    return ritardo > TARDI ? {tono: 'sabbia', testo: 'in ritardo: dati delle ' + oraDi(p.creato)} : null;
+  }
+
+  const pastiglia = come => crea('span', 'pastiglia ' + come.tono, come.testo);
+  const conPastiglia = r => (r.come ? crea('span', '', isola(r.nome), pastiglia(r.come)) : isola(r.nome));
+  const nonMandano = (righe, p) => [...elenco(righe.map(r => r.nome)), (righe.length > 1 ? ' non mandano' : ' non manda')
+    + ' dalle ' + quandoDi(p.creato)];
+
+  // La testa di Oggi con quello che si sa a quest'ora: di una struttura sola la pastiglia, sotto il titolo; di piu' di
+  // una, nella riga piccola, chi e' fuori dalla somma, e perche', poi chi e' in ritardo
+  function conRitardi(testa, righe, sommate) {
+    if (righe.length === 1 && righe[0].come) testa.querySelector('h1').after(pastiglia(righe[0].come));
+    if (!PAGES || righe.length < 2) return testa;
+    const fuori = righe.filter(r => !sommate.includes(r)).flatMap((r, i) => [i ? ', ' : 'senza ', isola(r.nome),
+      ': ' + (r.diOggi ? 'ferma' : perche(r, 'di oggi'))]);
+    const tardi = elenco(sommate.filter(r => r.come && r.come.tono === 'sabbia').map(r => r.nome));
+    if (fuori.length || tardi.length) {
+      testa.firstChild.append(crea('span', '', ' (', ...fuori, fuori.length > 0 && tardi.length > 0 && '; ', ...tardi,
+        tardi.length > 0 && ' in ritardo', ')'));
+    }
+    return testa;
+  }
+
+  // Oggi senza nessun numero: i nomi, ognuno con il suo perche'
+  const soloNomi = righe => conId('oggi', scheda('Struttura per struttura', '', tabella('mesi nomi',
+    'Oggi, struttura per struttura', [tr('', th('Struttura'))], righe.map(r => tr('', th(conPastiglia(r.come ? r
+      : {nome: r.nome, come: {tono: 'grave', testo: perche(r, 'di oggi')}})))))));
+
+  // Per chi ascolta: una struttura che da quando si guarda va in ritardo, o si ferma, si dice una volta sola. Quelle che
+  // cambiano insieme hanno la stessa ora e lo stesso prossimo invio: sono tutte in ritardo o tutte ferme
+  function annuncia(righe, p) {
+    const nuove = righe.filter(r => r.come && ['sabbia', 'grave'].includes(r.come.tono) && toni.has(r.nome)
+      && toni.get(r.nome) !== r.come.tono);
+    righe.forEach(r => toni.set(r.nome, r.come && r.come.tono));
+    if (nuove.length) {
+      cornice.detto.replaceChildren(crea('span', '', ...(nuove[0].come.tono === 'grave' ? nonMandano(nuove, p)
+        : [...elenco(nuove.map(r => r.nome)), ' in ritardo: dati delle ' + quandoDi(p.creato)])));
+    }
+  }
+
+  // il punto in Oggi: grigio solo se hanno finito tutte quelle che oggi mandano
+  function tonoDi(righe) {
+    const ce = tono => righe.some(r => r.come && r.come.tono === tono);
+    if (ce('grave') || ce('sabbia')) return ce('grave') ? 'grave' : 'sabbia';
+    return ce('finita') && righe.every(r => r.come || r.st.fine_giornata === null) ? 'finita' : '';
+  }
+
+  // il pacchetto che la pagina ha adesso, se si puo' mostrare
+  function mostrabile(tipo) {
+    const p = stato.dati[tipo] && stato.dati[tipo].pacchetto;
+    return pacchettoDaMostrare(p, tipo) ? p : null;
+  }
+
+  function storicoVecchio() {
+    const p = PAGES && mostrabile('storico');
+    return p && p.creato.slice(0, 10) !== oggiItaliano();
+  }
+
+  function noteDelTempo(tipo) {       // sopra la striscia, in sabbia
+    if (!PAGES) return [];
+    const p = mostrabile(tipo), ora = minutiAdesso();
+    return [visto[tipo] && 'in attesa di dati più nuovi di quelli delle ' + quandoDi(visto[tipo]),
+      p && minuti(p.creato) > ora + FUTURO && 'l\'ora di questi dati è nel futuro: l\'orologio di questo dispositivo, o '
+        + 'del PC che li manda, è sbagliato',
+      p && tipo === 'storico' && p.prossimo && ora > minuti(p.prossimo) + FERMA && 'settimana e mese fermi a '
+        + dataCorta(spostato(p.creato.slice(0, 10), -1))].filter(Boolean);
+  }
+
+  // Quello che la vista dice oltre ai numeri, e che cambia con l'ora o con una lettura che non ne porta di nuovi. Con la
+  // stessa firma e gli stessi numeri la vista non si rifa'
+  function firma() {
+    const tipo = fonte(), p = mostrabile(tipo);
+    return JSON.stringify([oggiItaliano(), stato.rete[tipo], p && p.creato.slice(0, 10), noteDelTempo(tipo),
+      PAGES && p && tipo === 'oggi' && p.strutture.map((st, i) => !erroriStruttura(st, i).length && comeSta(st, p))]);
+  }
+
+  // i numeri sono gli stessi: la vista si rifa' se deve dire altro, se no cambia al piu' l'ora in alto
+  function rifai() {
+    if (firma() !== disegnata) ridisegna();
+    else if (fonte() === 'oggi' && !cornice.ore[0].hidden) {
+      mettiOra('dati delle ', oraDi(stato.dati.oggi.pacchetto.creato));
+    }
+  }
+
+  // Una lettura arrivata: decide quando fare la prossima, e se prende il posto dei numeri di prima. Una copia piu'
+  // vecchia dell'ultima che questo browser ha mostrato no: restano quelli di prima o, a pagina appena aperta, nessuno
+  function accogli(tipo, letto) {
+    const ora = minutiAdesso(), p = letto.pacchetto, prima = mostrabile(tipo);
+    prossima[tipo] = ora + 2;
+    if (letto.rete) return;
+    visto[tipo] = null;
+    if (!pacchettoDaMostrare(p, tipo)) {
+      stato.dati[tipo] = letto;
+      return;
+    }
+    // un'ora che deve ancora venire non si ricorda: poi i dati giusti sembrerebbero tutti vecchi
+    const buona = v => oraVera(v) && minuti(v) <= ora + FUTURO, posto = 'cruscotto-visto-' + PUBBLICO + '-' + tipo;
+    let ricordo = null;
+    try {
+      ricordo = localStorage.getItem(posto);
+    } catch (e) {               // senza localStorage vale quello che si vede
+    }
+    const ultima = [ricordo, prima && prima.creato].filter(buona).sort().pop();
+    if (ultima && p.creato < ultima) {
+      visto[tipo] = ultima;
+      if (!prima || prima.creato < p.creato) stato.dati[tipo] = null;
+      return;
+    }
+    if (p.prossimo && !(prima && prima.creato === p.creato)) {
+      prossima[tipo] = Math.max(minuti(p.prossimo) + 1, ora + 2);
+    }
+    stato.dati[tipo] = letto;
+    try {
+      if (buona(p.creato)) localStorage.setItem(posto, p.creato);
+    } catch (e) {
+    }
+  }
+
+  function controllo() {      // ogni 30 secondi, e quando la pagina torna in primo piano
+    const ora = minutiAdesso(), tocca = tipo => ora >= prossima[tipo];
+    if (tocca('oggi') || tocca('storico')) aggiorna(tocca('storico'), tocca('oggi'));
+    else rifai();
+  }
+
   // ------------------------------------------------------------------ la vista Oggi
   function conBarra(parte, scritta) {       // la barra non ha testo: il numero e' accanto
     if (parte === null) return crea('span', 'cifra', scritta);
@@ -1515,20 +1685,30 @@
       // lo stesso giorno della settimana prima sta nello storico: null finche' non arriva, o se quel giorno manca
       const s = (storico || []).find(r => r.nome === nome && !r.errori.length);
       const g = s && s.st.giorni.find(x => x.data === setteGiorniFa);
-      return {st: st, nome: nome, errori: errori, diOggi: !errori.length && st.giorno === oggi, storico: s,
-        prima: g ? g.appuntamenti.totale : null};
+      return {st: st, nome: nome, errori: errori, diOggi: !errori.length && st.giorno === oggi
+        && (!PAGES || p.creato.slice(0, 10) === oggi), storico: s,
+        prima: g ? g.appuntamenti.totale : null, come: PAGES && !errori.length ? comeSta(st, p) : null};
     });
     menuStrutture(tutte.map(r => r.nome));
     const righe = tutte.filter(r => stato.filtro === null || r.nome === stato.filtro);
-    const diOggi = righe.filter(r => r.diOggi), rosse = righe.filter(r => r.errori.length).map(notaNonValida);
+    // quelle ferme si vedono, ma restano fuori dalla somma
+    const conNumeri = righe.filter(r => r.diOggi), ferme = righe.filter(r => r.come && r.come.tono === 'grave');
+    const diOggi = righe.length > 1 ? conNumeri.filter(r => !ferme.includes(r)) : conNumeri;
+    const rosse = righe.filter(r => r.errori.length).map(notaNonValida)
+      .concat(ferme.length ? nota('grave', ...nonMandano(ferme, p)) : []);
     const titolo = maiuscola(giorno) + ' ' + dataIntera(oggi);
-    if (!diOggi.length) {       // di una struttura con errori basta la sua nota
+    annuncia(righe, p);
+    if (!conNumeri.length && righe.some(r => r.come)) {
+      return [conRitardi(testata(titolo), righe, []), ...rosse, righe.length > 1 && soloNomi(righe)];
+    }
+    if (!conNumeri.length) {       // di una struttura con errori basta la sua nota
       const testo = righe.some(r => !r.errori.length) ? 'nessun dato di oggi'
         : (stato.filtro === null || !righe.length) && 'nessuna struttura da sommare';
       return [testata(titolo), ...rosse, testo && nota('', testo)];
     }
     disegni += 1;
-    mettiOra('dati delle ', Number(p.creato.slice(11, 13)) + ':' + p.creato.slice(14, 16));
+    tonoOra = tonoDi(conNumeri);
+    mettiOra('dati delle ', oraDi(p.creato));
 
     const somma = sommaOggi(diOggi.map(r => r.st)), t = somma.stati;
     // il confronto di tutte insieme c'e' solo se quel giorno ce l'hanno tutte, e nei due giorni ci sono le stesse
@@ -1549,9 +1729,9 @@
       ...altri.map(([k, cosa, n]) => numero('', k, num(n), cosa))));
 
     // le righe di una tabella: ogni struttura con le sue celle o con il perche' non ci sono, poi tutte insieme
-    const righeCon = (colonne, celle, totale) => righe.map(r => (r.diOggi ? tr('', th(isola(r.nome)), ...celle(r))
-      : rigaSenza('', isola(r.nome), perche(r, 'di oggi'), colonne)))
-      .concat(righe.length > 1 ? tr('totale', th('Tutte insieme'), ...totale) : []);
+    const righeCon = (colonne, celle, totale, nome = r => isola(r.nome)) => righe.map(r => (r.diOggi
+      ? tr('', th(nome(r)), ...celle(r)) : rigaSenza('', nome(r), perche(r, 'di oggi'), colonne)))
+      .concat(righe.length > 1 && diOggi.length ? tr('totale', th('Tutte insieme'), ...totale) : []);
     const perStruttura = corta => {     // corta, sul telefono o dove non ci sta: oggi, la crescita, fatti e da fare
       const celle = (a, quanti, fatti) => [td('v', num(a.totale)), td('', pillola(suScorso(a.totale, quanti), true)),
         !corta && td('', num(quanti)), td('v taglio', fatti), td('', num(a.da_fare)),
@@ -1564,15 +1744,17 @@
             th('Fatti', 'taglio'), th('Da fare'),
             ...(corta ? [] : ['Da segnare', 'Non presentati', 'Disdetti'].map(x => th(x))))],
           righeCon(corta ? 4 : 8, ({st: {appuntamenti: a}, prima: quanti}) => celle(a, quanti, fatti(a)),
-            celle(t, prima, num(t.fatti)))))));
+            celle(t, prima, num(t.fatti)), righe.length > 1 ? conPastiglia : undefined)))));
     };
     const daConfermare = c => (!c ? td('v', pillola(null)) : c.giorno === null
       ? td('v', pillola(null), crea('small', '', 'nessun appuntamento nei prossimi giorni'))
       : td('v', num(c.numero), crea('small', '', nomeGiorno(c.giorno) + ' ' + dataCorta(c.giorno))));
     const mezze = m => td('v', num(m.libere) + ' su ' + num(m.totale));
-    return [testata(titolo, laFrase, sole.length > 0 && nonInsieme(
+    // ferme tutte, non c'e' niente da sommare: uno zero sembrerebbe un numero
+    return [conRitardi(testata(titolo, diOggi.length > 0 && laFrase, sole.length > 0 && nonInsieme(
       [sole.filter(r => !r.prima), scorso + ' non aveva appuntamenti', scorso + ' non avevano appuntamenti'],
-      [sole.filter(r => r.prima), 'oggi non ha appuntamenti', 'oggi non hanno appuntamenti'])), ...rosse, striscia,
+      [sole.filter(r => r.prima), 'oggi non ha appuntamenti', 'oggi non hanno appuntamenti'])), righe, diOggi),
+      ...rosse, diOggi.length > 0 && striscia,
       telefono.matches ? perStruttura(true) : cheCiSta(perStruttura),
       conId('prossimi', scheda('I prossimi giorni',
         'Gli appuntamenti da confermare, e le mezze giornate senza medico negli 8 giorni da oggi',
@@ -1581,7 +1763,7 @@
           righeCon(2, r => [daConfermare(r.st.da_confermare), mezze(r.st.mezze_prossime)],
             [daConfermare(somma.da_confermare), mezze(somma.mezze)]))))),
       // solo se nello storico ci sono tutte quelle che si guardano: se no sembrerebbero le visite di tutte
-      diOggi.every(r => r.storico) && parteGiorni(diOggi.map(r => r.storico))];
+      conNumeri.every(r => r.storico) && parteGiorni(conNumeri.map(r => r.storico))];
   }
 
   // ------------------------------------------------------------------ la vista di un periodo
@@ -1668,12 +1850,15 @@
     let parti;
     dopo = [];
     linee = {};
+    disegnata = firma();
+    tonoOra = tipo === 'storico' && storicoVecchio() ? 'sabbia' : '';
     mettiOra('', '');
     if (letto && letto.avviso) {            // su Pages, il testo che sta al posto dei numeri di un file
       menuStrutture([]);
       parti = [testata(), nota('', letto.avviso)];
     } else if (letto) parti = tipo === 'oggi' ? vistaOggi(letto.pacchetto, storico) : vistaPeriodo(storico);
-    else parti = [testata(), !stato.rete[tipo] && nota('', 'carico i dati…')];
+    else parti = [testata(), !stato.rete[tipo] && !visto[tipo] && nota('', 'carico i dati…')];
+    parti.splice(1, 0, ...noteDelTempo(tipo).map(testo => nota('sabbia', testo)));
     if (stato.rete[tipo]) {
       const rete = nota('rete', 'non riesco a leggere i dati: riprovo tra poco');
       rete.setAttribute('role', 'status');
@@ -1690,6 +1875,7 @@
     if (dentro) (posti()[posto] || vista.querySelector('h1')).focus({preventScroll: true});
     occupata();
     cornice.ore.forEach(e => e.classList.toggle('vivo', stato.scheda === 'oggi'));      // il punto batte tre volte
+    cornice.ore.forEach(e => { e.dataset.tono = tonoOra; });
     cornice.viste.forEach(b => accendi(b, b.dataset.scheda === stato.scheda));
     const n = stato.filtro === null ? 0 : 1 + nomi.indexOf(stato.filtro);
     cornice.strutture.querySelectorAll('button').forEach((b, i) => accendi(b, i === n));
@@ -1731,10 +1917,10 @@
   // (Oggi non aspetta lo storico) se e' quello della vista scelta; lo storico anche in Oggi, che ci legge lo stesso
   // giorno della settimana prima.
   const soloNumeri = letto => JSON.stringify(letto, (k, x) => (k === 'creato' || k === 'prossimo' ? undefined : x));
-  function aggiorna(conStorico) {
+  function aggiorna(conStorico, conOggi) {
     if (inCorso) return;
     inCorso = true;
-    stato.inViaggio = {oggi: true, storico: conStorico !== false};
+    stato.inViaggio = {oggi: conOggi !== false, storico: conStorico !== false};
     occupata();
     const premuto = cornice.aggiorna.find(b => b === document.activeElement);
     cornice.aggiorna.forEach(b => { b.disabled = true; });
@@ -1743,12 +1929,14 @@
         paginaIntera(letto.intera);
         return;
       }
-      const nuovi = !letto.rete && soloNumeri(letto) !== soloNumeri(stato.dati[tipo]);
+      const prima = soloNumeri(stato.dati[tipo]);
       stato.inViaggio[tipo] = false;
       stato.rete[tipo] = Boolean(letto.rete);
-      if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
-      if (tipo === 'storico' || fonte() === 'oggi') (nuovi ? disegna : ridisegna)();
-    }).finally(() => {
+      if (PAGES) accogli(tipo, letto);
+      else if (!letto.rete) stato.dati[tipo] = letto;      // con la rete giu' restano i numeri dell'ultima lettura
+      occupata();
+      if (tipo === 'storico' || fonte() === 'oggi') (soloNumeri(stato.dati[tipo]) !== prima ? disegna : rifai)();
+    }, conOggi).finally(() => {
       inCorso = false;
       cornice.aggiorna.forEach(b => { b.disabled = false; });
       // spento, il bottone ha perso il fuoco: ci torna, se intanto non e' andato altrove
@@ -1919,6 +2107,13 @@
     telefono.addEventListener('change', ridisegna);
     suCarta.addEventListener('change', ridisegna);
     aggiorna(true);
+    if (PAGES) {
+      giro = setInterval(controllo, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && vista.isConnected) controllo();         // una pagina che si e' fermata resta ferma
+      });
+      return;
+    }
     // oggi ogni 2 minuti; lo storico all'apertura, con «Aggiorna» e qui se manca, se l'ultima lettura non e' andata,
     // se non si puo' mostrare o se e' di un altro giorno: passata la mezzanotte italiana i periodi cambiano
     giro = setInterval(() => {

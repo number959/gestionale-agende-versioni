@@ -106,10 +106,14 @@ svg.icona {
 .alto-destra { display: flex; align-items: center; gap: 16px; }
 .stato {
   display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--tenue); white-space: nowrap;
+  --punto: var(--verde);
 }
+.stato[data-tono="sabbia"] { --punto: var(--sabbia); }
+.stato[data-tono="grave"] { --punto: var(--male); }
+.stato[data-tono="finita"] { --punto: var(--tenue); }
 .stato::before {
-  content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--verde);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 18%, transparent);
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--punto);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--punto) 18%, transparent);
 }
 .stato b { color: var(--testo); font-weight: 600; }
 .bottone {
@@ -249,7 +253,7 @@ thead th small { display: block; font-size: 12px; line-height: 16px; }
 @keyframes sale { from { opacity: 0; transform: translateY(6px); } }
 @keyframes scende { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes battito {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 45%, transparent); }
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--punto) 45%, transparent); }
   to { box-shadow: 0 0 0 7px transparent; }
 }
 .stato.vivo::before { animation: battito 1.5s 3 ease-out; }     /* quando si apre Oggi */
@@ -274,6 +278,13 @@ thead th small { display: block; font-size: 12px; line-height: 16px; }
 .avviso.grave, .avviso.rete { background: var(--errore-fondo); border-color: transparent; color: var(--errore); }
 .avviso.sabbia { background: var(--sabbia-fondo); border-color: transparent; color: var(--sabbia); }
 .avviso .motivo { font-weight: 400; }
+/* come sta una struttura a quest'ora: sotto il suo nome o, se è una sola, sotto il titolo */
+.pastiglia {
+  display: block; width: fit-content; margin-top: 4px; padding: 3px 9px; border-radius: 12px; background: var(--chiuso);
+  color: var(--tenue); font-size: 12.5px; line-height: 18px; font-weight: 600;
+}
+.pastiglia.grave { background: var(--errore-fondo); color: var(--errore); }
+.pastiglia.sabbia { background: var(--sabbia-fondo); color: var(--sabbia); }
 
 /* ---- la crescita: freccia, segno e numero; il colore dice se è una buona notizia */
 .c {
@@ -375,7 +386,7 @@ summary.nota { cursor: pointer; outline-offset: -3px; }
 
 /* ---- «Come si contano», in fondo */
 .come-si-contano { font-size: 13px; line-height: 20px; color: var(--tenue); }
-.come-si-contano summary { width: fit-content; cursor: pointer; }
+.come-si-contano summary { width: fit-content; padding: 2px 0; cursor: pointer; }
 .come-si-contano dl {
   display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 12px 0;
 }
