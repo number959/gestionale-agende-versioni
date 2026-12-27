@@ -63,6 +63,9 @@ Si rifà solo se cambia il programma. Il commit provato è 5e1e438.
 ### Compito 4: su internet, con Giovanni (il suo primo via)
 
 - I passi di Giovanni su GitHub sono in fondo a questo piano.
+- **Dal 27 dicembre 2026 la pagina è in linea**, con il suo primo via e senza dati: fatti i passi da 1 a 5. I file
+  pubblicati sono uguali a quelli del programma; la pagina chiede il collegamento con la chiave, senza errori nel
+  browser e senza chiamare altri siti. Mancano il permesso (passo 6), il primo invio e la settimana di prova.
 - Prima, sul PC della clinica: quanto ci mette *Aggiorna* con due anni di dati veri (qui 8 secondi; la pagina aspetta
   fino a 30). Oltre i 10 si dà più tempo al solo file dello storico.
 - D28: un account solo, quello di Giovanni, non il secondo «delle macchine» del progetto. Perché: il permesso di un
@@ -70,6 +73,10 @@ Si rifà solo se cambia il programma. Il commit provato è 5e1e438.
   trova `dati-1` vede il suo nome utente; si rimedia con un secondo account e un permesso nuovo in Configura.
 - D29: i file della pagina li trascina lui dal browser. Perché: non serve nessun programma con un permesso sulla pagina.
   Se sbagliata: a ogni pagina nuova sono due minuti di mano.
+- D30, al posto di D29: Giovanni ha chiesto di fare tutto a Claude, che per questo ha un accesso all'organizzazione. Se
+  resta, chi lo usa può cambiare la pagina e prendere le chiavi di chi la apre (D16). Quindi, prima dei numeri veri:
+  l'accesso si toglie (su GitHub, nell'organizzazione: **Settings** → **GitHub Apps**), i file della pagina si
+  confrontano di nuovo con quelli del programma, e le chiavi della prova si cambiano.
 - Primo invio dal suo PC, con il programma di prova e i dati inventati; il telefono; un secondo telefono con il
   collegamento Reparto.
 - Una settimana: ogni giorno cinque minuti, la pagina accanto al Riepilogo del periodo. Che cosa si guarda: gli stessi

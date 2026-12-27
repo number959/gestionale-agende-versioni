@@ -1310,9 +1310,10 @@ piccoli, o il file nella conversazione).
 - **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`, versione 1.12.11). Il programma è
   pronto (vedi *Stato alla consegna*); il piano è `docs/superpowers/plans/2026-12-26-cruscotto-online-passo-3.md`, con i
   passi di Giovanni su GitHub in fondo. Perché arrivi a chi lo usa mancano:
-  1. *con Giovanni*: l'organizzazione su GitHub, il permesso, il progetto dei dati (`dati-1`) e quello della pagina
-     (`cruscotto`, con i file che prepara `strumenti/pagina_cruscotto.py`); la settimana di prova sul suo PC;
-  2. *il suo via, due volte*: per mettere la pagina su internet e per pubblicare la versione.
+  1. *con Giovanni*: il permesso, il primo invio e la settimana di prova sul suo PC. L'organizzazione su GitHub, il
+     progetto dei dati (`dati-1`) e quello della pagina (`cruscotto`) ci sono dal 27 dicembre 2026, con il suo primo
+     via: la pagina è in linea, senza dati. Prima dei numeri veri si toglie l'accesso dato a Claude (D30 del piano);
+  2. *il suo secondo via*: per pubblicare la versione.
 
   Dagli altri PC della clinica (dalla 1.12.10) il cruscotto si guarda con il suo collegamento: le sue cinque rotte e le
   notifiche `cruscotto-…` sono del Sistema (`accessi.CENSIMENTO`, `AREA_NOTIFICHE`), cioè solo sul PC principale. Darle
