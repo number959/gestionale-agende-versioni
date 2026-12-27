@@ -2214,7 +2214,7 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `strumenti/cerca_dati_veri.py` | Prima di consegnare: niente dei file veri della clinica deve essere finito nel progetto |
 | `strumenti/wine/` | Costruire, installare e provare eseguibile e Setup su Linux, in un Windows finto (Wine) |
 | `strumenti/prove_installato.py`, `strumenti/prova_aggiorna_adesso.py` | Prove sul programma installato e su «Aggiorna adesso» per intero |
-| `strumenti/prova_cruscotto_installato.py`, `strumenti/pagina_cruscotto.py`, `strumenti/genera_cruscotto_vettori.py` | Del cruscotto online: le prove sull'eseguibile, i file della pagina da mettere su internet, gli esempi su cui programma e pagina danno la stessa risposta |
+| `strumenti/prova_cruscotto_installato.py`, `strumenti/pagina_cruscotto.py`, `strumenti/prepara_prova_cruscotto.py`, `strumenti/genera_cruscotto_vettori.py` | Del cruscotto online: le prove sull'eseguibile, i file della pagina da mettere su internet, la cartella con i dati inventati per la settimana di prova, gli esempi su cui programma e pagina danno la stessa risposta |
 | `strumenti/consegna.py` | Divide i file grandi in pezzi da mandare in una chat, con `RICOMPONI.bat` |
 | `seed.py` | Dati finti per le prove e le dimostrazioni |
 | `gestionale.spec` | Ricetta PyInstaller per l'eseguibile |

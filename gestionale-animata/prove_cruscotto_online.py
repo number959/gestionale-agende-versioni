@@ -44,6 +44,7 @@ import logging
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -1538,6 +1539,38 @@ def prova_pagina_da_pubblicare():
     assert set(dentro()) == set(scritti) - {'cruscotto.js'}
 
 
+def prova_cartella_della_prova():
+    """strumenti/prepara_prova_cruscotto.py: il database con le sole strutture inventate attive, senza chiavi ne'
+    permesso; il primo scritto del cruscotto segna le visite finite; i .bat con la porta loro; una prova che c'e' gia'
+    resta com'e'."""
+    cartella = os.path.join(PROVVISORIA, 'prova-cruscotto')
+    lancia = lambda: subprocess.run(
+        [sys.executable, os.path.join(CARTELLA, 'strumenti', 'prepara_prova_cruscotto.py'), cartella,
+         '--org', 'organizzazione-finta', '--dal', (date.today() - timedelta(days=9)).isoformat()],
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
+    r = lancia()
+    assert r.returncode == 0, r.stderr
+    c = sqlite3.connect(os.path.join(cartella, 'dati', 'GestionaleAgende', 'agende.db'))
+    chiedi = lambda q: c.execute(q).fetchall()
+    assert [n for n, in chiedi('SELECT nome FROM strutture WHERE attiva ORDER BY nome')] == [
+        'Centro Nord', 'Centro Sud', 'Poliambulatorio Mare']
+    assert chiedi("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'cruscotto_%'") == [
+        ('cruscotto_org', 'organizzazione-finta')]
+    c.execute("UPDATE appuntamenti SET stato = 'CONFERMATO' WHERE stato = 'ARRIVATO'")
+    finite = "SELECT count(*) FROM appuntamenti WHERE stato = 'CONFERMATO' AND fine <= datetime('now', 'localtime')"
+    prima = chiedi(finite)[0][0]
+    c.execute("INSERT INTO impostazioni (chiave, valore) VALUES ('cruscotto_errore', '')")
+    dopo = chiedi(finite)[0][0]
+    assert prima > 100 and dopo == chiedi(finite + ' AND id % 200 = 0')[0][0], (prima, dopo)
+    assert chiedi("SELECT count(*) FROM appuntamenti WHERE stato = 'ARRIVATO' AND pagato_cent > 0")[0][0] > 50
+    c.close()
+    with open(os.path.join(cartella, 'Avvia la prova.bat'), 'rb') as f:
+        avvia = f.read()
+    assert b'set "GESTIONALE_PORTA=5090"\r\n' in avvia and b'set "LOCALAPPDATA=%~dp0dati"\r\n' in avvia, avvia
+    r = lancia()
+    assert r.returncode and 'non la tocco' in r.stderr, r.stderr
+
+
 def prova_contrasto():
     """I colori scritti in cruscotto.css: ogni testo contro ogni fondo su cui sta, almeno 4,5 a 1, nell'aspetto chiaro e
     in quello scuro. Un colore nuovo per un testo si aggiunge qui, con i suoi fondi. Le due linee della crescita, almeno
@@ -1590,7 +1623,7 @@ if __name__ == '__main__':
               prova_prossimo_nei_pacchetti, prova_fine_giornata_null, prova_stanze_salvate,
               prova_stanze_rilette_sotto_il_lucchetto, prova_stanze_salvate_rovinate, prova_pacchetto_controllato,
               prova_pagina_senza_html_dai_dati, prova_pagina_prima_dello_script, prova_pagina_da_pubblicare,
-              prova_contrasto):
+              prova_cartella_della_prova, prova_contrasto):
         prova(f)
     for e in esiti:
         print('%-6s %s %s' % e)

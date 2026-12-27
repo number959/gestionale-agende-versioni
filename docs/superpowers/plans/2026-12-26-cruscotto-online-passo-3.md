@@ -77,6 +77,12 @@ Si rifà solo se cambia il programma. Il commit provato è 5e1e438.
   resta, chi lo usa può cambiare la pagina e prendere le chiavi di chi la apre (D16). Quindi, prima dei numeri veri:
   l'accesso si toglie (su GitHub, nell'organizzazione: **Settings** → **GitHub Apps**), i file della pagina si
   confrontano di nuovo con quelli del programma, e le chiavi della prova si cambiano.
+- D31: sul suo PC la prova gira dai sorgenti del ramo, non dall'eseguibile. In una cartella: il Python ufficiale
+  «embeddable» 3.13 (`python`, con `Lib\site-packages`, `..\programma` e `import site` in `python313._pth`), le
+  librerie di `requirements.txt` con pip, `gestionale-animata` del ramo (`programma`), poi
+  `strumenti/prepara_prova_cruscotto.py CARTELLA --org NOME`: dati inventati, «Avvia la prova», «Ferma la prova».
+  Perché: il PC scarica tutto da solo, da siti pubblici; l'eseguibile, 75 MB, andrebbe passato a mano. Se sbagliata: un
+  difetto del solo eseguibile non si vede in questa settimana; quello è già provato in Wine (Compito 3).
 - Primo invio dal suo PC, con il programma di prova e i dati inventati; il telefono; un secondo telefono con il
   collegamento Reparto.
 - Una settimana: ogni giorno cinque minuti, la pagina accanto al Riepilogo del periodo. Che cosa si guarda: gli stessi
