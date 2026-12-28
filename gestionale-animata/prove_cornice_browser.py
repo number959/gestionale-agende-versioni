@@ -14,7 +14,7 @@ Non salva niente. Le pagine sono tutte quelle senza parametri di indirizzi.txt c
    - accende una voce sola del menu e, se ha le linguette, una linguetta sola (aria-current); e le linguette ci sono
      in tutte le pagine di una voce che le ha;
    - in stampa (il media «print») la cornice non si vede e la pagina comincia dal bordo, larga quanto il foglio;
-   - il menu sta nella finestra con tutte le voci in vista (dalla 1.13; in una finestra più bassa, 560 px, scorre per
+   - il menu sta nella finestra con tutte le voci in vista (dalla 1.13; in una finestra più bassa, 480 px, scorre per
      conto suo: scorrendo la parte delle voci la pagina non si muove, l'ultima voce si raggiunge, Aiuto e Configura
      restano in fondo); scorrendo la pagina il menu resta fermo; niente della
      cornice esce dal bordo destro e la pagina non viene spinta di lato (una pagina può scorrere di lato per il suo
@@ -59,7 +59,8 @@ esiti = []
 OGGI = date.today()
 ALTRO = OGGI + timedelta(days=9)                     # un giorno che non è oggi (e nemmeno di questa settimana)
 LARGO, ALTO = 1366, 657
-BASSA = 560                    # una finestra più bassa: lì il menu non ci sta e scorre per conto suo (dalla 1.13)
+BASSA = 480                    # una finestra più bassa: lì il menu non ci sta e scorre per conto suo (dalla 1.13: fino
+                               # a 560 px le voci si stringono e si vedono tutte)
 MENU_LARGO, BARRA_ALTA = 248, 62                     # le misure delle tavole Nefro-*
 # le pagine senza parametri che restano senza cornice: i fogli da stampare (prove_senza_menu.py ha il loro gemello) e la
 # pagina del cruscotto online (1.12.11), che va anche su internet: un file a sé, senza niente del programma
@@ -536,8 +537,10 @@ def problemi_barra(pg):
 
 
 # i riquadri che scorrono per conto loro e devono stare dentro la finestra, con la loro barra di scorrimento di lato
-# (i Turni: alti la finestra meno quello che c'è sopra; con la barra in alto nuova finivano 70 px sotto il bordo)
-RIQUADRI = {'/personale/turni': '.scorri-turni', '/personale/turni/settimana/%s?struttura=1' % OGGI: '.scorri-turni'}
+# (i Turni: alti la finestra meno quello che c'è sopra; con la barra in alto nuova finivano 70 px sotto il bordo), alla
+# larghezza in cui scorrono ancora loro: dalla 1.13 scorre la pagina, il mese da 1360 px in su e la settimana da 1000
+RIQUADRI = {'/personale/turni': ('.scorri-turni', 1200),
+            '/personale/turni/settimana/%s?struttura=1' % OGGI: ('.scorri-turni', 999)}
 RIQUADRO = r"""(sel) => { const e = document.querySelector(sel); if (!e) { return null; } window.scrollTo(0, 0);
   const b = e.getBoundingClientRect(); return {fondo: Math.round(b.bottom), finestra: innerHeight}; }"""
 
@@ -827,9 +830,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1200)                 # gli avvisi chiesti (0,8 secondi dopo la pagina) e disegnati
         p = problemi_tab(pg)
         ok('%s: con il tasto Tab dall\'ultima voce del menu alla ricerca della barra, poi alla campanella, poi fuori' % u, not p, p)
-    # i riquadri dei Turni dentro la finestra: a 1200 px, perché da 1360 in su scorre la pagina e non il riquadro (1.13)
-    pg.set_viewport_size({'width': 1200, 'height': ALTO})
-    for u, sel in sorted(RIQUADRI.items()):
+    # i riquadri dei Turni dentro la finestra
+    for u, (sel, largo) in sorted(RIQUADRI.items()):
+        pg.set_viewport_size({'width': largo, 'height': ALTO})
         pg.goto(B + u)
         pg.wait_for_timeout(200)
         p = problemi_riquadro(pg, sel)

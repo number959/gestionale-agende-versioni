@@ -572,6 +572,18 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-menu .v-conta { position: absolute; top: -2px; right: 0; min-width: 18px; height: 18px; padding: 0 var(--v-spazio-2); }
 }
 
+/* finestra ancora più bassa: le 12 voci si dividono l'altezza che resta tolto il resto del menu (222 px, 146 con le
+   sole icone), mai sotto 28 px: da lì in giù la parte delle voci scorre */
+@media screen and (min-width: 1200px) and (max-height: 656px) {
+  .v-voce { height: clamp(28px, calc((100vh - 222px) / 12), var(--v-alto-piccolo)); }
+}
+@media screen and (min-width: 600px) and (max-width: 1199px) and (max-height: 656px) {
+  .v-voce { height: clamp(28px, calc((100vh - 146px) / 12), var(--v-alto)); }
+}
+@media screen and (min-width: 600px) and (max-width: 1199px) and (max-height: 479px) {
+  .v-marchio { display: none; }
+}
+
 /* sotto 600 px (il telefono): il menu in alto, una riga di icone che va a capo; la pagina ha tutta la larghezza */
 @media screen and (max-width: 599px) {
   .v-cornice { --v-colonna: 0px; display: block; }
@@ -645,7 +657,15 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   }
   .v-cornice .v-messaggio.v-messaggio-errore { border-color: var(--v-rosso-pieno); background: var(--v-rosso-pieno); color: var(--v-testo-su-pieno); }
   .v-cornice .v-messaggio.v-messaggio-giallo { border-color: var(--v-avviso-riga); background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  .v-cornice .v-messaggio.v-messaggio-errore::before {    /* con una struttura rossa anche i «fatto» sono rossi */
+    content: '!' / ''; flex: none; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid currentColor;
+    border-radius: 50%; font: var(--v-peso-forte) 12px/16px var(--v-corpo); text-align: center;
+  }
   .v-cornice .v-messaggio-bottoni { flex: none; display: flex; align-items: center; gap: var(--v-spazio-2); margin-left: auto; }
+  /* con un collegamento nel testo (chi chiamare dopo un disdetto): una frase sola, non tre colonne */
+  .v-cornice .v-messaggio:has(> a) { display: block; padding: 13px 56px 13px var(--v-spazio-7); }
+  .v-cornice .v-messaggio:has(> a) > .v-messaggio-bottoni {
+    position: absolute; right: var(--v-spazio-3); top: 0; bottom: 0; }
   .v-cornice .v-messaggio-azione,
   .v-cornice .v-messaggio-chiudi {
     box-sizing: border-box; display: flex; align-items: center; justify-content: center;

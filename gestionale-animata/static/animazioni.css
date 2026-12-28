@@ -216,7 +216,7 @@ html:not(.anim) .tempo-notifica { display: none; }
   animation-delay: calc(.1s + var(--i, 0) * 25ms); }
 .anim .ora-pres i { transform-origin: bottom; animation: a-cresce-su .45s var(--curva-uscita) both;
   animation-delay: calc(.05s + var(--i, 0) * 14ms); }
-.anim .linea-adesso { animation: a-appare .4s ease-out .5s both; }
+.anim .linea-adesso { animation: a-appare .4s ease-out .5s backwards; }   /* con both la striscia delle ore la copre */
 .anim .pista { transition: background-color .15s, box-shadow .15s; }
 /* lo schema a rotazione si apre come una scheda (gli avvisi in basso dei Turni sono i messaggi in basso di tutti: sopra) */
 .anim dialog.finestra-schema[open] { animation: a-pop .22s var(--curva-uscita) both; }
