@@ -93,7 +93,8 @@ VISIBILI = r"""(trovate) => {
   const male = [];
   const nome = (e) => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 32);
   const chi = (t) => t ? t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\s+/)[0] : '')
-    + ((t.closest('[class]') && t.closest('[class]') !== t) ? ' dentro .' + String(t.closest('[class]').className).trim().split(/\s+/)[0] : '') : 'niente';
+    + ((t.closest('[class]') && t.closest('[class]') !== t) ? ' dentro .' + String(t.closest('[class]').className).trim().split(/\s+/)[0] : '')
+    + (t.closest('.giro-invito') ? ' dentro .giro-invito' : '') : 'niente';
   for (const e of voci) {
     e.scrollIntoView({block: 'nearest', inline: 'nearest'});
     const r = e.getBoundingClientRect();

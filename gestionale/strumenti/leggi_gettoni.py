@@ -47,6 +47,9 @@ COPPIE = [
     ('ok-testo', 'superficie', 'codice fiscale corretto'),
     ('avviso-testo', 'superficie-tenue', 'Dove si fa: «recapiti da scrivere» sotto il mouse'),
     ('sala-testo', 'sala-fondo', 'pillola della Sala'), ('testo', 'disponibile', 'stanza senza medico'),
+    ('verde-testo', 'disponibile', 'DISPONIBILE nella matrice'), ('verde-testo', 'fondo', 'DISPONIBILE nella nota sopra la matrice'),
+    ('testo-tenue', 'disponibile', 'righe piccole nelle celle libere'), ('testo-tenue', 'rosso-fondo', 'notte oltre i letti'),
+    ('collegamento', 'incasso', 'collegamenti sulle righe grigie'), ('collegamento', 'primario-tinta', 'fascia della Sala nella matrice'),
     ('testo-su-pieno', 'verde-pieno', 'targhetta «arrivato 10:21»'), ('testo-su-pieno', 'rosso-pieno', 'segno rosso pieno'),
     ('testo-su-pieno', 'sala-pieno', 'segno della Sala'),
     # quelle che dipendono dal colore della struttura
