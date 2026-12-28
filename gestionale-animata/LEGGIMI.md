@@ -2996,13 +2996,15 @@ python prove_tendine_browser.py http://127.0.0.1:5001   # 735 controlli: le tend
                              # 1280 e 1024, fuori dal menu; dalla revisione dell'unione con la tappa 3 i Posti letto
                              # dal loro indirizzo, ogni pagina controllata dal titolo, e i tasti rapidi al centro e
                              # per intero a 1366, 1024 e 683 su cinque pagine
-python prove_cornice_browser.py http://127.0.0.1:5001   # 667 controlli: la cornice nuova (tappa 2) sulle 58
+python prove_cornice_browser.py http://127.0.0.1:5001   # 672 controlli: la cornice nuova (tappa 2) sulle 58
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
                              # (la voce sempre in vista), i tasti G E C D e il tasto Tab, la stampa, il menu che scorre
                              # per conto suo, il menu a sole icone sotto 1200 px, la barra su una riga, il riquadro
                              # dei Turni dentro la finestra; dall'unione con la 1.12.11 /cruscotto-online/ è la sola
-                             # pagina intera senza cornice, oltre al foglio della guida (non salva niente)
+                             # pagina intera senza cornice, oltre al foglio della guida; il pannello degli avvisi
+                             # dentro la finestra sul telefono, tutte le voci in vista anche con un nome della
+                             # struttura su più righe (non salva niente)
 python prove_18_browser.py http://127.0.0.1:5001   # 75 controlli sui turni: griglia, tastiera (anche due codici scritti
                              # di seguito senza aspettare), annulla e rifai, scelta del turno (dove si apre, mai
                              # coperta), schema (applicato con Ctrl+Invio), giorno a ore, schermo stretto, movimento
@@ -3019,9 +3021,12 @@ python prove_191_browser.py http://127.0.0.1:5001   # 23 controlli sull'email de
                              # porta, sicurezza e istruzioni proposti, server che segue l'indirizzo, @gmail.com che passa
                              # a Gmail, tendina del tipo salvata con il modulo, schermo stretto (salva le impostazioni
                              # email della prova e poi rimette quelle di partenza)
-python prove_110_browser.py http://127.0.0.1:5001   # 24 controlli sulle fasce dei turni (il martedi della prova):
+python prove_110_browser.py http://127.0.0.1:5001   # 41 controlli sulle fasce dei turni (il martedi della prova):
                              # righe e celle alte quanto le loro fasce, ore nelle fasce libere, clic che apre il modulo
-                             # a quell'ora, guida sullo schermo, agenda del medico, modulo del turno, tema scuro
+                             # a quell'ora, guida sullo schermo, agenda del medico, modulo del turno, tema scuro; e
+                             # sulla giornata della segreteria a 1366x657: dove cominciano e quanto sono alte le
+                             # righe di otto pagine, la freccia › sempre allo stesso posto, i nomi lunghi, il segno
+                             # accanto al cognome nella stampa del Giorno
 python prove_112_browser.py http://127.0.0.1:5001   # 81 controlli sugli ambulatori: matrice, «+» e «×» (mette e
                              # toglie un turno di prova), i due Excel, programmazione, esportazioni, riepilogo live e
                              # del periodo, la dashboard nel modo schermo
@@ -3041,7 +3046,7 @@ python prove_domande_browser.py http://127.0.0.1:5001   # 189 controlli sulle do
                              # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
                              # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima, tranne una
                              # chiave del Reparto e le righe negli «Ultimi invii» del cruscotto online)
-python prove_accessi_browser.py http://127.0.0.1:5001   # 50 controlli sull'accesso dagli altri PC, nel browser
+python prove_accessi_browser.py http://127.0.0.1:5001   # 51 controlli sull'accesso dagli altri PC, nel browser
 python prove_report_sale_browser.py http://127.0.0.1:5001   # 70 controlli sulla pianificazione delle sale: i file
                              # del giorno, della settimana e del mese e il modello vuoto, dalle Esportazioni e da
                              # «Stampa e scarica» della Sala e dei Posti letto; dall'unione con la tappa 3, a
@@ -3058,7 +3063,7 @@ python prove_icone_animate.py http://127.0.0.1:5001   # 15 controlli sulle icone
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1721 prove (43 raccolte) più 2550 casi generati e 3707 controlli nel browser (21 raccolte), su Python 3.13
+In tutto 1721 prove (43 raccolte) più 2550 casi generati e 3730 controlli nel browser (21 raccolte), su Python 3.13
 (alla 1.9 anche su 3.11 e 3.14). Dopo l'unione con la 1.12.11 (28/12/2026) sono state rilanciate tutte, nelle due
 cartelle: tutte verdi, su Linux; dopo le correzioni della sua revisione, lo stesso giorno, quelle senza browser.
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
@@ -4663,7 +4668,8 @@ Visto mentre provavo e non cambiato (da decidere):
   (anche il bottone «Stampa e scarica», chiuso, a 1366 nella Sala): un clic proprio mentre si apre, senza nessuna tendina
   aperta, va ancora sull'avviso. Una proposta: per il primo secondo dopo l'apertura da sola il pannello lascia passare i
   clic alla pagina (e si chiude). Cambia il disegno della tappa 3 e le sue prove (alcune cliccano nel pannello appena
-  aperto, con l'orologio della pagina): da decidere con Giovanni.
+  aperto, con l'orologio della pagina): da decidere con Giovanni. Dalla 1.13 in Oggi, da 1000 px in su, si apre più a
+  sinistra e lascia liberi «Arrivato» e «Non presentato».
 
 Le prove dopo la revisione, il 29/11/2026, dalle due cartelle (solo su Linux):
 
@@ -4774,11 +4780,25 @@ l'aspetto e non quello che le pagine fanno: stessi indirizzi, testi, campi, bott
   titolo dell'appuntamento. Con 8 stanze e 53 appuntamenti non resta fuori niente a 1366, 1280 e 1024 px: prima uscivano
   a destra le due sale operatorie. Lo controlla `prove_110_browser.py`. Resta un caso: a 1024 px, con la barra di
   scorrimento del browser, un giorno molto pieno esce ancora di 15 px.
+- *La giornata della segreteria*, rifatta con 42 appuntamenti nella 1.12 e nella 1.13: la testa delle pagine (titolo,
+  comandi, il primo spazio) è stretta e uguale dappertutto, e le righe delle tabelle sono basse. A 1366×657 si vedono
+  quante righe si vedevano nella 1.12: 7 visite nelle Conferme e nell'Elenco, 9 in Oggi, 6 stanze nella Settimana, 3
+  nella Pianificazione degli ambulatori, 7 cose da fare; «Salva appuntamento» è all'altezza di prima. Nella
+  Pianificazione la spiegazione sta sotto la tabella e il titolo è più piccolo sotto i 1460 px, così sta su una riga e la
+  freccia › non cambia posto da una settimana all'altra. In Oggi una scheda con tante righe non allunga vuote quelle
+  accanto. Lo controlla `prove_110_browser.py`: chi cambia gli spazi comuni guardi lì. Resta un clic in più, venendo da
+  un'altra area, per Settimana, Mese, Elenco, Da fare, Prima disponibilità ed Esportazioni: il menu porta alla prima
+  linguetta. È il disegno del menu a sinistra: da decidere con Giovanni.
+- *I nomi lunghi*: nel Giorno il nome di una stanza oltre le 16 lettere va a capo (la classe `nome-lungo` di
+  `griglia.html`), così la griglia resta nella finestra; con tutte le stanze dal nome lungo e la giornata piena finisce
+  con i puntini qualche paziente in più (il nome intero è nel titolo). Vanno a capo anche la sala in Sala, la
+  specialità nella Programmazione, il ruolo e le ore nei Turni del mese, prestazione e stanza nell'agenda del medico
+  quando sotto c'è posto. Con un nome della struttura su più righe le voci del menu si stringono e si vedono tutte.
 - *Le finestre basse e strette* (Windows ingrandito, un altro PC, il telefono): sotto i 657 px di altezza le voci del
   menu si stringono fino a 28 px, e scorrono per conto loro solo sotto i 555 px circa; una tabella più larga della
   finestra scorre dentro la pagina, non insieme al menu; quello che si apre in basso (il «+» degli Ambulatori, i luoghi
   di nascita, il motivo del codice fiscale sbagliato) fa scorrere la pagina quanto basta (`gestionale.js`). Nell'Elenco
-  del giorno, dai 1360 px in su, i tre bottoni di una visita stanno su una riga: a 1366×657 se ne vedono 5 intere.
+  del giorno, dai 1360 px in su, i tre bottoni di una visita stanno su una riga: a 1366×657 se ne vedono 7 intere.
 - *Il percorso in alto* (Clinica › Agenda › Giorno) sta su una riga da 600 px in su: se manca il posto si stringe la
   ricerca, poi il nome della struttura prende i puntini.
 - *Il giro di un minuto* si propone una volta anche a chi l'aveva già visto («Il programma ha un aspetto nuovo.»): il
