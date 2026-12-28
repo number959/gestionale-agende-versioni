@@ -202,15 +202,23 @@ def salute():
     return r
 
 
-PAGINA_ERRORE = '''<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Qualcosa non è andato</title>
-<style>body{font-family:Inter,Segoe UI,Arial,sans-serif;max-width:40em;margin:4em auto;padding:0 1em;line-height:1.5;color:#1d2433;background:#fff}
-h1{font-size:1.4em}a{color:#154381}</style></head><body>
-<h1>Qualcosa non è andato</h1>
-<p>%(motivo)s</p>
-<p>Tornare indietro e riprovare. Se succede di nuovo, il programma prova a ripararsi da solo: guardare
-<a href="/autoriparazione">Configura → Controllo del programma</a>. Per l'assistenza il dettaglio è nel registro
-(<code>gestionale.log</code>).</p>
-<p><a href="/">Torna alla pagina Oggi</a></p></body></html>'''
+# senza modelli né fogli: deve aprirsi anche quando il programma ha un guasto. I colori sono quelli della veste (1.13)
+PAGINA_ERRORE = '''<!doctype html><html lang="it"><head><meta charset="utf-8"><title>%(titolo)s</title>
+<style>body{font:14px/1.55 Inter,Segoe UI,Arial,sans-serif;margin:0;padding:4em 1em;color:#12244a;background:#f3f6fa}
+main{max-width:40em;margin:auto;padding:1.5em 2em;background:#fff;border:1px solid #e3e9f4;border-radius:16px}
+h1{font:500 1.7em Manrope,Inter,Segoe UI,sans-serif;margin:0}a{color:#154381}</style></head><body><main>
+<h1>%(titolo)s</h1>
+%(testo)s
+<p><a href="/">Torna alla pagina Oggi</a></p></main></body></html>'''
+
+
+@app.errorhandler(404)
+def non_trovata(_):
+    """Al posto della pagina inglese del server: un indirizzo che non c'è, o una scheda eliminata (gli abort(404))."""
+    return Response(PAGINA_ERRORE % {
+        'titolo': 'Pagina non trovata',
+        'testo': '<p>Questo indirizzo non c\'è, oppure quello che si cercava è stato eliminato.</p>',
+    }, status=404, mimetype='text/html')
 
 
 @app.errorhandler(500)
@@ -230,7 +238,12 @@ def errore_interno(e):
                   'Riprovare fra qualche secondo.')
     else:
         motivo = 'La pagina non si è aperta per un errore del programma. Quello che era già salvato è al sicuro.'
-    return Response(PAGINA_ERRORE % {'motivo': motivo}, status=500, mimetype='text/html')
+    return Response(PAGINA_ERRORE % {
+        'titolo': 'Qualcosa non è andato',
+        'testo': '<p>%s</p>\n<p>Tornare indietro e riprovare. Se succede di nuovo, il programma prova a ripararsi da '
+                 'solo: guardare <a href="/autoriparazione">Configura → Controllo del programma</a>. Per l\'assistenza il '
+                 'dettaglio è nel registro (<code>gestionale.log</code>).</p>' % motivo,
+    }, status=500, mimetype='text/html')
 
 
 def momento(giorno, ora):

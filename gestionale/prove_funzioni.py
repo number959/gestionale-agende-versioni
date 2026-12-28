@@ -671,7 +671,9 @@ def pr_pagine():
     for u in ('/pazienti', '/pazienti?q=rossi', '/pazienti?q=' + 'x' * 500, '/pazienti/%d' % P_DANGELO,
               '/pazienti/nuovo', '/pazienti/%d/unisci' % P_DANGELO, '/pazienti/%d/unisci?q=rossi' % P_DANGELO):
         assert C.get(u).status_code == 200, u
-    assert C.get('/pazienti/999999').status_code == 404, 'scheda inesistente senza 404'
+    for u in ('/pazienti/999999', '/indirizzo-che-non-esiste'):
+        r = C.get(u)
+        assert r.status_code == 404 and 'Pagina non trovata' in r.get_data(as_text=True), u
 
 
 prova('ricerca senza maiuscole, accenti, apostrofi; telefoni; email; CF', pr_ricerca)
