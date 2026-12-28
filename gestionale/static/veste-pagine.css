@@ -274,7 +274,8 @@
   .nota-riga { font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
   p.vuoto, .pagina p.nota, .senza, .stato-invio-annullato { color: var(--v-testo-tenue); }
   /* nell'animata «Nessun…» ha la sua icona: su due righe il testo sta accanto, non sotto */
-  p.vuoto.con-icona { position: relative; padding: 6px 0 6px 44px; line-height: var(--v-int-n); }
+  p.vuoto.con-icona { line-height: var(--v-int-n); }
+  p.vuoto:has(> .icona-animata) { position: relative; padding: 6px 0 6px 44px; }   /* con le animazioni spente l'icona non c'è */
   p.vuoto.con-icona > .icona-animata { position: absolute; left: 0; top: 0; margin: 0; }
   :is(.stato-invio-da_inviare, .stato-invio-in_corso), .stato-tariffario-scollegato .segno-tariffario {
     color: var(--v-avviso-testo); }
