@@ -121,7 +121,7 @@
       <td>{{ a.operatore.etichetta }}</td>
       <td>{{ a.prestazione.nome if a.prestazione else '' }}{% if a.tipo %} · {{ a.etichetta_tipo }}{% endif %}</td>
       <td>{{ a.risorsa.nome }}</td>
-      <td>{{ a.etichetta_stato }}</td>
+      <td><span class="pillola-stato">{{ a.etichetta_stato }}</span></td>
       <td>{{ a.note or '' }}</td>
     </tr>
     {% endfor %}
