@@ -685,5 +685,270 @@
    anagrafiche, impostazioni, messaggi, importa, moduli, aggiornamenti, guida */
 @media screen {
   /* G: inizio */
+  /* ---------------------------------------------------------------- in più pagine dell'area */
+  /* nomi di file, indirizzi, variabili */
+  :is([data-pagina="viste.impostazioni"], [data-pagina=autoriparazione], [data-pagina^="invii."],
+    [data-pagina^="documenti.mod"], [data-pagina^="aggiornamenti."], [data-pagina^="accessi."]) code {
+    padding: 1px 6px; border-radius: 6px; background: var(--v-incasso); color: var(--v-testo);
+    font: 13px/20px Consolas, 'Courier New', monospace; overflow-wrap: anywhere; }
+  :is([data-pagina="documenti.modulo"], [data-pagina="invii.regola"]) code { white-space: nowrap; }
+  /* i testi che spiegano una sezione, le righe piccole, i riquadri che cominciano o finiscono con un testo */
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."]) .pagina > p:not([class]) {
+    max-width: 1000px; margin: 0 0 12px; color: var(--v-testo-medio); }
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."]) .pagina > p:not([class]) b { color: var(--v-testo); }
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."]) p.aiuto {
+    font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."], [data-pagina^="aggiornamenti."],
+    [data-pagina^="accessi."]) .riquadro > p { margin: 8px 0; }
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."], [data-pagina^="aggiornamenti."],
+    [data-pagina^="accessi."]) .riquadro > :is(p, ol):first-child { margin-top: 0; }
+  :is([data-pagina="viste.impostazioni"], [data-pagina^="invii."], [data-pagina^="aggiornamenti."],
+    [data-pagina^="accessi."]) .riquadro > :is(p, ol, ul):last-child { margin-bottom: 0; }
+  :is([data-pagina^="aggiornamenti."], [data-pagina^="accessi."]) .campo + .nota-riga { margin: -8px 0 14px; }
+  /* gli avvisi scritti nella pagina, come quelli in cima */
+  :is([data-pagina=autoriparazione], [data-pagina^="invii."], [data-pagina^="importa."],
+    [data-pagina^="aggiornamenti."], [data-pagina^="accessi."]) .pagina .avviso {
+    margin: 0 0 14px; padding: 10px 16px; border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); }
+  :is([data-pagina^="invii."], [data-pagina^="importa."]) .pagina .avviso.avviso-giallo {
+    background: var(--v-avviso-fondo); border-color: var(--v-avviso-riga); color: var(--v-avviso-testo); }
+  :is([data-pagina=autoriparazione], [data-pagina^="importa."], [data-pagina^="aggiornamenti."],
+    [data-pagina^="accessi."]) .pagina .avviso.errore {
+    background: var(--v-rosso-fondo); border-color: var(--v-rosso-riga); color: var(--v-rosso-forte); }
+  .pagina #tutto-a-posto { background: var(--v-ok-fondo); border-color: transparent; color: var(--v-ok-testo); }
+  /* quello che si apre: la freccia prima del testo, che gira quando è aperto */
+  :is([data-pagina^="invii."], [data-pagina^="accessi."], .versione-precedente) summary {
+    position: relative; padding-left: 26px; cursor: pointer; list-style: none; font-weight: var(--v-peso-forte); }
+  :is([data-pagina^="invii."], [data-pagina^="accessi."]) summary:has(> b) {
+    font-weight: var(--v-peso-normale); }
+  :is([data-pagina^="invii."], [data-pagina^="accessi."]) summary b { font-weight: var(--v-peso-forte); }
+  :is([data-pagina^="invii."], [data-pagina^="accessi."], .versione-precedente) summary::before {
+    content: ''; position: absolute; left: 0; top: calc(50% - 8px); width: 16px; height: 16px;
+    background: var(--v-freccia) center / 16px no-repeat; transform: rotate(-90deg); }
+  :is([data-pagina^="invii."] details, [data-pagina^="accessi."] details, .versione-precedente)[open] >
+    summary::before { transform: none; }
+
+  /* ---------------------------------------------------------------- anagrafiche e le loro schede */
+  [data-pagina="anagrafiche.elenco"] h1 small.sotto-titolo {
+    margin-left: 10px; font: var(--v-peso-normale) 15px/22px var(--v-corpo); letter-spacing: 0;
+    color: var(--v-testo-tenue); }
+  [data-pagina="anagrafiche.elenco"] .guida { padding: 14px 20px 10px; border-left: 4px solid var(--v-avviso-riga); }
+  [data-pagina="anagrafiche.elenco"] .guida h2 { font: var(--v-peso-forte) var(--v-car-t3)/24px var(--v-titoli); }
+  [data-pagina="anagrafiche.elenco"] .guida li.fatto { color: var(--v-testo-tenue); }
+  [data-pagina="anagrafiche.elenco"] h2.sezione { margin: 24px 0 15px; }
+  [data-pagina="anagrafiche.elenco"] td.logo img { border-radius: var(--v-raggio-1); }
+  [data-pagina="anagrafiche.elenco"] .bottone.aggiungi { gap: 6px; padding: 0 12px; }
+  [data-pagina="anagrafiche.elenco"] .bottone.aggiungi::before {
+    content: ''; width: 16px; height: 16px;
+    background: linear-gradient(currentColor, currentColor) center / 11px 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 11px no-repeat; }
+  [data-pagina="anagrafiche.elenco"] small.fasce-turno {
+    margin-left: 4px; font-size: var(--v-car-s); color: var(--v-testo-tenue); }
+  [data-pagina^="anagrafiche."] .titolo-sezione:has(> .aiuto) { padding-bottom: 8px; }
+  [data-pagina^="anagrafiche."] .campo input[type=color] {
+    width: 72px; height: var(--v-alto); padding: 5px; border: 1px solid var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background: var(--v-superficie); }
+  img.anteprima-logo { border-color: var(--v-riga); border-radius: var(--v-raggio-3); }
+  :is([data-pagina="anagrafiche.medico"], [data-pagina="anagrafiche.turno"])
+    .campo:has(> :is(#cognome, #nome, #email, #telefono, #operatore, #risorsa)) { grid-column: auto; }
+  [data-pagina^="anagrafiche."] .riquadro-elenco { margin-top: 16px; }
+  [data-pagina^="anagrafiche."] .riquadro-elenco h2 { font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+  :is([data-pagina^="anagrafiche."], [data-pagina^="importa."]) .riquadro-elenco p { margin: 0 0 10px; }
+  :is([data-pagina^="anagrafiche."], [data-pagina^="importa."]) .riquadro-elenco ul {
+    margin: 0 0 14px; padding-left: 18px; }
+  :is([data-pagina^="anagrafiche."], [data-pagina^="importa."]) .riquadro-elenco > :last-child { margin-bottom: 0; }
+  @media (min-width: 1100px) {               /* la scheda del medico a sinistra, le sue email e il tariffario accanto */
+    [data-pagina="anagrafiche.medico"] .pagina:has(> .riquadro-elenco) { max-width: none; display: flow-root; }
+    [data-pagina="anagrafiche.medico"] .pagina:has(> .riquadro-elenco) > form {
+      float: left; width: calc(60% - 8px); }
+    [data-pagina="anagrafiche.medico"] .riquadro-elenco { margin: 0 0 16px calc(60% + 8px); }
+  }
+
+  /* ---------------------------------------------------------------- impostazioni */
+  [data-pagina="viste.impostazioni"] h1 + .riquadro {
+    display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+  [data-pagina="viste.impostazioni"] h1 + .riquadro > .bottone { margin: 0; }
+  /* foglio del giorno: le parole a sinistra in colonna, anche quando le caselle vanno a capo */
+  [data-pagina="viste.impostazioni"] form > .filtri { padding-left: 80px; align-items: baseline; }
+  [data-pagina="viste.impostazioni"] form > .filtri > span:first-child { width: 64px; margin-left: -80px; }
+  [data-pagina="viste.impostazioni"] form > .filtri > label { max-width: 100%; padding-left: 24px; text-indent: -24px; }
+  @media (max-width: 900px) {
+    [data-pagina="viste.impostazioni"] form > .filtri > label ~ span {
+      position: relative; top: 10px; flex-basis: 100%; height: 0; margin-left: -80px !important; }
+  }
+  #voci { max-width: 720px; }
+  [data-pagina="viste.impostazioni"] form.filtri { margin-bottom: 12px; }
+  [data-pagina="viste.impostazioni"] form.filtri > .largo { display: flex; align-items: center; gap: 10px; }
+  /* i messaggi si scrivono sul fondo della pagina, l'esempio sta nella sua scheda */
+  [data-pagina="viste.impostazioni"] .pagina > form:not([class]) {
+    padding: 0; background: none; border: 0; box-shadow: none; }
+  [data-pagina="viste.impostazioni"] form + .riquadro { margin-top: 16px; }
+  [data-pagina="viste.impostazioni"] .campo + .azioni { margin-top: 0; }
+  /* le copie: la dimensione in colonna, «confermo» staccato da «Ripristina» */
+  [data-pagina="viste.impostazioni"] table.elenco :is(th, td):nth-child(2) { text-align: right; }
+  [data-pagina="viste.impostazioni"] td.azione label { margin-right: 10px; }
+
+  /* ---------------------------------------------------------------- importazione: anteprima ed esito */
+  [data-pagina="importa.anteprima"] .pagina > form { display: block; }
+  [data-pagina="importa.anteprima"] table.elenco td:has(> select) { padding-top: 4px; padding-bottom: 4px; }
+  [data-pagina="importa.anteprima"] table.elenco td select {
+    min-height: 32px; padding: 0 var(--v-spazio-5); border: 1px solid var(--v-riga-campo); border-radius: 10px;
+    background-color: var(--v-superficie); color: var(--v-testo); font: var(--v-car-n)/20px var(--v-corpo); }
+  [data-pagina="importa.anteprima"] .riga-dubbia td { background: var(--v-avviso-fondo); }
+  [data-pagina="importa.anteprima"] .lista-giorno td:last-child { min-width: 160px; }
+  [data-pagina="importa.anteprima"] .lista-giorno td:nth-child(2) .nota-riga { white-space: nowrap; }
+  @media (max-width: 900px) {                /* nove colonne: la tabella scorre dentro la pagina */
+    [data-pagina="importa.anteprima"] .lista-giorno { display: block; overflow-x: auto; }
+  }
+  .esito-nuovo { color: var(--v-verde); }
+  :is(.esito-scartato, .esito-conflitto) { color: var(--v-rosso); }
+
+  /* ---------------------------------------------------------------- email e WhatsApp */
+  .stato-invii { gap: var(--v-spazio-4); padding: 10px 12px; }
+  .spia {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px;
+    border: 1px solid transparent; border-radius: var(--v-raggio-pieno);
+    font: var(--v-peso-forte) var(--v-car-n)/20px var(--v-corpo); }
+  .spia:not(.neutra)::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .spia.accesa { background: var(--v-occupato); color: var(--v-verde-testo); }
+  .spia.spenta {
+    background: var(--v-avviso-fondo); border-color: var(--v-avviso-riga); color: var(--v-avviso-testo); }
+  .spia.neutra { background: var(--v-incasso); border-color: var(--v-riga); color: var(--v-testo-medio); }
+  .gruppo-regole, .gruppo-regole + .riquadro { margin: 20px 0 0; }
+  .gruppo-regole h3 {
+    margin: 0 0 10px; padding-bottom: 8px; border-color: var(--v-riga); color: var(--v-testo);
+    font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+  .gruppo-regole h3 .senza { font: var(--v-peso-medio) 14.5px/22px var(--v-corpo); }
+  .gruppo-regole table.elenco { margin-bottom: 10px; }
+  .gruppo-regole p.aiuto { font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-medio); }
+  .azioni-gruppo .bottone.piccolo { min-height: var(--v-alto-piccolo); padding: 0 12px; }
+  /* le tabelle delle regole e il registro: colonne fisse, un indirizzo lungo va a capo nella sua */
+  [data-pagina="invii.pagina"] table.elenco { table-layout: fixed; }
+  [data-pagina="invii.pagina"] table.elenco td { vertical-align: top; overflow-wrap: anywhere; }
+  [data-pagina="invii.pagina"] .pagina > table.elenco td > a:first-child { font-weight: var(--v-peso-forte); }
+  .gruppo-regole th:first-child { width: 40%; }
+  .gruppo-regole th:nth-child(3) { width: 28%; }
+  .gruppo-regole th:last-child { width: 100px; }
+  [data-pagina="invii.pagina"] .pagina > table.elenco th:first-child { width: 118px; }
+  [data-pagina="invii.pagina"] .pagina > table.elenco th:nth-child(2) { width: 22%; }
+  [data-pagina="invii.pagina"] .pagina > table.elenco th:last-child { width: 100px; }
+  @media (max-width: 900px) {
+    .gruppo-regole th:first-child { width: 34%; }
+    .gruppo-regole th:last-child { width: 76px; }
+    [data-pagina="invii.pagina"] .pagina > table.elenco th:first-child { width: 66px; }
+  }
+  /* una riga sola: etichetta, campo e bottone in fila, la nota sotto */
+  [data-pagina^="invii."] .riquadro.filtri { padding: 12px 18px; }
+  [data-pagina^="invii."] :is(.riquadro.filtri, .riquadro > .filtri) { align-items: center; gap: 8px 12px; }
+  [data-pagina^="invii."] .filtri > label:has(> :is(select, [type=time], [type=email], [type=tel])) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  [data-pagina^="invii."] .riquadro.filtri > .bottone { margin: 0; }
+  [data-pagina^="invii."] .riquadro.filtri > .nota-riga { flex-basis: 100%; }
+  [data-pagina="invii.pagina"] .riquadro > .filtri { gap: 8px 24px; }
+  [data-pagina^="invii."] .allinea-basso { align-self: start; padding-top: 25px; }
+  [data-pagina^="invii."] .allinea-basso label {
+    display: inline-flex; align-items: center; min-height: var(--v-alto); margin-right: 24px; }
+  /* le istruzioni che si aprono: il testo sotto il titolo, non sotto la freccia */
+  [data-pagina="invii.pagina"] details.riquadro { padding: 14px 18px; }
+  [data-pagina="invii.pagina"] details.riquadro > :not(summary) { margin: 10px 0 0 26px; }
+  [data-pagina="invii.pagina"] details.riquadro ol { padding-left: 20px; color: var(--v-testo-medio); }
+  [data-pagina="invii.pagina"] details.riquadro li { margin-bottom: 6px; }
+  [data-pagina="invii.pagina"] details.riquadro > div > p { margin-bottom: 0; }
+  [data-pagina="invii.pagina"] details.campo summary { line-height: 32px; }
+  [data-pagina="invii.pagina"] details.campo > :not(summary) { margin-top: 8px; }
+  pre.modello-wa {
+    margin: 8px 0; padding: 10px 14px; border-radius: var(--v-raggio-3); background: var(--v-incasso);
+    color: var(--v-testo); font: 13px/20px Consolas, 'Courier New', monospace; }
+  form.registra-numero h3 { font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+  form.registra-numero h3 small {
+    font: var(--v-peso-normale) var(--v-car-s)/18px var(--v-corpo); color: var(--v-testo-tenue); }
+  form.registra-numero .registrato { color: var(--v-verde); }
+  form.registra-numero .riga-registra label {
+    font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
+  form.registra-numero input {
+    min-height: var(--v-alto); padding: 0 var(--v-spazio-5); border: 1px solid var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background: var(--v-superficie); color: var(--v-testo); }
+  /* una regola: il gruppo delle prestazioni è un campo come gli altri */
+  fieldset.scelta-prestazioni {
+    padding: 6px 14px 10px; border-color: var(--v-riga-campo); border-radius: var(--v-raggio-3); }
+  fieldset.scelta-prestazioni legend {
+    padding: 0 6px; font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
+  fieldset.scelta-prestazioni small {
+    font-size: var(--v-car-s); font-weight: var(--v-peso-normale); color: var(--v-testo-tenue); }
+  .colonne-prestazioni label { margin-bottom: 6px; font-size: var(--v-car-n); color: var(--v-testo); }
+  .riquadro-incroci h2 { font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+
+  /* ---------------------------------------------------------------- aggiornamenti */
+  .stato-aggiornamento { padding: 16px 24px 18px 20px; border-left: 4px solid var(--v-primario); }
+  .versione-installata { font-size: 16px; line-height: 28px; }
+  .versione-installata b { font: var(--v-peso-titolo) 22px/28px var(--v-titoli); }
+  .stato-aggiornamento > .controllo-automatico {
+    margin: 6px 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--v-riga); }
+  .stato-aggiornamento h2 { margin: 0 0 6px; font: var(--v-peso-forte) var(--v-car-t3)/24px var(--v-titoli); }
+  .stato-aggiornamento h2.pronta { color: var(--v-verde); }
+  #indirizzo-aggiornamenti { max-width: 720px; }
+
+  /* ---------------------------------------------------------------- moduli e controllo del programma */
+  [data-pagina="documenti.moduli"] .pagina > :is(p:has(> .bottone), form.in-linea) {
+    display: inline-block; margin: 0 8px 16px 0; }
+  [data-pagina="documenti.moduli"] .pagina > p:empty { display: none; }
+  #stato-programma td:first-child { white-space: nowrap; }
+  [data-pagina=autoriparazione] .bottone + .nota-riga { margin-left: 10px; }
+
+  /* ---------------------------------------------------------------- aree e accessi */
+  @media (min-width: 1000px) { .tabella-aree td:last-child { white-space: nowrap; } }
+  .tabella-aree label { margin-right: 14px; }
+  [data-pagina^="accessi."] .pagina small {
+    font: var(--v-peso-normale) var(--v-car-s)/1 var(--v-corpo); color: var(--v-testo-tenue); }
+  .pagina .tabella-aree small { display: block; line-height: var(--v-int-s); }
+  #porta-rete { max-width: 110px; }
+  #nuovo-utente { margin: 22px 0 10px; font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+  #nuovo-utente + form > .campo.meta { align-self: end; }
+  .per-assistenza { margin-top: 10px; }
+  .per-assistenza > :not(summary) { margin: 8px 0 8px 26px; }
+  .per-assistenza pre { padding: 10px 14px; border-radius: var(--v-raggio-3); background: var(--v-incasso); }
+  .per-assistenza pre code { padding: 0; }
+  /* il riquadro di un utente: le parti, poi la password, poi uscire e togliere */
+  .utente-accessi > form:not(.in-linea) { margin: 14px 0 16px; }
+  .utente-accessi > form:not(.in-linea) + form:not(.in-linea) {
+    padding-top: 16px; border-top: 1px solid var(--v-riga); }
+  .utente-accessi > form.in-linea { margin-right: 4px; }
+  /* dagli altri PC: la pagina di accesso al centro (non ha il menu), la riga «Solo guardare» come gli altri avvisi */
+  .pagina-accesso { max-width: 560px; margin: 0 auto; padding-top: 48px; }
+  .avviso[data-solo-guardare-riga] {
+    margin: 10px var(--v-margine) 0; padding: 10px 16px; border: 1px solid var(--v-avviso-riga);
+    border-radius: var(--v-raggio-3); background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  [data-pagina^="accessi."] .riquadro > :is(ol, ul) { padding-left: 24px; }
+  [data-pagina^="accessi."] .riquadro > ul { margin: 8px 0; }
+
+  /* ---------------------------------------------------------------- aiuto: indice, articolo, novità */
+  .pagina-aiuto .sotto a { color: var(--v-collegamento); }
+  .novita-in-aiuto { padding: 10px 16px; }
+  .scheda-guida {
+    padding: 14px 18px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); color: var(--v-testo); }
+  .scheda-guida:hover { background: var(--v-superficie); border-color: var(--v-primario-testo); }
+  .scheda-guida b { font: var(--v-peso-forte) var(--v-car-l)/22px var(--v-titoli); }
+  .scheda-guida > span { font-size: var(--v-car-m); line-height: var(--v-int-m); color: var(--v-testo-medio); }
+  .scheda-guida small { margin-top: 6px; font-size: var(--v-car-xs); color: var(--v-testo-tenue); }
+  .scheda-guida .con-video { display: inline; font-size: inherit; color: var(--v-collegamento); }
+  [data-pagina="guida.indice"] p.nota { margin: 20px 0 8px; }
+  .in-breve { margin: 4px 0 14px; font: var(--v-car-l)/var(--v-int-l) var(--v-corpo); color: var(--v-testo-tenue); }
+  ol.passi-guida li {
+    padding-bottom: 14px; font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-medio); }
+  ol.passi-guida li b { color: var(--v-testo); }
+  ol.passi-guida li::before {
+    border-color: var(--v-riga-campo); background: var(--v-superficie); color: var(--v-testo-medio); }
+  ol.passi-guida li.con-segno::before {
+    border-color: var(--v-rosso-pieno); background: var(--v-rosso-pieno); color: var(--v-testo-su-pieno); }
+  .figura-guida img { border-color: var(--v-riga); border-radius: var(--v-raggio-3); box-shadow: var(--v-ombra-2); }
+  .figura-guida figcaption { color: var(--v-testo-tenue); }
+  ul.elenco-novita li.novita, details.versione-precedente {
+    padding: 14px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  ul.elenco-novita li.novita b { font: var(--v-peso-forte) 16px/22px var(--v-titoli); color: var(--v-testo); }
+  ul.elenco-novita li.novita p { font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-medio); }
+  details.versione-precedente { padding-block: 9px; }
+  ul.elenco-novita.compatto { margin: 10px 0 0 26px; }
+  .pagina p.novita-piede { color: var(--v-testo-tenue); }
   /* G: fine */
 }
