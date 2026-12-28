@@ -62,6 +62,9 @@ import ambulatori
 import esportazioni
 import report_sale
 import live
+import cruscotto_online
+import cruscotto_configura
+import cruscotto_invio
 import dovesifa
 import tariffari
 import autoripara
@@ -79,7 +82,7 @@ BASE = cartella_risorse()
 app = Flask(__name__,
             template_folder=os.path.join(BASE, "templates"),
             static_folder=os.path.join(BASE, "static"))
-# la chiave che firma i cookie: casuale già qui (1.13, accesso dagli altri PC); all'avvio vero quella della cartella
+# la chiave che firma i cookie: casuale già qui (1.12.10, accesso dagli altri PC); all'avvio vero quella della cartella
 # dei dati (accessi.chiave_sessione). Fino alla 1.12 era 'gestionale-locale', uguale in ogni installazione
 app.secret_key = secrets.token_bytes(32)
 
@@ -848,7 +851,7 @@ def struttura_di(s, a=None, rid=None, richiesta=None):
 # lucchetto dei salvataggi degli appuntamenti
 anagrafiche.collega(app, ses, LUCCHETTO)
 pazienti.collega(app, ses, LUCCHETTO)
-viste.collega(app, ses, LUCCHETTO, lambda: Sessione)
+viste.collega(app, ses, LUCCHETTO, lambda: Sessione, cruscotto_invio)
 segreteria.collega(app, ses, LUCCHETTO)
 cassa.collega(app, ses, LUCCHETTO, leggi_importo)
 documenti.collega(app, ses, LUCCHETTO)
@@ -858,9 +861,11 @@ cruscotto.collega(app, ses, LUCCHETTO)
 personale.collega(app, ses, LUCCHETTO)
 ambulatori.collega(app, ses, LUCCHETTO)
 esportazioni.collega(app, ses, LUCCHETTO)
-# la pianificazione mensile delle sale operatorie (1.13): Excel compilato, PDF e modello vuoto, sotto /esportazioni/
+# la pianificazione mensile delle sale operatorie (1.12.8): Excel compilato, PDF e modello vuoto, sotto /esportazioni/
 report_sale.collega(app, ses, LUCCHETTO)
 live.collega(app, ses, LUCCHETTO)
+cruscotto_online.collega(app, ses, LUCCHETTO)
+cruscotto_configura.collega(app, ses, LUCCHETTO)
 dovesifa.collega(app, ses, LUCCHETTO)
 tariffari.collega(app, ses, LUCCHETTO)
 guida.collega(app)
@@ -966,9 +971,9 @@ agganci.registra_notifiche('nucleo', 'autoriparazione',
                            chiavi=(('autoripara-', accessi.SISTEMA, None),))
 
 
-# l'accesso dagli altri PC della rete (1.13): dopo tutte le pagine, perche' il censimento le trovi tutte. Dalla rete il
-# menu mostra solo le pagine che l'utente puo' aprire: la condizione per pagina di menu.py e' accessi.si_apre (l'area
-# della pagina presa dal censimento); sul PC principale e' sempre vera e il menu resta quello di sempre
+# l'accesso dagli altri PC della rete (1.12.10): dopo tutte le pagine, perche' il censimento le trovi tutte. Dalla rete
+# il menu mostra solo le pagine che l'utente puo' aprire: la condizione per pagina di menu.py e' accessi.si_apre
+# (l'area della pagina presa dal censimento); sul PC principale e' sempre vera e il menu resta quello di sempre
 accessi.installa(app, ses, LUCCHETTO, lambda: Sessione)
 menu.condizione_per_pagina(accessi.si_apre)
 
@@ -1049,6 +1054,10 @@ def dopo_riparazione():
     """Dopo una riparazione a programma aperto (autoripara): il database torna
     alla versione del programma, come dopo un ripristino dalle impostazioni
     (la copia di sicurezza rimessa puo' essere di una versione vecchia)."""
+    try:
+        cruscotto_invio.copia_rimessa(Sessione)     # per primo: il resto puo' non riuscire
+    except Exception:
+        logging.exception('cruscotto online dopo la riparazione')
     _, aggiunte, note = aggiorna_database(Sessione.motore)
     for nota in note:
         logging.info("aggiornamento del database dopo la riparazione: %s", nota)
@@ -1071,8 +1080,8 @@ def dopo_riparazione():
 
 def avvia_lavori():
     """I lavori in sottofondo (una copia sola del programma li fa): backup,
-    messaggi, aggiornamenti; e il custode, che li tiene vivi e controlla il
-    database (autoripara)."""
+    messaggi, aggiornamenti, l'invio dei numeri al cruscotto online; e il
+    custode, che li tiene vivi e controlla il database (autoripara)."""
     pdb = percorso_db()
     filo_backup = [backup.avvia_automatico(pdb, viste.cartella_backup)]
 
@@ -1085,6 +1094,9 @@ def avvia_lavori():
     aggiornamenti.avvia(lambda: Sessione())
     autoripara.sorveglia('aggiornamenti', lambda: aggiornamenti._thread,
                          lambda: aggiornamenti.avvia(lambda: Sessione()))
+    cruscotto_invio.avvia(lambda: Sessione(), LUCCHETTO)
+    autoripara.sorveglia('cruscotto', lambda: cruscotto_invio._thread,
+                         lambda: cruscotto_invio.avvia(lambda: Sessione(), LUCCHETTO))
     autoripara.avvia_custode(pdb, Sessione.motore, LUCCHETTO, dopo=dopo_riparazione)
 
 
@@ -1161,6 +1173,11 @@ def principale():
         # il database si controlla (e se serve si ripara) prima di aprirlo
         riparato = autoripara.all_avvio(percorso_db())
         Sessione = crea_sessione()
+        try:
+            if riparato is not None:
+                cruscotto_invio.copia_rimessa(Sessione)     # per primo: al prossimo avvio non si saprebbe piu'
+        except Exception:
+            logging.exception("cruscotto online: dopo la riparazione")
         if Sessione.versione_precedente is not None and Sessione.versione_precedente > VERSIONE_SCHEMA:
             # un database di una versione piu' nuova (il programma rimesso indietro): funziona, ma va detto
             autoripara.stato['schema_nuovo'] = Sessione.versione_precedente

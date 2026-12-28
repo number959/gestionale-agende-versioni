@@ -13,7 +13,7 @@ e lo dicono (comune.NON_CAMBIATO). Qui, senza browser:
 - l'elenco delle domande (ELENCO): ogni data-conferma dei modelli è una di queste, con il suo verbo del sì, e ognuna
   c'è; le due di Turni stanno in static/turni.js con chiedi(); ogni modello con una domanda ha la cornice, cioè la
   finestra (gemello: una domanda tolta, una in più, un modello senza menu);
-- per ognuna delle 23 richieste che cancellano o cambiano dati (CASI), sui dati di prova di strumenti/demo.py: la
+- per ognuna delle 25 richieste che cancellano o cambiano dati (CASI), sui dati di prova di strumenti/demo.py: la
   pagina ha la finestra e la domanda con il testo di sempre; il modulo letto dalla pagina, mandato come lo manda il
   browser ma senza risposta=si, non cambia niente nel database (e nei file rovinati), e dice NON_CAMBIATO in rosso;
   lo stesso modulo con risposta=si fa quello che faceva prima del «Sì». Il gemello di ogni caso è proprio la
@@ -64,7 +64,7 @@ import prove_messaggi as PM  # noqa: E402
 import viste  # noqa: E402
 from modelli import (Appuntamento, Appunto, Assenza, Attesa, Attivita, AllegatoRegola, Chiusura, Documento,  # noqa: E402
                      Indirizzato, Invio, ModuloStampa, Operatore, Paziente, Persona, Prestazione, RegolaEmail, Risorsa,
-                     Struttura, Tariffario, TipoTurno, Turno)
+                     Struttura, Tariffario, TipoTurno, Turno, leggi_impostazione)
 from sqlalchemy import select  # noqa: E402
 from strumenti import dati_prova  # noqa: E402
 
@@ -122,7 +122,8 @@ def prova(nome, f):
 # ---------------------------------------------------------------- l'elenco delle domande
 # (modello, testo della domanda: un'espressione intera, verbo del sì, cosa fa, richiesta del programma o None se resta
 # fuori dal segno). Le 25 del piano (piano/ricognizioni/cornice/bozze/domande.tsv: 23 nei modelli e 2 in turni.js), più
-# il «Togli» di un utente degli altri PC, arrivato con accessi.py; l'alert della checklist è un messaggio rosso in basso.
+# il «Togli» di un utente degli altri PC, arrivato con accessi.py, e le due del cruscotto online (1.12.11); l'alert
+# della checklist è un messaggio rosso in basso.
 ELENCO = [
     ('autoriparazione.html', r'Cancellare .+ file rovinati messi da parte da più di .+ giorni \(.*\)\? Quelli più recenti '
      r'restano\. Non si può tornare indietro\.', 'Cancella i file', 'cancella i file rovinati vecchi', 'autoriparazione'),
@@ -165,6 +166,12 @@ ELENCO = [
      'chiusura', 'anagrafiche'),
     ('accessi.html', r'Togliere l’utente .+\? Non potrà più entrare dagli altri PC\.', 'Togli',
      'toglie un utente degli altri PC', 'accessi.pagina'),
+    ('cruscotto_online.html', r'Cambiare la chiave .+\? Il collegamento di adesso non aprirà più i dati nuovi: quello '
+     r'nuovo va dato di persona\.', 'Cambia la chiave', 'cambia la chiave di un collegamento del cruscotto online',
+     'cruscotto_configura.pagina'),
+    ('cruscotto_online.html', r'Togliere i dati da internet\? Il cruscotto si spegne, e i collegamenti non mostrano '
+     r'più niente finché non lo riaccendi\.', 'Togli i dati', 'toglie i dati del cruscotto online e lo spegne',
+     'cruscotto_configura.pagina'),
 ]
 # le due domande di Turni, fatte da uno script con chiedi() (fuori dal segno: c'è Ctrl+Z)
 DOMANDE_TURNI = ["'Togliere i turni di '", "'Sostituire i turni già messi in '",
@@ -500,7 +507,7 @@ OGGI = date.today()
 PRIMA_STRUTTURA = 1
 
 
-# ---------------------------------------------------------------- i 23 casi (uno per richiesta, più i rami di scheda.html)
+# ------------------------------------------------------------- i 25 casi (uno per richiesta, più i rami di scheda.html)
 def caso_svuota():
     cartella = os.path.join(backup.cartella_predefinita(DB), backup.DANNEGGIATI)
     os.makedirs(cartella, exist_ok=True)
@@ -750,6 +757,19 @@ def caso_utente():
                 r'entrare dagli altri PC\.', verbo='Togli', fatto=fatto)
 
 
+def caso_cruscotto(testo, verbo, chiave, valore):
+    """Una domanda del cruscotto online (Configura): fatto quando l'impostazione vale quello che scrive il «Sì»."""
+    def p():
+        def fatto():
+            s = S()
+            try:
+                return leggi_impostazione(s, 'cruscotto_' + chiave) == valore
+            finally:
+                s.close()
+        return dict(pagina='/configura/cruscotto-online', testo=testo, verbo=verbo, fatto=fatto)
+    return p
+
+
 CASI = [
     ('svuota i file rovinati (Controllo del programma)', caso_svuota),
     ('annulla il pagamento dalla Cassa', caso_annulla_pagamento(True)),
@@ -775,6 +795,9 @@ CASI = [
 ] + [('elimina dalle anagrafiche: %s' % t, caso_scheda(t))
      for t in ('medico', 'stanza', 'prestazione', 'turno', 'struttura', 'assenza', 'chiusura')] + [
     ('togli un utente degli altri PC', caso_utente),
+    ('cambia la chiave del cruscotto online', caso_cruscotto(r'Cambiare la chiave del Reparto\?.*', 'Cambia la chiave',
+                                                             'generazione_reparto', '1')),
+    ('togli i dati del cruscotto online da internet', caso_cruscotto(ELENCO[25][1], 'Togli i dati', 'togli', '1')),
 ]
 
 
@@ -903,12 +926,12 @@ def confronta_controlli(chiamate, provate, elenco=ELENCO):
 def p_un_controllo_per_richiesta():
     """L'elenco dei controlli del segno preso dal codice: ogni chiamata a senza_risposta() o risposto_si() nei file del
     programma ha fermato una delle richieste senza segno dei casi; ognuna delle domande dell'elenco con il segno è stata
-    fermata dalla sua pagina (request.endpoint); e i casi sono 29 (le 23 domande, sette rami di scheda.html, la cassa da
+    fermata dalla sua pagina (request.endpoint); e i casi sono 31 (le 25 domande, sette rami di scheda.html, la cassa da
     due pagine)."""
     chiamate = chiamate_del_codice(sorgenti_del_programma())
     problemi = confronta_controlli(chiamate, PROVATE)
     assert not problemi, problemi
-    assert len(CASI) == 29 and len(PROVATE) == 29, (len(CASI), len(PROVATE))
+    assert len(CASI) == 31 and len(PROVATE) == 31, (len(CASI), len(PROVATE))
     return '%d chiamate in %d file, tutte provate; %d domande con il segno' % (
         len(chiamate), len({f for f, _ in chiamate}), len([e for e in ELENCO if e[4]]))
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Scrive i caratteri dei PDF in dati/caratteri/ (dalla 1.13, la pianificazione mensile delle sale operatorie).
+"""Scrive i caratteri dei PDF in dati/caratteri/ (dalla 1.12.8, la pianificazione delle sale operatorie).
 
 Sono gli stessi delle pagine, quelli del sito della clinica: Inter per il testo e Manrope per i titoli
 (static/fonts, licenza OFL, le licenze si copiano accanto). Nelle pagine sono WOFF2 «variabili» (tutti i pesi in un

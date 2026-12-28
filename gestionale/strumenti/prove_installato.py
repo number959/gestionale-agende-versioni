@@ -17,10 +17,11 @@ menu, la ricerca rapida con le prestazioni) e la pagina dell'email della 1.9.1 (
 casella, gestionale.js, la guida vecchia che porta a quella nuova), le fasce dei turni della 1.10
 (giorno, settimana e mese con il database aggiornato, la durata delle fasce nel modulo del turno,
 lo stile, la guida), l'autoriparazione della 1.11 (/salute, la pagina Controllo del programma con i
-tre lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), e dalla 1.13 la pagina «Aree e
-accessi» e il Modo schermo dietro un portiere, dopo i quali le pagine di sempre devono rispondere (nell'eseguibile app.py
-gira come «__main__»: revisione del 22/11), e la pianificazione mensile delle sale operatorie (Excel, modello e PDF: reportlab
-e i caratteri di dati/caratteri dentro l'eseguibile). L'invio delle
+quattro lavori in sottofondo attivi; con CARTELLA_DATI anche gestionale.pid e il diario), dalla 1.12.8 la pianificazione mensile delle sale
+operatorie (Excel, modello e PDF: reportlab e i caratteri di dati/caratteri dentro l'eseguibile; dalla 1.12.9 anche del
+giorno e della settimana), e dalla 1.12.10 la pagina «Aree e accessi» e il Modo schermo dietro un portiere, dopo i quali le
+pagine di sempre devono rispondere (nell'eseguibile app.py gira come «__main__»: revisione del 22/11), e dalla 1.12.11 il
+cruscotto online: la pagina con i suoi file, i tre pacchetti di numeri, e «Spento» in Configura. L'invio delle
 email sul programma installato si prova con strumenti/prova_email_installato.py."""
 import json
 from datetime import date
@@ -132,11 +133,11 @@ nove = len(re.findall(r'href="/esportazioni/(?:giorno|settimana|mese)/', b.decod
 senza_sale = b.decode('utf-8', 'replace').count('Nessuna sala operatoria in questa struttura')
 controlla('Esportazioni (1.12.3): la pagina con i nove pulsanti (sei e il perché, senza sale)',
           s == 200 and (nove == 9 and not senza_sale or nove == 6 and senza_sale == 3), (nove, senza_sale))
-# 1.13: la pianificazione mensile delle sale operatorie, Excel compilato, PDF e modello vuoto (report_sale.py)
+# 1.12.8: la pianificazione mensile delle sale operatorie, Excel compilato, PDF e modello vuoto (report_sale.py)
 mese = date.today().strftime('%Y-%m')
 tre = re.findall(r'href="/esportazioni/pianificazione-sale/%s/(compilata\.xlsx|compilata\.pdf|modello\.xlsx)' % mese,
                  b.decode('utf-8', 'replace'))
-controlla('Pianificazione delle sale (1.13): i tre file del mese nella pagina delle esportazioni',
+controlla('Pianificazione delle sale (1.12.8): i tre file del mese nella pagina delle esportazioni',
           s == 200 and tre == ['compilata.xlsx', 'compilata.pdf', 'modello.xlsx'], tre)
 for cosa, tipo, inizio in (('compilata.xlsx', 'spreadsheet', b'PK'), ('modello.xlsx', 'spreadsheet', b'PK'),
                            ('compilata.pdf', 'application/pdf', b'%PDF-')):
@@ -146,7 +147,19 @@ for cosa, tipo, inizio in (('compilata.xlsx', 'spreadsheet', b'PK'), ('modello.x
         # reportlab e i caratteri del programma (dati/caratteri) devono essere dentro l'eseguibile: con un carattere
         # mancante il PDF uscirebbe con l'Helvetica; le pagine in A3 orizzontale
         ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2 and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
-    controlla('Pianificazione delle sale (1.13): %s' % cosa, ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
+    controlla('Pianificazione delle sale (1.12.8): %s' % cosa, ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
+# 1.12.9: la stessa pianificazione del giorno (A4 orizzontale fino a quattro sale) e della settimana (A3 orizzontale)
+oggi = date.today()
+for periodo, cosa, tipo, inizio in (('giorno', 'compilata.xlsx', 'spreadsheet', b'PK'), ('giorno', 'compilata.pdf', 'application/pdf', b'%PDF-'),
+                                    ('settimana', 'compilata.xlsx', 'spreadsheet', b'PK'),
+                                    ('settimana', 'compilata.pdf', 'application/pdf', b'%PDF-')):
+    s, b2, h = get('/esportazioni/pianificazione-sale/%s/%s/%s?struttura=1' % (periodo, oggi.isoformat(), cosa))
+    ok = s == 200 and b2[:len(inizio)] == inizio and tipo in h.get('Content-Type', '')
+    if cosa.endswith('.pdf'):
+        ok = ok and b'+Inter-Regular' in b2 and b'+Manrope-Bold' in b2
+        if periodo == 'settimana':
+            ok = ok and b'/MediaBox [ 0 0 1190.551 841.8898 ]' in b2
+    controlla('Pianificazione delle sale (1.12.9, %s): %s' % (periodo, cosa), ok, (s, h.get('Content-Type'), b2[:8], len(b2)))
 for periodo, parte in (('giorno', 'tutto'), ('settimana', 'sala'), ('mese', 'tutto')):
     s, b, h = get('/esportazioni/%s/%s/%s.xlsx?struttura=1' % (periodo, parte, date.today().isoformat()))
     import io as _io, zipfile as _zip
@@ -203,12 +216,15 @@ controlla('turni: i dieci tipi di turno di partenza (database aggiornato allo sc
 s, b, h = get('/personale/turni/mese/2026-12.xlsx')
 controlla('turni: il mese in Excel', s == 200 and b[:2] == b'PK' and 'spreadsheet' in h.get('Content-Type', ''),
           (s, h.get('Content-Type')))
-# dalla 1.13 nel file delle licenze anche le librerie dei PDF che stanno dentro l'eseguibile: ReportLab (licenza BSD, chiede
-# l'avviso di copyright accanto al programma compilato) e charset-normalizer (MIT), che arriva con reportlab
 for p, tipo, parola in (('/static/turni.js', 'text/javascript', b'griglia-turni'),
                         ('/static/icone/LICENZE.txt', 'text/plain', b'Lucide'),
+                        # dalla 1.12.8 anche le librerie dei PDF dentro l'eseguibile: ReportLab (licenza BSD, chiede
+                        # l'avviso di copyright accanto al programma compilato) e charset-normalizer (MIT), che arriva
+                        # con reportlab
                         ('/static/icone/LICENZE.txt', 'text/plain', b'ReportLab Inc.'),
-                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer')):
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'charset-normalizer'),
+                        # dalla 1.12.11 anche quelle del cruscotto online: cryptography e le sue parti in Rust
+                        ('/static/icone/LICENZE.txt', 'text/plain', b'rust-asn1')):
     s, b, h = get(p)
     controlla('turni: %s' % p, s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b,
               (s, h.get('Content-Type')))
@@ -283,27 +299,39 @@ s, b, _ = get('/autoriparazione')
 t = testo(b)
 controlla('autoriparazione: la pagina Controllo del programma', s == 200 and 'Controllo del programma' in t and
           'Cosa ha fatto da solo' in t and 'Database' in t, (s, t[:200]))
-controlla('autoriparazione: i tre lavori in sottofondo sorvegliati e attivi',
-          t.count('Lavoro in sottofondo') == 3 and ' fermo' not in t, t[t.find('Lavoro in sottofondo'):][:400])
-# accanto al « fermo» che non c'è, in positivo: le tre righe dicono «attivo» (templates/autoriparazione.html). Non è il
-# gemello (un lavoro fermo qui non si può creare: si scriverebbe nel programma); la pagina con un lavoro fermo va
+controlla('autoriparazione: i quattro lavori in sottofondo sorvegliati e attivi',
+          t.count('Lavoro in sottofondo') == 4 and ' fermo' not in t, t[t.find('Lavoro in sottofondo'):][:400])
+# accanto al « fermo» che non c'è, in positivo: le quattro righe dicono «attivo» (templates/autoriparazione.html). Non è
+# il gemello (un lavoro fermo qui non si può creare: si scriverebbe nel programma); la pagina con un lavoro fermo va
 # provata in prove_autoriparazione.py
-controlla('autoriparazione: le tre righe dei lavori in sottofondo dicono «attivo»',
-          len(re.findall(r'Lavoro in sottofondo: [^<]*</td><td>attivo</td>', b.decode('utf-8', 'replace'))) == 3,
+controlla('autoriparazione: le quattro righe dei lavori in sottofondo dicono «attivo»',
+          len(re.findall(r'Lavoro in sottofondo: [^<]*</td><td>attivo</td>', b.decode('utf-8', 'replace'))) == 4,
           re.findall(r'Lavoro in sottofondo: [^<]*</td><td>[^<]*', b.decode('utf-8', 'replace')))
 s, b, _ = get('/impostazioni')
 controlla('autoriparazione: il collegamento in Impostazioni', s == 200 and b'/autoriparazione' in b, s)
-# accesso dagli altri PC (1.13). Revisione del 22/11 (grave): nell'eseguibile app.py gira come «__main__», e il primo
+# accesso dagli altri PC (1.12.10). Revisione del 22/11 (grave): nell'eseguibile app.py gira come «__main__», e il primo
 # «from app import» di accessi.py caricava una seconda copia del programma: dopo la pagina Aree e accessi, o una
 # richiesta del portiere, TUTTO rispondeva 500. Qui solo letture: la pagina, il Modo schermo dietro un portiere, e dopo
 # le pagine di sempre
 s, b, _ = get('/configura/accessi')
-controlla('Aree e accessi (1.13): la pagina', s == 200 and 'Accesso dagli altri PC' in testo(b), s)
+controlla('Aree e accessi (1.12.10): la pagina', s == 200 and 'Accesso dagli altri PC' in testo(b), s)
 s, b, _ = get('/riepilogo-live?schermo=1&struttura=1', {'X-Forwarded-For': '192.168.1.50'})
-controlla('Aree e accessi (1.13): il Modo schermo dietro un portiere, con l\'accesso dalla rete spento', s == 200, s)
+controlla('Aree e accessi (1.12.10): il Modo schermo dietro un portiere, con l\'accesso dalla rete spento', s == 200, s)
 dopo = [(p, get(p)[0]) for p in ('/oggi', '/pazienti', '/cassa/listino', '/impostazioni')]
-controlla('Aree e accessi (1.13): dopo la pagina e il portiere Oggi, Pazienti, Cassa e Impostazioni rispondono',
+controlla('Aree e accessi (1.12.10): dopo la pagina e il portiere Oggi, Pazienti, Cassa e Impostazioni rispondono',
           all(x == 200 for _, x in dopo), dopo)
+# 1.12.11: il cruscotto online (solo lettura: spento, e resta spento)
+s, b, _ = get('/configura/cruscotto-online')
+controlla('Cruscotto online: in Configura è spento', s == 200 and 'Spento: non manda niente.' in testo(b), s)
+for p, tipo, parola in (('', 'text/html', b'Content-Security-Policy'), ('cruscotto.css', 'text/css', b'@font-face'),
+                        ('cruscotto.js', 'text/javascript', b'AES-GCM'), ('fonts/inter-latin.woff2', 'font/woff2', b'wOF2')):
+    s, b, h = get('/cruscotto-online/' + p)
+    controlla('Cruscotto online: /cruscotto-online/%s' % p,
+              s == 200 and h.get('Content-Type', '').startswith(tipo) and parola in b, (s, h.get('Content-Type')))
+for nome in ('oggi', 'storico-direzione', 'storico-reparto'):
+    s, b, _ = get('/cruscotto-online/dati/%s.json' % nome)
+    controlla('Cruscotto online: i numeri di «%s»%s' % (nome, ', senza incassi' * (nome != 'storico-direzione')),
+              s == 200 and json.loads(b).get('formato') == 1 and (b'incass' in b) == (nome == 'storico-direzione'), s)
 cartella_dati = os.environ.get('CARTELLA_DATI')
 if cartella_dati:
     try:

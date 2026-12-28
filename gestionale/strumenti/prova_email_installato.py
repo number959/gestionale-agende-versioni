@@ -241,7 +241,7 @@ def main():
     a_ = prova(chiaro)
     controlla('SSL sulla porta senza SSL: «scegliere STARTTLS»', 'non usa SSL' in a_ and 'STARTTLS' in a_, a_)
 
-    # (dalla 1.13 la password salvata si toglie se cambiano server, porta, sicurezza o utente: si riscrive a ogni porta)
+    # (dalla 1.12.10 la password salvata si toglie se cambiano server, porta, sicurezza o utente: si riscrive a ogni porta)
     # certificato che il PC non conosce
     salva(email_tipo='altro', email_porta=str(ignoto.porta), email_sicurezza='starttls', email_password='Una password lunga')
     a_ = prova(ignoto)

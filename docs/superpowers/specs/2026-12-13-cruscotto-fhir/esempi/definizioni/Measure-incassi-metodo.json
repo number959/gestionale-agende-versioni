@@ -1,0 +1,109 @@
+{
+  "resourceType": "Measure",
+  "id": "incassi-metodo",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/incassi-metodo",
+  "version": "1.0.0",
+  "name": "IncassiMetodo",
+  "title": "Incassi per metodo di pagamento",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Per una settimana o un mese: come la misura incassi, divisi per metodo (contanti, pos, bonifico, assegno, altro). Ogni metodo c'e' sempre, anche a zero. Solo i soldi entrati: storni e rimborsi non si sottraggono. Solo per chi vede gli incassi. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/measure-scoring",
+        "code": "continuous-variable",
+        "display": "Continuous Variable"
+      }
+    ]
+  },
+  "rateAggregation": "somma delle osservazioni",
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "incassi",
+            "display": "Incassi"
+          }
+        ]
+      },
+      "description": "Conteggio: i pagamenti. Punteggio: la loro somma in euro.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "I pagamenti del periodo.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Pagamenti registrati in cassa con data di pagamento nel periodo: solo i soldi entrati, storni e rimborsi non si sottraggono."
+          }
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "measure-population",
+                "display": "Measure Population"
+              }
+            ]
+          },
+          "description": "Uguale alla popolazione iniziale.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Pagamenti registrati in cassa con data di pagamento nel periodo: solo i soldi entrati, storni e rimborsi non si sottraggono."
+          }
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "measure-observation",
+                "display": "Measure Observation"
+              }
+            ]
+          },
+          "description": "L'importo di ogni pagamento, in euro.",
+          "criteria": {"language": "text/plain", "expression": "Importo del pagamento in centesimi interi, diviso 100."}
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "per-metodo",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "metodo",
+                    "display": "Metodo di pagamento"
+                  }
+                ]
+              },
+              "description": "Il metodo del pagamento.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "Il metodo registrato in cassa: contanti, pos, bonifico, assegno; ogni altro metodo, o nessuno, e' altro."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

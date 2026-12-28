@@ -2,7 +2,7 @@
 """Le pagine senza menu (tappa 1 della base, 22/11/2026).
 
 Undici pagine non mostrano il menu di sinistra: i nove fogli da stampare, sempre, e due pagine della dashboard,
-solo con ?schermo=1 (il modo schermo, per lo schermo grande). Dalla 1.13 anche le due pagine di chi arriva da un
+solo con ?schermo=1 (il modo schermo, per lo schermo grande). Dalla 1.12.10 anche le due pagine di chi arriva da un
 altro PC della rete (accessi.py): l'accesso con nome e password e la scelta della propria password, che sul PC
 principale non si aprono (rimandano a Oggi). Per ognuna:
 - la pagina risponde 200 ed è fatta dalla funzione giusta (data-pagina del <body>): anche una pagina d'errore

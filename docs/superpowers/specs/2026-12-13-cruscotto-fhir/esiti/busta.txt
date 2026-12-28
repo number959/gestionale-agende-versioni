@@ -1,0 +1,101 @@
+# busta: chiude in Python (cryptography), apre in Node (WebCrypto), vettori CFRG
+# 2026-12-13 07:12 - comando: python -I script/busta/chiudi.py esempi <cartella>; node script/busta/apri.mjs <cartella> [CFRG]
+
+node v22.23.5
+vettori CFRG: test-vectors.json, sha256 61fc662f01996cd06d713dacf5e133167bd309a1f329442d53f1e21a47b3ede6
+
+== chiude con cryptography 51.0.1: python -I script/busta/chiudi.py
+cryptography 51.0.1
+ok  busta buona    pacchetto    7120 byte, riempito    8192 (2 x 4096), sigillo    8273, busta   11524 byte
+ok  busta dieci    pacchetto    7122 byte, riempito    8192 (2 x 4096), sigillo    8273, busta   11524 byte
+ok  busta storico  pacchetto  274941 byte, riempito  327680 (5 x 65536), sigillo  327761, busta  437453 byte
+ok  da 9 a 10: pacchetto 7120 -> 7122 byte, busta uguale: 11524 byte
+ok  intestazione riscritta in un altro JSON come info: il sigillo non si apre (InvalidTag)
+ok  k= di 43 caratteri
+ok  albero dello spazio uguale alla lista file (20 file)
+ok  file in piu' (sw.js): allarme
+ok  pagina cambiata: allarme
+ok  un file in meno: allarme
+ok  spazio rifatto: di nuovo uguale alla lista file
+impronte {'gruppo': 'YXPZ-N4LJ-UDR3-UKNS-X6LK', 'centro-nord': 'EHTJ-WPC4-S7BF-T73I-OIUE', 'centro-sud': 'IZR6-QDWP-OZHK-XTUZ-WBIP'}
+intestazione oggi 241 byte, elenco 4591 byte
+
+== apre: node script/busta/apri.mjs
+ok      CFRG: un vettore per modo 0, kem 0x0010, kdf 0x0001, aead 0x0002 (trovati 1)
+ok      CFRG: shared_secret uguale
+ok      CFRG: key_schedule_context uguale
+ok      CFRG: key e base_nonce uguali
+ok      CFRG: 257 cifrati su 257 aperti uguali al testo atteso
+busta fatta con cryptography 51.0.1
+ok      elenco firmato verificato (versione 7)
+ok      elenco con la lista file: 20 file (.nojekyll, README.md, fhir/CodeSystem-cruscotto.json, fhir/CodeSystem-stanza.json, fhir/Measure-appuntamenti-stanze.json, fhir/Measure-appuntamenti.json, fhir/Measure-da-confermare.json, fhir/Measure-incassi-metodo.json, fhir/Measure-incassi.json, fhir/Measure-interventi.json, fhir/Measure-mezze-giornate.json, fhir/Measure-mezze-prossime.json, fhir/Measure-occupazione-stanze.json, fhir/StructureDefinition-luogo-cruscotto.json, fhir/StructureDefinition-organizzazione-cruscotto.json, fhir/StructureDefinition-pacchetto-cruscotto.json, fhir/StructureDefinition-rapporto-cruscotto.json, fhir/index.html, index.html, kit/regole.md)
+ok      elenco-cambiato.json rifiutato: elenco: firma non valida
+ok      elenco-firmato-da-altri.json rifiutato: elenco: firma non valida
+ok      elenco-con-pagina.json rifiutato: elenco: lista «file» mancante o di forma sbagliata
+ok      k= di 43 caratteri
+ok      busta buona aperta: pacchetto uguale a quello chiuso in Python (7120 byte, riempito a 8192, 5 voci)
+ok      da confermare 9 -> 10: pacchetto 7120 -> 7122 byte, busta uguale (11524 byte)
+ok      busta dello storico aperta: 274941 byte, riempito a 327680 (5 x 65536), 102 voci
+ok      chiave di lettura importata come non esportabile
+ok      exportKey rifiutato (InvalidAccessException)
+ok      busta-byte-cambiato.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-carattere-cambiato.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-timbro-altra-struttura.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-chiave-altro-pubblico.json con il collegamento direzione: rifiutata · busta di un altro pubblico o di un'altra generazione
+ok      busta-lucchetto-altro-pubblico.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-sigillo-cambiato-rifirmato.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-intestazione-cambiata-rifirmata.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-senza-riempimento.json con il collegamento direzione: rifiutata · busta non riempita a multipli di 4096 byte
+ok      busta-buona.json con il collegamento reparto: rifiutata · busta di un altro pubblico o di un'altra generazione
+ok      chiave di un altro pubblico, anche saltando i controlli: il sigillo non si apre (OperationError)
+ok      k di un altro pubblico con il punto della direzione: rifiutata (DataError: Invalid keyData)
+ok      impronte uguali a Python: {"gruppo":"YXPZ-N4LJ-UDR3-UKNS-X6LK","centro-nord":"EHTJ-WPC4-S7BF-T73I-OIUE","centro-sud":"IZR6-QDWP-OZHK-XTUZ-WBIP"}
+tutte le prove giuste
+
+== chiude con cryptography 50.0.1: python -I script/busta/chiudi.py
+cryptography 50.0.1
+ok  busta buona    pacchetto    7120 byte, riempito    8192 (2 x 4096), sigillo    8273, busta   11524 byte
+ok  busta dieci    pacchetto    7122 byte, riempito    8192 (2 x 4096), sigillo    8273, busta   11524 byte
+ok  busta storico  pacchetto  274941 byte, riempito  327680 (5 x 65536), sigillo  327761, busta  437453 byte
+ok  da 9 a 10: pacchetto 7120 -> 7122 byte, busta uguale: 11524 byte
+ok  intestazione riscritta in un altro JSON come info: il sigillo non si apre (InvalidTag)
+ok  k= di 43 caratteri
+ok  albero dello spazio uguale alla lista file (20 file)
+ok  file in piu' (sw.js): allarme
+ok  pagina cambiata: allarme
+ok  un file in meno: allarme
+ok  spazio rifatto: di nuovo uguale alla lista file
+impronte {'gruppo': 'CDSX-TVY2-OY5B-ZPBA-4G6U', 'centro-nord': '25SJ-LYGF-T6MV-DIRI-2K7B', 'centro-sud': 'LRHQ-HX6L-2HV7-RUPF-J6ZK'}
+intestazione oggi 241 byte, elenco 4591 byte
+
+== apre: node script/busta/apri.mjs
+ok      CFRG: un vettore per modo 0, kem 0x0010, kdf 0x0001, aead 0x0002 (trovati 1)
+ok      CFRG: shared_secret uguale
+ok      CFRG: key_schedule_context uguale
+ok      CFRG: key e base_nonce uguali
+ok      CFRG: 257 cifrati su 257 aperti uguali al testo atteso
+busta fatta con cryptography 50.0.1
+ok      elenco firmato verificato (versione 7)
+ok      elenco con la lista file: 20 file (.nojekyll, README.md, fhir/CodeSystem-cruscotto.json, fhir/CodeSystem-stanza.json, fhir/Measure-appuntamenti-stanze.json, fhir/Measure-appuntamenti.json, fhir/Measure-da-confermare.json, fhir/Measure-incassi-metodo.json, fhir/Measure-incassi.json, fhir/Measure-interventi.json, fhir/Measure-mezze-giornate.json, fhir/Measure-mezze-prossime.json, fhir/Measure-occupazione-stanze.json, fhir/StructureDefinition-luogo-cruscotto.json, fhir/StructureDefinition-organizzazione-cruscotto.json, fhir/StructureDefinition-pacchetto-cruscotto.json, fhir/StructureDefinition-rapporto-cruscotto.json, fhir/index.html, index.html, kit/regole.md)
+ok      elenco-cambiato.json rifiutato: elenco: firma non valida
+ok      elenco-firmato-da-altri.json rifiutato: elenco: firma non valida
+ok      elenco-con-pagina.json rifiutato: elenco: lista «file» mancante o di forma sbagliata
+ok      k= di 43 caratteri
+ok      busta buona aperta: pacchetto uguale a quello chiuso in Python (7120 byte, riempito a 8192, 5 voci)
+ok      da confermare 9 -> 10: pacchetto 7120 -> 7122 byte, busta uguale (11524 byte)
+ok      busta dello storico aperta: 274941 byte, riempito a 327680 (5 x 65536), 102 voci
+ok      chiave di lettura importata come non esportabile
+ok      exportKey rifiutato (InvalidAccessException)
+ok      busta-byte-cambiato.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-carattere-cambiato.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-timbro-altra-struttura.json con il collegamento direzione: rifiutata · firma non valida (timbro sconosciuto o busta cambiata)
+ok      busta-chiave-altro-pubblico.json con il collegamento direzione: rifiutata · busta di un altro pubblico o di un'altra generazione
+ok      busta-lucchetto-altro-pubblico.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-sigillo-cambiato-rifirmato.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-intestazione-cambiata-rifirmata.json con il collegamento direzione: rifiutata · sigillo che non si apre (OperationError)
+ok      busta-senza-riempimento.json con il collegamento direzione: rifiutata · busta non riempita a multipli di 4096 byte
+ok      busta-buona.json con il collegamento reparto: rifiutata · busta di un altro pubblico o di un'altra generazione
+ok      chiave di un altro pubblico, anche saltando i controlli: il sigillo non si apre (OperationError)
+ok      k di un altro pubblico con il punto della direzione: rifiutata (DataError: Invalid keyData)
+ok      impronte uguali a Python: {"gruppo":"CDSX-TVY2-OY5B-ZPBA-4G6U","centro-nord":"25SJ-LYGF-T6MV-DIRI-2K7B","centro-sud":"LRHQ-HX6L-2HV7-RUPF-J6ZK"}
+tutte le prove giuste

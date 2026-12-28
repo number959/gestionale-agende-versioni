@@ -56,21 +56,23 @@ def modulo(codice, nome, passo, file, modelli=(), statici=(), aree=(), agganci=N
                 statici=tuple(statici), aree=tuple(aree), agganci=agganci or _agganci())
 
 
-# Le notifiche del nucleo (aggiornamenti.py, viste.py per le copie, app.py per l'autoriparazione): anche loro sono parti
-# registrate, come quelle dei moduli
-NOTIFICHE_DEL_NUCLEO = ('aggiornamenti', 'copie di sicurezza', 'autoriparazione')
+# Le notifiche del nucleo (aggiornamenti.py, cruscotto_invio.py, viste.py per le copie, app.py per l'autoriparazione):
+# anche loro sono parti registrate, come quelle dei moduli
+NOTIFICHE_DEL_NUCLEO = ('aggiornamenti', 'cruscotto online', 'copie di sicurezza', 'autoriparazione')
 
 
 MODULI = (
     # il nucleo: strutture, stanze, medici, prestazioni, pazienti, agenda, copie di sicurezza, autoriparazione,
-    # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida). Dalla tappa 3
+    # aggiornamenti, impostazioni, guida, accessi (e la cornice: menu, barra, campanella, ricerca rapida). Anche il
+    # cruscotto online (dalla 1.12.11): le sue pagine e le sue notifiche sono del Sistema. Dalla tappa 3
     # della base (unita il 29/11/2026) anche la campanella degli avvisi (_campanella.html, static/avvisi.js, che fa
     # anche i messaggi in basso), la domanda nella pagina (_domanda.html, static/domande.js) e il riquadro dei tasti
     # rapidi (_tasti.html, che prima era _notifiche.html): sono della cornice, in ogni pagina. I file di static/ del
     # nucleo non si scrivono (sono del nucleo tutti quelli che un modulo non nomina)
     modulo(NUCLEO, 'Nucleo', None,
            file=('accessi.py', 'agganci.py', 'aggiornamenti.py', 'anagrafiche.py', 'app.py', 'autoripara.py', 'backup.py',
-                 'calendario.py', 'codice_fiscale.py', 'comune.py', 'cruscotto.py', 'documenti.py', 'guida.py',
+                 'calendario.py', 'codice_fiscale.py', 'comune.py', 'cruscotto.py', 'cruscotto_busta.py',
+                 'cruscotto_configura.py', 'cruscotto_invio.py', 'cruscotto_online.py', 'documenti.py', 'guida.py',
                  'importa.py', 'marchio.py', 'menu.py', 'modelli.py', 'moduli.py', 'novita.py', 'pazienti.py',
                  'prova.py', 'seed.py', 'servizi.py', 'viste.py'),
            modelli=('_barra.html', '_campanella.html', '_domanda.html', '_icone.html', '_linguette.html', '_marchio.html',
@@ -79,7 +81,8 @@ MODULI = (
                     'accessi.html', 'accesso.html', 'accesso_password.html', 'agenda_medico.html', 'aggiornamenti.html',
                     'aggiornamento_in_corso.html', 'aiuto.html', 'aiuto_articolo.html', 'aiuto_stampa.html',
                     'anagrafiche.html', 'appuntamento.html', 'autoriparazione.html', 'base.html', 'codici_fiscali.html',
-                    'da_configurare.html', 'disponibilita.html', 'elenco.html', 'griglia.html', 'importa.html',
+                    'cruscotto_online.html', 'da_configurare.html', 'disponibilita.html', 'elenco.html', 'griglia.html',
+                    'importa.html',
                     'importa_anteprima.html', 'importa_esito.html', 'impostazioni.html', 'mese.html', 'moduli.html',
                     'modulo.html', 'novita.html', 'oggi.html', 'paziente.html', 'pazienti.html', 'promemoria.html',
                     'scheda.html', 'serie.html', 'settimana.html', 'sposta.html', 'sposta_avvisi.html',

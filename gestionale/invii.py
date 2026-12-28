@@ -1428,7 +1428,7 @@ def _cfg_modulo(f, cfg):
         elif cfg.get('email_password') and casella_cambiata(cfg, server, porta, sicurezza, utente, accesso):
             # la password salvata vale solo per il server, la porta, la sicurezza e l'utente per cui e' stata scritta:
             # cambiato uno di questi senza riscriverla, si toglie (correzione 3 della revisione degli accessi dalla
-            # rete, 1.13: con un altro server, o senza sicurezza, partirebbe verso chi non la deve avere)
+            # rete, 1.12.10: con un altro server, o senza sicurezza, partirebbe verso chi non la deve avere)
             nuovi['email_password'] = ''
             avvisi.append('La password salvata è stata tolta perché sono cambiati server, porta, sicurezza o nome '
                           'utente: riscriverla e salvare di nuovo.')

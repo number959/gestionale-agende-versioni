@@ -116,6 +116,112 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **La 1.12.11 dentro la veste nuova (28 dicembre 2026, ramo `lavoro-unione`).** I due rami, `lavoro-cruscotto` (dalla
+  1.12.8 alla 1.12.11) e `ccr-interfaccia` (la cornice nuova, la campanella, le domande nella pagina, i moduli), sono
+  uniti: è la base della 1.13, con il numero ancora a 1.12.11 e niente di pubblicato. Che cosa si è scelto dove i due
+  rami si toccavano: *L'unione con la 1.12.11* nei `LEGGIMI.md`. La 1.12.11 di per sé resta in `lavoro-cruscotto`.
+- **Versione 1.12.11, pronta e non pubblicata (26 dicembre 2026): il cruscotto online.** Nel ramo `lavoro-cruscotto`,
+  che ha dentro anche la 1.12.10 (`lavoro-accessi`): si unisce al principale e si pubblica solo con il via di Giovanni.
+  I numeri del gruppo in una pagina da aprire anche fuori dalla clinica; nella prima versione solo quelli del nostro
+  programma. Ci sono i pacchetti con i soli numeri di una lista chiusa (alla Direzione anche gli incassi, al Reparto
+  no), le buste chiuse a chiave e l'invio su GitHub, *Configura → Cruscotto online*, la pagina con la crescita, la linea
+  e i ritardi, la guida «I numeri del gruppo sul telefono». È spento finché nessuno lo accende, e i numeri sono andati
+  finora solo a un GitHub finto. Come funziona: *Cruscotto online* nel `LEGGIMI.md`; che cosa manca: *Cose aperte*.
+  Provata: tutte le raccolte, anche nel browser, nelle due cartelle (46 su 46 e 48 su 48); «Prove su Windows» lanciato a
+  mano sul ramo, verde nelle due versioni; eseguibile e Setup costruiti in Wine nelle due versioni e installati sopra la
+  1.12.9 pubblicata con dati inventati: 31 tabelle su 32 uguali riga per riga (cambia solo la versione avviata),
+  `prove_installato.py` 86 su 86, `prova_cruscotto_installato.py` 24 su 24; la stampa vera da Chrome. Due riletture da
+  capo, una del programma e una della pagina: la cosa più seria, corretta, era la chiave che Chrome e Firefox scrivevano
+  su ogni foglio stampato (e nei PDF).
+  I progetti, in `docs/superpowers/specs/`: `2026-12-13-cruscotto-fhir-design.md`, con la nota in cima sulla prima
+  versione, e `2026-12-25-cruscotto-crescita-design.md` per l'aspetto e la crescita. I piani, in
+  `docs/superpowers/plans/`: `2026-12-13-cruscotto-online-passo-1.md`, `2026-12-14-cruscotto-online-passo-2.md`,
+  `2026-12-25-cruscotto-crescita.md` e `2026-12-26-cruscotto-online-passo-3.md`.
+- **Versione 1.12.10, pronta e non pubblicata (12 dicembre 2026): l'accesso dagli altri PC.** Nel ramo `lavoro-accessi`,
+  nato dal principale alla 1.12.9 (e33f9e6): si unisce al principale e si pubblica solo con il via di Giovanni. È la
+  richiesta del 22/11 («dammi la possibilità di scegliere quale modulo rendere disponibile sugli altri PC della rete in
+  locale a quale utente e quale no»), fatta nel ramo della 1.13 (`ccr-interfaccia`, 025e22e..77f3f62) e portata qui
+  senza il menu nuovo: `accessi.py`, le pagine «Aree e accessi», accesso e password, i controlli nelle pagine delle
+  altre parti, la guida «Far usare il programma dagli altri PC» (immagine e video del ramo della 1.13) e le prove; dalla
+  revisione 8d9ec96 solo le correzioni dell'accesso (il nome della parte da cui viene il livello, Turni da guardare, i
+  passi della guida senza l'articolo a chi non ha la Guida). Adattato alla 1.12: il menu resta quello di sempre (una
+  voce di una parte non data porta alla pagina 403 con «Torna alle pagine disponibili»), la pagina si apre da
+  *Configura → Impostazioni → Aree e accessi*, la riga di chi è entrato sta sotto il menu. In più le cinque pagine
+  della pianificazione delle sale (1.12.8 e 1.12.9) sono di Statistiche e report (censimento e registro), e «Stampa e
+  scarica» della Sala dagli altri PC c'è solo con quella parte. Restano fuori, perché sono del menu nuovo: il menu con le
+  sole pagine dell'utente, la linguetta di Configura, la ricerca rapida nascosta a chi non ha nessuna delle sue pagine.
+  Spento di partenza: sul PC della segreteria le pagine sono quelle della 1.12.9 (confrontate pagina per pagina con i
+  dati di prova: in più solo il bottone «Aree e accessi» in Impostazioni e la guida nuova; gli Excel uguali cella per
+  cella). Con l'occasione `prove_112.py` corretta: dal 7/12/2026 cadeva anche sulla 1.12.9 (la settimana della prova
+  non è più tutta nel futuro). Provata: tutte le prove senza browser nelle due cartelle (29 raccolte, con
+  `prove_accessi.py` 58 su 58), nel browser 13 raccolte su 14 nella normale e 15 su 16 nell'animata
+  (`prove_accessi_browser.py` 40 su 40; cade solo `prove_110_browser.py`, 18 o 19 su 20, uguale sulla 1.12.9 provata
+  oggi: l'agenda del medico del martedì della prova, che questa settimana è l'8 dicembre, festivo, e a volte nella
+  normale, sempre nell'animata, il passaggio del mouse su una fascia libera; il martedì torna a posto da lunedì 14);
+  in Wine la 1.12.9 pubblicata e sopra la 1.12.10, 77 controlli su 77 nella normale e nell'animata (con «Aree e
+  accessi», il Modo schermo dietro un portiere e le pagine dopo), e sull'eseguibile l'accesso acceso su una porta, una
+  richiesta da un altro indirizzo mandata all'accesso, Impostazioni rifiutata, l'accesso spento con la porta chiusa
+  davvero.
+  Da guardare con Giovanni prima di accenderlo in clinica (predefiniti decisi il 22/11 nel ramo della 1.13, si possono
+  cambiare): Importa da Excel nelle Anagrafiche con «modificare»; in Statistiche e report i nomi dei pazienti solo a chi
+  ha anche Pazienti o Agenda e gli importi solo a chi ha anche la Cassa; il Modo schermo senza password spento di
+  partenza con l'accesso acceso (con l'accesso spento Caddy funziona come prima); una copia rimessa non riporta indietro
+  utenti e password; il collegamento in chiaro (http) solo nella rete interna; la regola del firewall di Windows (la
+  domanda di Windows, o i comandi della pagina, da un amministratore).
+- **Versione 1.12.9 (5 dicembre 2026): la pianificazione delle sale anche del giorno e della settimana.** Giovanni: «Il
+  report appena aggiunto deve essere, settimanale e giornaliero». Lo stesso report della 1.12.8 per un giorno o per una
+  settimana dal lunedì alla domenica, in Excel e in PDF, dalla pagina Esportazioni (la parte si chiama ora
+  «Pianificazione delle sale operatorie», con le righe Giorno, Settimana e Mese) e da «Stampa e scarica» di Sala e Posti
+  letto (sette voci). Il giorno in A4 orizzontale fino a quattro sale, altrimenti A3; settimana e mese in A3; il modello
+  vuoto solo per il mese. Con l'occasione: nel PDF le colonne DATA, GIORNO e FASCIA ORARIA non vanno più sotto la
+  larghezza del loro testo (con otto sale o più la data usciva dalla colonna, già nella 1.12.8). Fatta nel ramo
+  `lavoro-pianificazione-periodi` e poi unita al principale; i dettagli nei LEGGIMI (*Pianificazione mensile sale
+  operatorie*) e nello storico dei difetti. Nella 1.13, con la cornice nuova e il permesso degli altri PC, è arrivata
+  con l'unione del 28 dicembre (`lavoro-unione`).
+  **Pubblicata e segnata ultima il 5 dicembre 2026** (Giovanni: «Sì pubblica così che possono scaricarla»): `pubblica.yml`
+  con la casella «ultima» accesa (esecuzione 47570467456, dal commit e9bdc2a, con le prove su Windows verdi), release
+  `v1.12.9` con i due Setup, i due file delle versioni e il PDF della guida. Dopo: `latest` dice 1.12.9 nei due file
+  delle versioni e le impronte dei Setup scaricati da lì sono giuste; in Wine la 1.12.8 pubblicata e sopra i Setup
+  pubblicati della 1.12.9, 74 controlli su 74 nella normale e nell'animata. Prima: tutte le prove nelle due cartelle,
+  senza browser (28 raccolte) e nel browser (13 e 15), e una revisione indipendente, che ha trovato la prima pagina vuota
+  sotto il titolo (corretta, vedi lo storico dei difetti nei LEGGIMI).
+- **Il lavoro a metà si salva su GitHub** (3 dicembre 2026, Giovanni: «Sì»). Fra il 29 novembre e il 3 dicembre
+  l'ambiente nel cloud è stato azzerato, e la tappa 4 della 1.13, ferma a metà in una copia isolata e mai mandata su
+  GitHub, è andata persa (le sue decisioni e domande sono in `piano/ESECUZIONE.md` del ramo `ccr-interfaccia`). Da
+  allora ogni lavoro a metà ha il suo ramo `lavoro-<nome>` (senza `ccr-`, così le prove su Windows non partono), con
+  commit e push a ogni passo e prima di ogni pausa; niente di importante resta solo nel contenitore o nella cartella
+  temporanea.
+- **Versione 1.12.8 (3 dicembre 2026): la 1.12.7 più la pianificazione mensile delle sale operatorie.** Giovanni:
+  «L'ultimo planning inviato, riesci a pubblicarlo sulla versione online su GitHub, quella che stanno usando ora?». Il
+  report era stato fatto il 28/11 sul ramo della 1.13 (`ccr-interfaccia`: 6d15905, 65f74ba, 523e9a2, f41d257) e non era
+  mai arrivato alla clinica. Portato sopra la 1.12.7 (mai pubblicata, quindi dentro c'è anche la sua correzione), senza
+  niente della 1.13: `report_sale.py` e i caratteri di `dati/caratteri` uguali; `_pianificazione_sale.html` senza
+  `puo('statistiche')` (nella 1.12.8 non ci sono gli altri PC); la parte in Esportazioni, «Stampa e scarica» in Sala e
+  Posti letto, `gestionale.js` (`dentro`, le tendine anche aperte passandoci sopra), le licenze di ReportLab e
+  charset-normalizer, reportlab in `requirements.txt` e `gestionale.spec`, le prove sul programma installato. Le prove:
+  `prove_report_sale.py` del ramo della 1.13 (con le correzioni per Windows del 29/11), senza la prova del lanciatore
+  (`confronta_rami.py` qui non c'è) e con i testi del canarino copiati dentro (`prove_canarino.py` qui non c'è), più i
+  suoi aiuti `prove_dove.py`, `prove_gemelli.py`, `prove_pdf.py`; `prove_report_sale_browser.py` e `aiuti_browser.py`
+  del ramo del report. Si pubblica con la casella «ultima» spenta: la clinica la riceve quando Giovanni la segna ultima
+  dalla pagina della release. Il numero è 1.12.8 e non 1.12.7 perché il Setup della 1.12.7 Giovanni l'ha già avuto per
+  provarlo: con lo stesso numero il suo PC non si aggiornerebbe.
+  **Pubblicata il 3 dicembre 2026, non segnata ultima**: release `v1.12.8` da `pubblica.yml` (commit c386b51, casella
+  «ultima» spenta), con i due Setup, i due file delle versioni e il PDF della guida. Subito dopo: `latest` dice ancora
+  1.12.6; i file di `…/releases/download/v1.12.8/` dicono 1.12.8 e le impronte dei Setup scaricati sono quelle scritte.
+  Provata prima: tutte le prove senza browser nelle due cartelle (28 su 28, con `prove_112.py` corretta: cadeva in
+  dicembre anche sulla 1.12.7, vedi lo storico dei difetti nel LEGGIMI), nel browser (13 su 13 nella normale, 15 su 15
+  nell'animata), su Windows (esecuzione su c386b51 verde); in Wine la 1.12.6 ufficiale e sopra la 1.12.8, 70 controlli
+  su 70 in tutte e due le versioni, sia con i Setup costruiti qui sia con quelli pubblicati.
+  **Segnata ultima lo stesso giorno, verso le 19 (ora italiana)**, su richiesta di Giovanni («Pubblicala tu»). Da una
+  sessione nel cloud la release non si cambia: `gh api -X PATCH …/releases/<id> -f make_latest=true` risponde HTTP 403
+  («Creating, editing, or deleting releases is not permitted for this session type»). Giovanni ha scelto di rilanciare
+  `pubblica.yml` con la casella «ultima» accesa (esecuzione 47167304160, dal commit 8f7bbee, che nel programma è uguale
+  a c386b51): i quattro file sono stati ricostruiti e rimessi nella release, e la release è stata segnata ultima. Dopo:
+  `latest` dice 1.12.8 nei due file delle versioni e le impronte dei Setup scaricati da `latest` sono giuste; in Wine
+  la 1.12.6 ufficiale e sopra i Setup ripubblicati, 70 controlli su 70 nella normale e nell'animata. Il programma della
+  clinica la trova da solo entro sei ore (o subito con «Controlla adesso») e propone l'installazione.
+  Nelle prove nel browser dell'animata TMPDIR deve essere corto davvero (`/tmp`): con `/dev/shm/x` il percorso del
+  socket di Chromium supera i 107 caratteri per il nome della cartella delle prove dell'animata.
 - **Versione 1.12.7, pronta e non pubblicata (21 novembre 2026)**: Giovanni ha detto sì al piano per passi, prima la
   base e poi i moduli («Ok su tutto, iniziamo per step senza fare tutto insieme»), e poi «Ok preparala». Dentro: la
   domanda «Eliminare…?» di persone del personale e tariffari, che con un apostrofo nel nome non compariva (la persona o
@@ -361,6 +467,17 @@ fatto, non richiesto per ora).
   15, righe da 15; con 30 e 20, da 10), alte in proporzione al tempo. Senza turni a fasce
   proprie il programma deve restare identico alla 1.9.1, e `prove_110.py` lo controlla con le
   funzioni della 1.9.1 copiate e ferme dentro la prova.
+- **Il cruscotto online dice se si cresce, con l'aspetto del programma nuovo** (25 dicembre 2026). Giovanni: «Voglio
+  delle tabelle che indicano la crescita». Per questo la pagina confronta ogni periodo con quello prima e con un anno
+  prima, e dal PC escono anche i totali di 26 mesi e 13 settimane: quanti, l'abbiamo scelto noi, e a Giovanni va detto
+  prima di accendere (vedi *Cose aperte*). L'aspetto è quello che ha scelto il 21 novembre per la 1.13; la linea e il
+  movimento li ha chiesti lui («C'è del motion design? I grafici che indicano la crescita quelli con la linea no?»).
+  Della pagina di prova ha detto «Mi piace ok»: da allora
+  `docs/superpowers/specs/2026-12-25-cruscotto-crescita/prova.html` è vincolante.
+- **Le telefonate del centralino (3CX) nel cruscotto, dopo la pubblicazione** (25 dicembre 2026): una cosa alla volta.
+  Solo totali per struttura, mai numeri di telefono né numeri per operatore; la chiave dell'API si scrive nel programma,
+  mai in chat né nel repository. Da chiedere a Giovanni: quale edizione di 3CX, se il centralino è in cloud o in
+  clinica, quali numeri guarda.
 - **Le prove servono quanto il codice.** Ogni difetto trovato diventa una prova che lo
   riproduce. Le prove nuove si verificano introducendo apposta un errore nel codice (un
   "mutante") e controllando che la prova lo segnali.
@@ -1207,7 +1324,8 @@ piccoli, o il file nella conversazione).
 
 Il 22 novembre 2026 Giovanni ha chiesto: «Completa tutto il software, attieniti al piano, dammi la possibilità di
 scegliere quale modulo rendere disponibile sugli altri PC della rete in locale a quale utente e quale no». Il piano,
-le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/` (vedi `piano/LEGGIMI.md`).
+le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/` (vedi `piano/LEGGIMI.md`). Il ramo
+`lavoro-unione` (28 dicembre 2026) ha dentro tutto questo e la 1.12.11 (vedi *Stato alla consegna*).
 
 - **Ramo**: tutto il lavoro (base e moduli) va su `ccr-interfaccia`. `ccr-moduli` resta fermo. Il ramo principale
   `ccr-07f8e160-7j5lup` non si tocca: niente unione, niente release, niente «ultima», niente Setup fuori da Wine
@@ -1260,10 +1378,74 @@ Statistiche e report nomi solo con Pazienti o Agenda e importi solo con la Cassa
 
 ## Cose aperte
 
+- **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`, versione 1.12.11). Il programma è
+  pronto (vedi *Stato alla consegna*); il piano è `docs/superpowers/plans/2026-12-26-cruscotto-online-passo-3.md`, con i
+  passi di Giovanni su GitHub in fondo. Perché arrivi a chi lo usa mancano:
+  1. *con Giovanni*: il permesso, il primo invio e la settimana di prova sul suo PC. L'organizzazione su GitHub, il
+     progetto dei dati (`dati-1`) e quello della pagina (`cruscotto`) ci sono dal 27 dicembre 2026, con il suo primo
+     via: la pagina è in linea, senza dati. Prima dei numeri veri si toglie l'accesso dato a Claude (D30 del piano);
+  2. *il suo secondo via*: per pubblicare la versione.
+
+  Dagli altri PC della clinica (dalla 1.12.10) il cruscotto si guarda con il suo collegamento: le sue cinque rotte e le
+  notifiche `cruscotto-…` sono del Sistema (`accessi.CENSIMENTO`, `AREA_NOTIFICHE`), cioè solo sul PC principale. Darle
+  a chi ha la Cassa non basterebbe: i tre file dei numeri hanno la stessa rotta, e *Configura → Cruscotto online* mostra
+  il collegamento della Direzione.
+
+  **Da dire a Giovanni prima di accendere:**
+
+  - dal PC escono i totali di 26 mesi per struttura, per la Direzione anche gli incassi: quanti mesi, l'abbiamo scelto
+    noi, e non gli è ancora stato detto chiaro;
+  - le chiavi stanno sul PC della clinica (D1 del piano del passo 2): chi usa quel PC con quell'utente può mostrare un
+    collegamento e portarselo via, e il collegamento funziona da fuori, su qualsiasi telefono, finché non si cambia la
+    chiave;
+  - chi riuscisse a cambiare la pagina su GitHub potrebbe prendere le chiavi di chi la apre, e dalla pagina non ce ne si
+    accorge (D16);
+  - chi segue la privacy nel gruppo lo indica lui, e prima che si accenda legge la sezione 9 del progetto
+    `2026-12-13-cruscotto-fhir-design.md`.
+
+  **Non provato:** il PC della clinica, un iPhone e un Safari veri (la pagina è stata aperta con il motore di Safari su
+  Linux e con Firefox), un lettore di schermo, il vero GitHub, il database della clinica. Lì si misura anche quanto ci
+  mette il programma a preparare lo storico (i numeri dei giorni e dei mesi passati): oltre 30 secondi la pagina sul PC
+  non lo mostra; il rimedio, da usare già sopra i 10, è in fondo al piano del passo 2.
+
+  **Resta aperto nel codice:** se il browser non risponde quando gli si chiede dei service worker
+  (`getRegistrations()`), la pagina resta ferma; i giorni dei periodi sono quelli della prima struttura, e strutture di
+  programmi diversi potrebbero averne altri (il commento `shortcut:` in `cruscotto.js`). Le altre cose rimandate, e le
+  decisioni prese durante il lavoro, sono in fondo al piano del passo 2.
+
+  **I nomi per le immagini:** quelli delle strutture del gestionale di prova (da `seed.py`) non sono inventati: prima
+  delle immagini del cruscotto si cambiano in una copia del suo database, con Centro Nord e Centro Sud. Quei nomi non si
+  scrivono mai.
+
+- **Tre controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
+  cruscotto, sul principale con la correzione della data di `prove_112.py` (b260faa), con un gestionale di prova appena
+  avviato, nelle due cartelle. Sono difetti delle prove, non del programma:
+  1. `prove_110_browser.py`, «agenda del medico: fasce da 15' il martedi»: la prova prende «il martedi di questa
+     settimana» come `strumenti/demo.py` (`OGGI - (OGGI.weekday() - 1) % 7`), che di lunedì è il martedì della settimana
+     prima. Dall'8 al 14 dicembre è l'8/12, festivo (Immacolata Concezione), e l'agenda di quel giorno non ha il turno
+     con le fasce da 15';
+  2. sempre `prove_110_browser.py`, solo nell'animata, «"libero" accanto all'ora solo al passaggio del mouse»: dipende
+     da quante notifiche ha il gestionale di prova quel giorno. Il 14/12 sono quattro, in basso a destra (una è quella
+     dei posti letto di una notte dei prossimi giorni), e arrivano fino alla prima fascia libera della sala.
+     Nell'animata le notifiche entrano con un'animazione dopo che il mouse è già sulla fascia: il mouse finisce sopra
+     una notifica e «libero» non compare. Nella normale la prova passa;
+  3. `prove_112_browser.py`, «… in Ambulatorio 1 tutte le mattine» e «i pomeriggi di Ambulatorio 1 liberi»: la prova
+     guarda la settimana prossima, e `strumenti/demo.py` chiude la struttura il 24 dicembre («Vigilia di Natale»).
+     Dal 14 al 20 dicembre la settimana prossima è quella del 24: quel giorno la mattina è senza il medico dei dati di
+     prova e il pomeriggio è «chiusa».
+  Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure, e niente notifiche sopra la griglia
+  prima del passaggio del mouse. Non sono state toccate in questo ramo. Cadono solo in certi giorni: il 25 dicembre sono
+  passate tutte, ma in giorni come quelli qui sopra cadranno ancora.
+  Nel gestionale di prova, nella matrice degli ambulatori del punto 3, il 25 e il 26/12 restano «libera» e non «chiusa»:
+  «Chiusa nei giorni festivi» è spenta di base (`modelli.py:140`) e `strumenti/demo.py` chiude solo il 24. È la regola
+  del principale, non un difetto.
+
 - **Altri PC e «Statistiche e report»** (21 novembre 2026, Giovanni: «voglio pure che il modulo agenda sala operatoria
   sia accessibile da altri PC così come gli altri moduli, le esportazioni devono risiedere nel modulo statistiche che
   diventa appunto statistiche e report, con sia file Excel che PDF con i grafici»). Due richieste per i moduli:
-  1. *Dagli altri PC*: oggi il programma risponde solo sul PC della segreteria (127.0.0.1, voluto: non ha password e ha
+  1. *Dagli altri PC*: fatto nella 1.12.10 (ramo `lavoro-accessi`, vedi *Stato alla consegna*), con nome e password per
+     ogni persona e le parti da guardare o da modificare; restano la connessione protetta (HTTPS con il portiere) e le
+     scelte da confermare con Giovanni. Prima: il programma rispondeva solo sul PC della segreteria (127.0.0.1, voluto: non ha password e ha
      i dati dei pazienti); il portiere (Caddy) proposto lascia passare solo la dashboard in sola lettura. Aprire i moduli
      agli altri PC vuol dire: accesso con nome e password per ogni persona e cosa può fare ciascuno (vedere o anche
      cambiare), la connessione protetta fra i PC (HTTPS attraverso il portiere), le regole contro gli altri siti

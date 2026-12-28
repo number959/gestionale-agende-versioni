@@ -678,7 +678,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-scheda, .v-striscia, .v-tabella-contenitore { box-shadow: none; }
 }
 
-/* ------------------------------------------------------------------ chi è entrato da un altro PC (1.13, accessi.py)
+/* ------------------------------------------------------------------ chi è entrato da un altro PC (1.12.10, accessi.py)
    Nella barra in alto, dopo la ricerca, solo dagli altri PC (templates/_utente_rete.html dentro _barra.html): l'icona,
    il nome, «La mia password» ed «Esci» su una riga; «Entrato da un altro PC come» resta per i lettori di schermo e nel
    title (scritto per intero, a 1366 px il percorso andava a capo). Un nome lungo si accorcia con i puntini. Fuori dalla

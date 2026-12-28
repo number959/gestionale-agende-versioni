@@ -1,0 +1,183 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "rapporto-cruscotto",
+  "url": "https://cruscotto.prova.invalid/fhir/StructureDefinition/rapporto-cruscotto",
+  "version": "1.0.0",
+  "name": "RapportoCruscotto",
+  "title": "Rapporto del cruscotto (MeasureReport)",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Un MeasureReport con soli numeri: riassuntivo (summary), della sede di una struttura (subject = Location) mandato dalla struttura (reporter = Organization), con codice per ogni gruppo e popolazione e il punteggio di ogni gruppo; al massimo una divisione per gruppo, con lo stesso id che ha nella Measure, senza codice, e ogni strato con le sue componenti. Nelle misure continuous-variable ogni gruppo e ogni strato hanno anche la popolazione measure-population, con lo stesso conteggio della popolazione iniziale. Vietati: id, meta, lingua, testo narrativo, testo libero nei codici, estensioni a ogni livello, risorse contenute, evaluatedResource e subjectResults.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "MeasureReport",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/MeasureReport",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {"id": "MeasureReport.id", "path": "MeasureReport.id", "max": "0"},
+      {"id": "MeasureReport.meta", "path": "MeasureReport.meta", "max": "0"},
+      {"id": "MeasureReport.implicitRules", "path": "MeasureReport.implicitRules", "max": "0"},
+      {"id": "MeasureReport.language", "path": "MeasureReport.language", "max": "0"},
+      {"id": "MeasureReport.text", "path": "MeasureReport.text", "max": "0"},
+      {"id": "MeasureReport.contained", "path": "MeasureReport.contained", "max": "0"},
+      {"id": "MeasureReport.extension", "path": "MeasureReport.extension", "max": "0"},
+      {"id": "MeasureReport.modifierExtension", "path": "MeasureReport.modifierExtension", "max": "0"},
+      {"id": "MeasureReport.identifier", "path": "MeasureReport.identifier", "min": 1},
+      {"id": "MeasureReport.type", "path": "MeasureReport.type", "fixedCode": "summary"},
+      {
+        "id": "MeasureReport.subject",
+        "path": "MeasureReport.subject",
+        "min": 1,
+        "type": [{"code": "Reference", "targetProfile": ["http://hl7.org/fhir/StructureDefinition/Location"]}]
+      },
+      {"id": "MeasureReport.subject.identifier", "path": "MeasureReport.subject.identifier", "min": 1},
+      {"id": "MeasureReport.date", "path": "MeasureReport.date", "min": 1},
+      {
+        "id": "MeasureReport.reporter",
+        "path": "MeasureReport.reporter",
+        "min": 1,
+        "type": [{"code": "Reference", "targetProfile": ["http://hl7.org/fhir/StructureDefinition/Organization"]}]
+      },
+      {"id": "MeasureReport.reporter.identifier", "path": "MeasureReport.reporter.identifier", "min": 1},
+      {"id": "MeasureReport.period.start", "path": "MeasureReport.period.start", "min": 1},
+      {"id": "MeasureReport.period.end", "path": "MeasureReport.period.end", "min": 1},
+      {"id": "MeasureReport.improvementNotation", "path": "MeasureReport.improvementNotation", "max": "0"},
+      {"id": "MeasureReport.group", "path": "MeasureReport.group", "min": 1},
+      {"id": "MeasureReport.group.extension", "path": "MeasureReport.group.extension", "max": "0"},
+      {"id": "MeasureReport.group.modifierExtension", "path": "MeasureReport.group.modifierExtension", "max": "0"},
+      {"id": "MeasureReport.group.code", "path": "MeasureReport.group.code", "min": 1},
+      {"id": "MeasureReport.group.code.text", "path": "MeasureReport.group.code.text", "max": "0"},
+      {"id": "MeasureReport.group.population", "path": "MeasureReport.group.population", "min": 1},
+      {"id": "MeasureReport.group.population.extension", "path": "MeasureReport.group.population.extension", "max": "0"},
+      {
+        "id": "MeasureReport.group.population.modifierExtension",
+        "path": "MeasureReport.group.population.modifierExtension",
+        "max": "0"
+      },
+      {"id": "MeasureReport.group.population.code", "path": "MeasureReport.group.population.code", "min": 1},
+      {"id": "MeasureReport.group.population.code.text", "path": "MeasureReport.group.population.code.text", "max": "0"},
+      {"id": "MeasureReport.group.population.count", "path": "MeasureReport.group.population.count", "min": 1},
+      {
+        "id": "MeasureReport.group.population.count.extension",
+        "path": "MeasureReport.group.population.count.extension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.population.subjectResults",
+        "path": "MeasureReport.group.population.subjectResults",
+        "max": "0"
+      },
+      {"id": "MeasureReport.group.measureScore", "path": "MeasureReport.group.measureScore", "min": 1},
+      {
+        "id": "MeasureReport.group.measureScore.extension",
+        "path": "MeasureReport.group.measureScore.extension",
+        "max": "0"
+      },
+      {"id": "MeasureReport.group.stratifier", "path": "MeasureReport.group.stratifier", "max": "1"},
+      {
+        "id": "MeasureReport.group.stratifier.id",
+        "path": "MeasureReport.group.stratifier.id",
+        "min": 1,
+        "short": "Lo stesso id della divisione nella Measure"
+      },
+      {"id": "MeasureReport.group.stratifier.extension", "path": "MeasureReport.group.stratifier.extension", "max": "0"},
+      {
+        "id": "MeasureReport.group.stratifier.modifierExtension",
+        "path": "MeasureReport.group.stratifier.modifierExtension",
+        "max": "0"
+      },
+      {"id": "MeasureReport.group.stratifier.code", "path": "MeasureReport.group.stratifier.code", "max": "0"},
+      {"id": "MeasureReport.group.stratifier.stratum", "path": "MeasureReport.group.stratifier.stratum", "min": 1},
+      {
+        "id": "MeasureReport.group.stratifier.stratum.extension",
+        "path": "MeasureReport.group.stratifier.stratum.extension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.modifierExtension",
+        "path": "MeasureReport.group.stratifier.stratum.modifierExtension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.value",
+        "path": "MeasureReport.group.stratifier.stratum.value",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.component",
+        "path": "MeasureReport.group.stratifier.stratum.component",
+        "min": 1
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.component.extension",
+        "path": "MeasureReport.group.stratifier.stratum.component.extension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.component.modifierExtension",
+        "path": "MeasureReport.group.stratifier.stratum.component.modifierExtension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.component.code.text",
+        "path": "MeasureReport.group.stratifier.stratum.component.code.text",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.component.value.text",
+        "path": "MeasureReport.group.stratifier.stratum.component.value.text",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population",
+        "path": "MeasureReport.group.stratifier.stratum.population",
+        "min": 1
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.extension",
+        "path": "MeasureReport.group.stratifier.stratum.population.extension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.modifierExtension",
+        "path": "MeasureReport.group.stratifier.stratum.population.modifierExtension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.code",
+        "path": "MeasureReport.group.stratifier.stratum.population.code",
+        "min": 1
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.code.text",
+        "path": "MeasureReport.group.stratifier.stratum.population.code.text",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.count",
+        "path": "MeasureReport.group.stratifier.stratum.population.count",
+        "min": 1
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.count.extension",
+        "path": "MeasureReport.group.stratifier.stratum.population.count.extension",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.population.subjectResults",
+        "path": "MeasureReport.group.stratifier.stratum.population.subjectResults",
+        "max": "0"
+      },
+      {
+        "id": "MeasureReport.group.stratifier.stratum.measureScore.extension",
+        "path": "MeasureReport.group.stratifier.stratum.measureScore.extension",
+        "max": "0"
+      },
+      {"id": "MeasureReport.evaluatedResource", "path": "MeasureReport.evaluatedResource", "max": "0"}
+    ]
+  }
+}

@@ -6,7 +6,8 @@ e WhatsApp ai pazienti, turni del personale (dalla 1.8), Dove si fa (dalla 1.9: 
 struttura del gruppo si fa una prestazione, per indirizzarci il paziente), le fasce di ogni
 turno (dalla 1.10: la programmazione dell'ambulatorio, la prestazione occupa fasce intere). Lo
 usa una persona sola, sul PC Windows 11 della segreteria, tutto in locale (Flask + SQLite,
-waitress su 127.0.0.1:5000). Internet serve solo in uscita, per le email (la casella della
+waitress su 127.0.0.1:5000; dalla 1.12.10, se lo si accende, anche dagli altri PC della rete della clinica, con nome e
+password: vedi *Accesso dagli altri PC* sotto). Internet serve solo in uscita, per le email (la casella della
 clinica, qualsiasi server SMTP dalla 1.9.1), WhatsApp (Meta) e per scaricare gli aggiornamenti
 («Aggiorna adesso», dalle versioni su GitHub).
 
@@ -151,16 +152,20 @@ un appuntamento lontano, un medico, una copia del database…): no ed Esc non ma
 i campi del bottone premuto con `risposta=si`, la pagina dopo dice il messaggio di sempre e il dato è cambiato; il
 fuoco, lo schermo, i tasti fermi, «solo guardare», la checklist rossa in basso; alla fine i dati di prova sono come
 prima, tranne le copie del database fatte e un messaggio in coda annullato),
-`prove_accessi_browser.py` (dalla 1.13: il giro della segreteria in *Aree e accessi*, dal menu Configura → Aree e accessi
-e dal bottone di Impostazioni, accesso dalla rete acceso su una porta libera, mai la 5080, un utente con un nome lungo,
+`prove_accessi_browser.py` (dalla 1.12.10: il giro della segreteria in *Aree e accessi*, dal menu Configura → Aree e
+accessi e dal bottone di Impostazioni, accesso dalla rete acceso su una porta libera, mai la 5080, un utente con un
+nome lungo,
 Agenda da modificare e Cassa, Sala, Turni e Ambulatori da guardare, poi da un'altra scheda sull'indirizzo della rete:
 accesso e password nuova senza cornice, la riga con il nome ed «Esci» nella barra in alto e la barra alta 62 px come sul
 PC a 1366, 1280, 1200, 1199 e 1024 px sulle pagine con il percorso più lungo (gemello: lo stile di prima, a 1280 la barra
 va a capo), il menu e le linguette con le sole sue pagine seguite tutte, il Modo schermo senza cornice, i Turni da
 guardare (clic su una cella e tasto M: niente scelta e niente salvataggio; gemello dal PC che salva, poi Ctrl+Z), nota
 salvata, «Solo guardare», Pazienti negata senza cornice, Esci; alla fine tutto come prima),
-`prove_report_sale_browser.py` (dalla 1.13: la pianificazione delle sale dalle Esportazioni e da «Stampa e scarica»
-della Sala e dei Posti letto, i tre file scaricati; dall'unione con la tappa 3, a 1366×657, la campanella, la domanda
+`prove_cruscotto_online_browser.py` (dalla 1.12.11: la pagina del cruscotto online sui pacchetti del gestionale di prova
+e su pacchetti inventati; non cambia i dati),
+`prove_report_sale_browser.py` (dalla 1.12.8: la pianificazione delle sale dalle Esportazioni e da «Stampa e scarica»
+della Sala e dei Posti letto, dalla 1.12.9 del giorno, della settimana e del mese, i file scaricati; dall'unione con la
+tappa 3, a 1366×657, la campanella, la domanda
 chiusa e la zona dei messaggi su quelle pagine, i comandi del report senza domande, i pulsanti, la nota in fondo e le
 voci della tendina scoperti con un messaggio rosso in basso, il pannello degli avvisi che si chiude con un clic fuori;
 dalla revisione dell'unione il pannello che si apre da solo con «Stampa e scarica» già aperta (non le si mette sopra, il
@@ -205,18 +210,22 @@ parte; `PROVE_GIRI=500` per più giorni inventati), `prove_autoriparazione.py` (
 guasto creato apposta e riparato, anche sul programma vero avviato in processi a parte; dalla 1.12.1
 anche lo svuotamento dei file rovinati messi da parte), `prove_112.py` (dalla 1.12: gli
 ambulatori: matrice della settimana contro un oracolo minuto per minuto, programmazione del mese, i due Excel,
-Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.13: la
-pianificazione mensile delle sale operatorie contro un oracolo minuto per minuto, il modello vuoto calcolato da
-LibreOffice e le celle del PDF lette con pdftotext, se ci sono; dalla verifica finale della M1 anche il PDF come lo
-confronta il lanciatore; dalle prove su Windows del 29/11 la lettura dei PDF con `prove_pdf.py`, anche con un pdftotext
-come quello di xpdf), `prove_cerca_dati_veri.py` (il controllo dei dati veri anche nei PDF, e mai «Niente di grave» con un
-file non letto) e
+Metti e Togli, la regola della stanza e il ritorno alla pagina di partenza), `prove_report_sale.py` (dalla 1.12.8: la
+pianificazione delle sale operatorie contro un oracolo minuto per minuto, dalla 1.12.9 anche ogni giorno e ogni
+settimana, il modello vuoto calcolato da LibreOffice e le celle del PDF lette con pdftotext, se ci sono; dalla verifica
+finale della M1 anche il PDF come lo confronta il lanciatore; dalle prove su Windows del 29/11 la lettura dei PDF con
+`prove_pdf.py`, anche con un pdftotext come quello di xpdf), `prove_cerca_dati_veri.py` (il controllo dei dati veri
+anche nei PDF, e mai «Niente di grave» con un file non letto),
+`prove_cruscotto_online.py` (il cruscotto online: i pacchetti contro il riepilogo del periodo e la cassa, nessun dato
+personale, `controlla_pacchetto` sui vettori di `strumenti/cruscotto_vettori.json`, gli orari di invio, gli indirizzi),
+`prove_cruscotto_invio.py` (le buste, le chiavi, l'invio a un GitHub finto, *Configura → Cruscotto online*) e
 `campagna.py` (casi generati con oracoli e
 invarianti), e dalla tappa 1 della base `prove_indirizzi.py`: l'elenco degli indirizzi in
 `indirizzi.txt` (uguale nelle due cartelle), con come risponde ogni pagina senza parametri; un indirizzo che
 sparisce o cambia la fa cadere, uno nuovo si aggiunge con `python prove_indirizzi.py --scrivi`, nello stesso commit.
-`prove_accessi.py` (dalla 1.13) prova l'accesso dagli altri PC: il censimento delle pagine (con una pagina finta senza
-area), la matrice area × livello × pagina × metodo dalla rete e dal PC (le decisioni lette senza far girare le pagine),
+`prove_accessi.py` (dalla 1.12.10) prova l'accesso dagli altri PC: il censimento delle pagine (con una pagina finta
+senza area), la matrice area × livello × pagina × metodo dalla rete e dal PC (le decisioni lette senza far girare le
+pagine),
 le pagine di ogni area con tutti gli indirizzi che i loro script chiedono, i cinque modi di arrivare dalla rete, il
 Sistema, il Modo schermo, sessioni, tentativi, messaggi e registro, password, scritture e letture fra aree, e le prese
 vere (portiere, ascolto acceso e spento, chiave fissa rifiutata), i limiti di waitress dei due server (14 MB: 413), la
@@ -234,12 +243,12 @@ senza la condizione; gemello: senza la condizione le voci delle altre aree porta
 revisione dell'unione le `z_rv_…`: la guida sullo schermo senza «La guida con le immagini» a chi non ha la Guida, i Turni
 da guardare con la griglia segnata e senza «Aggiungi» e Strumenti che cambiano, il nome della parte da cui viene il
 livello per le pagine di più aree, la ricerca rapida solo se una pagina dei suoi risultati si apre (con il PC identico); dalla revisione dell'unione con la
-tappa 3 `z_ut_pianificazione_nella_sala`: le tre voci di «Stampa e scarica» nella Sala e nei Posti letto solo con
+tappa 3 `z_ut_pianificazione_nella_sala`: le sette voci di «Stampa e scarica» nella Sala e nei Posti letto solo con
 «Statistiche e report» (gemello: sul PC ci sono).
 `prove_domande.py` (dalla tappa 3) prova le domande senza browser: `grep -rn 'confirm(\|alert(' templates static/*.js`
 vuoto, come prova (gli stessi file, con i gemelli), l'elenco delle
-domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 23 che cancellano
-o cambiano dati (`CASI`, 29 casi sui dati di `demo.py`), il modulo letto dalla pagina e mandato senza `risposta=si` non
+domande (`ELENCO`: testo, verbo del sì, la finestra in ogni pagina che ne ha una) e, per ognuna delle 25 che cancellano
+o cambiano dati (`CASI`, 31 casi sui dati di `demo.py`), il modulo letto dalla pagina e mandato senza `risposta=si` non
 cambia niente nel database e dice «Non è stato cambiato niente…», con il segno fa quello che faceva (il gemello); le
 chiamate a `senza_risposta()` e `risposto_si()` lette dal codice con `ast` devono avere fermato tutte almeno una di
 quelle richieste (una chiamata nuova vuole il suo caso), dalla pagina scritta nell'elenco; la checklist non salvata
@@ -313,7 +322,8 @@ larghezze, altezze, stampa). Ogni confronto ha il suo gemello (parti scambiate o
 cambiati). Dalla revisione della M1 anche: ogni parte della campanella chiama per nome la funzione del suo file (chi la
 sostituisce cambia la campanella), il popup dell'aggiornamento nelle stesse pagine di prima e il database da viste.py a
 comune.py. Le copie ferme non si cambiano per far passare la prova: un passo che aggiunge apposta un campo a una
-notifica lo scrive in `CAMPI_NUOVI` (con il passo e il perché); uno che cambia apposta un campo di prima o un foglio
+notifica lo scrive in `CAMPI_NUOVI` (con il passo e il perché), una parte nuova della campanella (il cruscotto online)
+in `PARTI_NUOVE`; uno che cambia apposta un campo di prima o un foglio
 chiude il confronto con d3fc35f e lo rifà dal suo commit di partenza, scrivendolo in `piano/ESECUZIONE.md`.
 Il pacchetto di prova per Giovanni (dalla tappa 1 della base): `prova.py` è il programma di oggi sui dati inventati di
 `strumenti/dati_prova.py` (gli stessi di `demo.py`, più `nomi_inventati`), con una cornice «Versione di prova», nella cartella
@@ -398,8 +408,9 @@ temporanea.
   notifiche della campanella: ogni modulo
   registra la sua parte con `agganci.registra_notifiche(modulo, nome, funzione(s, struttura_id, adesso), chiavi=((inizio
   della chiave, area, pagina se la sua non si apre), …), ordine=…)`, nel suo file (Segreteria 10, Sala 20, Comunicazioni
-  30, aggiornamenti 40, copie 50, autoriparazione 60), con una lambda che chiama per nome la sua funzione (`lambda s,
-  struttura_id, adesso: notifiche(s, struttura_id, adesso)`: chi la sostituisce cambia la campanella, `prove_agganci.py`
+  30, aggiornamenti 40, cruscotto online 45, copie 50, autoriparazione 60), con una lambda che chiama per nome la sua
+  funzione (`lambda s, struttura_id, adesso: notifiche(s, struttura_id, adesso)`: chi la sostituisce cambia la
+  campanella, `prove_agganci.py`
   lo controlla); `agganci.notifiche` le raccoglie in quell'ordine (`/notifiche.json`,
   `segreteria.notifiche_di`) e `accessi.area_notifica` legge le aree da lì: una notifica nuova si fa nella parte del suo
   modulo, con una chiave che comincia con una delle sue chiavi (una nuova si scrive nella registrazione). Le esportazioni:
@@ -422,6 +433,11 @@ temporanea.
   `_domanda.html`, `_tasti.html`; `static/avvisi.js` e `static/domande.js` non si scrivono, come ogni file di `static/`
   del nucleo): le parti delle notifiche registrate in `agganci.py` arrivano alla campanella da `/notifiche.json`, come
   prima, e `comune.senza_risposta` (il «sì» della domanda) è del nucleo, che ogni modulo può usare.
+  Il cruscotto online (unito il 28/12/2026) sta nel nucleo: la sua pagina e le sue notifiche sono del Sistema. I numeri
+  li prende da Cassa, Ambulatori e dashboard, e da `invii.py` la protezione dei segreti: sono righe di `confini.txt`,
+  con
+  il loro passo. `viste.ripristina` lo riceve da app.py con `viste.collega(…, cruscotto_invio)`: un import farebbe un
+  giro (`cruscotto_invio.py` usa `aggiornamenti.py`, che usa `viste.py`).
 - Ogni salvataggio usa il lucchetto condiviso (`LUCCHETTO`); in `invii.py` il lucchetto
   si tiene solo per scrivere nella coda, mai durante l'invio, e la sessione non deve avere
   modifiche in sospeso fuori dal lucchetto.
@@ -491,7 +507,7 @@ temporanea.
   appuntamenti e interventi attivi per medico e giorno, separati, solo numeri; `prove_112.py` (`b_per_medico`) lo
   confronta con un conto fatto a parte. Gli interventi di una mezza giornata della sala sono contati per chirurgo
   (`per_chirurgo`): il numero va sotto il chirurgo che li fa, nella pagina e nell'Excel.
-  Pianificazione mensile sale operatorie (dalla 1.13, `report_sale.py`, il modello Excel di Giovanni): Excel compilato,
+  Pianificazione mensile sale operatorie (dalla 1.12.8, `report_sale.py`, il modello Excel di Giovanni): Excel compilato,
   PDF e modello vuoto sotto `/esportazioni/pianificazione-sale/<aaaa-mm>/`, dalla pagina Esportazioni e da «Stampa e
   scarica» della Sala (`_pianificazione_sale.html`, dietro `puo('statistiche')`). Le righe le fa una funzione sola,
   `pianificazione` (interventi attivi, fasce dell'orologio dalle 08 alle 19 allargate da chi opera prima o dopo, sale
@@ -503,11 +519,19 @@ temporanea.
   giorno più alto di una pagina, reportlab si ferma) e ogni testo passa da `lettere_pdf` (i caratteri hanno solo le
   lettere latine: le altre diventano un segno simile o «?», mai un buco); l'Excel compilato stampa i giorni interi
   (`scala_e_interruzioni`: interruzioni alla fine dei giorni e scala fissa, perché con «Adatta a» Excel le ignora); il
-  modello vuoto senza mese nella testata. La licenza di ReportLab (e di charset-normalizer) è in
-  `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina non finiscono sotto il menu a sinistra
-  (`gestionale.js`, `dentro`, anche aperte passandoci sopra); con la tastiera la freccia giù le apre anche dopo Esc
-  (toglie «chiuso», revisione dell'unione con la tappa 3). Nei moduli (dall'unione con la M1, 28/11) `report_sale.py`
-  e `_pianificazione_sale.html` sono di Statistiche e report: app.py che la registra e le due pagine della Sala che
+  modello vuoto senza mese nella testata. Dalla 1.12.9 anche del giorno e della settimana (dal lunedì alla domenica):
+  `pianificazione(..., periodo)` cambia solo l'intervallo (`intervallo`), le righe di un giorno sono le stesse in ogni
+  periodo; indirizzi `/esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/compilata.xlsx|pdf` (quelli del
+  mese restano com'erano); il giorno in A4 fino a `SALE_IN_A4` sale (`in_a3`), altrimenti e per settimana e mese A3; il
+  modello vuoto solo per il mese. Nel PDF DATA, GIORNO e FASCIA ORARIA mai sotto `MINIMI_PDF` (`larghezze_pdf`). Nelle
+  voci di «Stampa e scarica» «Pianificazione sale…»: le linguette di Ambulatori hanno già «Pianificazione della
+  settimana». La licenza di ReportLab (e di charset-normalizer) è in
+  `static/icone/LICENZE.txt`. Le tendine dei comandi della pagina restano dentro lo schermo e non finiscono sotto il
+  menu a sinistra (`gestionale.js`, `dentro`, anche aperte passandoci sopra); con la tastiera la freccia giù le apre
+  anche
+  dopo Esc (toglie «chiuso», revisione dell'unione con la tappa 3). Nei moduli (dall'unione con la M1, 28/11)
+  `report_sale.py` e `_pianificazione_sale.html` sono di Statistiche e report: app.py che la registra e le due pagine
+  della Sala che
   includono il pezzo sono righe M5 di `confini.txt` (lì si decide l'aggancio per i comandi di un modulo nelle pagine di un
   altro).
   La regola «una stanza ospita un medico alla volta» è una sola, `anagrafiche.stanza_gia_assegnata`,
@@ -519,8 +543,8 @@ temporanea.
   che cominciano con «=», che altrimenti diventano formule).
 - Riepilogo live (dalla 1.12): tutto in `live.py`; il JSON di `/riepilogo-live.json` contiene solo
   conteggi, orari, stanze e medici, mai un dato di pazienti (`prove_112.py` lo controlla con i nomi
-  inventati): chi aggiunge un campo lo tiene così, perché è il formato del futuro cruscotto su
-  internet. La pagina si rinnova con `fetch` di se stessa ogni minuto; `?schermo=1` toglie il menu.
+  inventati): chi aggiunge un campo lo tiene così (il cruscotto online ha i suoi pacchetti,
+  `cruscotto_online.py`). La pagina si rinnova con `fetch` di se stessa ogni minuto; `?schermo=1` toglie il menu.
   Dalla 1.12.2 gli appuntamenti attivi di oggi sono in quattro gruppi che devono sommare al totale
   (`live.stato_visita`: fatto, in corso, da segnare, da fare), anche stanza per stanza: un gruppo
   nuovo si aggiunge lì e in `prove_112.py`, che controlla le somme a dieci ore diverse. Le frasi
@@ -564,9 +588,32 @@ temporanea.
   usano nomi e prezzi inventati. Il prezzo proposto nella prenotazione: convenzione, poi tariffario del medico
   (`prezzi_dei_medici`, chiave `medico:<id>` in `cassa.mappa_tariffe`), poi listino; un pacchetto non vale come prezzo
   della seduta. Un medico o una prestazione usati da un tariffario non si eliminano. `prove_tariffari.py`.
-- Accesso dagli altri PC della rete (dalla 1.13, `accessi.py`, richiesta di Giovanni del 22/11/2026): spento di partenza;
-  il PC principale resta su 127.0.0.1:5000 senza accesso e con tutte le pagine (con la rete spenta le sue pagine sono
-  quelle di prima, byte per byte). Acceso da *Configura → Aree e accessi* (`/configura/accessi`, la settima linguetta
+- Cruscotto online (dalla 1.12.11): i pacchetti in `cruscotto_online.py`, le buste e i segreti
+  in `cruscotto_busta.py`, l'invio in `cruscotto_invio.py`, *Configura → Cruscotto online* in `cruscotto_configura.py`,
+  la pagina in `static/cruscotto_online/`. Che cosa fa è nel `LEGGIMI.md`. Le regole:
+  - dal PC escono solo i numeri della lista chiusa e, unico testo scritto a mano, il nome della struttura: mai nomi di
+    pazienti, medici o stanze né testi liberi. La lista è lo schema di `controlla_pacchetto`, ripetuto uguale nella
+    pagina (`CruscottoOnline.controlla`): un numero nuovo va in tutti e due e nei vettori
+    (`strumenti/genera_cruscotto_vettori.py`, da rilanciare: il JSON mai a mano);
+  - al Reparto mai un incasso, nemmeno la parola o «€»;
+  - il testo dei dati mai come HTML: solo `createElement`, `createElementNS` e `textContent`, mai `innerHTML` e simili;
+    script, stili e caratteri mai da fuori (la regola CSP nel `<meta>`);
+  - nella pagina i conti e la crescita stanno in un posto solo (`insieme`, `numeriDi`, `confronto`, `crescita`); numeri
+    e linee li muove solo `muovi`;
+  - `cryptography` si importa solo in `cruscotto_busta.py`, dentro le funzioni: senza, il programma parte lo stesso;
+  - la pagina è una linguetta di Configura, dopo Email e WhatsApp, solo sul PC principale (Sistema nel censimento di
+    `accessi.py`); «Cambia la chiave» e «Togli i dati» vogliono il sì della domanda (`comune.senza_risposta`), e le sue
+    notifiche si registrano in `agganci.py` come quelle dei moduli;
+  - chiavi, permesso e collegamenti mai in `gestionale.log` o negli errori; nelle prove solo inventati, e mai il GitHub
+    vero;
+  - `nomi_stanze` (la chiama anche `pacchetto_storico`) prende da sé `LUCCHETTO`, che non è rientrante, e salva: mai
+    chiamare una delle due con `LUCCHETTO` già preso (il programma si ferma) o con modifiche non ancora salvate
+    (salverebbe anche quelle).
+  Le prove: `prove_cruscotto_online.py`, `prove_cruscotto_invio.py`, `prove_cruscotto_online_browser.py`.
+- Accesso dagli altri PC della rete (dalla 1.12.10, `accessi.py`, richiesta di Giovanni del 22/11/2026): spento di
+  partenza; il PC principale resta su 127.0.0.1:5000 senza accesso e con tutte le pagine (con la rete spenta le sue
+  pagine sono
+  quelle di prima, byte per byte). Acceso da *Configura → Aree e accessi* (`/configura/accessi`, l'ultima linguetta
   di Configura, e il bottone in Impostazioni), il programma ascolta anche su 0.0.0.0:<porta della rete> (5080) con un server suo (`AscoltoRete`,
   fili e limiti suoi). «Dalla rete» = la presa della rete, un'intestazione di un portiere (X-Forwarded-For, Forwarded,
   X-Real-Ip, X-Forwarded-Host: per questo `crea_server` ha `clear_untrusted_proxy_headers=False`) o un indirizzo non del
@@ -908,7 +955,9 @@ con `costruisci.sh`, messa in una cartella del Windows finto, e
 delle email sull'eseguibile: `python strumenti/prova_email_installato.py --certificato DIR
 --database <agende.db del programma>`, con finti server di posta su 127.0.0.1 (cambia le
 impostazioni email: solo nel Windows finto; per gli invii riusciti con SSL e STARTTLS il
-programma va avviato con `SSL_CERT_FILE` sul certificato scritto in DIR). Per aggiornare la
+programma va avviato con `SSL_CERT_FILE` sul certificato scritto in DIR). Il cruscotto online
+sull'eseguibile: `strumenti/prova_cruscotto_installato.py` con il Python del Windows finto e il
+percorso dell'eseguibile (dati suoi, niente internet). Per aggiornare la
 clinica: «Aggiorna adesso» dal programma, oppure il Setup nuovo avviato sopra il vecchio; non
 serve disinstallare.
 

@@ -1,0 +1,62 @@
+# fhir.resources: legge i file (non conosce i nostri profili e le nostre regole)
+# 2026-12-13 07:12 - comando: python -I script/leggi_fhir_resources.py <definizioni, buoni, negativi>
+
+fhir.resources 6.4.0 - FHIR 4.0.1
+letto      CodeSystem-cruscotto.json
+letto      CodeSystem-stanza.json
+letto      Measure-appuntamenti-stanze.json
+letto      Measure-appuntamenti.json
+letto      Measure-da-confermare.json
+letto      Measure-incassi-metodo.json
+letto      Measure-incassi.json
+letto      Measure-interventi.json
+letto      Measure-mezze-giornate.json
+letto      Measure-mezze-prossime.json
+letto      Measure-occupazione-stanze.json
+letto      StructureDefinition-luogo-cruscotto.json
+letto      StructureDefinition-organizzazione-cruscotto.json
+letto      StructureDefinition-pacchetto-cruscotto.json
+letto      StructureDefinition-rapporto-cruscotto.json
+letto      Bundle-centro-nord-direzione-oggi.json
+letto      Bundle-centro-nord-direzione-storico.json
+letto      Bundle-centro-sud-prova-oggi.json
+letto      negativo-c1-formato-sconosciuto.json
+RIFIUTATO  negativo-c1-ora-senza-fuso.json · 1 validation error for Bundle | timestamp |   invalid datetime format (type=value_error.datetime)
+letto      negativo-c10-conteggio-decimale.json
+letto      negativo-c10-conteggio-negativo.json
+letto      negativo-c10-euro-tre-decimali.json
+letto      negativo-c10-minuti-oltre-limite.json
+letto      negativo-c11-da-confermare-nello-storico.json
+letto      negativo-c11-incassi-a-reparto.json
+letto      negativo-c12-email-nel-nome.json
+letto      negativo-c12-nome-troppo-lungo.json
+letto      negativo-c13-doppione.json
+letto      negativo-c3-descrizione-del-luogo.json
+letto      negativo-c3-meta-con-ora.json
+letto      negativo-c3-telefono-della-struttura.json
+letto      negativo-c4-riferimento-fuori.json
+letto      negativo-c5-senza-versione.json
+letto      negativo-c6-identificativo-vecchio.json
+letto      negativo-c6-mese-fino-a-oggi.json
+letto      negativo-c6-settimana-dal-martedi.json
+letto      negativo-c6-settimana-in-corso-complete.json
+letto      negativo-c6-status.json
+letto      negativo-c7-date-diversa.json
+letto      negativo-c7-senza-fuso.json
+letto      negativo-c8-senza-display.json
+letto      negativo-c8-senza-measure-population.json
+letto      negativo-c8-stanza-di-altri.json
+letto      negativo-c8-stato-sconosciuto.json
+letto      negativo-c8-strato-a-zero-tolto.json
+letto      negativo-c9-da-fare-nel-passato.json
+letto      negativo-c9-giorno-non-somma-al-periodo.json
+letto      negativo-c9-libere-oltre-mezze.json
+letto      negativo-c9-occupati-oltre-turno.json
+letto      negativo-c9-punteggio-cohort.json
+letto      negativo-c9-turno-e-mezze.json
+letto      negativo-codice-nella-divisione.json
+letto      negativo-due-divisioni.json
+letto      negativo-paziente.json
+letto      negativo-somme.json
+letto      negativo-testo-narrativo.json
+letti 56, rifiutati 1

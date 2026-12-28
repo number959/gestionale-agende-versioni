@@ -1,17 +1,21 @@
 # -*- coding: utf-8 -*-
-"""La pianificazione mensile delle sale operatorie (1.13, report_sale.py) nel browser, su un gestionale già avviato con i
-dati di prova (strumenti/demo.py; la Clinica Posillipo ha la Sala A e la Sala B, con interventi di oggi e di domani):
+"""La pianificazione delle sale operatorie (report_sale.py: il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9)
+nel browser, su un gestionale già avviato con i dati di prova (strumenti/demo.py; la Clinica Posillipo ha la Sala A e la
+Sala B, con interventi di oggi e di domani):
 
     python prove_report_sale_browser.py http://127.0.0.1:5001
 
-- la pagina Esportazioni in Excel: la parte «Sala operatoria · pianificazione del mese» con i tre pulsanti del mese della
-  data scelta; i tre file scaricati con il loro nome (l'Excel con le sale della struttura e i giorni del mese, il PDF in
-  A3, il modello con le formule); cambiando la data cambia il mese; sul telefono niente scorrimento di lato;
+- la pagina Esportazioni in Excel: la parte «Pianificazione delle sale operatorie» con le righe del giorno, della
+  settimana e del mese della data scelta; i file scaricati con il loro nome (l'Excel con le sale della struttura e i
+  giorni del periodo, il PDF del giorno in A4 e quello della settimana e del mese in A3, il modello del mese con le
+  formule); cambiando la data cambiano giorno, settimana e mese; sul telefono niente scorrimento di lato;
 - la pagina Sala e i Posti letto: «Stampa e scarica» si apre (cercata per ruolo e nome, come un lettore di schermo), ha
-  le tre voci del mese, resta dentro lo schermo e scarica il PDF;
-- dall'unione con la tappa 3 della base (29/11/2026), a 1366x657 come lo schermo della clinica: le tre pagine hanno la
+  le sette voci (giorno, settimana e mese in Excel e in PDF, il modello del mese), resta dentro lo schermo e scarica il
+  PDF del giorno e del mese;
+- dall'unione con la tappa 3 della base (29/11/2026), a 1366x657 come lo schermo della clinica (dalla 1.12.9 le voci
+  sono sette: la tendina è larga quanto il testo più lungo, due righe per voce, e ci sta): le tre pagine hanno la
   campanella nella barra, la finestra delle domande chiusa e la zona dei messaggi in basso, e i comandi del report non
-  fanno domande (scaricano soltanto; gemello: le Cose da fare ne hanno); con un messaggio rosso in basso (avvisa) i tre
+  fanno domande (scaricano soltanto; gemello: le Cose da fare ne hanno); con un messaggio rosso in basso (avvisa) i
   pulsanti delle Esportazioni e la nota sotto, con la pagina scorsa fino in fondo, e le voci di «Stampa e scarica»
   restano scoperti; con il pannello degli avvisi aperto
   (che copre la parte in alto a destra della pagina, a volte anche «Stampa e scarica») un clic fuori lo chiude e la
@@ -32,7 +36,7 @@ import calendar
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 
 from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
@@ -47,6 +51,7 @@ B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma ver
 esiti = []
 OGGI = date.today()
 MESE = OGGI.strftime('%Y-%m')
+LUNEDI = OGGI - timedelta(days=OGGI.weekday())
 
 
 def ok(n, c, d=''):
@@ -62,10 +67,12 @@ COPERTI = """(els) => els.filter((e) => { const r = e.getBoundingClientRect();
     [0.08, 0.5, 0.92].forEach((a) => [0.1, 0.5, 0.9].forEach((b) => punti.push([r.left + a * r.width, r.top + b * r.height])));
     return punti.some(([x, y]) => { const t = document.elementFromPoint(x, y); return !t || !e.contains(t); }); })
     .map((e) => e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40))"""
-# il gemello: l'ultimo messaggio spostato apposta sopra il primo elemento
+# il gemello: l'ultimo messaggio spostato apposta sopra il primo elemento, grande quanto lui (nelle Esportazioni i
+# pulsanti di giorno, settimana e mese stanno uno sotto l'altro: il messaggio a capo li copriva tutti e tre)
 SOPRA_IL_PRIMO = """(els) => { const m = [...document.querySelectorAll('[data-cornice="messaggi"] [data-livello]')].pop();
     const r = els[0].getBoundingClientRect();
-    m.style.cssText += ';position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;z-index:99';
+    m.style.cssText += ';position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:'
+      + r.height + 'px;min-height:0;padding:0;box-sizing:border-box;overflow:hidden;z-index:99';
     return true; }"""
 
 
@@ -78,7 +85,7 @@ def cornice_della_tappa3(pg, dove):
        and zona_messaggi(pg).count() == 1, (campanella(pg).count(), domanda.count(), zona_messaggi(pg).count()))
 
 
-def scoperti_con_un_messaggio(pg, elementi, dove, quanti=3, in_fondo=False):
+def scoperti_con_un_messaggio(pg, elementi, dove, quanti, in_fondo=False):
     """Con un messaggio rosso in basso gli elementi (quanti) restano scoperti, con in_fondo anche con la pagina scorsa
     poi fino in fondo (come in prove_tendine_browser.py: prima il messaggio, poi la pagina scorsa); gemello: il messaggio
     sopra il primo si vede."""
@@ -126,6 +133,7 @@ NEL_PUNTO = """([x, y, voce]) => { const t = document.elementFromPoint(x, y);
     return {voce: !!(a && a.textContent.replace(/\\s+/g, ' ').trim().startsWith(voce)), pannello: !!(t && t.closest('#notifiche')),
             cosa: t ? t.tagName.toLowerCase() + ' «' + (t.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40) + '»' : null}; }"""
 STAMPA = 'Stampa e scarica'
+VOCI = 7                           # giorno, settimana e mese in Excel e in PDF, e il modello del mese
 # in ogni pagina, ogni volta che il pannello degli avvisi si mostra: se in quel momento si vedeva una tendina dei comandi
 # (anche solo per un attimo: il pannello che si apre sopra la tendina e subito si richiude non deve sfuggire)
 APERTURE_DEL_PANNELLO = """document.addEventListener('DOMContentLoaded', function () {
@@ -203,7 +211,7 @@ def pannello_e_tendina(pg, indirizzo, nome_pagina, voce, dove_nella_voce=0.5, ge
         voci = principale(pg).get_by_role('menu').get_by_role('link')
         coperti = voci.evaluate_all(COPERTI)
         ok('%s: aperto da solo, il pannello si richiude quando si apre «Stampa e scarica», e le voci sono scoperte'
-           % nome_pagina, aperto and pannello_avvisi(pg).count() == 0 and voci.count() == 3 and not coperti,
+           % nome_pagina, aperto and pannello_avvisi(pg).count() == 0 and voci.count() == VOCI and not coperti,
            (aperto, pannello_avvisi(pg).count(), coperti))
         if gemelli:
             pg.evaluate("document.getElementById('notifiche').hidden = false")
@@ -262,7 +270,8 @@ def con_la_tastiera(pg, indirizzo, nome_pagina, gemelli=False):
     pg.keyboard.press('Tab')
     secondo = fuoco()
     ok('%s: la freccia giù va sulla prima voce, Tab sulla seconda' % nome_pagina,
-       (primo, secondo) == ('Pianificazione delle sale in Excel', 'Pianificazione delle sale in PDF'), (primo, secondo))
+       (primo, secondo) == ('Pianificazione sale del giorno in Excel', 'Pianificazione sale del giorno in PDF'),
+       (primo, secondo))
     pg.keyboard.press('Escape')
     pg.wait_for_timeout(200)
     ok('%s: Esc chiude la tendina e rimette il fuoco sul bottone' % nome_pagina,
@@ -271,13 +280,15 @@ def con_la_tastiera(pg, indirizzo, nome_pagina, gemelli=False):
     pg.keyboard.press('ArrowDown')
     pg.wait_for_timeout(200)
     ok('%s: dopo Esc, di nuovo la freccia giù riapre la tendina e va sulla prima voce' % nome_pagina,
-       aperta() and fuoco() == 'Pianificazione delle sale in Excel' and b.get_attribute('aria-expanded') == 'true',
+       aperta() and fuoco() == 'Pianificazione sale del giorno in Excel' and b.get_attribute('aria-expanded') == 'true',
        (aperta(), fuoco(), b.get_attribute('aria-expanded')))
     pg.keyboard.press('Tab')
     nome, dati = scarica_o_niente(pg, lambda: pg.keyboard.press('Enter'))
     pg.wait_for_timeout(200)
     ok('%s: Invio sulla voce del PDF lo scarica, e la tendina si chiude' % nome_pagina,
-       nome == PDF_DEL_MESE % MESE and dati[:5] == b'%PDF-' and not aperta(), (nome, aperta()))
+       nome == 'pianificazione-sale-operatorie-giorno-%s.pdf' % OGGI.isoformat() and dati[:5] == b'%PDF-'
+       and not aperta(),
+       (nome, aperta()))
 
 
 with sync_playwright() as p:
@@ -295,11 +306,27 @@ with sync_playwright() as p:
     pg.goto(B + '/esportazioni?struttura=1&data=%s' % OGGI.isoformat())
     parte = pg.locator('[data-guida="esportazioni-pianificazione-sale"]')
     parte.wait_for(state='visible')
-    titolo = pg.get_by_role('heading', name='Sala operatoria · pianificazione del mese')
-    ok('esportazioni: la parte «Sala operatoria · pianificazione del mese» si vede', titolo.is_visible())
+    titolo = pg.get_by_role('heading', name='Pianificazione delle sale operatorie')
+    ok('esportazioni: la parte «Pianificazione delle sale operatorie» si vede', titolo.is_visible())
     pulsanti = parte.get_by_role('link')
     nomi = [x.strip() for x in pulsanti.all_inner_texts()]
-    ok('esportazioni: tre pulsanti, Excel, PDF e modello', nomi == ["Scarica l'Excel", 'Scarica il PDF', 'Scarica il modello'], nomi)
+    ok('esportazioni: giorno, settimana e mese in Excel e in PDF, e il modello del mese',
+       nomi == ["Scarica l'Excel", 'Scarica il PDF'] * 3 + ['Scarica il modello'], nomi)
+    riga = {p: parte.locator('tr[data-periodo="%s"]' % p) for p in ('giorno', 'settimana', 'mese')}
+    for periodo, foglio, giorni_attesi, inizio, mediabox in (
+            ('giorno', 'Programmazione giornaliera', 1, OGGI, b'/MediaBox [ 0 0 841.8898 595.2756 ]'),
+            ('settimana', 'Programmazione settimanale', 7, LUNEDI, b'/MediaBox [ 0 0 1190.551 841.8898 ]')):
+        nome, dati = scarica(pg, lambda: riga[periodo].get_by_role('link', name="Scarica l'Excel").click())
+        ok('%s: l\'Excel si scarica con il suo nome' % periodo,
+           nome == 'pianificazione-sale-operatorie-%s-%s.xlsx' % (periodo, inizio.isoformat()), nome)
+        ws = load_workbook(BytesIO(dati))[foglio] if dati[:2] == b'PK' else None
+        giorni = sorted({ws.cell(r, 1).value.date() for r in range(6, ws.max_row + 1) if ws.cell(r, 1).value}) if ws else []
+        ok('%s: l\'Excel ha i giorni del periodo' % periodo, len(giorni) == giorni_attesi and giorni[0] == inizio, giorni)
+        nome, dati = scarica(pg, lambda: riga[periodo].get_by_role('link', name='Scarica il PDF').click())
+        ok('%s: il PDF si scarica con il suo nome, %s orizzontale' % (periodo, 'A4' if periodo == 'giorno' else 'A3'),
+           nome == 'pianificazione-sale-operatorie-%s-%s.pdf' % (periodo, inizio.isoformat()) and mediabox in dati,
+           (nome, re.findall(rb'/MediaBox[^\]]*\]', dati)[:1]))
+    parte = riga['mese']
     nome, dati = scarica(pg, lambda: parte.get_by_role('link', name="Scarica l'Excel").click())
     ok('l\'Excel compilato si scarica con il suo nome', nome == 'pianificazione-sale-operatorie-%s.xlsx' % MESE, nome)
     wb = load_workbook(BytesIO(dati)) if dati[:2] == b'PK' else None
@@ -328,6 +355,11 @@ with sync_playwright() as p:
     href = parte.get_by_role('link', name='Scarica il PDF').get_attribute('href') or ''
     ok('cambiando la data cambia il mese dei tre file', href.startswith('/esportazioni/pianificazione-sale/2027-02/compilata.pdf'),
        href)
+    href = riga['giorno'].get_by_role('link', name='Scarica il PDF').get_attribute('href') or ''
+    ok('cambiando la data cambiano anche il giorno e la settimana',
+       href.startswith('/esportazioni/pianificazione-sale/giorno/2027-02-15/compilata.pdf') and
+       (riga['settimana'].get_by_role('link', name="Scarica l'Excel").get_attribute('href') or '').startswith(
+           '/esportazioni/pianificazione-sale/settimana/2027-02-15/compilata.xlsx'), href)
     pg.set_viewport_size({'width': 390, 'height': 800})
     largo = pg.evaluate('document.documentElement.scrollWidth')
     ok('esportazioni sul telefono: niente scorrimento di lato anche con la parte nuova', largo <= 392, largo)
@@ -339,25 +371,36 @@ with sync_playwright() as p:
         pg.goto(B + indirizzo)
         tendina = apri_comandi(pg, 'Stampa e scarica')
         voci = [x.split('\n')[0].strip() for x in tendina.get_by_role('link').all_inner_texts()]
-        ok('%s: «Stampa e scarica» con le tre voci della pianificazione' % nome_pagina,
-           voci == ['Pianificazione delle sale in Excel', 'Pianificazione delle sale in PDF', 'Modello vuoto in Excel'], voci)
+        ok('%s: «Stampa e scarica» con le sette voci della pianificazione' % nome_pagina,
+           voci == ['Pianificazione sale del giorno in Excel', 'Pianificazione sale del giorno in PDF',
+                    'Pianificazione sale della settimana in Excel', 'Pianificazione sale della settimana in PDF',
+                    'Pianificazione sale del mese in Excel', 'Pianificazione sale del mese in PDF',
+                    'Modello vuoto del mese in Excel'], voci)
         box = tendina.bounding_box()
         ok('%s: la tendina resta dentro lo schermo' % nome_pagina,
            box and box['x'] >= 0 and box['x'] + box['width'] <= 1366, box)
-        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione delle sale in PDF').click())
+        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione sale del mese in PDF').click())
         ok('%s: il PDF del mese si scarica dalla tendina' % nome_pagina,
            nome == 'pianificazione-sale-operatorie-%s.pdf' % MESE and dati[:5] == b'%PDF-', (nome, dati[:8]))
+        tendina = apri_comandi(pg, 'Stampa e scarica')
+        nome, dati = scarica(pg, lambda: tendina.get_by_role('link', name='Pianificazione sale del giorno in PDF').click())
+        ok('%s: il PDF del giorno si scarica dalla tendina, in A4' % nome_pagina,
+           nome == 'pianificazione-sale-operatorie-giorno-%s.pdf' % OGGI.isoformat() and
+           b'/MediaBox [ 0 0 841.8898 595.2756 ]' in dati, (nome, dati[:8]))
 
     # ---------------------------------------------------------------- con la cornice della tappa 3 (unione del 29/11)
     pg.set_viewport_size({'width': 1366, 'height': 657})
     pg.goto(B + '/esportazioni?struttura=1&data=%s' % OGGI.isoformat())
     parte.wait_for(state='visible')
     cornice_della_tappa3(pg, 'esportazioni')
-    ok('esportazioni: i tre pulsanti scaricano soltanto, senza domande', parte.locator('[data-conferma]').count() == 0)
-    # i tre pulsanti e la nota sotto, l'ultima riga della pagina: scorsa fino in fondo, niente resta sotto il messaggio
+    ok('esportazioni: i sette pulsanti scaricano soltanto, senza domande',
+       pg.locator('[data-guida="esportazioni-pianificazione-sale"] a').count() == VOCI
+       and pg.locator('[data-guida="esportazioni-pianificazione-sale"] [data-conferma]').count() == 0)
+    # i pulsanti e la nota sotto, l'ultima riga della pagina: scorsa fino in fondo, niente resta sotto il messaggio
     scoperti_con_un_messaggio(pg, pg.locator('[data-guida="esportazioni-pianificazione-sale"] a, '
                                              '[data-guida="esportazioni-pianificazione-sale"] + p.nota'),
-                              'esportazioni, in fondo alla pagina: i tre pulsanti e la nota', quanti=4, in_fondo=True)
+                              'esportazioni, in fondo alla pagina: i sette pulsanti e la nota', quanti=VOCI + 1,
+                              in_fondo=True)
     for indirizzo, nome_pagina in (('/sala/%s?struttura=1' % OGGI.isoformat(), 'Sala'),
                                    ('/posti-letto?struttura=1', 'Posti letto')):
         pg.goto(B + indirizzo)
@@ -366,7 +409,8 @@ with sync_playwright() as p:
         tendina = apri_comandi(pg, 'Stampa e scarica')
         ok('%s: le voci di «Stampa e scarica» scaricano soltanto, senza domande' % nome_pagina,
            tendina.locator('[data-conferma]').count() == 0)
-        scoperti_con_un_messaggio(pg, tendina.get_by_role('link'), '%s: le voci di «Stampa e scarica»' % nome_pagina)
+        scoperti_con_un_messaggio(pg, tendina.get_by_role('link'), '%s: le voci di «Stampa e scarica»' % nome_pagina,
+                                  VOCI)
         pg.goto(B + indirizzo)
         pg.wait_for_timeout(400)
         apri_la_campanella(pg)
@@ -376,16 +420,16 @@ with sync_playwright() as p:
         chiuso = pannello_avvisi(pg).count() == 0
         tendina = apri_comandi(pg, 'Stampa e scarica') if chiuso else None
         ok('%s: con il pannello degli avvisi aperto, un clic fuori lo chiude e «Stampa e scarica» si apre' % nome_pagina,
-           aperto and chiuso and tendina is not None and tendina.get_by_role('link').count() == 3, (aperto, chiuso))
+           aperto and chiuso and tendina is not None and tendina.get_by_role('link').count() == VOCI, (aperto, chiuso))
     # il pannello degli avvisi che si apre da solo e «Stampa e scarica» (revisione dell'unione con la tappa 3, 29/11)
     pg.add_init_script(APERTURE_DEL_PANNELLO)
     for indirizzo, nome_pagina in (('/sala/%s?struttura=1' % OGGI.isoformat(), 'Sala'),
                                    ('/posti-letto?struttura=1', 'Posti letto')):
-        pannello_e_tendina(pg, indirizzo, '%s a 1366' % nome_pagina, 'Pianificazione delle sale in PDF',
+        pannello_e_tendina(pg, indirizzo, '%s a 1366' % nome_pagina, 'Pianificazione sale del mese in PDF',
                            gemelli=(nome_pagina == 'Sala'))
     pg.set_viewport_size({'width': 683, 'height': 657})
-    # a 683 il clic vicino al bordo sinistro di «Modello vuoto in Excel» finiva su «Domani» di una cosa da fare
-    pannello_e_tendina(pg, '/sala/%s?struttura=1' % OGGI.isoformat(), 'Sala a 683', 'Modello vuoto in Excel',
+    # a 683 il clic vicino al bordo sinistro del modello vuoto finiva su «Domani» di una cosa da fare
+    pannello_e_tendina(pg, '/sala/%s?struttura=1' % OGGI.isoformat(), 'Sala a 683', 'Modello vuoto del mese in Excel',
                        dove_nella_voce=0.05)
     pg.set_viewport_size({'width': 1366, 'height': 657})
     # «Stampa e scarica» con la sola tastiera

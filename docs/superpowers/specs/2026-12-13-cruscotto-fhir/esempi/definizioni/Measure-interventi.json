@@ -1,0 +1,73 @@
+{
+  "resourceType": "Measure",
+  "id": "interventi",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/interventi",
+  "version": "1.0.0",
+  "name": "Interventi",
+  "title": "Interventi di sala operatoria per stato",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Per una settimana o un mese: gli interventi delle sale operatorie della struttura con inizio nel periodo, nei cinque stati della misura appuntamenti. Solo il totale della struttura: mai per sala, mai per giorno. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "interventi",
+            "display": "Interventi"
+          }
+        ]
+      },
+      "description": "Gli interventi del periodo, divisi per stato.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Gli interventi del periodo.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Appuntamenti con inizio nel periodo in una sala operatoria della struttura, in qualsiasi stato (come per la misura appuntamenti)."
+          }
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "per-stato",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stato",
+                    "display": "Stato dell'appuntamento"
+                  }
+                ]
+              },
+              "description": "Lo stato all'istante di MeasureReport.date.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "fatto: arrivo segnato (FHIR arrived, checked-in, fulfilled); non-presentato: noshow; disdetto: cancelled; da-segnare: booked o pending con orario di fine passato; da-fare: booked o pending con orario di fine non ancora passato."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

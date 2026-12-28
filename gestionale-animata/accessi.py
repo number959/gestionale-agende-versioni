@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Accesso dagli altri PC della rete (dalla 1.13, richiesta di Giovanni del 22/11/2026: «dammi la possibilità di
+"""Accesso dagli altri PC della rete (dalla 1.12.10, richiesta di Giovanni del 22/11/2026: «dammi la possibilità di
 scegliere quale modulo rendere disponibile sugli altri PC della rete in locale a quale utente e quale no»).
 
 Il PC principale (la segreteria) apre il programma da http://127.0.0.1:5000 e per lui non cambia niente: nessun
@@ -32,7 +32,7 @@ Tutto in un posto solo:
   d'ora) e per nome da qualsiasi PC (dopo 20 l'attesa raddoppia a ogni errore, fino a un'ora); «Sblocca» nella pagina;
 - il registro: accessi/accessi-AAAA-MM-GG.log, un file per giorno, senza caratteri di controllo (i tentativi sbagliati
   dallo stesso PC: al massimo una riga al minuto, con quanti erano);
-- il menu (menu.py, dalla tappa 2 della base): «Aree e accessi» è la settima linguetta di Configura, sulla sezione sua
+- il menu (menu.py, dalla tappa 2 della base): «Aree e accessi» è l'ottava linguetta di Configura, sulla sezione sua
   «accessi», solo sul PC principale; e dalla rete menu, linguette, tendina Aiuto e collegamenti nascosti dei tasti
   mostrano solo le pagine che l'utente può aprire (si_apre, la condizione per pagina di menu.py data da app.py: l'area
   della pagina dal censimento, come la guardia). Nascondere una voce non protegge niente: protegge controlla_accesso.
@@ -120,6 +120,9 @@ CENSIMENTO = {
     'aggiornamenti.aggiorna': SISTEMA, 'aggiornamenti.piu_tardi': SISTEMA, 'aggiornamenti.stato_json': SISTEMA,
     'viste.impostazioni': SISTEMA, 'viste.scarica_backup': SISTEMA, 'viste.ripristina': SISTEMA,
     'accessi.pagina': SISTEMA,
+    # il cruscotto online: chiavi, collegamenti e incassi; dagli altri PC si guarda con il suo collegamento
+    'cruscotto_configura.pagina': SISTEMA, 'cruscotto_online.pagina': SISTEMA, 'cruscotto_online.file_pagina': SISTEMA,
+    'cruscotto_online.carattere': SISTEMA, 'cruscotto_online.dati': SISTEMA,
     # il Modo schermo
     'live.pagina': SCHERMO, 'live.dati': SCHERMO, 'live.statistiche': SCHERMO, 'live.statistiche_json': SCHERMO,
     # trasversali
@@ -163,9 +166,10 @@ CENSIMENTO = {
     'viste.statistiche': 'statistiche', 'viste.statistiche_excel': 'statistiche', 'cruscotto.riepilogo': 'statistiche',
     'cruscotto.riepilogo_excel': 'statistiche', 'esportazioni.pagina': 'statistiche',
     'esportazioni.scarica': 'statistiche',
-    # la pianificazione mensile delle sale operatorie (1.13, report_sale.py): un'esportazione come le altre
+    # la pianificazione delle sale operatorie (report_sale.py, dalla 1.12.8): un'esportazione come le altre
     'report_sale.compilata_excel': 'statistiche', 'report_sale.compilata_pdf': 'statistiche',
-    'report_sale.modello_excel': 'statistiche',
+    'report_sale.modello_excel': 'statistiche', 'report_sale.periodo_excel': 'statistiche',
+    'report_sale.periodo_pdf': 'statistiche',
     # Dove si fa (anche le Strutture del gruppo, che ne sono la configurazione)
     'dovesifa.pagina': 'dove', 'dovesifa.cerca_json': 'dove', 'dovesifa.risultati': 'dove', 'dovesifa.scheda': 'dove',
     'dovesifa.stampa': 'dove', 'dovesifa.indirizza': 'dove', 'dovesifa.togli': 'dove', 'dovesifa.registro': 'dove',
@@ -204,10 +208,10 @@ PRIMA_PAGINA = {'agenda': 'cruscotto.oggi', 'pazienti': 'pazienti.elenco', 'segr
 
 # Le notifiche: l'area di ognuna dall'inizio della sua chiave, e la pagina a cui porta se la sua (per esempio la scheda
 # del paziente) non è disponibile. Dalla M1 le dice chi fa le notifiche, quando registra la sua parte della campanella
-# (agganci.registra_notifiche, con le chiavi: segreteria.py, sala.py, invii.py, aggiornamenti.py, viste.py per le copie,
-# app.py per l'autoriparazione); area_notifica e pagina_notifica le leggono da agganci.chiavi_notifiche(). Una notifica
-# con una chiave che non è lì, dalla rete, non si mostra (come il Sistema): prove_accessi.py cerca le chiavi nei
-# sorgenti e cade se ne trova una senza area.
+# (agganci.registra_notifiche, con le chiavi: segreteria.py, sala.py, invii.py, aggiornamenti.py, cruscotto_invio.py,
+# viste.py per le copie, app.py per l'autoriparazione); area_notifica e pagina_notifica le leggono da
+# agganci.chiavi_notifiche(). Una notifica con una chiave che non è lì, dalla rete, non si mostra (come il Sistema):
+# prove_accessi.py cerca le chiavi nei sorgenti e cade se ne trova una senza area.
 
 # le letture dalla rete che si scrivono nel registro, oltre a ogni salvataggio: schede dei pazienti, documenti,
 # allegati e ogni file Excel (prove_accessi.py controlla che ogni Excel e ogni documento scaricato sia qui)
@@ -215,7 +219,8 @@ REGISTRA_LETTURE = frozenset({
     'pazienti.scheda', 'documenti.mostra_documento', 'invii.allegato', 'importa.scarti', 'esporta',
     'esportazioni.scarica', 'viste.statistiche_excel', 'cruscotto.riepilogo_excel', 'cassa.cassa_mese_excel',
     'personale.mese_excel', 'ambulatori.settimana_excel', 'ambulatori.mese_excel', 'ambulatori.riepilogo_excel',
-    'dovesifa.registro_excel', 'report_sale.compilata_excel', 'report_sale.compilata_pdf', 'report_sale.modello_excel'})
+    'dovesifa.registro_excel', 'report_sale.compilata_excel', 'report_sale.compilata_pdf', 'report_sale.modello_excel',
+    'report_sale.periodo_excel', 'report_sale.periodo_pdf'})
 
 PORTA_RETE = 5080
 FILI_RETE = 4                   # le richieste dalla rete servite insieme: fili loro, non quelli del PC principale
@@ -245,7 +250,7 @@ SALVA_SESSIONI_OGNI = 3         # secondi: entrando, il file delle sessioni si r
 MINIMO_PASSWORD = 10
 MINIMO_LETTERE = 6              # lettere in una password (le cifre da sole si indovinano)
 COOKIE_RETE = 'gestionale_rete'
-CHIAVI_FISSE = (b'gestionale-locale', 'gestionale-locale')     # la chiave di prima della 1.13, uguale per tutti
+CHIAVI_FISSE = (b'gestionale-locale', 'gestionale-locale')     # la chiave di prima della 1.12.10, uguale per tutti
 GIORNI_REGISTRO = 400           # i file del registro più vecchi si cancellano all'avvio
 NOME_VALIDO = re.compile(r'[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ._\'-]{1,39}')
 MESSAGGIO_SBAGLIATO = 'Nome o password non giusti.'
@@ -1149,10 +1154,10 @@ def prepara_registro(cartella):
 
 # ============================================================= il controllo
 # Dove si trova la pagina degli accessi nel menu (revisione del 22/11: il rifiuto diceva «Configura → Aree e accessi»,
-# che nel menu di allora non c'era: si arrivava da Impostazioni). Dall'unione con la tappa 2 è la settima linguetta di
+# che nel menu di allora non c'era: si arrivava da Impostazioni). Dall'unione con la tappa 2 è una linguetta di
 # Configura (qui sotto, LINGUETTA); il bottone in Impostazioni resta.
 PERCORSO_PAGINA = 'Configura → Aree e accessi'
-# «Aree e accessi», la settima linguetta di Configura (DECISIONI-VESTE.md, Configura): una sezione sua dentro la voce
+# «Aree e accessi», l'ottava linguetta di Configura (DECISIONI-VESTE.md, Configura): una sezione sua dentro la voce
 # Configura (menu.registra_sezioni), e solo sul PC principale, come la pagina (che è del Sistema: dalla rete la toglie
 # anche la condizione per pagina, si_apre; questa condizione lo dice anche qui)
 menu.registra_sezioni('configura', {'accessi'})
@@ -1204,7 +1209,7 @@ def prima_pagina(utente):
 
 
 def schermo_libero(cfg, endpoint):
-    """Il Modo schermo senza password: con la rete spenta come prima della 1.13 (il portiere Caddy lo passa);
+    """Il Modo schermo senza password: con la rete spenta come prima della 1.12.10 (il portiere Caddy lo passa);
     con la rete accesa solo se la clinica lo vuole, e le pagine solo in modo schermo (?schermo=1, senza menu)."""
     if request.method not in ('GET', 'HEAD'):
         return False

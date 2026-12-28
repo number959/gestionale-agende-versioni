@@ -716,13 +716,34 @@ fuori dai conti degli ambulatori, ma dalla 1.12.3 la settimana e il mese le most
   ambulatori; le esportazioni di solo ambulatori sono identiche a quelle, cella per cella. Ci si arriva
   anche da «Altre esportazioni» nel giorno, dal menu *Stampa e scarica* della settimana e da *Altre
   esportazioni* nel mese.
-- **Pianificazione mensile sale operatorie** (dalla 1.13, `report_sale.py`; richiesta di Giovanni del 28/11/2026,
+- **Pianificazione mensile sale operatorie** (dalla 1.12.8, `report_sale.py`; richiesta di Giovanni del 28/11/2026,
   «inserisci anche questo altro report da poter scaricare»: il suo modello Excel, un foglio per il mese con le fasce di
   ogni giorno, il medico e una colonna per sala). Si scarica per struttura e mese da *Esportazioni in Excel* (la parte
-  *Sala operatoria · pianificazione del mese*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
+  *Pianificazione delle sale operatorie*, il mese della data scelta) e da *Stampa e scarica* delle pagine della Sala
   (il giorno e i posti letto: `_pianificazione_sale.html`), in tre file sotto
-  `/esportazioni/pianificazione-sale/<aaaa-mm>/` (`compilata.xlsx`, `compilata.pdf`, `modello.xlsx`, con `?struttura=`);
-  dagli altri PC sono di *Statistiche e report*, come le altre esportazioni (censimento e registro in `accessi.py`).
+  `/esportazioni/pianificazione-sale/<aaaa-mm>/` (`compilata.xlsx`, `compilata.pdf`, `modello.xlsx`, con `?struttura=`).
+  Fatta sul ramo della 1.13 e pubblicata prima nella 1.12.8 (richiesta di Giovanni del 3/12/2026: averla nella versione
+  della clinica). Dagli altri PC è di *Statistiche e report*, come le altre esportazioni (censimento e registro in
+  `accessi.py`).
+  **Dalla 1.12.9 anche del giorno e della settimana** (Giovanni, 5/12/2026: «Il report appena aggiunto deve essere,
+  settimanale e giornaliero»): lo stesso report per un giorno o per una settimana dal lunedì alla domenica, con le stesse
+  righe. La funzione è una sola, `pianificazione(..., periodo)`, e cambia solo l'intervallo (`intervallo`): le righe di
+  un giorno sono le stesse in ogni periodo che lo contiene, e le sale spente entrano se hanno interventi nel periodo. Gli
+  indirizzi: `/esportazioni/pianificazione-sale/<giorno|settimana>/<aaaa-mm-gg>/compilata.xlsx` e `compilata.pdf` (la
+  settimana è quella che contiene la data; un periodo che non c'è è «non trovato», una data che non si legge è oggi); il
+  mese resta com'era. Cambiano solo il titolo (PIANIFICAZIONE GIORNALIERA o SETTIMANALE SALE OPERATORIE), il foglio
+  (*Programmazione giornaliera* o *settimanale*), la riga 2 (DATA e GIORNO, o DAL e AL, al posto di MESE e ANNO), la
+  testata della stampa, le istruzioni e i nomi dei file (`…-giorno-2026-12-05.xlsx`, `…-settimana-2026-11-30.pdf`, con
+  la data del lunedì). La carta: il giorno in A4 orizzontale fino a quattro sale (`SALE_IN_A4`, `in_a3`: con più sale le
+  colonne in un A4 sarebbero troppo strette) e altrimenti in A3; la settimana e il mese in A3. Il modello vuoto c'è solo
+  per il mese. Nel PDF le colonne DATA, GIORNO e FASCIA ORARIA non vanno mai sotto la larghezza del loro testo
+  (`MINIMI_PDF` in `larghezze_pdf`): con otto sale o più in A3 la data usciva dalla sua colonna già nella 1.12.8 (vedi lo
+  storico dei difetti); fino a sette sale in A3 e a quattro in A4 le larghezze sono quelle di prima. Il primo giorno
+  comincia sempre nella prima pagina, sotto il titolo, anche se lì non ci sta intero (prima andava tutto nella pagina 2 e
+  la prima restava vuota: storico dei difetti). Nella pagina
+  Esportazioni la parte si chiama *Pianificazione delle sale operatorie*, con le righe Giorno, Settimana e Mese della
+  data scelta; in *Stampa e scarica* della Sala le voci sono sette («Pianificazione sale del giorno in Excel» e le altre:
+  con «sale» nel nome, perché Ambulatori ha già la linguetta «Pianificazione della settimana»).
   Decisioni prese (Giovanni può cambiarle):
   - **L'Excel compilato** ha l'aspetto del modello: foglio *Programmazione mensile* con il titolo sulla fascia blu, MESE
     e ANNO, la riga che dice com'è fatto, le intestazioni DATA · GIORNO · FASCIA ORARIA · MEDICO e per ogni sala il suo
@@ -953,11 +974,9 @@ ultime tre ore e chi era arrivato stamattina senza essere segnato non stava da n
 La pagina si rinnova da sola ogni minuto (ricarica il proprio contenuto con `fetch`, senza
 sfarfallio); con `?schermo=1` («Modo schermo») niente menu e caratteri grandi, per il secondo
 monitor. Il JSON ha gli stessi numeri: solo conteggi, orari, nomi di stanze e medici, mai un paziente
-(una prova lo controlla con i nomi inventati) ed è il formato pensato per alimentare un giorno il
-cruscotto su internet (vedi le proposte nel `PASSAGGIO_DI_CONSEGNE.md`). Per vedere la pagina com'è in
-un giorno di lavoro mentre è domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`:
-le prove la passano, e per le immagini della guida si è usato un gestionale di prova con
-`live.datetime` fermo a un martedì alle 10:40.
+(una prova lo controlla con i nomi inventati). Per vedere la pagina com'è in un giorno di lavoro mentre è
+domenica o sera, il riepilogo prende l'ora da `live.riepilogo(..., adesso=)`: le prove la passano, e per le
+immagini della guida si è usato un gestionale di prova con `live.datetime` fermo a un martedì alle 10:40.
 
 **Riepilogo del periodo** (dalla 1.12.2; `ambulatori.riepilogo_periodo`, menu *Ambulatori → Riepilogo
 del periodo*, `/ambulatori/riepilogo`, `.xlsx` e `.json`): il riepilogo «non live», com'è andato un
@@ -1758,17 +1777,20 @@ sceglie nella scheda della stanza). Il menu **Sala** compare quando ce n'è alme
   nelle ultime dodici settimane e nelle prossime otto. *Proponi dagli interventi* spunta
   i giorni con almeno due interventi; si controlla e si salva. Salvando un intervento in
   un altro giorno, il programma lo fa notare.
-- **Stampa e scarica** (dalla 1.13, nella pagina Sala e nei posti letto): la pianificazione mensile delle sale
-  operatorie del mese di quella data, in Excel compilato, in PDF e il modello vuoto (vedi *Ambulatori*,
-  *Pianificazione mensile sale operatorie*). A 1280, 1200, 1100 e 1024 px il bottone va a capo, all'inizio della
-  riga, e la tendina, allineata al suo bordo destro, finiva per metà sotto il menu a sinistra (revisione del 28/11):
-  ora `gestionale.js` (`dentro`, anche quando la tendina si apre passandoci sopra o con il fuoco) sposta ogni tendina
-  dei comandi della pagina a destra del menu, se il menu sta a sinistra (sotto i 600 px è una riga in alto e conta il
-  bordo dello schermo, come prima). `prove_tendine_browser.py` la apre a 1280×657 e a 1024×657, nella Sala e nei
-  Posti letto. Con la sola tastiera: Tab fino al bottone, Invio (o la freccia giù) apre, la freccia giù va sulla prima
-  voce, Esc chiude e rimette il fuoco sul bottone, Invio su una voce scarica; dalla revisione del 29/11 la freccia giù
-  riapre la tendina anche subito dopo Esc (prima restava chiusa). Il pannello degli avvisi non le si apre sopra da solo
-  (vedi *Cose da fare, notifiche e tasti*).
+- **Stampa e scarica** (dalla 1.12.8, nella pagina Sala e nei posti letto): la pianificazione delle sale operatorie
+  del mese di quella data, in Excel compilato, in PDF e il modello vuoto; dalla 1.12.9 anche del giorno e della
+  settimana, in Excel e in PDF (vedi *Ambulatori*, *Pianificazione mensile sale operatorie*). A 1280, 1200, 1100 e
+  1024 px il bottone va a capo, all'inizio della riga, e la tendina, allineata al suo bordo destro, finiva per metà
+  sotto il menu a sinistra (revisione del 28/11): ora `gestionale.js` (`dentro`, anche quando la tendina si apre
+  passandoci sopra o con il fuoco) sposta ogni tendina dei comandi della pagina a destra del menu, se il menu sta a
+  sinistra (sotto i 600 px è una riga in alto e conta il bordo dello schermo, come nella 1.12.8, che ha il menu in
+  alto). Con sette voci larghe 260 px la tendina era alta 630 px e a 1366×657 le ultime uscivano dallo schermo: ora è
+  larga quanto il testo più lungo (`.tendina.larga` in `stile.css`), due righe per voce, 376 px in tutto.
+  `prove_tendine_browser.py` la apre a 1280×657 e a 1024×657, nella Sala e nei Posti letto. Con la sola tastiera: Tab
+  fino al bottone, Invio (o la freccia giù) apre, la freccia giù va sulla prima voce, Esc chiude e rimette il fuoco sul
+  bottone, Invio su una voce scarica; dalla revisione del 29/11 la freccia giù riapre la tendina anche subito dopo Esc
+  (prima restava chiusa). Il pannello degli avvisi non le si apre sopra da solo (vedi *Cose da fare, notifiche e
+  tasti*).
 
 ## Riepilogo del mese per medico
 
@@ -1778,6 +1800,129 @@ prestazione, importi previsti e incassati. Si stampa (un medico per pagina), si 
 in Excel (un foglio di riepilogo e uno per medico) o, se il medico ha l'email, si manda
 con il messaggio già scritto. Si può scegliere un medico solo e, con più sedi, la
 struttura.
+
+## Cruscotto online
+
+Dalla 1.12.11. I numeri del gruppo, struttura per struttura, in una pagina da aprire anche fuori dalla clinica: vanno
+su GitHub, un sito di fuori, chiusi a chiave, e li apre solo chi ha il collegamento. Si accende da *Configura →
+Cruscotto online*: finché nessuno lo accende, dal PC non esce niente. Per chi lo usa c'è la guida «I numeri del gruppo
+sul telefono».
+
+**Che cosa c'è nella pagina.** Cinque viste, per tutte le strutture insieme o per una sola:
+
+- **Oggi**: gli appuntamenti per stato, quelli da confermare del prossimo giorno, le mezze giornate senza medico da oggi
+  a 7 giorni dopo e, giorno per giorno, le visite delle ultime settimane;
+- **Settimana** e **Mese**, fino a ieri, **Settimana scorsa** e **Mese scorso**: si preme uno dei numeri in alto e sotto
+  si vede la sua linea, gli ultimi 13 mesi e, più chiari, quelli di un anno prima (in *Settimana* e *Settimana scorsa*,
+  e finché ci sono meno di 6 mesi di numeri, le ultime 13 settimane da sole). Poi la crescita struttura per struttura,
+  mese per mese, giorno per giorno, gli altri numeri, come hanno pagato e le stanze.
+
+Chi ha il collegamento del Reparto non vede gli incassi. L'aspetto, chiaro o scuro, è quello del dispositivo; sul PC si
+cambia in fondo al menu. «Come si contano», in fondo alla pagina, spiega ogni numero.
+
+**Come si legge la crescita.** Si confrontano gli stessi giorni. *Oggi*: con lo stesso giorno della settimana prima.
+*Settimana* e *Settimana scorsa*: con la settimana prima e con 52 settimane prima. *Mese*: con il mese prima e con un
+anno prima. *Mese scorso*, che è finito: con tutto il mese prima e con lo stesso mese di un anno prima.
+
+Verde è meglio, rosso è peggio, grigio cambia poco. Il colore guarda la media per giorno aperto: un mese con meno giorni
+di lavoro può avere un −7% in grigio, e la frase in alto dice «con meno giorni aperti cala Centro Nord».
+
+- **«—»**: manca un confronto giusto. Nei giorni con cui si confronta la struttura non lavorava ancora con il programma,
+  o aveva cominciato a metà mese, o era chiusa; oppure quel numero era zero. Tutte le strutture insieme si confrontano
+  solo se nei due periodi hanno lavorato le stesse: una riga dice chi manca.
+- **Gli incassi di tutte insieme** sono la somma delle sole strutture che segnano i pagamenti; accanto alle altre c'è
+  «—», non zero. Se ne ha una che in quel periodo non ha aperto (un bonifico arrivato dopo), sono nel totale ma non si
+  confrontano, e una riga lo dice.
+- **Le visite** sono gli appuntamenti con l'arrivo segnato: se quelli passati non si segnano, sembrano calare. Si
+  segnano da *Chiusura* (vedi *La giornata*).
+
+**Quando i dati non arrivano.** Da acceso il programma manda i numeri ogni mezz'ora, nei giorni in cui la struttura è
+aperta o ha appuntamenti, da mezz'ora prima dell'apertura a mezz'ora dopo la chiusura. Se mancano, la pagina su internet
+lo dice, in *Oggi* con un'etichetta sotto il nome della struttura, o con una nota in alto:
+
+- **«in ritardo: dati delle 10:30»** (giallo chiaro): i dati attesi mancano da più di un quarto d'ora. I numeri restano
+  nei totali di tutte le strutture insieme. Si aspetta: il programma riprova da solo.
+- **«ferma dalle 10:30»** (rosso, e in alto «Centro Nord non manda dalle 10:30»): i dati attesi mancano da più di due
+  ore. I numeri delle 10:30 si vedono, ma non sono nei totali. Si guarda che il PC del programma (uno solo, per tutte le
+  strutture) sia acceso e il programma aperto. Poi, su quel PC, si apre *Configura → Cruscotto online*: in alto c'è
+  scritto se è spento o che cosa ferma gli invii; il perché degli altri errori è in fondo, in *Ultimi invii*. Sistemato
+  quello, o se non c'è nessun errore, si preme *Manda adesso* e, nella pagina, *Aggiorna*: può volerci qualche minuto.
+- **«dati non validi: non li mostro»** (rosso): i numeri della struttura non passano i controlli della pagina. Non si
+  vedono e non sono nei totali. Si avvisa Giovanni.
+- **«giornata finita · ultimi dati delle 20:30»** (grigio): per oggi la struttura non manda più. Se l'ora è mezz'ora
+  dopo la chiusura va bene così. Se è prima, il PC è stato spento presto o gli ultimi invii non sono riusciti: quei
+  numeri arrivano con il primo invio del prossimo giorno di lavoro, fra i giorni passati.
+- **«nessun dato di oggi»**: oggi non è ancora arrivato niente, e la struttura non è nei totali. La notte, la domenica e
+  nei giorni chiusi è normale. Con «primo invio atteso alle 7:30» o «in ritardo» si aspetta; con «ferma dalle 20:30 del
+  10/12» (il giorno dell'ultimo invio) si fa come per «ferma».
+- **«non riesco a leggere i dati: riprovo tra poco»** (rosso): non risponde internet, di solito quello di chi guarda. La
+  pagina riprova da sola e intanto lascia gli ultimi numeri letti. Se la struttura manda non può saperlo: al posto di
+  «ferma» c'è «dati delle 10:30».
+- **«carico i dati…»** al posto dei numeri, quando si riprende in mano il telefono dopo qualche ora: la pagina legge
+  quelli nuovi, e non mostra i vecchi come se fossero buoni.
+- **«settimana e mese fermi a 10/12»**: mancano i numeri dei giorni passati, che partono una volta al giorno. Si fa come
+  per «ferma».
+- **«in attesa di dati più nuovi di quelli delle 10:30»**: internet ha dato una copia vecchia. Si aspetta qualche
+  minuto.
+- **«l'ora di questi dati è nel futuro…»**: è sbagliato l'orologio di chi guarda, o del PC che manda. Si corregge l'ora.
+
+**Che cosa esce dal PC.** Solo i numeri di una lista chiusa, con il nome della struttura:
+
+- ogni mezz'ora: gli appuntamenti di oggi per stato, quelli da confermare, le mezze giornate senza medico, e tre orari:
+  quando sono stati fatti i numeri, quando parte il prossimo invio, quando finisce la giornata della struttura;
+- una volta al giorno:
+  - di ogni giorno, dal primo del mese scorso a ieri: gli appuntamenti per stato;
+  - di ogni mese (gli ultimi 26, con quello in corso) e di ogni settimana (le ultime 13): gli appuntamenti per stato, i
+    giorni aperti, i minuti di turno e quelli occupati;
+  - dei quattro periodi, e degli stessi giorni del periodo prima e di un anno prima: le stesse cose e le mezze giornate,
+    anche stanza per stanza, e gli interventi di sala;
+  - solo per la Direzione: quanto è stato incassato e in quanti pagamenti, **giorno per giorno** e per ogni settimana,
+    mese e periodo; nei quattro periodi anche con quale modo di pagamento.
+
+Non escono mai nomi e dati dei pazienti, nomi dei medici, nomi veri delle stanze (sono «Stanza 1», «Stanza 2»…), testi
+liberi, orari delle singole visite, incassi di oggi. Un numero piccolo può però dire qualcosa a chi sa già chi è venuto:
+un solo pagamento in un giorno è quanto ha pagato quella persona. Per questo i collegamenti si danno a pochi (i rischi
+sono nella sezione 9 del progetto `2026-12-13-cruscotto-fhir-design.md`).
+
+**Configura → Cruscotto online:**
+
+- **Accendere**: si scrivono il nome dell'organizzazione GitHub (lo spazio su internet dove vanno i numeri) e il
+  permesso (il codice che lascia scrivere lì): li dà Giovanni. Poi *Salva* e *Accendi*; il primo invio parte al prossimo
+  orario, o subito con *Manda adesso*. «Vedi cosa viene mandato» mostra tutto quello che esce.
+- **Mostra il collegamento**, dopo il primo invio riuscito, dà l'indirizzo con la chiave dentro e il suo QR. I
+  collegamenti sono due, ognuno con il suo pulsante: quello della **Direzione** mostra anche gli incassi, quello del
+  **Reparto** no. Chi ne ha uno vede i numeri: si dà solo di persona, mai per email o chat; anche la foto del QR è una
+  chiave. Su un foglio stampato dalla pagina la chiave non c'è.
+- **Cambia la chiave**, se un collegamento è in mano a chi non deve averlo: quello di prima non apre più i dati nuovi
+  (chi ha tenuto una copia di quelli vecchi li apre ancora). A chi lo usava e può vedere i numeri si dà quello nuovo, di
+  persona.
+- **Spegni** ferma gli invii, ma i dati già mandati restano su internet: chi ha un collegamento li vede ancora. Per
+  toglierli c'è **Togli i dati da internet**: li toglie da GitHub, che per un po' può tenerne una copia chiusa a chiave,
+  e spegne. Si fa anche **prima di cambiare organizzazione**, e si aspetta che in *Ultimi invii*, in fondo alla pagina,
+  ci sia «dati tolti da internet»: se no restano in quella di prima.
+- Il permesso e le chiavi si leggono solo su quel PC e con quell'utente di Windows: altrove si incolla un permesso nuovo
+  e si cambiano le chiavi.
+- Una **copia di sicurezza rimessa** (dalla 1.12.11) non cambia il cruscotto: chiavi, permesso e accensione restano quelli
+  di adesso, se no una chiave appena cambiata tornerebbe a funzionare e i dati tolti da internet ripartirebbero. Dopo
+  una riparazione del database, o su un PC dove il cruscotto non c'era ancora, com'era non si sa: si spegne e lo dice.
+- Un errore che ferma gli invii e, da acceso, il permesso che scade entro 30 giorni si vedono anche nelle notifiche.
+
+**Sul PC del programma**, e solo lì, la stessa pagina si apre anche a cruscotto spento:
+`http://127.0.0.1:5000/cruscotto-online/` per la Direzione, con in fondo `?pubblico=reparto` per il Reparto, o con
+`dati/oggi.json`, `dati/storico-direzione.json` e `dati/storico-reparto.json` per i numeri da soli.
+
+**Le prove**: `prove_cruscotto_online.py` (i numeri), `prove_cruscotto_invio.py` (chiavi, invio a un GitHub finto e
+*Configura*) e, nel browser, `prove_cruscotto_online_browser.py` (la pagina). Questa vuole il gestionale di prova in ora
+italiana: su Windows basta il PC in ora italiana, su Linux si avvia con
+`TZ=Europe/Rome python strumenti/demo.py --porta N`. Gli esempi su cui programma e pagina devono dare la stessa risposta
+(`strumenti/cruscotto_vettori.json`) non si cambiano a mano: si cambia il generatore e si rilancia
+`python strumenti/genera_cruscotto_vettori.py strumenti/cruscotto_vettori.json`.
+
+Sull'eseguibile, con il Python di Windows: `strumenti/prova_cruscotto_installato.py` (spento e acceso, un invio senza
+internet, permesso e chiavi protetti da Windows, niente di segreto nel registro, le chiavi di un altro PC).
+
+**La pagina su internet** è fatta con gli stessi file di quella del programma: `python strumenti/pagina_cruscotto.py
+CARTELLA` li copia in una cartella nuova, con le licenze. Non pubblica niente: su GitHub li carica a mano chi pubblica.
 
 ## Cose da fare, notifiche e tasti
 
@@ -1914,13 +2059,16 @@ prove non toccano mai la 5000).
 
 ## Accesso dagli altri PC della rete
 
-Dalla 1.13, richiesta di Giovanni del 22/11/2026: «dammi la possibilità di scegliere quale modulo rendere disponibile
+Dalla 1.12.10, richiesta di Giovanni del 22/11/2026: «dammi la possibilità di scegliere quale modulo rendere disponibile
 sugli altri PC della rete in locale a quale utente e quale no». Tutto sta in `accessi.py`; la guida è *Far usare il
-programma dagli altri PC* (gruppo Configurazione).
+programma dagli altri PC* (gruppo Configurazione). Fatto sul ramo della 1.13 (22/11) e portato nella 1.12.10 senza il
+menu nuovo: lì la pagina si apre solo dal bottone di *Impostazioni*, la riga di chi è entrato sta sotto il menu e il
+menu resta intero (una voce di una parte non data porta alla pagina che dice a chi chiedere). Qui sotto com'è con la
+cornice nuova.
 
 **Per chi lo usa.** È spento di partenza: il PC della segreteria apre il programma da http://127.0.0.1:5000 come
 sempre, senza password e con tutte le pagine, e con l'accesso spento le sue pagine sono quelle di prima, byte per byte.
-Si accende dal PC della segreteria, *Configura → Aree e accessi* (la settima linguetta di Configura; c'è anche il
+Si accende dal PC della segreteria, *Configura → Aree e accessi* (l'ultima linguetta di Configura; c'è anche il
 bottone in *Impostazioni*): la spunta «Gli altri PC della rete possono aprire il programma», la porta (5080 di partenza) e Salva. Da
 quel momento il programma ascolta anche su tutte le schede di rete del PC, su quella porta, e la pagina dice
 l'indirizzo da aprire negli altri PC (`http://NOME-DEL-PC:5080/`, o con i numeri del PC). La prima volta Windows chiede se
@@ -1977,7 +2125,9 @@ password» aprono `http://NOME-DEL-PC:5080/riepilogo-live?schermo=1` senza Caddy
   (`SISTEMA_DENTRO`: i moduli della casella email e di WhatsApp di `/invii`) rispondono 403, e la pagina le nasconde
   (`{% if puo('sistema') %}`); «solo guardare» lascia passare solo GET e HEAD. Un modulo di una pagina può valere anche
   per un'altra area (`ANCHE_PER`: «Manda» il promemoria di `/invii/appuntamento` anche per la Segreteria, solo quello), e
-  cambiare lo stato di un appuntamento vale per Agenda o Segreteria. La ricerca dei pazienti (`RICERCA_PAZIENTI`) senza i
+  cambiare lo stato di un appuntamento vale per Agenda o Segreteria. La pianificazione delle sale (mese, settimana e
+  giorno) è di Statistiche e report, e la sua tendina nella Sala c'è solo con quella parte; il cruscotto online è del
+  Sistema. La ricerca dei pazienti (`RICERCA_PAZIENTI`) senza i
   Pazienti vuole Agenda, Segreteria o Dove si fa da modificare (`livello_ricerca_pazienti`); le pagine di chi guarda non
   hanno il campo (`puo_cercare_pazienti()` nei modelli), e Dove si fa non mostra il paziente dell'indirizzo. Il nome con
   cui si chiama il PC (Host):
@@ -2061,8 +2211,9 @@ password» aprono `http://NOME-DEL-PC:5080/riepilogo-live?schermo=1` senza Caddy
   del PC stanno in riquadri chiusi «Per l'assistenza»; gli utenti sono chiusi, con le parti in una riga; la barra
   «Entrato da un altro PC» ha il suo stile (`.v-utente-rete` in `veste.css`; dall'unione con la tappa 2 sta nella barra
   in alto).
-- *Menu e accessi insieme* (dall'unione con la tappa 2, 22/11): `accessi.py` registra «Aree e accessi» come settima
-  linguetta di Configura (`menu.registra_sezioni` le dà la sezione «accessi», `menu.registra_linguetta` con la
+- *Menu e accessi insieme* (dall'unione con la tappa 2, 22/11): `accessi.py` registra «Aree e accessi» come ultima
+  linguetta di Configura (l'ottava, dopo l'unione con il cruscotto online; `menu.registra_sezioni` le dà la sezione
+  «accessi», `menu.registra_linguetta` con la
   condizione `sul_pc_principale`), e `app.py` dà al menu la condizione per pagina `accessi.si_apre`
   (`menu.condizione_per_pagina`): dalla rete voci, linguette, voci della tendina Aiuto e collegamenti nascosti dei tasti
   ci sono solo se la loro pagina si apre per l'utente, con l'area presa dal censimento (`accessi.area_della_pagina`; il
@@ -2177,15 +2328,18 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `aggiornamenti.py` | Aggiorna adesso: controllo delle versioni, scaricamento e controllo del Setup, installazione, esito al riavvio, pagina Aggiornamenti e Novità |
 | `novita.py` | Le novità di ogni versione (pagina Novità, notifica, file delle versioni) |
 | `sala.py` | Checklist pre-operatoria, pagina Sala, lista operatoria, posti letto, giorni di sala dei chirurghi |
-| `report_sale.py` | La pianificazione mensile delle sale operatorie (dalla 1.13): Excel compilato, PDF e modello vuoto |
+| `report_sale.py` | La pianificazione delle sale operatorie (il mese dalla 1.12.8, il giorno e la settimana dalla 1.12.9): Excel compilato, PDF e modello vuoto del mese |
+| `accessi.py` | L'accesso dagli altri PC della rete (dalla 1.12.10): aree e livelli, censimento delle pagine, guardia, utenti, sessioni, tentativi, registro, secondo ascolto sulla rete, pagina «Aree e accessi», accesso e password (`templates/accessi.html`, `accesso.html`, `accesso_password.html`, `_utente_rete.html`) |
 | `dati/caratteri/` | I caratteri dei PDF (Inter e Manrope in TrueType, con le licenze), scritti da `strumenti/genera_caratteri_pdf.py` |
 | `cruscotto.py` | La pagina Oggi e il riepilogo del mese per medico |
+| `cruscotto_online.py`, `static/cruscotto_online/` | Il cruscotto online (dalla 1.12.11): i numeri che escono dal PC, con i loro controlli, e la pagina, la stessa sul PC e su internet |
+| `cruscotto_busta.py`, `cruscotto_invio.py`, `cruscotto_configura.py` | Del cruscotto online: le chiavi e le buste chiuse a chiave; quando e come si manda a GitHub; la pagina *Configura → Cruscotto online* (`templates/cruscotto_online.html`) |
 | `personale.py` | Turni del personale: regole (sovrapposizioni, riposi), conti, coperture, schema a rotazione, copia della settimana, pagine, Excel del mese |
 | `static/turni.js` | La griglia dei turni come un foglio di calcolo, la scelta del turno, annulla e rifai, la vista del giorno, lo schema a rotazione |
 | `dovesifa.py` | Dove si fa: lettura del database delle prestazioni (Excel), importazione con l'anteprima, ricerca, scheda della struttura con il messaggio per il paziente, registro dei pazienti indirizzati, recapiti |
 | `static/dove.js` | La ricerca mentre si scrive, la scheda della struttura, copia, WhatsApp, email e stampa, il registro con Annulla, il paziente scelto |
 | `strumenti/catalogo_prova.py` | Un database delle prestazioni inventato, fatto come quello vero, per la prova e per le prove |
-| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni; dalla 1.13 ReportLab, BSD, e charset-normalizer, MIT, le librerie dei PDF dentro l'eseguibile) |
+| `templates/_icone.html`, `static/icone/LICENZE.txt` | Le icone (Lucide, licenza ISC) scritte dentro le pagine, con le licenze (anche Radix Colors, MIT, per i colori dei turni; dalla 1.12.8 ReportLab, BSD, e charset-normalizer, MIT, le librerie dei PDF dentro l'eseguibile; dalla 1.12.11 cryptography, con OpenSSL e le altre parti che porta con sé) |
 | `importa.py` | Importazione da Excel e CSV: riconoscimento, anteprima, esecuzione |
 | `marchio.py` | Controllo e pulizia del logo, colore proposto, contrasto |
 | `menu.py` | Il menu in un elenco (dalla tappa 2 della base): voci, linguette, tendina Aiuto e collegamento nascosto del tasto E, ognuno con la sua pagina, gli argomenti che porta (struttura, giorno, mese), parola, icona, sezioni che lo accendono, condizione, tasto e guida; `registra_voce`, `registra_linguetta` e `registra_sezioni` per i moduli; la condizione per pagina (`condizione_per_pagina`, da `app.py`: `accessi.si_apre`) che dalla rete toglie quello che l'utente non può aprire. Lo disegna la cornice: `templates/_menu.html` (il menu a sinistra), `_barra.html` (la barra in alto) e `_linguette.html` (le linguette, con il pezzo di `_pezzi.html`), messi da `base.html` in contenitori con `data-cornice` |
@@ -2202,6 +2356,7 @@ la transazione si annulla e il database resta com'era. Il registro riporta ogni 
 | `strumenti/cerca_dati_veri.py` | Prima di consegnare: niente dei file veri della clinica deve essere finito nel progetto (tutti i file, con l'estensione in maiuscolo o in minuscolo: testi, PDF letti con `pdftotext -enc UTF-8` tre volte, senza opzioni, con `-layout` e con `-raw`, perché una tabella scritta colonna per colonna in un modo ha le righe intere in un altro, Excel e database; immagini, video e PDF con immagini vanno guardati a occhio e sono contati nella riga finale; un file che non si legge bene, o una cartella dove non si è letto niente, dà «CONTROLLO INCOMPLETO», mai «Niente di grave trovato») |
 | `strumenti/wine/` | Costruire, installare e provare eseguibile e Setup su Linux, in un Windows finto (Wine) |
 | `strumenti/prove_installato.py`, `strumenti/prova_aggiorna_adesso.py` | Prove sul programma installato e su «Aggiorna adesso» per intero |
+| `strumenti/prova_cruscotto_installato.py`, `strumenti/pagina_cruscotto.py`, `strumenti/prepara_prova_cruscotto.py`, `strumenti/genera_cruscotto_vettori.py` | Del cruscotto online: le prove sull'eseguibile, i file della pagina da mettere su internet, la cartella con i dati inventati per la settimana di prova, gli esempi su cui programma e pagina danno la stessa risposta |
 | `strumenti/consegna.py` | Divide i file grandi in pezzi da mandare in una chat, con `RICOMPONI.bat` |
 | `seed.py` | Dati finti per le prove e le dimostrazioni |
 | `gestionale.spec` | Ricetta PyInstaller per l'eseguibile |
@@ -2672,32 +2827,40 @@ python prove_autoriparazione.py  # 61 prove sulla 1.11: l'autoriparazione. Ogni 
                              # da parte (quanto occupano, «Svuota» quelli da più di 90 giorni, i recenti restano)
 python prove_111.py          # le correzioni della 1.11, una prova per difetto (messaggi, agenda, schede,
                              # importazione), ognuna fallisce con il codice della 1.10
-python prove_report_sale.py  # 32 prove sulla pianificazione mensile delle sale operatorie (1.13): l'Excel compilato
-                             # contro un oracolo minuto per minuto in ogni riga di ottobre (cambio dell'ora), novembre,
-                             # dicembre 2026 e febbraio 2027, con i casi scritti a mano (stessa sala e ora, due
-                             # chirurghi, fasce in più prima delle 08 e dopo le 19, mezzanotte, sale spente, disdetti
-                             # e non presentati) e i gemelli dell'oracolo; l'aspetto del modello; struttura senza sale;
-                             # nessun dato del canarino (gemello: lista operatoria e scheda); il modello vuoto con le
-                             # sue formule, calcolato da LibreOffice se c'è (gemello: febbraio 2028); il PDF in A3
-                             # orizzontale con le celle dell'Excel lette con pdftotext dalla posizione delle parole
-                             # (gemello: una cella cambiata), i caratteri dentro (gemello: senza i file, Helvetica);
+python prove_report_sale.py  # 41 prove sulla pianificazione delle sale operatorie (1.12.8 e 1.12.9): l'Excel
+                             # compilato contro un oracolo minuto per minuto in ogni riga di ottobre (cambio
+                             # dell'ora), novembre, dicembre 2026 e febbraio 2027, con i casi scritti a mano (stessa
+                             # sala e ora, due chirurghi, fasce in più prima delle 08 e dopo le 19, mezzanotte, sale
+                             # spente, disdetti e non presentati) e i gemelli dell'oracolo; l'aspetto del modello;
+                             # struttura senza sale; nessun dato del canarino (gemello: lista operatoria e scheda);
+                             # il modello vuoto con le sue formule, calcolato da LibreOffice se c'è (gemello: febbraio
+                             # 2028); il PDF in A3 orizzontale con le celle dell'Excel lette con pdftotext dalla
+                             # posizione delle parole (gemello: una cella cambiata), i caratteri dentro (gemello:
+                             # senza i file, Helvetica);
                              # la pagina Esportazioni e la tendina della Sala. Dalla revisione del 28/11: giorni più
                              # alti di una pagina (Clinica Piena, otto sale: il PDF si fa con le celle dell'Excel;
                              # gemello: con il giorno sempre intero reportlab si ferma) e una riga più alta di una
                              # pagina; MEDICO in ordine alfabetico (gemello: l'ordine d'inizio); la frase delle fasce
                              # in più; l'Excel stampato con i giorni interi, anche in LibreOffice (gemello: il modello
                              # vuoto li divide); la riga 3 misurata con Calibri o Carlito; la testata del modello senza
-                             # mese; le lettere che i caratteri del PDF non hanno; le licenze di ReportLab. Senza
-                             # LibreOffice o pdftotext (Windows) quelle parti si saltano e lo dicono. Dalle prove su
-                             # Windows del 29/11: il PDF si legge solo da prove_pdf.py, sempre con -enc UTF-8 e da un
-                             # file; all'inizio prove_pdf.scopri() prova su un PDF piccolo se il pdftotext legge il
-                             # testo e sa fare -bbox-layout (xpdf, quello di Git per Windows, no: le prove delle celle
-                             # del PDF dicono «saltata:» con nome e versione del pdftotext); gemelli: con Poppler la
-                             # scoperta deve dire sì, un pdftotext e un pdfinfo come quelli di xpdf (finti, sopra i
-                             # veri) leggono lo stesso testo, e il canarino scritto in un PDF si trova. Dalla
-                             # revisione del 29/11 ogni prova chiede pdftotext, pdfinfo e LibreOffice solo a c_e():
-                             # senza, la sua riga dice «saltato» e conta fra le saltate; z_senza_strumenti rifà
-                             # senza nessuno dei tre ogni prova che li guarda (gemello: con, nessuna li dà per mancanti)
+                             # mese; le lettere che i caratteri del PDF non hanno; le licenze di ReportLab. Dalla
+                             # 1.12.9 il giorno e la settimana: ogni settimana dei quattro mesi e ogni giorno di
+                             # dicembre contro l'oracolo; le righe di ogni giorno uguali nel giorno, nella settimana e
+                             # nel mese (gemello: la sala spenta solo dove opera); titolo, riga 2, foglio, carta,
+                             # testata, istruzioni, nomi dei file e indirizzi sbagliati; i PDF (il giorno in A4, la
+                             # settimana in A3) con le celle uguali all'Excel; il canarino; senza sale; il giorno con
+                             # otto sale in A3; le colonne minime del PDF; la prima pagina mai vuota sotto il titolo.
+                             # Senza LibreOffice o pdftotext (Windows) quelle parti si saltano e lo dicono. Dalle
+                             # prove su Windows del 29/11: il PDF si legge solo da prove_pdf.py, sempre con -enc UTF-8
+                             # e da un file; all'inizio prove_pdf.scopri() prova su un PDF piccolo se il pdftotext
+                             # legge il testo e sa fare -bbox-layout (xpdf, quello di Git per Windows, no: le prove
+                             # delle celle del PDF dicono «saltata:» con nome e versione del pdftotext); gemelli: con
+                             # Poppler la scoperta deve dire sì, un pdftotext e un pdfinfo come quelli di xpdf
+                             # (finti, sopra i veri) leggono lo stesso testo, e il canarino scritto in un PDF si
+                             # trova. Dalla revisione del 29/11 ogni prova chiede pdftotext, pdfinfo e LibreOffice
+                             # solo a c_e(): senza, la sua riga dice «saltato» e conta fra le saltate;
+                             # z_senza_strumenti rifà senza nessuno dei tre ogni prova che li guarda (gemello: con,
+                             # nessuna li dà per mancanti).
                              # Dalle prove su Windows del 29/11 (esecuzione 79): i giorni divisi letti dalle date,
                              # ovunque stiano nella pagina, tolta quella della riga «compilato» (l'orologio del
                              # report fermo al 20 del mese), uguali anche con -raw e senza opzioni; se il modo di
@@ -2725,22 +2888,26 @@ python prove_16.py           # 49 prove sulla 1.6: Aggiorna adesso da una cartel
                              # sistema, file delle versioni storpiati, Setup rovinati),
                              # installazione, esito al riavvio, novità, videoguide, installer e file delle versioni,
                              # indirizzo predefinito su GitHub e Rimetti (senza rete)
-python prove_indirizzi.py    # 156 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
-python prove_accessi.py      # 62 prove sull'accesso dagli altri PC (1.13), con il programma vero in un processo a parte
+python prove_indirizzi.py    # 163 prove: l'elenco degli indirizzi (indirizzi.txt) e come risponde ogni pagina
+python prove_accessi.py      # 62 prove sull'accesso dagli altri PC (1.12.10), con il programma vero in un processo a
+                             # parte; le pagine del report delle sale solo con Statistiche e report, anche nel registro
 python prove_canarino.py     # 5 prove: il Modo schermo non mostra mai i dati del paziente «canarino»
 python prove_pagine.py       # 14 prove: moduli dentro moduli, id ripetuti, niente da internet, le righe dell'animata
 python prove_mattoni.py      # 24 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
 python prove_senza_menu.py   # 16 prove sulle 13 pagine senza menu (tappa 2)
 python prove_menu.py         # 12 prove sul menu di menu.py e sulla cornice che lo disegna (tappa 2)
 python prove_confini.py      # 24 prove sui confini fra i moduli (M1): chi usa chi, letto dai sorgenti, contro
-                             # moduli.py e confini.txt (118 legami da sciogliere, ognuno con il suo passo), e gli
+                             # moduli.py e confini.txt (123 legami da sciogliere, ognuno con il suo passo), e gli
                              # agganci (menu, campanella, esportazioni); dall'unione con la tappa 3 anche i suoi
                              # pezzi della cornice nel nucleo (_campanella.html, _domanda.html, _tasti.html)
 python prove_agganci.py      # 12 prove: con gli agganci della M1 il programma fa lo stesso di prima (le notifiche
                              # e /notifiche.json, le loro aree, le nove esportazioni) contro copie ferme di d3fc35f
-python prove_domande.py      # 41 prove sulle domande nella pagina (tappa 3): grep di confirm( e alert(, l'elenco,
-                             # i 29 casi senza e con risposta=si, i controlli del segno letti dal codice, la
+python prove_domande.py      # 43 prove sulle domande nella pagina (tappa 3): grep di confirm( e alert(, l'elenco,
+                             # i 31 casi senza e con risposta=si, i controlli del segno letti dal codice, la
                              # checklist, la campanella e /notifiche.json
+python prove_cruscotto_online.py  # 51 prove sui numeri del cruscotto online (1.12.11): i pacchetti contro il riepilogo
+                             # del periodo e la cassa, la lista chiusa, nessun dato personale, gli orari di invio
+python prove_cruscotto_invio.py  # 59 prove: chiavi e buste, l'invio a un GitHub finto, Configura → Cruscotto online
 python prove_live_json.py    # 4 prove: i due JSON del riepilogo live, chiave per chiave
 python prove_dati_prova.py   # 7 prove: i dati di prova di demo.py, con l'orologio fermo
 python prove_prova.py        # 12 prove sul pacchetto di prova (prova.py)
@@ -2755,7 +2922,7 @@ python prove_16_browser.py http://127.0.0.1:5001   # 21 controlli: finestra dei 
                              # l'indirizzo degli aggiornamenti: su un gestionale di prova a parte)
 python prove_17_browser.py http://127.0.0.1:5001   # 18 controlli: codice fiscale mentre si scrive, calcolo,
                              # suggerimenti del luogo, prenotazione, pagina di controllo (salva pazienti di prova)
-python prove_tendine_browser.py http://127.0.0.1:5001   # 719 controlli: le tendine sopra la pagina, a 1366x657;
+python prove_tendine_browser.py http://127.0.0.1:5001   # 729 controlli: le tendine sopra la pagina, a 1366x657;
                              # dalla tappa 2 anche menu, barra e linguette che non coprono niente; dalla tappa 3 i
                              # riquadri nuovi (campanella e pannello, messaggi in basso, domanda) a 1366x657, 1024 e
                              # 683, in chiaro e in scuro; dalla revisione gli errori di un modulo (un messaggio solo,
@@ -2764,12 +2931,13 @@ python prove_tendine_browser.py http://127.0.0.1:5001   # 719 controlli: le tend
                              # 1280 e 1024, fuori dal menu; dalla revisione dell'unione con la tappa 3 i Posti letto
                              # dal loro indirizzo, ogni pagina controllata dal titolo, e i tasti rapidi al centro e
                              # per intero a 1366, 1024 e 683 su cinque pagine
-python prove_cornice_browser.py http://127.0.0.1:5001   # 653 controlli: la cornice nuova (tappa 2) sulle 53
+python prove_cornice_browser.py http://127.0.0.1:5001   # 665 controlli: la cornice nuova (tappa 2) sulle 58
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
                              # (la voce sempre in vista), i tasti G E C D e il tasto Tab, la stampa, il menu che scorre
                              # per conto suo, il menu a sole icone sotto 1200 px, la barra su una riga, il riquadro
-                             # dei Turni dentro la finestra (non salva niente)
+                             # dei Turni dentro la finestra; dall'unione con la 1.12.11 /cruscotto-online/ è la sola
+                             # pagina intera senza cornice, oltre al foglio della guida (non salva niente)
 python prove_18_browser.py http://127.0.0.1:5001   # 69 controlli sui turni: griglia, tastiera (anche due codici scritti
                              # di seguito senza aspettare), annulla e rifai, scelta del turno (dove si apre, mai
                              # coperta), schema (applicato con Ctrl+Invio), giorno a ore, schermo stretto, movimento
@@ -2796,7 +2964,7 @@ python prove_tariffari_browser.py http://127.0.0.1:5001   # 16 controlli: il pre
                              # prenotazione, carica ed elimina un tariffario di prova
 python prove_mattoni_browser.py http://127.0.0.1:5001   # 7 prove sui mattoni della veste, sul catalogo dei pezzi
                              # (lo avvia da sé su una porta libera: l'indirizzo non lo usa)
-python prove_guida_browser.py http://127.0.0.1:5001   # 63 controlli nel browser, sui dati di prova
+python prove_guida_browser.py http://127.0.0.1:5001   # 64 controlli nel browser, sui dati di prova
 python prove_avvisi_browser.py http://127.0.0.1:5001   # 80 controlli sulla campanella e sui messaggi in basso (tappa
                              # 3): il numero, il nome e gli avvisi di /notifiche.json, il pannello che si apre da
                              # solo (dalla revisione: solo i nuovi, al più 4; un avviso mai visto lo apre subito; la
@@ -2804,21 +2972,28 @@ python prove_avvisi_browser.py http://127.0.0.1:5001   # 80 controlli sulla camp
                              # «Domani» fermati dalla prova, anche con la tastiera; gli «ok» che spariscono (6 secondi,
                              # di più se lunghi o con «Annulla»), gli errori che restano anche oltre i 4, i doppioni, Esc
                              # della domanda con il pannello aperto da solo (non salva niente)
-python prove_domande_browser.py http://127.0.0.1:5001   # 177 controlli sulle domande nella pagina (tappa 3): ogni
+python prove_domande_browser.py http://127.0.0.1:5001   # 187 controlli sulle domande nella pagina (tappa 3): ogni
                              # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
-                             # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima)
+                             # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima, tranne una
+                             # chiave del Reparto e le righe negli «Ultimi invii» del cruscotto online)
 python prove_accessi_browser.py http://127.0.0.1:5001   # 50 controlli sull'accesso dagli altri PC, nel browser
-python prove_report_sale_browser.py http://127.0.0.1:5001   # 61 controlli sulla pianificazione delle sale: i tre
-                             # file dalle Esportazioni e da «Stampa e scarica» della Sala e dei Posti letto; dall'unione
-                             # con la tappa 3, a 1366x657, la campanella, la domanda e i messaggi in basso su quelle
-                             # pagine; dalla revisione dell'unione il pannello degli avvisi che si apre da solo con la
+python prove_report_sale_browser.py http://127.0.0.1:5001   # 70 controlli sulla pianificazione delle sale: i file
+                             # del giorno, della settimana e del mese e il modello vuoto, dalle Esportazioni e da
+                             # «Stampa e scarica» della Sala e dei Posti letto; dall'unione con la tappa 3, a
+                             # 1366x657, la campanella, la domanda e i messaggi in basso su quelle pagine; dalla
+                             # revisione dell'unione il pannello degli avvisi che si apre da solo con la
                              # tendina aperta (e al contrario), a 1366 e a 683, e la tendina con la sola tastiera; con
                              # i loro gemelli (non salva niente)
+python prove_cruscotto_online_browser.py http://127.0.0.1:5001   # 1448 controlli sulla pagina del cruscotto
+                             # online (1.12.11), sui pacchetti del gestionale di prova (in ora italiana) e su pacchetti
+                             # inventati (non salva niente)
 python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli mandati da un altro sito
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1569 prove (41 raccolte) più 2550 casi generati e 2126 controlli nel browser (18 raccolte), tutte verdi su Python 3.13 il 29/11/2026, dopo la revisione dell'unione della tappa 3 con il report e la M1 e l'unione con le prove per Windows (alla 1.9 anche su 3.11 e 3.14).
+In tutto 1715 prove (43 raccolte) più 2550 casi generati e 3616 controlli nel browser (19 raccolte), su Python 3.13
+(alla 1.9 anche su 3.11 e 3.14). Dopo l'unione con la 1.12.11 (28/12/2026) sono state rilanciate tutte, nelle due
+cartelle: tutte verdi, su Linux.
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -4435,6 +4610,47 @@ uno strumento e documenti, e l'unione con la tappa 3 di quei file aveva cambiato
 - La riga «In tutto» conta 1569 prove: `prove_report_sale.py` passa da 31 a 32 e `prove_cerca_dati_veri.py` da 10 a 12
   (provate nelle due cartelle prima del commit, tutte verdi). Le prove nel browser non cambiano.
 
+### L'unione con la 1.12.11 (28/12/2026)
+
+I rami `ccr-interfaccia` (91a3858: la cornice nuova, i mattoni, i moduli, la campanella, le domande nella pagina) e
+`lavoro-cruscotto` (6543b69: dalla 1.12.8 alla 1.12.11) si erano separati alla 1.12.7 (7a9aeee). Si sono uniti nel ramo
+`lavoro-unione`: il programma è quello della 1.12.11 dentro la cornice nuova. Il numero resta 1.12.11 finché la 1.13 non
+è pronta.
+
+- *Accesso dagli altri PC*: vale la versione di `ccr-interfaccia`, che è l'originale (il menu con le sole pagine
+  dell'utente, la linguetta in Configura, la ricerca rapida nascosta a chi non la può usare). Dalla 1.12 sono venuti gli
+  indirizzi della pianificazione del giorno e della settimana, che sono di Statistiche e report e si scrivono nel
+  registro, e quelli del cruscotto online, che sono del Sistema: dagli altri PC non si aprono mai.
+- *Pianificazione delle sale*: vale la 1.12.9 (mese, settimana e giorno, la prima pagina che comincia dal primo giorno),
+  dentro la cornice nuova: tre righe nelle Esportazioni, sette voci in «Stampa e scarica» di Sala e Posti letto.
+- *Cruscotto online*: c'è tutto. *Configura → Cruscotto online* è la linguetta dopo «Email e WhatsApp», solo sul PC
+  principale; «Cambia la chiave» e «Togli i dati da internet» chiedono nella pagina, e senza il sì non fanno niente
+  (`comune.senza_risposta`); le sue notifiche arrivano alla campanella da `agganci.registra_notifiche`, fra quelle degli
+  aggiornamenti e quelle delle copie (ordine 45); i passi della guida cercano i `data-guida` della pagina. Fra i moduli
+  sta nel nucleo, con cinque legami nuovi in `confini.txt`: gli incassi della Cassa, i numeri degli ambulatori e della
+  dashboard, e da `invii.py` la protezione dei segreti e il registro degli errori. `viste.py` non importa
+  `cruscotto_invio.py`, sarebbe un giro di file: glielo passa `app.py` (`viste.collega(…, cruscotto=…)`).
+- *Versione di prova* (`prova.py`): il cruscotto non manda niente su internet (`cruscotto_invio.carica` e `avvia`), e
+  anche `/cruscotto-online/`, servita come file, dice «Versione di prova». Lì la scritta è in cima e senza colori: la
+  pagina non lascia passare l'aspetto scritto dentro gli elementi (la sua Content-Security-Policy).
+- *Riepilogo in JSON* (`/riepilogo-live/statistiche.json`): ogni stanza ha in più il suo numero (`id`), che dalla
+  1.12.11 serve ai nomi neutri del cruscotto. `riepilogo_live_atteso.json` è stato riscritto: 56 righe in più, nessuna
+  cambiata.
+- *Due riquadri che finivano coperti o fuori*, visti dalle prove nel browser. «Stampa e scarica» della Sala, con sette
+  voci, usciva dallo schermo a 1366×657 (vedi *Sala operatoria*), e a sinistra con la pagina spostata di lato (una
+  tabella larga su uno schermo stretto): si regolava sul menu, uscito anche lui. Nella *Pianificazione della settimana*
+  il «+» del lunedì apriva il modulo sotto il menu a sinistra, con «Metti» coperto (c'era già in `ccr-interfaccia`: la
+  prova apre la settimana di oggi, e se ne accorge solo di lunedì). Ora nei primi due giorni il modulo si apre verso
+  destra, e la cella con il modulo aperto passa sopra le altre (nell'animata quelle dopo lo coprivano).
+- *Prove*: ci sono tutte le raccolte dei due rami, 44 senza browser e 19 nel browser (21 nell'animata). Quelle della
+  1.12 che guardavano il menu in alto guardano le linguette; `prove_cruscotto_online_browser.py` prende l'indirizzo da
+  `aiuti_browser.indirizzo_di_prova`, come le altre: senza indirizzo andava sulla porta 5000. `prove_cornice_browser.py`
+  sa che `/cruscotto-online/` non ha la cornice; `prove_domande_browser.py` fa anche le due domande del cruscotto.
+  L'icona che il Chromium intero chiede da sé a quella pagina, che non ne ha una, non conta come errore.
+- *Confronto con la 1.12.11* (`strumenti/confronta_rami.py --principale origin/lavoro-cruscotto`, nella normale): 645
+  pagine, nessuna con differenze non volute; dei 49 fogli in PDF uno, la guida, per una frase voluta («Configura → Aree
+  e accessi»). Le regole nuove di `cambiamenti_approvati.txt` sono la linguetta «Cruscotto online» e quella frase.
+
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
 Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica, senza toccare il programma della
@@ -4528,7 +4744,7 @@ Prima delle pagine nuove, i pezzi con cui si faranno, senza cambiare di un pixel
   browser), 35 pagine a 1366×657 e intere, in chiaro e in scuro, più tendine aperte, fuoco della tastiera, messaggi a
   scomparsa e stampa; le foto diverse si rifanno sul principale per misurare il rumore.
 
-### L'accesso dagli altri PC (dalla 1.13)
+### L'accesso dagli altri PC (dalla 1.12.10)
 
 `prove_accessi.py` (senza browser): il censimento con una pagina finta senza area; la matrice area × livello × pagina ×
 metodo, dalla rete e dal PC; le pagine di ogni area e tutti gli indirizzi chiesti dai loro script; i cinque modi di
@@ -4999,6 +5215,9 @@ falliscono, cioè il difetto c'era davvero.
 | Il 14 gennaio «non diviso» nelle Prove su Windows (29/11/2026, esecuzione 79) | In `prove_report_sale.py` una prova su 31 da sistemare, in tutte e due le cartelle: «un giorno più alto di una pagina» trovava divisi fra due pagine solo il 13 e il 21 gennaio 2027 della Clinica Piena, non il 14. Il 14 ha a pagina 7 una riga sola, la prima dopo le intestazioni, e il controllo cercava data, giorno e ora di seguito nel testo di `pdftotext -layout`. Era un'ipotesi (xpdf su Linux non c'è), confermata dal registro dell'esecuzione 80: il pdftotext di xpdf scrive nella riga della data anche «ORARIA» dell'intestazione, e l'ora due righe più sotto. Su Linux, spostando l'ora di quella riga sulla riga dopo, il controllo di prima dà proprio «13 e 21»; e anche con Poppler senza `-layout` perdeva il 21 nella stampa di LibreOffice. In più c'era un difetto nascosto: la riga «compilato … il <data> alle <ora>» ha anche lei data, una parola e ora di seguito, e con la data di oggi in un giorno del mese lontano da pagina 1 quel giorno sembrava diviso. Provato con l'orologio fermo al 20/12/2026 e al 20/01/2027; dalle pagine si vede che sarebbe successo dal 3 dicembre 2026 (dove c'è LibreOffice) e quasi ogni giorno di gennaio 2027: una o due prove cadute da sole | Un difetto delle prove, non del programma. I giorni divisi si leggono dalle date, ovunque stiano nella pagina; a pagina 1 la data della riga «compilato» si conta una volta di meno (e deve esserci). Le prove fermano l'orologio del report al 20 del mese, così il caso peggiore c'è ogni giorno. Il risultato è lo stesso anche con `-raw` e senza opzioni. Se il modo di prima vede altre pagine, la riga della prova lo dice senza cadere (il giorno, la pagina e il pezzo di testo come lo scrive quel pdftotext): il prossimo registro di Windows dirà cosa fa xpdf. Il modello aperto con LibreOffice si conta parola per parola (date, fasce, nomi dei giorni). Prova nuova senza pdftotext, `r_giorni_divisi_a_mano`: pagine scritte a mano con la prima riga in cinque modi (di seguito, l'ora sotto, la data da sola, la data in fondo alla riga, le colonne una dopo l'altra), il modo di prima cade su quattro; gemelli: una pagina senza la data, la data di «compilato», un giorno con una riga sola a pagina 1. Mutanti, ognuno su una copia sua, tutti presi: il controllo di prima rimesso; la riga «compilato» non tolta, tolta tutta, o che manca senza dirlo; la data cercata solo a inizio riga; la risposta sempre giusta e sempre vuota; la diagnosi sempre vuota; `-raw` e senza opzioni ignorati; nel modello il nome del giorno spostato di uno e una fascia in meno |
 | Prove su Windows: la diagnosi, i tre modi di pdftotext e le tabelle nei PDF di `cerca_dati_veri.py`, revisione dei due revisori (29/11/2026, win-pdf2) | Quattro problemi, riprodotti uno per uno su una copia, tutti veri. (1) La diagnosi della prova «un giorno più alto di una pagina» della riga sopra la data mostrava solo la fine, cioè le intestazioni dell'ultima sala: con un pdftotext che mette l'ora nella riga delle intestazioni (quella con «ORARIA») il codice di dbc399f cade come nell'esecuzione 79, quello nuovo passa, ma la diagnosi non aveva «19:00» da nessuna parte. (2) In `cerca_dati_veri.py` (c'era già prima) una tabella Cognome | Nome in un PDF del progetto, con le righe fitte, Poppler senza opzioni la scrive colonna per colonna: la coppia non si formava e il controllo diceva «Niente di grave trovato» con il paziente vero nel PDF (con le righe rade, o la stessa tabella in un Excel, «DA SISTEMARE»). (3) Il gemello «con Poppler `-layout` nessuna diagnosi» provava solo come il Poppler di questo PC mette le righe: con un Poppler che scrive l'ora sotto la prova cadeva, anche con il 13, il 14 e il 21 visti giusti. (4) Se cadeva anche il modo nuovo, la riga diceva solo le pagine di `-layout`: niente testo della pagina, niente su `-raw` e senza opzioni, che si guardavano dopo | Le pagine intorno alla data si prendono nelle stesse colonne della data, due righe sopra e quelle sotto (`_pezzo`); nelle pagine scritte a mano un sesto modo, «l'ora sopra», con la riga delle intestazioni lunga come nel PDF vero, e per ogni modo la riga dell'ora contata da quella della data. `cerca_dati_veri.py` legge ogni PDF senza opzioni, con `-layout` e con `-raw` (`MODI_PDF`) e cerca le coppie in tutti e tre; un modo che non va fa il PDF non letto bene. Tolto il gemello di Poppler: la diagnosi si scrive con ogni pdftotext, e una diagnosi sempre piena la prende già la pagina «di seguito». `-layout`, `-raw` e senza opzioni si controllano insieme (`_divisi_in_ogni_modo`): se cadono, la riga dice i giorni divisi e le pagine di ogni modo, il pezzo di chi vede il giorno e l'inizio della tabella di chi no (`_spiega`), o che tutti i modi vedono le stesse pagine (allora è il PDF). Lo stesso nella stampa dell'Excel con LibreOffice, se un giorno sembra diviso. Prove nuove: in `prove_cerca_dati_veri.py` la tabella con le righe fitte e rade, con il pdftotext vero e come xpdf (gemello: senza il paziente pulito), e un pdftotext finto che la scrive riga per riga in un modo solo (gemello: colonna per colonna in tutti, pulito); in `prove_report_sale.py` `_divisi_in_ogni_modo` sulle pagine scritte a mano (-layout senza il 14 e gli altri sì, il contrario, tutti d'accordo e sbagliati, tutti giusti, con la diagnosi). Mutanti, ognuno su una copia sua, tutti presi: `_pezzo` senza le righe sopra e come prima (la fine della riga sopra), le pagine a mano senza l'ora nelle intestazioni, solo `-layout` guardato, le pagine di un modo solo, senza le pagine diverse, senza «tutti i modi», senza la diagnosi; `MODI_PDF` senza `-layout` e `-raw`, senza `-raw`, senza il modo senza opzioni, solo il testo del primo modo, un modo che non va lasciato passare. Cambiate solo le prove e lo strumento `cerca_dati_veri.py`, il programma no |
 | Unione della tappa 3, revisione dei tre revisori (29/11/2026, prima di consegnarla) | Sei problemi, riprodotti uno per uno su una copia, tutti veri. Il pannello degli avvisi si apriva da solo anche sopra «Stampa e scarica» già aperta, e il clic sulla voce finiva sull'avviso: un'altra pagina, o a 683 px «Domani» su una cosa da fare (rimandata senza volerlo). `prove_tendine_browser.py` provava la Sala due volte invece dei Posti letto (`/sala/posti-letto` è la Sala di oggi; lo stesso indirizzo in `prove_accessi_browser.py`). Nessuna prova apriva la tendina del report con la tastiera, né guardava le sue voci dagli altri PC senza «Statistiche e report». Con la tastiera, dopo Esc, la freccia giù non riapriva la tendina (c'era già in `d3fc35f`). Nell'animata il riquadro dei tasti rapidi stava a destra di mezza larghezza, e a 683 px usciva dallo schermo (dalla 1.7) | `avvisi.js`: aperto da solo il pannello aspetta che si chiudano le tendine dei comandi e i suggerimenti (`inUso`), e lascia il posto a una tendina che si apre; `gestionale.js`: la freccia giù toglie «chiuso»; `animazioni.css`: `a-pop-al-centro`; le prove con l'indirizzo giusto e il titolo della pagina controllato. Prove nuove in `prove_report_sale_browser.py` (27), `prove_tendine_browser.py` (36) e `prove_accessi.py` (1), ognuna con il gemello; 9 mutanti, tutti presi (vedi *La revisione dell'unione con la tappa 3*) |
+| `prove_112.py` che cadeva in dicembre (3/12/2026, 1.12.8) | Due prove della sala del mese («le nove esportazioni» e «dalla verifica») contavano 28 giorni di dicembre invece di 27, anche sulla 1.12.7 senza modifiche: prendevano ogni riga del foglio con «/12», e quando le prove girano in dicembre anche la nota in fondo («Calcolata … il 03/12/2026») ce l'ha. Un difetto della prova, non del programma | Contano solo le righe dei giorni («Lunedì 7/12»), con la stessa regola che la prova usava già per novembre: 42 su 42 |
+| La data fuori dalla sua colonna nel PDF con otto sale o più (5/12/2026, 1.12.9) | Facendo il PDF del giorno in A4 con le otto sale di Clinica Piena, la data «14/01/2027» entrava nella colonna GIORNO: le colonne del PDF avevano solo le proporzioni dell'Excel, e con tante sale in una pagina stretta DATA era più stretta della data (46 punti di testo più 6 di margine in 33). Succedeva già nella 1.12.8 nel mese in A3 con otto sale o più (48 punti, al limite), che in clinica non ci sono | `larghezze_pdf` dà a DATA, GIORNO e FASCIA ORARIA almeno `MINIMI_PDF` (misurati con Inter e con l'Helvetica di riserva) e il resto alle altre colonne, nelle stesse proporzioni; fino a sette sale in A3 e a quattro in A4 non cambia niente. Il giorno va in A4 solo fino a quattro sale (`in_a3`). Prove: `d_larghezze` (gemello: con le proporzioni sole otto sale in A3 e cinque in A4 non ci stanno) e `d_giorno_pieno`; mutanti: senza i minimi, il giorno sempre in A4 |
+| La prima pagina vuota sotto il titolo (5/12/2026, 1.12.9, dalla revisione indipendente) | Un giorno più alto del posto che resta nella prima pagina sotto il titolo, la riga 2 e la legenda, ma non di una pagina intera, andava tutto nella pagina 2, per la regola «un giorno non si divide fra due pagine»: nell'Excel un'interruzione subito dopo la riga 5, nel PDF il NOSPLIT. La prima pagina restava con il solo titolo. Nel file del giorno il giorno è uno solo (un giorno pieno di Clinica Piena, o un giorno di tre sale con molti interventi in A4); nel mese capitava al 1° del mese, già nella 1.12.8 | Il primo giorno comincia sempre nella prima pagina: in `scala_e_interruzioni` nessuna interruzione prima del primo giorno, nel PDF il primo giorno resta intero solo se ci sta sotto il titolo (`posto_primo`, con 12 punti di margine). Gli altri giorni come prima. Prova: `d_prima_pagina` (i tre giorni pieni nell'Excel del giorno, della settimana e del mese; un giorno che cresce di una riga di testo alla volta, in A4: la prima pagina del PDF ha sempre delle righe). La prima versione della prova era cieca: cercava la data nella prima pagina, che c'è anche nella riga 2 («DATA 09/12/2026»); il mutante del PDF la passava. Ora la data deve esserci almeno due volte, e i mutanti dell'Excel e del PDF la fanno cadere |
 
 Nota sullo schema: `create_all` crea le tabelle mancanti ma non modifica quelle già
 esistenti. Le colonne nuove le aggiunge `aggiorna_database` con `ALTER TABLE`, al primo

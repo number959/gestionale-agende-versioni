@@ -394,7 +394,7 @@ def b_dominio():
     C.post('/invii', data=modulo(email_tipo='dominio', email_utente='segreteria@clinica-esempio.it',
                                  email_server='mail.clinica-esempio.it', email_porta='465', email_sicurezza='ssl'))
     assert invii.svela(salvate(S)['email_password']) == 'la mia password', 'la stessa casella ha perso la password'
-    # il server scritto a mano resta; senza riscrivere la password, quella salvata si toglie (1.13, correzione 3 della
+    # il server scritto a mano resta; senza riscrivere la password, quella salvata si toglie (1.12.10, correzione 3 della
     # revisione degli accessi dalla rete: non deve partire verso un server diverso da quello per cui è stata scritta)
     C.post('/invii', data=modulo(email_tipo='dominio', email_utente='segreteria@clinica-esempio.it',
                                  email_server='server12.hosting.example', email_porta='465', email_sicurezza='ssl'))

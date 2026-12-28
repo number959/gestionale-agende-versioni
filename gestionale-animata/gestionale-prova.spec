@@ -15,7 +15,7 @@ riconosce il programma dal nome.
 import json
 import os
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 with open(os.path.join(SPECPATH, 'firma_prova.json'), encoding='utf-8') as f:  # noqa: F821 (SPECPATH: PyInstaller)
     FIRMA = json.load(f)
@@ -41,10 +41,12 @@ analisi = Analysis(
         'PIL.Image', 'PIL._imaging', 'PIL.ImageDraw',
         # il programma e i dati inventati: prova.py li importa dentro le funzioni, PyInstaller da solo non li vede
         'app', 'seed', 'strumenti.dati_prova', 'strumenti.catalogo_prova',
-        # i PDF (report_sale.py, dalla 1.13), come in gestionale.spec
+        # i PDF (report_sale.py, dalla 1.12.8), come in gestionale.spec
         'reportlab', 'reportlab.pdfgen.canvas', 'reportlab.platypus', 'reportlab.pdfbase.ttfonts',
         'reportlab.lib.pagesizes', 'reportlab.lib.styles',
-    ],
+    ]
+    # il QR di Configura → Cruscotto online, come in gestionale.spec
+    + collect_submodules('reportlab.graphics.barcode'),
     hookspath=[],
     runtime_hooks=[],
     excludes=['tkinter', 'unittest', 'pydoc', 'doctest', 'test',

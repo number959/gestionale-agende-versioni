@@ -30,6 +30,7 @@ bp = Blueprint('viste', __name__)
 _fornitore = None
 _lucchetto = threading.Lock()
 _sessionmaker = None        # funzione che restituisce la fabbrica di sessioni dell'app
+_cruscotto = None           # cruscotto_invio, per ripristina: lo passa app.py, importarlo qui farebbe un giro di file
 
 
 TESTO_PREDEFINITO = (
@@ -41,12 +42,13 @@ SEGNAPOSTO = ['paziente', 'giorno', 'data', 'ora', 'struttura', 'indirizzo', 'pr
               'medico', 'stanza', 'preparazione', 'recapito', 'telefono_struttura', 'email_struttura']
 
 
-def collega(app, fornitore_sessione, lucchetto=None, fabbrica=None):
-    global _fornitore, _lucchetto, _sessionmaker
+def collega(app, fornitore_sessione, lucchetto=None, fabbrica=None, cruscotto=None):
+    global _fornitore, _lucchetto, _sessionmaker, _cruscotto
     _fornitore = fornitore_sessione
     if lucchetto is not None:
         _lucchetto = lucchetto
     _sessionmaker = fabbrica
+    _cruscotto = cruscotto
     app.register_blueprint(bp)
 
 
@@ -669,38 +671,48 @@ def ripristina():
         flash('Copia non trovata.', 'errore')
         return redirect(url_for('viste.impostazioni'))
     import accessi
-    # gli accessi dagli altri PC di adesso (1.13): la copia rimessa non li riporta indietro (accessi.rimetti)
+    # gli accessi dagli altri PC di adesso (1.12.10): la copia rimessa non li riporta indietro (accessi.rimetti)
     try:
         accessi_prima = accessi.istantanea(s)
     except Exception:
         logging.exception('accessi prima del ripristino')
         accessi_prima = accessi.dal_file()        # il database di adesso non si legge: quelli dell'ultimo cambio
+    try:
+        cruscotto_prima = _cruscotto.istantanea(s)          # e nemmeno il cruscotto online (1.12.11)
+    except Exception:
+        logging.exception('cruscotto online prima del ripristino')
+        cruscotto_prima = None
     s.close()
-    esito_accessi = None
+    fabbrica, esito_accessi, errore = _sessionmaker(), None, None
     with _lucchetto:
         try:
             sicurezza = backup.ripristina(percorso_db, copia['percorso'], motore, cartella)
             _, aggiunte, _ = aggiorna_database(motore)
-            fabbrica = _sessionmaker()
             nuova = fabbrica()
             try:
                 servizi.dopo_aggiornamento(nuova, aggiunte)
             finally:
                 nuova.close()
         except Exception as e:
-            flash('Ripristino non riuscito: %s' % e, 'errore')
-            return redirect(url_for('viste.impostazioni'))
+            errore = e          # si va avanti: il database puo' essere gia' quello della copia
         try:
             esito_accessi = accessi.rimetti(fabbrica, accessi_prima)
         except Exception:
             logging.exception('accessi dopo il ripristino')
+        try:
+            _cruscotto.copia_rimessa(fabbrica, cruscotto_prima)
+        except Exception:
+            logging.exception('cruscotto online dopo il ripristino')
     try:
         if not current_app.config.get('TESTING'):
             accessi.applica(current_app._get_current_object(), _sessionmaker())
     except Exception:
         logging.exception('accessi dopo il ripristino')
-    flash('Ripristinata la copia del %s. Il database di prima è stato salvato come %s.' % (
-        copia['quando'].strftime('%d/%m/%Y %H:%M'), os.path.basename(sicurezza)), 'ok')
+    if errore:
+        flash('Ripristino non riuscito: %s' % errore, 'errore')
+    else:
+        flash('Ripristinata la copia del %s. Il database di prima è stato salvato come %s.' % (
+            copia['quando'].strftime('%d/%m/%Y %H:%M'), os.path.basename(sicurezza)), 'ok')
     if esito_accessi:
         flash(accessi.TESTO_RIMESSI if esito_accessi == 'rimessi' else accessi.TESTO_SPENTA % accessi.PERCORSO_PAGINA,
               'ok' if esito_accessi == 'rimessi' else 'avviso')
