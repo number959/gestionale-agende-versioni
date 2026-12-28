@@ -263,6 +263,12 @@
   /* l'ultimo gruppo dei comandi («Stampa e scarica») a destra, come nelle tavole */
   :is([data-pagina="sala.posti_letto"], [data-pagina^="ambulatori."]) .comandi > .gruppo-comandi:last-child {
     margin-left: auto; }
+  /* nelle finestre strette la barra va a capo: voci più basse, così le sette da stampare restano dentro lo schermo */
+  @media (max-width: 1340px) {
+    :is([data-pagina^="sala."], [data-pagina^="ambulatori."]) .gruppo-comandi .tendina a {
+      padding-top: 3px; padding-bottom: 3px; }
+    [data-pagina="sala.giornata"] .comandi select { max-width: 230px; text-overflow: ellipsis; }
+  }
 
   /* ---------------------------------------------------------------- Sala operatoria */
   [data-pagina="sala.giornata"] .comandi { gap: var(--v-spazio-3); }
@@ -435,6 +441,7 @@
   .calendario-mese[open] summary::before { transform: rotate(45deg); }
   .calendario-mese table.elenco { border-width: 1px 0 0; }
   .calendario-mese :is(table.elenco, table.elenco > :first-child > tr:first-child > *) { border-radius: 0; }
+  @media (max-width: 1199px) { table.programmazione :is(th, td) { padding-left: 8px; padding-right: 8px; } }
   @media (max-width: 900px) { .programmazione { display: block; overflow-x: auto; } }
 
   /* ---------------------------------------------------------------- riepilogo del periodo e riepilogo live */
@@ -466,7 +473,7 @@
   .avanzamento-live span { border-radius: 6px; }
   .conti-oggi-live { font-size: var(--v-car-n); color: var(--v-testo-tenue); }
   .conti-oggi-live li {
-      display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 7px; }
+    display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 7px; }
   .conti-oggi-live i { width: 10px; height: 10px; margin: 0; }
   .conti-oggi-live b { font: var(--v-peso-medio) 30px/36px var(--v-titoli); color: var(--v-testo); }
   .conti-oggi-live .gr-da-segnare.acceso b { color: var(--v-avviso-testo); }
