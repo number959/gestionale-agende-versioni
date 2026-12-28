@@ -36,12 +36,12 @@
   <h1>Da confermare</h1>
   <p class="sotto">Prenotazioni che non si possono ancora mettere in agenda: la stanza non si sa, la sala è già occupata, il paziente deve richiamare. Compaiono anche in cima alla giornata. <b>Prenota</b> apre il modulo già compilato; salvando, l'appunto si chiude.</p>
 
-  <details class="riquadro"{% if not aperti %} open{% endif %}>
+  <details class="riquadro" data-guida="da-confermare-testo"{% if not aperti %} open{% endif %}>
     <summary><b>Nuovo appunto</b></summary>
     <form method="post" style="margin-top:10px">
       <input type="hidden" name="torna" value="{{ torna }}">
       <div class="filtri">
-        <label style="flex:1;min-width:260px">Cosa c'è da confermare<br><input type="text" name="testo" data-guida="da-confermare-testo" maxlength="1000" required style="width:100%" placeholder="Richiama per confermare l'orario; stanza da decidere"></label>
+        <label style="flex:1;min-width:260px">Cosa c'è da confermare<br><input type="text" name="testo" maxlength="1000" required style="width:100%" placeholder="Richiama per confermare l'orario; stanza da decidere"></label>
         <label>Giorno<br><input type="date" name="giorno"></label>
         <label>Ora<br><input type="time" name="ora" step="300"></label>
       </div>

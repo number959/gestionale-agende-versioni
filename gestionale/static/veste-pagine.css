@@ -390,6 +390,10 @@
   table.griglia { overflow: clip; }
   table.griglia a:focus-visible { outline-offset: -2px; }
   table.griglia thead th { padding: var(--v-spazio-3) var(--v-spazio-2) 5px; }
+  @media (min-width: 1280px) {     /* il nome della stanza su una riga: la testa resta bassa */
+    table.griglia thead th { white-space: nowrap; }
+    table.griglia thead .sotto { white-space: normal; }
+  }
   table.griglia .assente { color: var(--v-avviso-testo); }
   table.griglia th.ora {
     width: 50px; padding: 0 var(--v-spazio-3); background: var(--v-superficie); color: var(--v-testo);
