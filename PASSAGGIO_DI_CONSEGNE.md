@@ -125,6 +125,19 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   con l'aspetto nuovo* nei `LEGGIMI.md`. Dal 28/12 Giovanni la prova sul suo PC, con dati inventati: `prova.py` con il
   Python della prova del cruscotto, sulla porta 5050, senza toccare niente del programma vero. Manca il suo via; come si
   pubblica e come si torna indietro: *La base 1.13 e i moduli*, più sotto.
+- **Dove ci siamo fermati con la 1.13** (28 dicembre 2026, le 15:24, su richiesta di Giovanni; niente di pubblicato).
+  - `lavoro-grafica` (49c9501), provato: la serie completa nelle due cartelle e su Windows (sul commit f0bfcff, poi le
+    raccolte del browser toccate dall'ultima miglioria dell'Elenco); il confronto con la 1.12.11, 645 pagine e 34 diverse,
+    tutte volute, e dei 49 fogli da stampare solo la guida; i Setup in Wine (installazione da zero, aggiornamento dalla
+    1.12.9, programma installato, email, cruscotto, ritorno alla versione di prima). Sul PC di Giovanni c'è f0bfcff.
+  - `lavoro-grafica-rev-2` (questo ramo, nato da 49c9501), da riguardare e unire: le correzioni di un secondo controllo,
+    tre revisori e 32 osservazioni. La più importante: le pagine di ogni giorno facevano vedere meno righe della 1.12
+    (nelle Conferme 4 visite invece di 7). Verdi nelle due cartelle mattoni, cornice (672), 110 (41) e avvisi (80); le
+    altre raccolte del browser sull'ultimo commit sono rimaste a metà.
+  - *Per riprendere*: 1. riguardare questo ramo e unirlo a `lavoro-grafica`; 2. rifare la serie completa, Windows, il
+    confronto e i Setup in Wine, e le immagini e i video della guida delle pagine cambiate; 3. aggiornare la prova sul PC
+    di Giovanni e sentire che cosa ne dice; 4. con il suo via, prima la 1.12.11 (ramo `lavoro-cruscotto`, 71aa49d, verde
+    su Windows) e poi la 1.13.
 - **La 1.12.11 dentro la veste nuova (28 dicembre 2026, ramo `lavoro-unione`).** I due rami, `lavoro-cruscotto` (dalla
   1.12.8 alla 1.12.11) e `ccr-interfaccia` (la cornice nuova, la campanella, le domande nella pagina, i moduli), sono
   uniti: è la base della 1.13; niente di pubblicato. Che cosa si è scelto dove i due
