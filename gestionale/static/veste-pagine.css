@@ -43,6 +43,10 @@
   body { background: var(--v-fondo); color: var(--v-testo); letter-spacing: var(--v-lettere); }
   .v-cornice .v-barra { padding: 16px var(--v-margine) 0; }
   .v-cornice .v-linguette-cornice { padding: 12px var(--v-margine) 0; }
+  /* le otto linguette di Configura su una riga anche a 1366 */
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8),
+    .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8) ~ .v-linguetta { padding: 0 10px; } }
   /* chi entra da un altro PC: il nome per intero quando c'è posto; a mezza finestra su una riga sua */
   @media (min-width: 1300px), (max-width: 899px) { .v-barra .v-utente-rete b { max-width: 16em; } }
   @media (min-width: 600px) and (max-width: 899px) {
@@ -121,6 +125,9 @@
     font-size: var(--v-car-n); font-weight: var(--v-peso-normale); color: var(--v-testo); }
   :is(form, div).filtri label:has(> input:is([type=checkbox], [type=radio])) {
     font-size: var(--v-car-n); font-weight: var(--v-peso-normale); color: var(--v-testo); }
+  /* nei filtri le caselle stanno alla stessa altezza dei campi */
+  :is(form, div).filtri:has(select) label:has(> :is([type=checkbox], [type=radio])) {
+    display: inline-flex; align-items: center; gap: var(--v-spazio-2); min-height: var(--v-alto); }
   .filtri > span:not([class]) {
     font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
   .filtri > label > input:is([type=checkbox], [type=radio]) { margin: 0 4px 0 0; }
@@ -140,7 +147,13 @@
   .campo:is(.spunta, .giorni) input[type=checkbox] { margin-left: 0; }
   .campo.spunta:not(.allinea-basso) label {
     display: inline-block; margin-bottom: 0; padding-left: 26px; text-indent: -26px; }
-  .esito-cf.avviso { margin-bottom: 0; padding: 0; border: 0; background: none; }   /* non è un riquadro di messaggi */
+  /* il codice fiscale controllato mentre si scrive: una riga sotto il campo, non un riquadro di messaggi */
+  .esito-cf { color: var(--v-testo-tenue); }
+  .esito-cf.avviso { margin-bottom: 0; padding: 0; border: 0; background: none; }
+  .esito-cf:is(.ok, .avviso) { color: var(--v-ok-testo); }
+  .esito-cf.errore { color: var(--v-rosso); }
+  .esito-cf .avviso-cf { color: var(--v-avviso-testo); }
+  .esito-cf.calcolato { color: var(--v-primario-testo); }
   .campo p.aiuto, .titolo-sezione p.aiuto {
     margin: 5px 0 0; font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
 
@@ -163,6 +176,8 @@
     border: 0; border-radius: var(--v-raggio-2); color: var(--v-testo); font-size: var(--v-car-n); }
   .suggerimenti button span, .suggerimenti .nessuno { color: var(--v-testo-tenue); }
   .suggerimenti button:is(.attiva, :hover) { background: var(--v-primario-tinta); }
+  .gruppo-comandi .tendina a:is(:hover, :focus) small, .suggerimenti button:is(.attiva, :hover) span {
+    color: var(--v-testo-medio); }
   .v-cerca .risultati-rapidi {
     right: -1px; top: calc(100% + 6px); box-sizing: border-box; width: calc(100% + 2px); min-width: 300px;
     padding: var(--v-spazio-3); }
@@ -258,6 +273,9 @@
   /* testi piccoli */
   .nota-riga { font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
   p.vuoto, .pagina p.nota, .senza, .stato-invio-annullato { color: var(--v-testo-tenue); }
+  /* nell'animata «Nessun…» ha la sua icona: su due righe il testo sta accanto, non sotto */
+  p.vuoto.con-icona { position: relative; padding: 6px 0 6px 44px; line-height: var(--v-int-n); }
+  p.vuoto.con-icona > .icona-animata { position: absolute; left: 0; top: 0; margin: 0; }
   :is(.stato-invio-da_inviare, .stato-invio-in_corso), .stato-tariffario-scollegato .segno-tariffario {
     color: var(--v-avviso-testo); }
 
@@ -314,6 +332,18 @@
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); color: var(--v-testo-tenue); }
   ul.numeri.grandi b { font-size: 28px; line-height: 34px; }
   ul.numeri li.allarme, ul.numeri li.allarme b { color: var(--v-rosso); }
+
+  /* ================================================================ quello che si apre */
+  /* la freccia prima del testo, che gira quando è aperto (Da confermare, Cose da fare e il mese degli ambulatori hanno la loro) */
+  :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
+    .formato-dove) > summary {
+    position: relative; padding: 0 0 0 26px; cursor: pointer; list-style: none; font-weight: var(--v-peso-forte); }
+  :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
+    .formato-dove) > summary::before {
+    content: ''; position: absolute; left: 0; top: calc(50% - 8px); width: 16px; height: 16px;
+    background: var(--v-freccia) center / 16px no-repeat; transform: rotate(-90deg); }
+  :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
+    .formato-dove)[open] > summary::before { transform: none; }
 }
 
 @media screen and (min-width: 1440px) { :root { --v-margine: 36px; } }
@@ -1955,7 +1985,6 @@
   .pagina form.modulo-carica label, .pagina-struttura-dove .spiega-modulo {
     font-size: var(--v-car-m); line-height: var(--v-int-m); color: var(--v-testo-medio); }
   .carica-dove p.aiuto, .conferma-dove .aiuto { font-size: var(--v-car-s); color: var(--v-testo-tenue); }
-  .formato-dove summary { padding: 0; }
   :is(.formato-dove, .pagina-anteprima-dove > .avviso) ul {
     margin: var(--v-spazio-4) 0 0; font-size: var(--v-car-n); }
   .pagina-struttura-dove h1 .sede-elenco { display: flex; gap: 10px; }
@@ -1988,17 +2017,9 @@
     [data-pagina^="accessi."]) .riquadro > :is(p, ol, ul):last-child { margin-bottom: 0; }
   :is([data-pagina^="aggiornamenti."], [data-pagina^="accessi."]) .campo + .nota-riga { margin: -8px 0 14px; }
   .pagina #tutto-a-posto { background: var(--v-ok-fondo); border-color: transparent; color: var(--v-ok-testo); }
-  /* quello che si apre: la freccia prima del testo, che gira quando è aperto */
-  :is([data-pagina^="invii."], [data-pagina^="accessi."], .versione-precedente) summary {
-    position: relative; padding-left: 26px; cursor: pointer; list-style: none; font-weight: var(--v-peso-forte); }
   :is([data-pagina^="invii."], [data-pagina^="accessi."]) summary:has(> b) {
     font-weight: var(--v-peso-normale); }
   :is([data-pagina^="invii."], [data-pagina^="accessi."]) summary b { font-weight: var(--v-peso-forte); }
-  :is([data-pagina^="invii."], [data-pagina^="accessi."], .versione-precedente) summary::before {
-    content: ''; position: absolute; left: 0; top: calc(50% - 8px); width: 16px; height: 16px;
-    background: var(--v-freccia) center / 16px no-repeat; transform: rotate(-90deg); }
-  :is([data-pagina^="invii."] details, [data-pagina^="accessi."] details, .versione-precedente)[open] >
-    summary::before { transform: none; }
 
   /* ---------------------------------------------------------------- anagrafiche e le loro schede */
   [data-pagina="anagrafiche.elenco"] h1 small.sotto-titolo {

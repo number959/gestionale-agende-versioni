@@ -674,6 +674,9 @@ def pr_pagine():
     for u in ('/pazienti/999999', '/indirizzo-che-non-esiste'):
         r = C.get(u)
         assert r.status_code == 404 and 'Pagina non trovata' in r.get_data(as_text=True), u
+    # un indirizzo che accetta solo un modulo, aperto a mano: la stessa pagina e non quella inglese del server
+    r = C.get('/pazienti/%d/documenti' % P_DANGELO)
+    assert r.status_code == 405 and 'Pagina non trovata' in r.get_data(as_text=True), r.status_code
 
 
 prova('ricerca senza maiuscole, accenti, apostrofi; telefoni; email; CF', pr_ricerca)

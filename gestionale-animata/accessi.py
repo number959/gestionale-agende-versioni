@@ -61,6 +61,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import menu
 import agganci
+from comune import STILE_PAGINA_SOLA
 
 bp = Blueprint('accessi', __name__)
 registro = logging.getLogger('gestionale.accessi')
@@ -1165,8 +1166,8 @@ LINGUETTA = menu.registra_linguetta('configura', 'accessi.pagina', 'Aree e acces
                                     sotto='chi può aprire il programma dagli altri PC, e quali parti',
                                     condizione=sul_pc_principale, modulo='nucleo')
 PAGINA_NO = '''<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ titolo }}</title><link rel="stylesheet" href="/static/stile.css"><link rel="icon" type="image/png" href="/static/icona.png"></head><body>
-<main class="pagina" style="max-width:40em;margin:4em auto"><h1>{{ titolo }}</h1><p>{{ motivo }}</p>
+<title>{{ titolo }}</title><link rel="icon" type="image/png" href="/static/icona.png">''' + STILE_PAGINA_SOLA + '''</head><body>
+<main><h1>{{ titolo }}</h1><p>{{ motivo }}</p>
 {% if sistema %}<p>Aggiornamenti, copie di sicurezza, impostazioni, controllo del programma e la scelta degli accessi si
 fanno solo dal PC della segreteria, anche per chi dagli altri PC ha tutte le parti.</p>
 {% else %}<p>{% if utente %}Si è entrati come <b>{{ utente }}</b>. {% endif %}Quali parti del programma si aprono dagli
@@ -1178,8 +1179,7 @@ questa parte, chiedere a lei.</p>{% endif %}
 
 
 PAGINA_ATTESA = ('<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Troppi tentativi</title>'
-                 '<link rel="stylesheet" href="/static/stile.css"></head><body><main class="pagina" style="max-width:40em;'
-                 'margin:4em auto"><h1>Troppi tentativi</h1><p>Troppi tentativi sbagliati da questo PC: riprovare fra %d '
+                 + STILE_PAGINA_SOLA + '</head><body><main><h1>Troppi tentativi</h1><p>Troppi tentativi sbagliati da questo PC: riprovare fra %d '
                  'minut%s. Se serve prima, chiedere a chi usa il PC della segreteria di sbloccarlo (<i>' +
                  PERCORSO_PAGINA + '</i>).</p><p><a class="bottone" href="/accesso">Torna all\'accesso</a></p></main></body></html>')
 

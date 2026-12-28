@@ -530,6 +530,11 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
    e la barra diventava alta 118 px (una riga vuota tolta all'agenda); il percorso va a capo dentro il suo spazio */
 @media screen and (min-width: 600px) {
   .v-barra { flex-wrap: nowrap; }
+  /* il percorso resta su una riga: se il posto è poco si stringe la ricerca, poi il nome della struttura con i puntini */
+  .v-percorso { flex-wrap: nowrap; overflow: hidden; }
+  .v-percorso span { flex: none; white-space: nowrap; }
+  .v-percorso span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .v-cerca { flex-shrink: 1000; min-width: 172px; }
 }
 
 /* finestra bassa (1366×657, il PC della segreteria): voci un poco più basse, così si vedono tutte senza scorrere */
@@ -684,8 +689,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
    title (scritto per intero, a 1366 px il percorso andava a capo). Un nome lungo si accorcia con i puntini. Fuori dalla
    barra (nessuna pagina oggi) resta la riga intera. Con questa riga la barra resta alta 62 px anche fra 1024 e 1366 px
    (revisione dell'unione: a 1280 e a 1200 il percorso andava su due righe e la barra passava a 66): la ricerca più stretta
-   (240 px, almeno 160), il nome al più 9em, e il percorso su una riga, dove si accorcia con i puntini solo il nome della
-   struttura. Senza ricerca (accessi.ricerca_utile) la riga va a destra, dove sarebbe stata la ricerca. */
+   (240 px, almeno 160), il nome al più 9em, e il percorso su una riga come sul PC. Senza ricerca (accessi.ricerca_utile) la riga va a destra, dove sarebbe stata la ricerca. */
 .v-utente-rete {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-3) var(--v-spazio-4);
   margin: 0; font-size: var(--v-car-m); line-height: var(--v-int-m);
@@ -703,7 +707,4 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 .v-barra:not(:has(.v-cerca)) .v-utente-rete { margin-left: auto; }
 @media screen and (min-width: 600px) {
   .v-barra:has(.v-utente-rete) .v-cerca { flex: 0 1 240px; min-width: 160px; }
-  .v-barra:has(.v-utente-rete) .v-percorso { flex-wrap: nowrap; }
-  .v-barra:has(.v-utente-rete) .v-percorso span { flex: none; white-space: nowrap; }
-  .v-barra:has(.v-utente-rete) .v-percorso span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }

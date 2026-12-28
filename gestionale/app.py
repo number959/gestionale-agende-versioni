@@ -40,8 +40,8 @@ from modelli import (crea_sessione, aggiorna_database, VERSIONE_SCHEMA, percorso
                      METODI_PAGAMENTO, PROVENIENZE, leggi_impostazione, importo_in_testo,
                      DEGENZE, ETICHETTA_DEGENZA, MASSIMO_NOTTI, MASSIMO_IMPORTO)
 import servizi
-from comune import (MASSIMO_ID, PRIMA, ULTIMA, VERSIONE, data_da, destinazione_sicura, intero, scarica_excel, struttura_scelta,
-                    senza_risposta, testo_pulito)
+from comune import (MASSIMO_ID, PRIMA, STILE_PAGINA_SOLA, ULTIMA, VERSIONE, data_da, destinazione_sicura, intero,
+                    scarica_excel, struttura_scelta, senza_risposta, testo_pulito)
 data_da_stringa = data_da              # il nome di sempre, nel resto del file
 import anagrafiche
 import pazienti
@@ -205,23 +205,23 @@ def salute():
     return r
 
 
-# senza modelli né fogli: deve aprirsi anche quando il programma ha un guasto. I colori sono quelli della veste (1.13)
+# senza modelli né fogli: deve aprirsi anche quando il programma ha un guasto
 PAGINA_ERRORE = '''<!doctype html><html lang="it"><head><meta charset="utf-8"><title>%(titolo)s</title>
-<style>body{font:14px/1.55 Inter,Segoe UI,Arial,sans-serif;margin:0;padding:4em 1em;color:#12244a;background:#f3f6fa}
-main{max-width:40em;margin:auto;padding:1.5em 2em;background:#fff;border:1px solid #e3e9f4;border-radius:16px}
-h1{font:500 1.7em Manrope,Inter,Segoe UI,sans-serif;margin:0}a{color:#154381}</style></head><body><main>
+''' + STILE_PAGINA_SOLA + '''</head><body><main>
 <h1>%(titolo)s</h1>
 %(testo)s
 <p><a href="/">Torna alla pagina Oggi</a></p></main></body></html>'''
 
 
 @app.errorhandler(404)
-def non_trovata(_):
-    """Al posto della pagina inglese del server: un indirizzo che non c'è, o una scheda eliminata (gli abort(404))."""
+@app.errorhandler(405)
+def non_trovata(e):
+    """Al posto della pagina inglese del server: un indirizzo che non c'è (o che è solo di un modulo, 405), o una scheda
+    eliminata (gli abort(404))."""
     return Response(PAGINA_ERRORE % {
         'titolo': 'Pagina non trovata',
         'testo': '<p>Questo indirizzo non c\'è, oppure quello che si cercava è stato eliminato.</p>',
-    }, status=404, mimetype='text/html')
+    }, status=e.code, mimetype='text/html')
 
 
 @app.errorhandler(500)

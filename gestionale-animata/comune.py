@@ -34,6 +34,14 @@ ULTIMA = date(2100, 12, 31)
 # che coincidano), mostrata in Aiuto per sapere cosa e' installato
 VERSIONE = '1.12.11'
 
+# l'aspetto delle pagine che stanno da sole, senza modelli né fogli (un errore, un rifiuto dagli altri PC): si aprono
+# anche con un guasto o prima di leggere il database. I colori sono quelli della veste (1.13)
+STILE_PAGINA_SOLA = '''<style>body{font:14px/1.55 Inter,Segoe UI,Arial,sans-serif;margin:0;padding:4em 1em;color:#12244a;background:#f3f6fa}
+main{max-width:40em;margin:auto;padding:1.5em 2em;background:#fff;border:1px solid #e3e9f4;border-radius:16px}
+h1{font:500 1.7em Manrope,Inter,Segoe UI,sans-serif;margin:0}a{color:#154381}
+.bottone{display:inline-block;margin-right:8px;padding:9px 14px;font:600 14px/20px Inter,Segoe UI,Arial,sans-serif;color:#12244a;
+background:#fff;border:1px solid #e3e9f4;border-radius:10px;text-decoration:none;cursor:pointer}</style>'''
+
 # nella griglia il colore e' il modo piu' rapido per distinguerli
 PALETTE = ['#154381', '#5B7F3E', '#A8582B', '#6B4E9B', '#B3261E',
            '#0F7C8C', '#8A6D1F', '#4A5560', '#C2185B', '#2E7D32']
