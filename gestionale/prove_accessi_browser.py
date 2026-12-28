@@ -171,7 +171,7 @@ with sync_playwright() as p:
     # le pagine sono tutte su questo PC: nessun proxy, anche per l'indirizzo della rete
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None, args=['--no-proxy-server'])
     ctx = br.new_context(viewport={'width': 1366, 'height': 900}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     pg = ctx.new_page()
     domande = prepara_domande(pg)            # subito: ogni domanda del browser passa da qui

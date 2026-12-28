@@ -832,7 +832,7 @@ def sezione(nome, fai, *argomenti):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx = br.new_context(viewport={'width': 1366, 'height': 900}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
     pg = ctx.new_page()
     pg.set_default_timeout(10000)            # un pezzo che manca fa cadere la prova presto, non dopo 30 secondi
     pg.set_default_navigation_timeout(30000)

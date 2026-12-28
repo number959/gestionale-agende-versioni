@@ -35,7 +35,7 @@ def ok(n, c, d=''):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx = br.new_context(viewport={'width': 1366, 'height': 800}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     pg = ctx.new_page()
     domande = prepara_domande(pg)            # subito: ogni domanda del browser passa da qui (nessuna e' attesa)

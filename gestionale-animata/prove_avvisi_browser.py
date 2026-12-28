@@ -58,7 +58,7 @@ def ok(n, c, d=''):
     print(('OK ' if c else 'KO ') + n, '' if c else d)
 
 
-NUOVA = "try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}"
+NUOVA = "try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}"
 SOTTO_IL_MOUSE = "(e) => e.matches(':hover')"
 # il colore di sfondo del numero e quello di un gettone, letti dal browser (rgb)
 SFONDO = "(e) => getComputedStyle(e).backgroundColor"

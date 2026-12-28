@@ -244,7 +244,7 @@ def principale():
                                env=dict(os.environ, LANG='it_IT.UTF-8', LANGUAGE='it'))
         ctx = br.new_context(viewport={'width': L, 'height': H}, locale='it-IT', timezone_id='Europe/Rome')
         # niente inviti della guida, tema chiaro; le animazioni restano come le vede la segreteria
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                             "localStorage.setItem('gestionale-tema','chiaro'); } catch (e) {}")
         pg = ctx.new_page()
         valori = segnaposto()

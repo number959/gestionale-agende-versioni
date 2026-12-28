@@ -13,6 +13,25 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.13', [
+        dict(titolo='La grafica nuova',
+             testo='Il programma ha un aspetto nuovo: colori più chiari, scritte più leggibili, schede e bottoni più '
+                   'grandi, anche con lo sfondo scuro. Le pagine fanno quello che facevano prima, con le stesse parole e '
+                   'gli stessi tasti, e i fogli da stampare non cambiano.',
+             guida='aspetto'),
+        dict(titolo='Il menu a sinistra',
+             testo='Il menu non è più in alto: sta a sinistra, sempre in vista. In cima Oggi, Agenda e Sala, poi '
+                   'Pazienti, Turni, Ambulatori, Dove si fa, Segreteria, Cassa e Statistiche; in fondo Aiuto e Configura. '
+                   'Le pagine della stessa parte sono linguette in cima alla pagina: per esempio Giorno, Settimana, Mese '
+                   'ed Elenco sono dentro Agenda.',
+             guida='come-e-fatto'),
+        dict(titolo='Avvisi, messaggi e domande',
+             testo='Le notifiche non compaiono più in basso, sopra la griglia: stanno nella campanella in alto a destra, '
+                   'che dice quante sono. I messaggi come «Appuntamento salvato» compaiono in basso e se ne vanno da soli. '
+                   'Prima di eliminare, togliere o annullare qualcosa, la domanda compare al centro della pagina e il '
+                   'bottone dice quello che sta per succedere: «Elimina», oppure «No, torna indietro».',
+             guida='cose-da-fare'),
+    ]),
     ('1.12.11', [
         dict(titolo='I numeri del gruppo anche sul telefono',
              testo='In Configura → Cruscotto online si può accendere una pagina da aprire con il telefono, anche fuori '

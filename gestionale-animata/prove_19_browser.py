@@ -52,7 +52,7 @@ def dentro_la_finestra(scheda, barra, finestra):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx = br.new_context(viewport={'width': 1366, 'height': 768}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=B)
     # WhatsApp non si apre davvero: una pagina finta al posto di wa.me
@@ -299,7 +299,7 @@ with sync_playwright() as p:
 
     # ------------------------------------------------ schermo stretto e tema scuro
     piccolo = br.new_context(viewport={'width': 390, 'height': 844}, locale='it-IT')
-    piccolo.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    piccolo.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                             "localStorage.setItem('gestionale-tema', 'scuro'); } catch (e) {}")
     q = piccolo.new_page()
     domande_q = prepara_domande(q)

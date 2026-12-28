@@ -14,7 +14,7 @@ def ok(n,c,d=''): esiti.append(bool(c)); print(('OK ' if c else 'KO ')+n, '' if 
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx=br.new_context(viewport={'width':1366,'height':820})
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste','{\"*\":1}'); } catch (e) {}"); pg=ctx.new_page(); err=[]; richieste=[]
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste','{\"*\":1}'); } catch (e) {}"); pg=ctx.new_page(); err=[]; richieste=[]
     pg.on('pageerror', lambda e: err.append(str(e))); pg.on('console', lambda m: err.append(m.text) if m.type=='error' else None)
     pg.on('request', lambda r: richieste.append(r.url))
     # pagina senza pagine vuote: il lettore non si carica

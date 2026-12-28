@@ -252,15 +252,18 @@
     corpo.appendChild(box);
   };
   if (!document.querySelector('nav.menu')) { return; }
-  if (pagina === 'cruscotto.oggi' && !leggi('guida-benvenuto')) {
-    invito('Prima volta qui? Un giro di un minuto mostra dove sono le cose.', 'Fai il giro', function () {
-      scrivi('guida-benvenuto', 1);
-      avviaGuida('come-e-fatto');
-    }, function () { scrivi('guida-benvenuto', 1); });
+  // 2 dalla 1.13 (menu a sinistra, campanella): chi aveva visto il giro di prima, 1, se lo vede proporre ancora una volta
+  var giro = leggi('guida-benvenuto');
+  if (pagina === 'cruscotto.oggi' && giro !== 2) {
+    invito((giro ? 'Il programma ha un aspetto nuovo.' : 'Prima volta qui?') + ' Un giro di un minuto mostra dove sono le cose.',
+           'Fai il giro', function () {
+             scrivi('guida-benvenuto', 2);
+             avviaGuida('come-e-fatto');
+           }, function () { scrivi('guida-benvenuto', 2); });
     return;
   }
   var viste = leggi('guida-viste') || {};
-  if (disponibili.length && !viste[pagina] && !viste['*'] && leggi('guida-benvenuto')) {
+  if (disponibili.length && !viste[pagina] && !viste['*'] && giro) {
     invito('Prima volta su questa pagina?', 'Mostrami come funziona', scegli, function () {
       var v = leggi('guida-viste') || {}; v[pagina] = 1; scrivi('guida-viste', v);
     });

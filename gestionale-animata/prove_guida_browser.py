@@ -45,6 +45,12 @@ with sync_playwright() as p:
     ok('Esc chiude', pg.locator('.giro-fumetto').count() == 0 and not pg.evaluate("document.body.classList.contains('giro-in-corso')"))
     pg.reload(); pg.wait_for_timeout(500)
     ok('l\'invito non ricompare', pg.locator('.giro-invito').count() == 0)
+    # chi aveva visto il giro prima della 1.13 (1) trova il menu in un altro posto: l'invito torna una volta sola
+    pg.evaluate("localStorage.setItem('guida-benvenuto', '1')"); pg.reload(); pg.wait_for_timeout(500)
+    testo = ' / '.join(pg.locator('.giro-invito').all_text_contents())
+    ok('dopo l\'aggiornamento alla 1.13 il giro si propone di nuovo', 'aspetto nuovo' in testo, testo)
+    pg.click('.giro-invito .giro-no'); pg.reload(); pg.wait_for_timeout(500)
+    ok('... e una volta sola', pg.locator('.giro-invito').count() == 0)
     # durante il giro le frecce non cambiano giorno nella griglia
     u = B + '/giorno/%s?struttura=1' % oggi
     pg.goto(u + '&guida=griglia'); pg.wait_for_timeout(1000)

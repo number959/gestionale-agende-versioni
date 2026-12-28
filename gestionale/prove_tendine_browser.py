@@ -415,7 +415,7 @@ def invito_e_messaggi(br, larghezza, altezza, gemelli=False):
     Gemello: l'invito al suo posto di prima copre i messaggi."""
     dove = '%dx%d, invito della guida' % (larghezza, altezza)
     ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.removeItem('guida-viste'); } catch (e) {}")
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.removeItem('guida-viste'); } catch (e) {}")
     pg = ctx.new_page()
     domande.append(prepara_domande(pg))
     pg.on('pageerror', lambda e: errori.append(str(e)))
@@ -536,7 +536,7 @@ with sync_playwright() as p:
     domande = []
     for larghezza, altezza in ((1366, 657), (1920, 969)):
         ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
         pg = ctx.new_page()
         domande.append(prepara_domande(pg))       # ogni domanda del browser passa da qui: nessuna è attesa
@@ -659,7 +659,7 @@ with sync_playwright() as p:
     # ---------------------------------------------- la tendina della Sala e dei Posti letto a 1280 e 1024 (28/11)
     for larghezza in (1280, 1024):
         ctx = br.new_context(viewport={'width': larghezza, 'height': 657})
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
         pg = ctx.new_page()
         domande.append(prepara_domande(pg))
@@ -711,7 +711,7 @@ with sync_playwright() as p:
 
     # ---------------------------------------------- la pagina spostata di lato (unione con la 1.12.11, 28/12)
     ctx = br.new_context(viewport={'width': 683, 'height': 657})
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                         "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
     pg = ctx.new_page()
     domande.append(prepara_domande(pg))
@@ -742,7 +742,7 @@ with sync_playwright() as p:
     for larghezza, altezza in ((1366, 657), (1024, 657), (683, 657)):
         for tema in ('chiaro', 'scuro'):
             ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
-            ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+            ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                                 "localStorage.setItem('guida-viste', '{\"*\":1}'); "
                                 "localStorage.setItem('gestionale-tema', '%s'); } catch (e) {}" % tema)
             pg = ctx.new_page()
@@ -771,7 +771,7 @@ with sync_playwright() as p:
     # ---------------------------------------------- gli errori di un modulo e l'invito della guida, con i messaggi in basso
     for larghezza, altezza in ((1366, 657), (1024, 657), (683, 657)):
         ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
         pg = ctx.new_page()
         domande.append(prepara_domande(pg))
@@ -783,7 +783,7 @@ with sync_playwright() as p:
     # ---------------------------------------------- la cornice a 1024 e 683 (menu a sole icone), tasti, stampa
     for larghezza, altezza in ((1024, 657), (683, 657)):
         ctx = br.new_context(viewport={'width': larghezza, 'height': altezza})
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
         pg = ctx.new_page()
         domande.append(prepara_domande(pg))
@@ -802,7 +802,7 @@ with sync_playwright() as p:
     # ---------------------------------------------- il riquadro dei tasti rapidi al centro (revisione dell'unione, 29/11)
     for larghezza in (1366, 1024, 683):
         ctx = br.new_context(viewport={'width': larghezza, 'height': 657})
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
         pg = ctx.new_page()
         domande.append(prepara_domande(pg))
@@ -817,7 +817,7 @@ with sync_playwright() as p:
         ctx.close()
 
     ctx = br.new_context(viewport={'width': 1366, 'height': 657})
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                         "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
     pg = ctx.new_page()
     domande.append(prepara_domande(pg))

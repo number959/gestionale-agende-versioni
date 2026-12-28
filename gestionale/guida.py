@@ -56,8 +56,8 @@ ARTICOLI = [
                'Questo giro mostra dove sono le cose; si chiude quando si vuole con Esc o con la ×.'),
              P('Oggi', 'Chi aspettare adesso e nelle prossime due ore, con il pulsante Arrivato; sotto, interventi, '
                'cose da fare, telefonate e cassa.', '[data-guida="menu-oggi"]'),
-             P('Il giorno', 'La griglia del giorno: una colonna per stanza, una riga per fascia oraria. È da qui che si prenota.',
-               '[data-guida="menu-giorno"]'),
+             P('Agenda', 'La griglia del giorno: una colonna per stanza, una riga per fascia oraria. È da qui che si prenota. '
+               'Settimana, mese ed elenco sono le linguette in cima alla pagina.', '[data-guida="menu-giorno"]'),
              P('Pazienti', 'L\'anagrafica: cercare, aprire la scheda, vedere gli appuntamenti e i documenti di un paziente.',
                '[data-guida="menu-pazienti"]'),
              P('Turni', 'I turni del personale (medici, infermieri, OSS e gli altri) nel mese, nella settimana e nel '
@@ -65,7 +65,7 @@ ARTICOLI = [
              P('Dove si fa', 'In quale struttura del gruppo si fa una prestazione: si scrive la prestazione e si vedono le '
                'strutture, i loro recapiti e il messaggio pronto per il paziente.', '[data-guida="menu-dove"]'),
              P('Segreteria', 'Il lavoro di tutti i giorni oltre a prenotare: conferme, da confermare, chiusura della '
-               'giornata, cose da fare, lista d\'attesa. Il numero arancione dice quante prenotazioni sono in sospeso.',
+               'giornata, cose da fare, lista d\'attesa. Il numero accanto dice quante prenotazioni sono in sospeso.',
                '[data-guida="menu-segreteria"]'),
              P('Cerca', 'Scrivere qui (o premere il tasto /) un cognome, un telefono, un giorno come "domani" o "24/9", '
                'oppure una prestazione per sapere dove si fa.', '[data-guida="menu-cerca"]'),
@@ -139,11 +139,11 @@ ARTICOLI = [
                '[data-guida="appuntamento-salva"]'),
          ]),
     dict(slug='mese', gruppo='Tutti i giorni', titolo='Il mese: chi c\'è e la sala operatoria',
-         in_breve='Menu Mese: giorno per giorno appuntamenti, posti liberi, medici e interventi in sala.',
+         in_breve='Agenda → Mese: giorno per giorno appuntamenti, posti liberi, medici e interventi in sala.',
          endpoint='viste.mese', apri=('viste.mese', {'aaaamm': 'MESE'}), foto='/mese/{mese}?struttura=1',
          passi=[
-             P('Apri il mese', 'Menu Mese: il mese del giorno che si sta guardando; le frecce cambiano mese.',
-               '[data-guida="menu-mese"]'),
+             P('Apri il mese', 'Dentro Agenda, la linguetta Mese: il mese del giorno che si sta guardando; le frecce '
+               'cambiano mese.', '[data-guida="menu-mese"]'),
              P('Ogni giorno', 'Quanti appuntamenti, quante fasce sono ancora libere e chi è di turno. Clic sul giorno per '
                'aprire la sua griglia.', '[data-guida="mese-giorno"]'),
              P('Sala operatoria', 'Gli interventi del giorno con i chirurghi. "Sala libera" dice chi opera di solito in '
@@ -155,7 +155,7 @@ ARTICOLI = [
          in_breve='La casella Cerca in alto trova pazienti, medici e giorni, da qualsiasi pagina.',
          endpoint='pazienti.elenco', apri=('pazienti.elenco', {}), foto='/pazienti?q=sepe',
          passi=[
-             P('Da ogni pagina', 'Tasto / oppure clic sulla casella Cerca nel menu. Si scrive un cognome, un numero di '
+             P('Da ogni pagina', 'Tasto / oppure clic sulla casella Cerca in alto. Si scrive un cognome, un numero di '
                'telefono, un medico o un giorno ("domani", "lunedì", "24/9").', '[data-guida="menu-cerca"]'),
              P('La pagina Pazienti', 'Per cercare con più calma, vedere gli ultimi inseriti o aggiungere un paziente senza '
                'prenotare.', '[data-guida="pazienti-cerca"]'),
@@ -245,11 +245,11 @@ ARTICOLI = [
          in_breve='A fine giornata: chi è arrivato e chi no, in un colpo solo.',
          endpoint='segreteria.chiusura', apri=('segreteria.chiusura', {'iso': 'OGGI'}), foto='/chiusura/{martedi}',
          passi=[
-             P('Apri la chiusura', 'Menu Segreteria → Chiusura della giornata. Dopo le 18 arriva anche una notifica.'),
+             P('Apri la chiusura', 'Menu Segreteria → Chiusura della giornata. Dopo le 18 lo ricorda anche la campanella.'),
              P('Seleziona e segna', 'Si spuntano i pazienti e si preme Segna i selezionati come arrivati (o come non '
                'presentati).', '[data-guida="chiusura-arrivati"]'),
              P('Da incassare', 'Sotto, chi è arrivato con un importo e non ha ancora pagato.'),
-             P('Giorni indietro', 'Se qualche giornata passata è rimasta aperta, è elencata in fondo e fra le notifiche.'),
+             P('Giorni indietro', 'Se qualche giornata passata è rimasta aperta, è elencata in fondo e fra gli avvisi della campanella.'),
          ]),
     dict(slug='da-confermare', gruppo='Tutti i giorni', titolo='Prenotazioni in sospeso (Da confermare)',
          in_breve='Quando manca la stanza o il paziente deve richiamare: un appunto che poi diventa appuntamento.',
@@ -273,14 +273,14 @@ ARTICOLI = [
                'bene, dal più vecchio.'),
              P('Prima disponibilità', 'Da ogni riga si cerca il primo posto libero di quel medico.'),
          ]),
-    dict(slug='cose-da-fare', gruppo='Tutti i giorni', titolo='Cose da fare e notifiche',
-         in_breve='Promemoria per la segreteria: richiamare, sollecitare un referto. Arrivano come notifica.',
+    dict(slug='cose-da-fare', gruppo='Tutti i giorni', titolo='Cose da fare e avvisi',
+         in_breve='Promemoria per la segreteria: richiamare, sollecitare un referto. Arrivano fra gli avvisi della campanella.',
          endpoint='segreteria.cose_da_fare', apri=('segreteria.cose_da_fare', {}), foto='/cose-da-fare',
          passi=[
              P('Scrivi cosa', 'Cosa fare e per che giorno. Anche dalla scheda del paziente o dall\'appuntamento, con '
                '"Ricordami di…".', '[data-guida="cose-da-fare-nuova"]'),
-             P('Le notifiche', 'Nel giorno indicato compare una notifica in basso a destra, con Fatto e Domani. Si chiude con '
-               'la ×; ricompare solo se c\'è qualcosa di nuovo.'),
+             P('Gli avvisi', 'Nel giorno indicato compare un avviso nella campanella, in alto a destra, con Fatto e Domani. '
+               'Si chiude con la ×; ricompare solo se c\'è qualcosa di nuovo.', '#campanella'),
              P('Fatto', 'Fatto la toglie; Domani la rimanda di un giorno.', '[data-guida="cose-da-fare-fatto"]'),
          ]),
     # ---------------------------------------------------------- sala operatoria
@@ -444,7 +444,7 @@ ARTICOLI = [
              P('Spunta', 'Clic sulla casella: si salva subito, con data e ora. Il numero dice quante sono fatte.',
                '[data-guida="sala-checklist"]'),
              P('Nella griglia', 'Ogni intervento mostra quante voci mancano (3/5); passandoci sopra, quali.'),
-             P('Il giorno prima', 'Arriva una notifica con gli interventi di domani ancora da completare.'),
+             P('Il giorno prima', 'La campanella avvisa degli interventi di domani ancora da completare.'),
              P('Le voci', 'Si cambiano in Configura → Impostazioni → Checklist pre-operatoria.'),
          ]),
     dict(slug='lista-operatoria', gruppo='Sala operatoria', titolo='Lista operatoria e posti letto',
@@ -528,7 +528,7 @@ ARTICOLI = [
                '[data-guida="giorno-libera"]'),
              P('Gli appuntamenti', 'Il bordo colorato è il medico. Verde: arrivato; ✓: confermato. Clic per aprirlo.',
                '[data-guida="giorno-appuntamento"]'),
-             P('Interventi', 'Negli interventi il numero arancione è la checklist (3/5) e il riquadro viola la degenza.',
+             P('Interventi', 'Negli interventi il numero è la checklist (3/5, verde quando è completa) e accanto c\'è la degenza.',
                '[data-guida="giorno-segni-sala"]'),
              P('Sala operatoria', 'La riga in alto: quanti interventi, checklist da completare, letti della notte, chi è in '
                'sala e quanti interventi fa ciascun chirurgo quel giorno.',
@@ -654,7 +654,7 @@ ARTICOLI = [
                   'aggiornato. I dati restano.',
          endpoint='aggiornamenti.pagina', apri=('aggiornamenti.pagina', {}), foto='/aggiornamenti',
          passi=[
-             P('La notifica', 'Quando c\'è una versione nuova e il programma l\'ha già scaricata, compare un avviso in '
+             P('L\'avviso', 'Quando c\'è una versione nuova e il programma l\'ha già scaricata, compare un avviso in '
                'mezzo alla pagina: «Clicca qui per installare» la installa subito, «Più tardi» lo fa tornare dopo qualche '
                'ora. La pagina degli aggiornamenti è anche in Configura → Aggiornamenti.'),
              P('Il controllo automatico', 'In cima alla pagina: acceso vuol dire che il programma cerca da solo le versioni '
@@ -762,7 +762,7 @@ ARTICOLI += [
                'pomeriggio senza nessun medico, nei prossimi sette giorni. Si riempiono dalla pianificazione degli '
                'ambulatori.', '[data-guida="live-libere"]'),
              P('Modo schermo', 'Caratteri grandi e niente menu, per il secondo monitor o lo schermo della direzione: '
-               'si lascia aperta e si rinnova da sola. Su questa pagina le notifiche non compaiono sopra le stanze.',
+               'si lascia aperta e si rinnova da sola. Su questa pagina la campanella degli avvisi non c\'è.',
                '[data-guida="live-schermo"]'),
              P('Riepilogo del periodo', '«Riepilogo del periodo» apre i numeri di un giorno, una settimana o un mese, '
                'degli ambulatori o della sala operatoria, senza uscire dalla dashboard (anche nel modo schermo): si '

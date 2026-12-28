@@ -69,7 +69,7 @@ MISURE = """() => {
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     pg = ctx.new_page()
     domande = prepara_domande(pg)            # subito: ogni domanda del browser passa da qui (nessuna e' attesa)
@@ -178,7 +178,7 @@ with sync_playwright() as p:
 
     # tema scuro (un'altra finestra, con il tema scelto prima di aprire): l'ora delle fasce libere si legge
     ctx2 = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT')
-    ctx2.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx2.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                          "localStorage.setItem('gestionale-tema', 'scuro'); } catch (e) {}")
     pg2 = ctx2.new_page()
     domande2 = prepara_domande(pg2)

@@ -215,7 +215,7 @@ def confronta_fogli(porte, viste, uscita, per_tipo=PER_TIPO, tolleranza=0):
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
         ctx = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT', timezone_id='Europe/Rome')
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
                             "localStorage.setItem('gestionale-tema','chiaro'); } catch (e) {}")
         pagine = {lato: ctx.new_page() for lato in basi}
         for k, (nome, percorso) in enumerate(scelti, 1):

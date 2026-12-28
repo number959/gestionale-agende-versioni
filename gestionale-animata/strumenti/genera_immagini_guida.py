@@ -94,7 +94,7 @@ def principale():
         # in italiano, come sul PC dell'accettazione: date gg/mm/aaaa e ore a 24 ore
         ctx = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT', timezone_id='Europe/Rome')
         # niente inviti della guida e niente notifiche nelle foto
-        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                             "localStorage.setItem('gestionale-animazioni','spente'); localStorage.setItem('gestionale-tema','chiaro'); } catch (e) {}")
         pg = ctx.new_page()
         valori = segnaposto(pg)

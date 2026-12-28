@@ -82,7 +82,7 @@ SOLO_DOPO_UN_MODULO = {'segreteria.avvisa_spostati': 'Â«Sposta gli appuntamentiÂ
 # le voci e le linguette che non portano la struttura (come nel menu di prima: Pazienti, Configura e le sue pagine)
 SENZA_STRUTTURA = {'Pazienti', 'Configura', 'Anagrafiche', 'Strutture del gruppo', 'Email e WhatsApp',
                    'Importa da Excel', 'Impostazioni', 'Aggiornamenti'}
-PRIMA_VOLTA = ("try { localStorage.setItem('guida-benvenuto','1'); "
+PRIMA_VOLTA = ("try { localStorage.setItem('guida-benvenuto','2'); "
                "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
 
 

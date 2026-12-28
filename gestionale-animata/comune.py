@@ -32,7 +32,7 @@ ULTIMA = date(2100, 12, 31)
 # colori proposti ai medici nuovi, uno diverso per ciascuno finche' bastano:
 # la versione del programma: la stessa di installer.iss (una prova controlla
 # che coincidano), mostrata in Aiuto per sapere cosa e' installato
-VERSIONE = '1.12.11'
+VERSIONE = '1.13'
 
 # l'aspetto delle pagine che stanno da sole, senza modelli né fogli (un errore, un rifiuto dagli altri PC): si aprono
 # anche con un guasto o prima di leggere il database. I colori sono quelli della veste (1.13)

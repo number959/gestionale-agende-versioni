@@ -287,7 +287,7 @@ def coppie_guida_tendine(br, err):
     di prima arriva in fondo lo stesso."""
     from aiuti_browser import principale
     ctx = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: err.append(str(e)))
     domande = prepara_domande(pg)
@@ -408,7 +408,7 @@ def coppie_18_tariffari(br, err):
     from openpyxl import Workbook
     from aiuti_browser import principale
     ctx = br.new_context(viewport={'width': 1366, 'height': 768}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: err.append(str(e)))
     domande = prepara_domande(pg)
@@ -508,7 +508,7 @@ def coppie_altre(br, err):
     trova si conta e il giro di prima arriva in fondo lo stesso. Alla fine i dati di prova sono come prima."""
     import random
     ctx = br.new_context(viewport={'width': 1366, 'height': 768}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -626,7 +626,7 @@ def coppie_altre(br, err):
 
 def giro(br):
     ctx = br.new_context(viewport={'width': 1366, 'height': 820}, locale='it-IT')
-    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); localStorage.setItem('guida-viste', '{\"*\":1}'); "
                         "localStorage.setItem('gestionale-tema', 'chiaro'); } catch (e) {}")
     pg = ctx.new_page()
     err = []
