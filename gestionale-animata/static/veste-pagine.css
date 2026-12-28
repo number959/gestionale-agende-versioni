@@ -43,10 +43,13 @@
   body { background: var(--v-fondo); color: var(--v-testo); letter-spacing: var(--v-lettere); }
   .v-cornice .v-barra { padding: 16px var(--v-margine) 0; }
   .v-cornice .v-linguette-cornice { padding: 12px var(--v-margine) 0; }
-  /* le otto linguette di Configura su una riga anche a 1366 */
+  /* le otto linguette di Configura e le sette della Segreteria su una riga anche a 1366 e a 1280 */
   @media (min-width: 1200px) and (max-width: 1439px) {
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8),
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8) ~ .v-linguetta { padding: 0 10px; } }
+  @media (min-width: 1200px) and (max-width: 1311px) {
+    .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 7),
+    .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 7) ~ .v-linguetta { padding: 0 7px; } }
   /* chi entra da un altro PC: il nome per intero quando c'è posto; a mezza finestra su una riga sua */
   @media (min-width: 1300px), (max-width: 899px) { .v-barra .v-utente-rete b { max-width: 16em; } }
   @media (min-width: 600px) and (max-width: 899px) {

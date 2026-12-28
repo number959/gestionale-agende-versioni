@@ -39,7 +39,9 @@ i segreti (cruscotto_busta.py).
   solo dopo un invio riuscito, e nel registro senza la chiave; le chiavi
   cambiate; le richieste di invio che non si perdono; l'esito di un invio che
   vale solo per l'organizzazione e il permesso usati; i nomi sul cruscotto;
-  le richieste rifiutate; le notifiche.
+  le richieste rifiutate; le notifiche;
+- lo strumento che prova l'eseguibile di Windows
+  (strumenti/prova_cruscotto_installato.py), lanciato qui sui sorgenti.
 
 Il GitHub e' finto: HTTPS su 127.0.0.1, con un certificato fatto con openssl
 alla prima prova che lo usa (come in prove_16.py). Prima di ogni prova
@@ -1980,6 +1982,31 @@ def prova_notifiche():
     assert notifiche(ora(11, 31)) == [], notifiche(ora(11, 31))
 
 
+def prova_strumento_installato():
+    """strumenti/prova_cruscotto_installato.py si lancia sull'eseguibile di Windows: qui, sui sorgenti, si vede se la
+    pagina gli e' cambiata sotto. Deve cadere solo il controllo di DPAPI, che c'e' solo su Windows (e' il gemello)."""
+    if sys.platform == 'win32':
+        return 'saltata: su Windows si lancia sull\'eseguibile vero'
+    finti = tempfile.mkdtemp(dir=PROVVISORIA)
+    for nome, riga in (('Gestionale.exe', 'exec "%s" "%s" "$@"' % (sys.executable, os.path.join(CARTELLA, 'app.py'))),
+                       ('taskkill', 'kill -9 "$4"')):                       # taskkill /F /T /PID numero
+        with open(os.path.join(finti, nome), 'w', encoding='utf-8') as f:
+            f.write('#!/bin/sh\n%s\n' % riga)
+        os.chmod(os.path.join(finti, nome), 0o755)
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        porta = s.getsockname()[1]
+    # senza i proxy di questo PC, anche minuscoli: lo strumento da' al programma il suo, che non esiste
+    ambiente = {k: v for k, v in os.environ.items() if not k.lower().endswith('_proxy')}
+    ambiente.update(PATH=finti + os.pathsep + ambiente['PATH'], PORTA=str(porta), PYTHONIOENCODING='utf-8')
+    r = subprocess.run([sys.executable, os.path.join(CARTELLA, 'strumenti', 'prova_cruscotto_installato.py'),
+                        os.path.join(finti, 'Gestionale.exe')], env=ambiente, capture_output=True, encoding='utf-8')
+    cadute = [x[:80] for x in r.stdout.splitlines() if x.startswith('KO')]
+    assert len(cadute) == 1 and cadute[0].startswith('KO permesso e chiavi protetti da Windows'), \
+        (cadute, r.stdout[-300:], r.stderr[-600:])
+    assert r.stdout.endswith('\n24 controlli, 23 a posto\n'), r.stdout[-300:]
+
+
 def prova_lavoro():
     """L'ultima della raccolta: il filo resta acceso fino alla fine."""
     assert autoripara.NOMI_LAVORI['cruscotto'] == 'l\'invio dei numeri al cruscotto online'
@@ -2028,7 +2055,7 @@ if __name__ == '__main__':
               prova_configura_lucchetto, prova_configura_illeggibili, prova_mostra, prova_cambia,
               prova_due_chiavi_di_fila, prova_richiesta_non_persa, prova_esito_di_prima, prova_errori_di_prima,
               prova_copia_rimessa, prova_manda_adesso, prova_configura_togli, prova_salva_mentre_toglie, prova_vedi_e_nomi,
-              prova_altra_origine, prova_notifiche,
+              prova_altra_origine, prova_notifiche, prova_strumento_installato,
               prova_lavoro):                 # prova_lavoro per ultima
         prova(f)
     for e in esiti:

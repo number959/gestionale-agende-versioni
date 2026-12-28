@@ -165,7 +165,7 @@ def testo(h):
 
 
 def avvisi(h):
-    return ' '.join(testo(x) for x in re.findall(r'<div class="avviso[^"]*">(.*?)</div>', h, re.S))
+    return ' '.join(testo(x) for x in re.findall(r'<div class="avviso[^"]*"[^>]*>(.*?)</div>', h, re.S))
 
 
 def salva(**campi):

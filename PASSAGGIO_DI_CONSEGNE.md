@@ -1394,9 +1394,9 @@ le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/`
   2. *il suo secondo via*: per pubblicare la versione.
 
   Dagli altri PC della clinica (dalla 1.12.10) il cruscotto si guarda con il suo collegamento: le sue cinque rotte e le
-  notifiche `cruscotto-…` sono del Sistema (`accessi.CENSIMENTO`, `AREA_NOTIFICHE`), cioè solo sul PC principale. Darle
-  a chi ha la Cassa non basterebbe: i tre file dei numeri hanno la stessa rotta, e *Configura → Cruscotto online* mostra
-  il collegamento della Direzione.
+  notifiche `cruscotto-…` sono del Sistema (`accessi.CENSIMENTO` e, per le notifiche, `agganci.registra_notifiche` in
+  `cruscotto_invio.py`), cioè solo sul PC principale. Darle a chi ha la Cassa non basterebbe: i tre file dei numeri
+  hanno la stessa rotta, e *Configura → Cruscotto online* mostra il collegamento della Direzione.
 
   **Da dire a Giovanni prima di accendere:**
 
@@ -1424,26 +1424,23 @@ le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/`
   delle immagini del cruscotto si cambiano in una copia del suo database, con Centro Nord e Centro Sud. Quei nomi non si
   scrivono mai.
 
-- **Tre controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
+- **Due controlli nel browser che cadono anche senza il cruscotto** (14 dicembre 2026). Uguali senza il ramo del
   cruscotto, sul principale con la correzione della data di `prove_112.py` (b260faa), con un gestionale di prova appena
   avviato, nelle due cartelle. Sono difetti delle prove, non del programma:
   1. `prove_110_browser.py`, «agenda del medico: fasce da 15' il martedi»: la prova prende «il martedi di questa
      settimana» come `strumenti/demo.py` (`OGGI - (OGGI.weekday() - 1) % 7`), che di lunedì è il martedì della settimana
      prima. Dall'8 al 14 dicembre è l'8/12, festivo (Immacolata Concezione), e l'agenda di quel giorno non ha il turno
      con le fasce da 15';
-  2. sempre `prove_110_browser.py`, solo nell'animata, «"libero" accanto all'ora solo al passaggio del mouse»: dipende
-     da quante notifiche ha il gestionale di prova quel giorno. Il 14/12 sono quattro, in basso a destra (una è quella
-     dei posti letto di una notte dei prossimi giorni), e arrivano fino alla prima fascia libera della sala.
-     Nell'animata le notifiche entrano con un'animazione dopo che il mouse è già sulla fascia: il mouse finisce sopra
-     una notifica e «libero» non compare. Nella normale la prova passa;
-  3. `prove_112_browser.py`, «… in Ambulatorio 1 tutte le mattine» e «i pomeriggi di Ambulatorio 1 liberi»: la prova
+  2. `prove_112_browser.py`, «… in Ambulatorio 1 tutte le mattine» e «i pomeriggi di Ambulatorio 1 liberi»: la prova
      guarda la settimana prossima, e `strumenti/demo.py` chiude la struttura il 24 dicembre («Vigilia di Natale»).
      Dal 14 al 20 dicembre la settimana prossima è quella del 24: quel giorno la mattina è senza il medico dei dati di
      prova e il pomeriggio è «chiusa».
-  Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure, e niente notifiche sopra la griglia
-  prima del passaggio del mouse. Non sono state toccate in questo ramo. Cadono solo in certi giorni: il 25 dicembre sono
-  passate tutte, ma in giorni come quelli qui sopra cadranno ancora.
-  Nel gestionale di prova, nella matrice degli ambulatori del punto 3, il 25 e il 26/12 restano «libera» e non «chiusa»:
+  Vanno sistemate nelle prove: un martedì e una settimana senza festivi e chiusure. Cadono solo in certi giorni: il 25
+  dicembre sono passate tutte, ma in giorni come quelli qui sopra cadranno ancora.
+  Il terzo di allora non cade più: «"libero" accanto all'ora solo al passaggio del mouse» (`prove_110_browser.py`, solo
+  nell'animata) finiva sotto le notifiche in basso a destra. Dal 22/11 in `ccr-interfaccia` la prova le nasconde prima
+  di passare con il mouse (638c132, nelle due cartelle), e con l'unione del 28/12 la correzione è arrivata qui.
+  Nel gestionale di prova, nella matrice degli ambulatori del punto 2, il 25 e il 26/12 restano «libera» e non «chiusa»:
   «Chiusa nei giorni festivi» è spenta di base (`modelli.py:140`) e `strumenti/demo.py` chiude solo il 24. È la regola
   del principale, non un difetto.
 

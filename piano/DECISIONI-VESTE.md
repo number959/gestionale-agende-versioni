@@ -84,16 +84,16 @@ strumenti/cambiamenti_approvati.txt con il perché.
   prova e un gemello, e si scrivono nei LEGGIMI.
 - Pazienti/Statistiche (4): titolo diviso di Statistiche approvato; righe delle tabelle compatte (~40 px) per vedere quasi
   le righe di oggi; sotto 900 px una colonna; Paziente.dc.html superata da Paz2-Scheda.
-- Configura (9): testa approvata anche nelle pagine secondarie; «Tasti rapidi» resta un collegamento; la settima linguetta
+- Configura (9): testa approvata anche nelle pagine secondarie; «Tasti rapidi» resta un collegamento; l'ultima linguetta
   è «Aree e accessi», arrivata con l'unione dell'accesso dagli altri PC (22/11: registrata da accessi.py su una sezione
-  sua, solo sul PC principale; dalla rete il menu mostra solo le pagine dell'utente).
-  DA DECIDERE CON GIOVANNI (revisione dell'unione, 22/11): sul PC principale le 7 linguette di Configura stanno su una
-  riga a 1366 e 1280 px, ma a 1200 (menu intero) e a 1024 px (menu a icone) «Aree e accessi» va da sola sulla seconda
-  riga e le 7 pagine di Configura scendono di 38 px (le linguette alte 96 px invece di 58). Succede lo stesso alle 7
-  linguette della Segreteria («Elenco del giorno» sulla seconda riga). Accorciare la parola non basta: a 1024 px le
-  linguette hanno 916 px, e anche con «Accessi» (84 px invece di 129) restano su due righe; servirebbe anche meno spazio
-  fra le linguette, che cambierebbe tutte le aree. Le strade: lasciarle così fino alla tappa 9 (le linguette sotto l'h1,
-  con la testa nuova di Configura), oppure linguette più strette sotto i 1280 px per tutte le aree.
+  sua, solo sul PC principale; dalla rete il menu mostra solo le pagine dell'utente). Era la settima; dal 28/12 è
+  l'ottava, perché con la 1.12.11 è arrivata «Cruscotto online», dopo «Email e WhatsApp».
+  Le linguette su una riga (domanda del 22/11 per Giovanni, risolta il 28/12 nella rifinitura): sul PC principale le 8
+  linguette di Configura andavano su due righe sotto i 1396 px, quindi anche a 1366 e a 1280, e le pagine scendevano di
+  38 px; le 7 della Segreteria sotto i 1284. Dai 1200 px in su, con 8 linguette (o con 7 fino a 1311 px) c'è meno spazio
+  ai lati di ognuna (10 px, poi 7, invece di 14): le parole restano quelle e le altre aree non cambiano. Ora Configura
+  sta su una riga da 1264 px in su, la Segreteria da 1108. A 1200 e a 1024 px Configura resta su due righe, la
+  Segreteria solo a 1024.
 
 ## Barra in alto dagli altri PC (revisione dell'unione, 22/11)
 - Con la riga dell'utente (icona, nome, «La mia password», «Esci») la barra resta alta 62 px come sul PC fra 1024 e 1366

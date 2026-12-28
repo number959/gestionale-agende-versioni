@@ -12,7 +12,8 @@ e lo dicono (comune.NON_CAMBIATO). Qui, senza browser:
   finta un modello in una sottocartella e uno script si vedono);
 - l'elenco delle domande (ELENCO): ogni data-conferma dei modelli è una di queste, con il suo verbo del sì, e ognuna
   c'è; le due di Turni stanno in static/turni.js con chiedi(); ogni modello con una domanda ha la cornice, cioè la
-  finestra (gemello: una domanda tolta, una in più, un modello senza menu);
+  finestra (gemello: una domanda tolta, una in più, un modello senza menu); la tabella «Le domande, una per una» del
+  LEGGIMI le ha tutte, ognuna alla sua riga;
 - per ognuna delle 25 richieste che cancellano o cambiano dati (CASI), sui dati di prova di strumenti/demo.py: la
   pagina ha la finestra e la domanda con il testo di sempre; il modulo letto dalla pagina, mandato come lo manda il
   browser ma senza risposta=si, non cambia niente nel database (e nei file rovinati), e dice NON_CAMBIATO in rosso;
@@ -296,11 +297,27 @@ def confronta_elenco(testi, elenco=ELENCO):
     return problemi, trovate
 
 
+def tabella_del_leggimi():
+    with open(os.path.join(CARTELLA, 'LEGGIMI.md'), encoding='utf-8') as f:
+        return f.read().split('**Le domande, una per una**')[1].split('\n\n**')[0]
+
+
+def confronta_tabella(testi, tabella):
+    """I `modello.html:riga` che non tornano fra le domande dei modelli e la tabella (vuoto: tutto torna)."""
+    vere = {'%s:%d' % (nome, n) for nome, t in testi.items() for n, riga in enumerate(t.split('\n'), 1)
+            if 'data-conferma=' in riga and nome != '_domanda.html'}        # la finestra, che ne parla in un commento
+    return sorted(vere ^ set(re.findall(r'`(\w+\.html:\d+)`', tabella)))
+
+
 def p_elenco():
     """Ogni data-conferma dei modelli è una domanda dell'elenco, con il suo verbo; ognuna dell'elenco c'è; i modelli
-    con una domanda hanno la cornice, quindi la finestra; le due di Turni sono in turni.js, con chiedi()."""
+    con una domanda hanno la cornice, quindi la finestra; le due di Turni sono in turni.js, con chiedi(); la tabella del
+    LEGGIMI dice quante sono e a che riga sta ognuna."""
     problemi, trovate = confronta_elenco(modelli())
     assert not problemi, problemi
+    tabella = tabella_del_leggimi()
+    assert not confronta_tabella(modelli(), tabella), confronta_tabella(modelli(), tabella)
+    assert tabella.startswith(' (%d nei modelli, 2 in `turni.js`' % len(trovate)), tabella[:60]
     turni = open(os.path.join(CARTELLA, 'static', 'turni.js'), encoding='utf-8').read()
     for pezzo in DOMANDE_TURNI:
         assert pezzo in turni, pezzo
@@ -314,7 +331,8 @@ def p_elenco():
 
 
 def g_elenco():
-    """Il gemello: una domanda tolta, una in più, un verbo cambiato, una domanda in un modello senza menu si vedono."""
+    """Il gemello: una domanda tolta, una in più, un verbo cambiato, una domanda in un modello senza menu si vedono;
+    così una riga che manca nella tabella del LEGGIMI."""
     testi = modelli()
     senza = dict(testi, **{'serie.html': testi['serie.html'].replace(' data-conferma=', ' data-x=')})
     assert any('sparita' in p and 'serie.html' in p for p in confronta_elenco(senza)[0]), confronta_elenco(senza)[0]
@@ -324,6 +342,9 @@ def g_elenco():
     assert any('il sì dice' in p for p in confronta_elenco(verbo)[0])
     senza_menu = dict(testi, **{'modulo.html': '{% block menu %}{% endblock %}' + testi['modulo.html']})
     assert any('non ha la finestra' in p for p in confronta_elenco(senza_menu)[0])
+    tabella = tabella_del_leggimi()
+    una = re.search(r'`(\w+\.html:\d+)`', tabella).group(1)
+    assert confronta_tabella(testi, tabella.replace('`%s`' % una, '')) == [una], una
 
 
 # ---------------------------------------------------------------- i moduli letti dalla pagina, come li manda il browser

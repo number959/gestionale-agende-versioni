@@ -92,6 +92,11 @@ def dice(nome, parole, **campi):
     controlla(nome, parole in t, t[t.find('Cruscotto online'):])
 
 
+def qr(h):
+    """Il QR del collegamento nella pagina (gli altri <svg> sono le icone della cornice)."""
+    return re.search(r'aria-label="Il QR del collegamento"[^>]*>\s*<svg', h)
+
+
 def nel_database(cambia=None):
     """Le impostazioni del cruscotto, a programma chiuso; cambia(valori) da' quelle da riscrivere."""
     c = sqlite3.connect(os.path.join(DATI, 'agende.db'))
@@ -123,8 +128,9 @@ try:
     dice('senza permesso non si accende', 'Per accendere servono', azione='accendi')
     dice('si salva', 'Salvato.', azione='salva', org='organizzazione-finta', permesso=PERMESSO)
     dice('si accende', 'Cruscotto acceso', azione='accendi')
-    dice('il collegamento solo dopo il primo invio', 'solo dopo il primo invio riuscito', azione='mostra',
-         pubblico='direzione')
+    h = pagina(azione='mostra', pubblico='direzione')
+    controlla('il collegamento solo dopo il primo invio', 'solo dopo il primo invio riuscito' in testo(h) and not qr(h),
+              testo(h)[-600:])
     dice('si chiede un invio', 'Invio chiesto', azione='manda')
     controlla('senza internet la pagina lo dice',
               aspetta(lambda: 'internet non raggiungibile: riprovo più tardi' in testo(pagina())), testo(pagina())[-600:])
@@ -136,7 +142,7 @@ try:
     programma = avvia()
     h = pagina(azione='mostra', pubblico='direzione')
     chiave = collegamento(h)
-    controlla('il collegamento della Direzione, con il suo QR', chiave and '<svg' in h, testo(h)[-600:])
+    controlla('il collegamento della Direzione, con il suo QR', chiave and qr(h), testo(h)[-600:])
     chiudi(programma)
     registro = b''.join(open(os.path.join(DATI, f), 'rb').read() for f in os.listdir(DATI) if '.log' in f)
     controlla('niente di segreto nel registro', registro and not any(
@@ -148,8 +154,8 @@ try:
     dice('le chiavi di un altro PC non si leggono', 'Le chiavi del cruscotto non si leggono su questo PC',
          azione='mostra', pubblico='direzione')
     dice('nemmeno il permesso', 'Il permesso del cruscotto non si legge su questo PC', azione='accendi')
-    for pubblico in ('direzione', 'reparto'):
-        dice('«Cambia la chiave», ' + pubblico, 'Chiave nuova per', azione='cambia', pubblico=pubblico)
+    for pubblico in ('direzione', 'reparto'):       # risposta: il sì alla domanda della pagina
+        dice('«Cambia la chiave», ' + pubblico, 'Chiave nuova per', azione='cambia', pubblico=pubblico, risposta='si')
     dice('il permesso nuovo', 'Salvato.', azione='salva', org='organizzazione-finta', permesso=PERMESSO)
     dice('si riaccende', 'Cruscotto acceso', azione='accendi')
     nuova = collegamento(pagina(azione='mostra', pubblico='direzione'))
