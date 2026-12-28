@@ -108,7 +108,8 @@ strutture inventate di `strumenti/catalogo_prova.py`).
 
 - **I due rami** (dal 13 novembre 2026, richiesta di Giovanni: «possiamo lavorarci su un'altra branch?»): il ramo
   principale `ccr-07f8e160-7j5lup` resta quello da cui si pubblica (versioni 1.12.x e correzioni urgenti); il lavoro sui
-  moduli (la 1.13, vedi *Cose aperte*) va nel ramo `ccr-moduli`, nato dalla 1.12.6 pubblicata. Il nome comincia con
+  moduli (la 1.13, vedi *Cose aperte*) andava nel ramo `ccr-moduli`, nato dalla 1.12.6 pubblicata, poi in
+  `ccr-interfaccia` e dal 28 dicembre in `lavoro-grafica`. Il nome comincia con
   `ccr-` perché le prove su Windows (`prove.yml`) partono da sole sui rami `ccr-*`. Dal ramo dei moduli non si pubblica
   mai (Giovanni: «non voglio che la nuova versione che stiamo facendo si aggiorni automaticamente, facciamo tutto in un
   ramo a parte così possiamo testare e provare prima di cambiare tutto»): `pubblica.yml` ha un primo lavoro, «Solo dal
@@ -116,9 +117,16 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
+- **La 1.13, la grafica nuova (28 dicembre 2026, ramo `lavoro-grafica`): unita, in prova finale, non pubblicata.** Giovanni,
+  il 28/12: «Riusciamo a mandare live l'aggiornamento grafico?» e «Manteniamo la possibilità di fare un rollback prima
+  dell'upgrade grafico». Nel ramo c'è tutto: la cornice nuova e i moduli (`ccr-interfaccia`), la 1.12.11
+  (`lavoro-cruscotto`) e le pagine con l'aspetto delle tavole approvate, da un foglio di stile solo
+  (`static/veste-pagine.css`). Che cosa cambia, che cosa resta diverso dalle tavole e come è stata provata: *Le pagine
+  con l'aspetto nuovo* nei `LEGGIMI.md`. Mancano la prova di Giovanni, con dati inventati, e il suo via; come si pubblica
+  e come si torna indietro: *La base 1.13 e i moduli*, più sotto.
 - **La 1.12.11 dentro la veste nuova (28 dicembre 2026, ramo `lavoro-unione`).** I due rami, `lavoro-cruscotto` (dalla
   1.12.8 alla 1.12.11) e `ccr-interfaccia` (la cornice nuova, la campanella, le domande nella pagina, i moduli), sono
-  uniti: è la base della 1.13, con il numero ancora a 1.12.11 e niente di pubblicato. Che cosa si è scelto dove i due
+  uniti: è la base della 1.13; niente di pubblicato. Che cosa si è scelto dove i due
   rami si toccavano: *L'unione con la 1.12.11* nei `LEGGIMI.md`. La 1.12.11 di per sé resta in `lavoro-cruscotto`.
 - **Versione 1.12.11, pronta e non pubblicata (26 dicembre 2026): il cruscotto online.** Nel ramo `lavoro-cruscotto`,
   che ha dentro anche la 1.12.10 (`lavoro-accessi`): si unisce al principale e si pubblica solo con il via di Giovanni.
@@ -1320,21 +1328,25 @@ aprirle (le tavole `.dc.html` vogliono accanto `support.js`, il piccolo motore c
 accetta circa 3 MB per volta: cartella e documento ci sono, l'archivio aspetta la scelta di Giovanni (due archivi più
 piccoli, o il file nella conversazione).
 
-## La base 1.13 e i moduli (in corso, ramo `ccr-interfaccia`)
+## La base 1.13 e i moduli (ramo `lavoro-grafica`)
 
 Il 22 novembre 2026 Giovanni ha chiesto: «Completa tutto il software, attieniti al piano, dammi la possibilità di
 scegliere quale modulo rendere disponibile sugli altri PC della rete in locale a quale utente e quale no». Il piano,
 le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/` (vedi `piano/LEGGIMI.md`). Il ramo
 `lavoro-unione` (28 dicembre 2026) ha dentro tutto questo e la 1.12.11 (vedi *Stato alla consegna*).
 
-- **Ramo**: tutto il lavoro (base e moduli) va su `ccr-interfaccia`. `ccr-moduli` resta fermo. Il ramo principale
-  `ccr-07f8e160-7j5lup` non si tocca: niente unione, niente release, niente «ultima», niente Setup fuori da Wine
-  senza il via di Giovanni («Non pubblicare nulla perché voglio prima testarlo io sul mio PC»).
+- **Ramo**: dal 28 dicembre 2026 tutto il lavoro va su `lavoro-grafica`, che ha dentro `ccr-interfaccia`,
+  `lavoro-cruscotto` e `lavoro-unione`; `ccr-moduli` resta fermo. Il ramo principale `ccr-07f8e160-7j5lup` non si tocca:
+  niente unione, niente release, niente «ultima», niente Setup fuori da Wine senza il via di Giovanni («Non pubblicare
+  nulla perché voglio prima testarlo io sul mio PC»).
 - **Ordine**: tappa 1 (la rete di prove) → 1-bis (i mattoni della veste) → 2 menu a sinistra e barra in alto → 3
   campanella, messaggi in basso, domande nella pagina → 4-9 la veste area per area → 10 prova finale della 1.13 →
   M1 fondamenta dei moduli → M2 «Aree e accessi» con l'accesso dagli altri PC per utente e per area (non
   disponibile, solo guardare, guardare e modificare) → M3-M10 (Dove si fa e mappa, Comunicazioni, Statistiche e
   report con Excel e PDF con i grafici, Ambulatori e dashboard, Sala e due agende, finestra, Segreteria, nucleo).
+  Fatte: 1, 1-bis, 2, 3, M1 e l'accesso dagli altri PC. Le tappe 4-9 sono state fatte per la strada corta: l'aspetto
+  delle tavole dato alle pagine di oggi da `veste-pagine.css`, senza riscrivere i modelli e senza le funzioni nuove che
+  le tavole mostrano (restano in `piano/piano/`, per dopo).
 - **Come si controlla ogni passo**: tutte le prove nelle due cartelle, senza e con il browser, e
   `strumenti/confronta_rami.py` contro il ramo principale (pagine, moduli, segni, testi, JSON, Excel e i fogli da
   stampare in PDF): le differenze che restano sono solo quelle scritte in `strumenti/cambiamenti_approvati.txt`.
@@ -1349,34 +1361,29 @@ le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/`
   della 1.12.9 identico al pixel. Da rifare in Wine con i Setup veri prima di pubblicare la 1.13: quello di prima sopra
   quello nuovo. Tornando alla 1.12.9 si perdono anche l'accesso dagli altri PC e il cruscotto online: se prima della
   1.13 si pubblica la 1.12.11, che li ha già con l'aspetto di oggi, tornando indietro si perde solo la grafica.
-- **Pacchetto di prova da rifare** dopo le correzioni della revisione di sicurezza (commit 3b8d3f7): costruirlo di
-  nuovo prima di mandarlo a Giovanni (in Wine: `bash strumenti/wine/costruisci.sh --prova ../gestionale-animata`, poi
-  `prova_isolamento.py`).
-
-**Dove si è fermati (22 novembre 2026, sera, su richiesta di Giovanni: «Arriva ad un punto concreto e fermati»).**
-Nel ramo `ccr-interfaccia` (commit 7856656 e il commit di questa nota), provati e caricati:
-- tappa 1 (la rete di prove), 1-bis (i mattoni e il catalogo), 2 (menu a sinistra, barra in alto, linguette,
-  `menu.py`): le pagine sono quelle di oggi dentro la cornice nuova;
-- l'accesso dagli altri PC per utente e per area (*Configura → Aree e accessi*; resoconto in
-  `piano/resoconti/accessi-dagli-altri-pc.md`), unito alla tappa 2: dalla rete il menu mostra solo le parti permesse.
-Prove: tutte verdi su Linux nelle due cartelle (37 raccolte senza browser; nel browser 15 nella normale e 17
-nell'animata); `confronta_rami.py`: 610 pagine, 0 diverse oltre ai cambiamenti approvati, 49 fogli in PDF identici. Su
-Windows (GitHub) tutte le raccolte senza browser passano; `prove_prova.py` cadeva solo per git letto male sulla riga di
-comando di Windows, corretto in 7856656. Le prove nel browser su Windows di questo ramo vanno guardate nella pagina
-*Actions* (esecuzioni del 22/11 sera).
-**Non fatto**: la tappa 3 (campanella, messaggi in basso, domande nella pagina) è stata fermata al primo passo; il
-lavoro a metà, non provato, è solo nel ramo locale `tappa3` della sessione nel cloud (commit 9be9aa7) e va rifatto da
-capo partendo da `ccr-interfaccia`. Poi le tappe 4-10 e i moduli M1, M3-M10, come in `piano/`.
-**Da decidere con Giovanni** (scritto anche in `piano/DECISIONI-VESTE.md` ed `ESECUZIONE.md`): le linguette per ora
-stanno sopra il titolo della pagina (sotto arrivano con le tappe 4-9); nel Giorno a 1366×657 si vedono 5 mezz'ore
-invece di 7 fino alla tappa 5; a 1024 px le linguette di Configura e Segreteria vanno su due righe; Chrome o Edge
-almeno 111 in clinica; i predefiniti degli accessi (una copia rimessa non riporta indietro utenti e password; in
-Statistiche e report nomi solo con Pazienti o Agenda e importi solo con la Cassa).
-**Per provarlo sul PC di Giovanni** (senza toccare il programma della clinica): dal ramo `ccr-interfaccia`, in
-`gestionale-animata`, `CREA_PROVA.bat` (il pacchetto di prova, porta 5050, dati inventati, cartella sua); oppure
-`python strumenti/demo.py --porta 5001` e il browser su http://127.0.0.1:5001.
+- **Pubblicare la 1.13** (solo con il via di Giovanni, come in *Pubblicare una versione*):
+  1. meglio prima la 1.12.11, che porta l'accesso dagli altri PC e il cruscotto con l'aspetto di oggi, e dopo la 1.13:
+     così, tornando indietro, si perde solo la grafica;
+  2. prima di aggiornare la clinica si mette da parte il Setup della versione in uso (*Tornare alla versione di prima*
+     nei `LEGGIMI.md`);
+  3. `lavoro-grafica` si unisce al principale, e `pubblica.yml` si avvia dal principale con «ultima» spenta. Giovanni la
+     segna ultima a fine giornata, quando lo decide lui; in clinica «Controlla adesso» e «Aggiorna adesso»;
+  4. *una correzione sulla versione di prima, dopo l'unione*: si parte dall'ultimo commit del principale prima
+     dell'unione (oggi e33f9e6, la 1.12.9; oppure la 1.12.11, se è uscita) in un ramo nuovo, per esempio `ccr-112`. Lì,
+     nel primo lavoro di `pubblica.yml` («Solo dal ramo principale»), si scrive il nome di quel ramo al posto del
+     principale, e si avvia da quel ramo.
+- **Quando si torna indietro**, deciso prima: se non si riesce a prenotare o a segnare gli arrivi, se la cassa non
+  torna, se dagli altri PC si vede un nome che non si deve vedere. Per il resto si corregge con una 1.13.1.
 
 ## Cose aperte
+
+- **Difetti visti rifinendo le pagine della 1.13 e non toccati** (28 dicembre 2026; c'erano già nella 1.12):
+  - *Dove si fa*: nella scheda di una struttura dove la prestazione **non** si fa, il messaggio per il paziente dice lo
+    stesso «si può fare presso…» (`dovesifa.py`, `messaggio()`). Ci si arriva solo da una pagina rimasta aperta dopo aver
+    caricato un database nuovo;
+  - l'anteprima dei tariffari dice «1 voci»; nell'elenco delle copie di sicurezza c'è «prima dell importazione», senza
+    apostrofo;
+  - nel registro degli accessi le righe «attenzione» non hanno un aspetto loro.
 
 - **Il cruscotto online, il passo 3** (26 dicembre 2026, ramo `lavoro-cruscotto`, versione 1.12.11). Il programma è
   pronto (vedi *Stato alla consegna*); il piano è `docs/superpowers/plans/2026-12-26-cruscotto-online-passo-3.md`, con i

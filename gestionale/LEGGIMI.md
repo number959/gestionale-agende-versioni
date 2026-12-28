@@ -3280,19 +3280,16 @@ riprodotto prima di toccarlo. Corretti, ognuno con la sua prova e il suo gemello
 
 Rimandati, con il motivo (da dire a Giovanni):
 
-- **le linguette sotto il titolo della pagina** (decisione «Cornice (2-3)»): nelle tappe 4-9, con le teste nuove delle
-  pagine; ora stanno sopra il titolo. Scritto in `piano/DECISIONI-VESTE.md`;
-- **le colonne dei Turni a 1366** (restano fuori, da scorrere, il 30 e Ore, Notti, Fest., Ass.: accanto al menu ci sono
-  1082 px, il mese ne vuole 1284): nella tappa 7, con le larghezze già decise (giorni 24 px, Ore 56, gli altri 30: 890
-  px, e quello che resta alla colonna dei nomi);
-- **le mezz'ore del Giorno**: a 1366×657 se ne vedono intere 5 (nel principale 7); la tappa 5 ha come traguardo «le
-  mezz'ore di oggi meno una» con la testa compatta (le linguette nella testa della pagina);
-- **l'Elenco del giorno** scorre di lato sotto 1250 px (11 px a 1242, cioè 1366 con lo zoom di Chrome al 110%; 53 px a
-  1024), il principale solo sotto 1002 px: nella tappa 5 (la colonna dei bottoni); la soglia del menu stretto (1200 px)
-  è una decisione presa;
-- **Riepilogo live** (la linea del tempo esce di 66 px a 1366) nella tappa 8; **la griglia del Giorno** (8 px) nella
-  tappa 5: le pagine dentro la cornice restano quelle di oggi, con i loro margini;
-- **le frasi della guida** che descrivono la cornice di prima («Menu Mese» due volte, «la casella Cerca nel menu», «il
+- **le linguette sotto il titolo della pagina** (decisione «Cornice (2-3)»): nella 1.13 restano sopra il titolo, nello
+  stesso punto in tutte le aree. Scritto in `piano/DECISIONI-VESTE.md`;
+- **le colonne dei Turni a 1366**: fatto nella 1.13, il mese ci sta tutto (sotto 1360 px la griglia scorre nel suo
+  riquadro);
+- **le mezz'ore del Giorno**: fatto nella 1.13, a 1366×657 se ne vedono intere quante nella 1.12.9 (con gli stessi dati,
+  9 righe nei giorni a mezz'ore e 10 in quelli con le fasce da 15 minuti);
+- **l'Elenco del giorno** scorreva di lato sotto 1250 px: fatto nella 1.13, non scorre più neanche a 1024; la soglia del
+  menu stretto (1200 px) è una decisione presa;
+- **Riepilogo live** (la linea del tempo usciva di 66 px a 1366) e **la griglia del Giorno** (8 px): fatto nella 1.13;
+- **le frasi della guida** (fatto nella 1.13) che descrivono la cornice di prima («Menu Mese» due volte, «la casella Cerca nel menu», «il
   numero arancione» della Segreteria, il passo «Il giorno» che illumina la voce Agenda): nella tappa 10, con le
   immagini e i video della guida. La guida da stampare (`/aiuto/stampa`) è uno dei 9 fogli che il lanciatore confronta
   in PDF pixel per pixel, e in questa tappa deve restare identica; i passi trovano tutti il loro punto;
@@ -4614,8 +4611,8 @@ uno strumento e documenti, e l'unione con la tappa 3 di quei file aveva cambiato
 
 I rami `ccr-interfaccia` (91a3858: la cornice nuova, i mattoni, i moduli, la campanella, le domande nella pagina) e
 `lavoro-cruscotto` (6543b69: dalla 1.12.8 alla 1.12.11) si erano separati alla 1.12.7 (7a9aeee). Si sono uniti nel ramo
-`lavoro-unione`: il programma è quello della 1.12.11 dentro la cornice nuova. Il numero resta 1.12.11 finché la 1.13 non
-è pronta.
+`lavoro-unione`: il programma è quello della 1.12.11 dentro la cornice nuova. Il numero è diventato 1.13 lo stesso giorno,
+con le pagine nuove (qui sotto).
 
 - *Accesso dagli altri PC*: vale la versione di `ccr-interfaccia`, che è l'originale (il menu con le sole pagine
   dell'utente, la linguetta in Configura, la ricerca rapida nascosta a chi non la può usare). Dalla 1.12 sono venuti gli
@@ -4650,6 +4647,35 @@ I rami `ccr-interfaccia` (91a3858: la cornice nuova, i mattoni, i moduli, la cam
 - *Confronto con la 1.12.11* (`strumenti/confronta_rami.py --principale origin/lavoro-cruscotto`, nella normale): 645
   pagine, nessuna con differenze non volute; dei 49 fogli in PDF uno, la guida, per una frase voluta («Configura → Aree
   e accessi»). Le regole nuove di `cambiamenti_approvati.txt` sono la linguetta «Cruscotto online» e quella frase.
+
+### Le pagine con l'aspetto nuovo (1.13, 28/12/2026)
+
+Le tavole approvate da Giovanni sono diventate l'aspetto di tutte le pagine del programma. Prima della 1.13 erano nuovi
+solo il menu, la barra in alto, la campanella e le domande; ora lo sono anche le pagine, dal Giorno alla Cassa. È cambiato
+l'aspetto e non quello che le pagine fanno: stessi indirizzi, testi, campi, bottoni e dati, e gli stessi fogli stampati.
+
+- *Dove sta*: quasi tutto in `static/veste-pagine.css` (vedi *I mattoni della veste nuova*), prima le parti comuni e poi
+  una parte per area: Oggi e Agenda, Sala e Ambulatori, Pazienti e Statistiche, Segreteria e Cassa, Turni, Dove si fa,
+  Configura con Aiuto e accessi. I modelli toccati sono pochi, per un riquadro o una classe che mancava:
+  `ambulatori_settimana.html`, `paziente.html`, `pazienti.html`, `personale_tipi.html`, `statistiche.html`,
+  `unisci.html`, `aggiornamenti.html`. Le pagine che stanno da sole (pagina non trovata, errore, «Da un altro PC si entra
+  solo con il proprio nome», l'attesa) prendono l'aspetto da `comune.STILE_PAGINA_SOLA`, perché i fogli di stile lì
+  possono mancare.
+- *Che cosa resta diverso dalle tavole, e perché*: non ci sono i pezzi che le tavole mostrano e il programma non ha (la
+  striscia dei numeri di Oggi, le stanze adesso, le linguette della Cassa, la mappa di Dove si fa, i gruppi negli avvisi:
+  sarebbero funzioni nuove); i testi e i comandi sono quelli di prima, quindi niente riga piccola con il nome dell'area e
+  niente icone nei bottoni; le linguette stanno sopra il titolo, nello stesso punto in tutte le aree; righe e testate sono
+  più basse delle tavole, perché a 1366×657 si vedano più righe possibile; il modulo dell'appuntamento resta una pagina.
+- *Il percorso in alto* (Clinica › Agenda › Giorno) sta su una riga da 600 px in su: se manca il posto si stringe la
+  ricerca, poi il nome della struttura prende i puntini.
+- *Il giro di un minuto* si propone una volta anche a chi l'aveva già visto («Il programma ha un aspetto nuovo.»): il
+  valore `2` di `guida-benvenuto`, nel browser, vuol dire «visto con l'aspetto nuovo» (`guida.js`). Tornando alla 1.12
+  vale come già visto.
+- *I contrasti*: oltre alle coppie controllate da `prove_mattoni.py`, si sono misurati i testi di 82 pagine a 1366×657, in
+  chiaro e in scuro. Restano sotto 4,5:1 solo casi voluti: i fogli da stampare, le ore «libero» quasi trasparenti finché
+  non ci si passa sopra, «adesso» sulla linea rossa.
+- *Tornare indietro*: l'aspetto non ha lasciato niente nei dati, quindi basta rimettere la versione di prima (vedi
+  *Tornare alla versione di prima*).
 
 ### Il pacchetto di prova (dalla tappa 1 della base)
 
@@ -4726,7 +4752,7 @@ Prima delle pagine nuove, i pezzi con cui si faranno, senza cambiare di un pixel
   il blu delle tavole): ogni pezzo negli stati che ha, i gettoni con i loro contrasti e le scale, su dati, nomi e logo
   inventati. Sta in `strumenti/` e non entra nell'eseguibile; `--foto CARTELLA` fa le foto a 1366, 1024 e 683 px in
   chiaro e in scuro, e dice se la pagina scorre di lato o ha errori.
-- **Le prove.** `prove_mattoni.py` (20 prove, 10 con il loro mutante): contrasti di 36 coppie testo/fondo su 444 colori
+- **Le prove.** `prove_mattoni.py` (26 prove, molte con il loro mutante): contrasti di 70 coppie testo/fondo su 444 colori
   della struttura, in chiaro e in scuro (la più bassa 4,50, il testo bianco sul primario che `marchio.leggibile` porta
   proprio a 4,5); valori scuri; nessun colore scritto a mano nei file nuovi (anche con uno dei 148 nomi del CSS, come
   `teal`); lo strato; il prefisso (un `.v-` solo dentro `:not()`, o in una sola scelta di `:where()`, non basta: lo ha
