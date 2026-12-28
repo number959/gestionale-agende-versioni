@@ -1223,6 +1223,14 @@ le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/`
 - **Tappa 1, la rete di prove** (chiusa il 22 novembre): vedi *La rete di prove per la veste nuova* nei due
   `LEGGIMI.md`. Dentro anche il pacchetto di prova per Giovanni (`prova.py`, `CREA_PROVA.bat`): un file solo, con
   dati inventati, cartella e porta sue, che non tocca il programma della clinica.
+- **Tornare indietro** (Giovanni, 28/12/2026: «Manteniamo la possibilità di fare un rollback prima dell'upgrade
+  grafico»): la 1.13 non cambia la struttura dei dati (la stessa della 1.12.9: 32 tabelle, 297 colonne; lo controlla
+  `prove_16.py`) e le versioni di prima restano pubblicate con il loro Setup. Come si fa: *Tornare alla versione di
+  prima* nei due `LEGGIMI.md`. Provato il 28/12 dai sorgenti, stessi dati e stesso browser: 1.12.9 → 1.13 → 1.12.9 →
+  1.13, un paziente e un appuntamento scritti a ogni passaggio, 82 pagine per volta, nessuna riga persa e l'aspetto
+  della 1.12.9 identico al pixel. Da rifare in Wine con i Setup veri prima di pubblicare la 1.13: quello di prima sopra
+  quello nuovo. Tornando alla 1.12.9 si perdono anche l'accesso dagli altri PC e il cruscotto online: se prima della
+  1.13 si pubblica la 1.12.11, che li ha già con l'aspetto di oggi, tornando indietro si perde solo la grafica.
 - **Pacchetto di prova da rifare** dopo le correzioni della revisione di sicurezza (commit 3b8d3f7): costruirlo di
   nuovo prima di mandarlo a Giovanni (in Wine: `bash strumenti/wine/costruisci.sh --prova ../gestionale-animata`, poi
   `prova_isolamento.py`).

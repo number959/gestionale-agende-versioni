@@ -43,7 +43,7 @@ import backup
 import comune
 import aggiornamenti as AG
 import app as A
-from modelli import (crea_sessione, Struttura, Risorsa, Operatore, Prestazione, Appuntamento, Paziente, Invio,
+from modelli import (Base, crea_sessione, Struttura, Risorsa, Operatore, Prestazione, Appuntamento, Paziente, Invio,
                      leggi_impostazione, scrivi_impostazione)
 
 A.app.config['TESTING'] = True
@@ -1405,6 +1405,16 @@ def s_crea_setup():
     assert 'strumenti\\prepara_aggiornamento.py' in dopo and AG.MANIFESTO in dopo and AG.NOME_SETUP in t, 'CREA_SETUP.bat'
 
 
+def s_ritorno():
+    """La 1.13 (grafica nuova) si può sempre togliere rimettendo il Setup di prima (Giovanni, 28/12/2026): i dati devono
+    avere la stessa struttura della 1.12.9. Se una colonna o una tabella serve davvero, prima si prova che la 1.12.9
+    apra ancora quei dati e ci scriva (LEGGIMI, «Tornare alla versione di prima»), poi si rifà questa impronta."""
+    righe = sorted('%s.%s %s %s' % (t.name, c.name, c.type, c.nullable)
+                   for t in Base.metadata.tables.values() for c in t.columns)
+    impronta = hashlib.sha256('\n'.join(righe).encode()).hexdigest()[:16]
+    assert (len(righe), impronta) == (297, 'f189657efacd7ba5'), 'la struttura dei dati non è più quella della 1.12.9'
+
+
 def s_prepara_aggiornamento():
     uscita = os.path.join(PROVVISORIA, 'Output')
     os.makedirs(uscita)
@@ -1447,6 +1457,7 @@ def s_variante():
 prova('installer.iss: versione, riavvio dopo il Setup silenzioso, BOM e CRLF, nome del Setup', s_installer)
 prova('CREA_SETUP.bat scrive anche il file delle versioni', s_crea_setup)
 prova('prepara_aggiornamento.py: file delle versioni giusto, accettato dal programma', s_prepara_aggiornamento)
+prova('si può tornare alla versione di prima della grafica: struttura dei dati uguale alla 1.12.9', s_ritorno)
 prova('videoguide: la guida sullo schermo si apre anche su pagine con #ancora', s_video_indirizzi)
 prova('versione normale e animata: ognuna il suo file delle versioni e il suo Setup', s_variante)
 

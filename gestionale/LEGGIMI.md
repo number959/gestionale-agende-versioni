@@ -208,6 +208,17 @@ colonne e le tabelle nuove. Il Setup di una versione più vecchia di quella inst
 avvisa prima di tornare indietro. Dalla 1.6 la strada più corta è dentro il programma:
 **Aggiorna adesso** (sotto).
 
+**Tornare alla versione di prima.** Se una versione nuova non va bene si rimette quella di prima, e i dati restano
+tutti, anche quelli scritti con la nuova. Due passi, in quest'ordine:
+
+1. nella pagina di GitHub della versione di prima: *Edit*, *Set as the latest release*, *Update release* (senza questo
+   passo il programma rimesso indietro proporrebbe di nuovo l'aggiornamento);
+2. sul PC della clinica si scarica da lì il suo Setup e si avvia: avvisa che è più vecchio di quello installato, si va
+   avanti, e alla fine il gestionale si riapre con l'aspetto e le funzioni di prima.
+
+Funziona finché la versione nuova non cambia la struttura dei dati. Per la 1.13, la grafica nuova, è una regola: la
+controlla `prove_16.py`. Per questo le versioni pubblicate non si cancellano.
+
 Anche la **disinstallazione** lascia i dati al loro posto, e lo dice; reinstallando, il
 Setup avvisa che ha trovato appuntamenti salvati e il programma li ritrova tutti. La
 cartella dei dati va cancellata a mano, e solo dopo averne messo via una copia.
