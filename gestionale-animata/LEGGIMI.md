@@ -3015,7 +3015,8 @@ bottoni e dati; cambia solo quello che hanno intorno.
   tendina, con le quattro voci di prima, e si apre a destra del menu) e Configura. Resta fermo mentre la pagina scorre;
   a 1366×657 si vedono tutte le voci (dalla 1.13 sono un poco più basse, 36 px, quando la finestra è bassa); in una
   finestra ancora più bassa scorre per conto suo la parte delle voci, mentre Aiuto e Configura restano in fondo, e
-  la voce della pagina aperta è sempre in vista (`gestionale.js` sposta la parte delle voci, mai la pagina). Sotto 1200 px solo le icone (72 px; il nome resta per i lettori di schermo e compare sotto il mouse) e al posto del
+  la voce della pagina aperta è sempre in vista (`gestionale.js` sposta la parte delle voci, mai la pagina). Sotto
+  1200 px solo le icone (72 px; il nome resta per i lettori di schermo e compare sotto il mouse) e al posto del
   logo le iniziali della struttura (il nome resta per i lettori di schermo); sotto 600 px (il telefono) il menu torna
   in alto, su una riga di icone. Resta un solo `<nav class="menu" aria-label="Pagine">`, che serve alla guida; il
   menu intero, con il logo (`alt=""`: il nome è scritto sotto), è un `<aside aria-label="Menu">`. Il logo
@@ -4576,6 +4577,13 @@ Prima delle pagine nuove, i pezzi con cui si faranno, senza cambiare di un pixel
   l'importo in euro (`euro()`, lo stesso testo dei tre modi di oggi). Bottone piccolo (`v-bottone-piccolo`) e riga
   piccola di testo (`v-testo-piccolo`) hanno nomi diversi; i pezzi che tengono una classe di oggi ne azzerano i margini.
   Icone nuove: `chevron-down` e `id-card` (`strumenti/genera_icone.py`, Lucide 1.55.0).
+- **Le pagine** (`static/veste-pagine.css`, 1.13): l'aspetto delle tavole approvate dato alle classi che le pagine usano
+  già, in un foglio solo, senza riscrivere i modelli uno per uno: stessi testi, moduli, campi, bottoni e indirizzi, e le
+  stampe di prima (tutto sta dentro `@media screen`). Viene per ultimo, fuori dallo strato, e vince su `stile.css`
+  qualunque sia il peso della regola; prima le parti comuni (testata, bottoni, campi, tabelle, schede, avvisi), poi una
+  parte per area. Che cosa si può scrivere e dove lo dice `CLAUDE.md`, e lo controlla `prove_mattoni.py`. Le tavole
+  volevano anche modelli nuovi per ogni area (il piano delle tappe 4-9): questa strada dà lo stesso aspetto senza
+  toccare quello che le pagine fanno, e si torna indietro mettendo la versione di prima.
 - **Il catalogo** (`python strumenti/catalogo_pezzi.py`, `http://127.0.0.1:5141/catalogo-pezzi`; `?colore=1C4184` con
   il blu delle tavole): ogni pezzo negli stati che ha, i gettoni con i loro contrasti e le scale, su dati, nomi e logo
   inventati. Sta in `strumenti/` e non entra nell'eseguibile; `--foto CARTELLA` fa le foto a 1366, 1024 e 683 px in
@@ -4586,7 +4594,7 @@ Prima delle pagine nuove, i pezzi con cui si faranno, senza cambiare di un pixel
   `teal`); lo strato; il prefisso (un `.v-` solo dentro `:not()`, o in una sola scelta di `:where()`, non basta: lo ha
   trovato la revisione della tappa); i pezzi con le
   variabili rigide; le icone; `euro()` su 3009 importi; `marchio.tema`; l'autoriparazione (`risorse_presenti` controlla
-  anche `gettoni.css` e `veste.css`, e `prove_installato.py` li chiede). `prove_mattoni_browser.py` (nel giro nel
+  anche `gettoni.css`, `veste.css` e `veste-pagine.css`, e `prove_installato.py` li chiede). `prove_mattoni_browser.py` (nel giro nel
   browser) avvia da sé il catalogo e vuole i colori dei gettoni su campo, tendina, bottoni e collegamenti in chiaro e in
   scuro, i margini delle classi di oggi tenute dai pezzi azzerati (`elenco`, `vuoto`, `ricerca`, `numeri`), niente
   scorrimento di lato e la tendina «Stampa e scarica» mai coperta, anche da una seconda barra (il primo giro di foto del

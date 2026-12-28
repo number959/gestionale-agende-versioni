@@ -855,10 +855,22 @@ sposta e possono stare in `veste.css` solo dopo un pezzo `v-` (`prove_mattoni.py
   catalogo dei pezzi è un gestionale di prova a sé, `python strumenti/catalogo_pezzi.py` (`/catalogo-pezzi`, porta 5141;
   `--foto CARTELLA` fa le foto a 1366, 1024 e 683 px in chiaro e in scuro): modello e codice stanno in `strumenti/`,
   fuori dall'eseguibile, e `demo.py` non lo conosce. L'autoriparazione (`app.risorse_presenti`) e
-  `strumenti/prove_installato.py` controllano anche `gettoni.css` e `veste.css`. Le pagine di oggi devono restare uguali
-  al pixel: `python strumenti/foto_pagine.py --principale <ramo o commit>` (due programmi sugli stessi dati, uno alla
-  volta, con l'ora ferma; 35 pagine a 1366×657 e intere, in chiaro e in scuro, più tendine, fuoco, messaggi e stampa)
-  finisce con «… 0 diverse» o dice il rumore. `@import` con `layer()` vuole Chrome o Edge 99 o più nuovi.
+  `strumenti/prove_installato.py` controllano anche `gettoni.css`, `veste.css` e `veste-pagine.css`. Un cambiamento che
+  non deve toccare l'aspetto si controlla con `python strumenti/foto_pagine.py --principale <ramo o commit>` (due
+  programmi sugli stessi dati, uno alla volta, con l'ora ferma; 35 pagine a 1366×657 e intere, in chiaro e in scuro, più
+  tendine, fuoco, messaggi e stampa): finisce con «… 0 diverse» o dice il rumore. `@import` con `layer()` vuole Chrome o
+  Edge 99 o più nuovi.
+- Veste nuova, le pagine (1.13): `static/veste-pagine.css` dà l'aspetto delle tavole alle classi che le pagine usano già
+  (`.barra`, `.bottone`, `.campo`, `table.elenco`…), senza riscrivere i modelli: stessi testi, moduli, campi e indirizzi.
+  Viene dopo `veste.css`, fuori dallo strato: una regola per la classe base (`.bottone`) vince anche sulle varianti di
+  prima (`.bottone.stato-confermato`), quindi ogni variante che deve restare diversa si riscrive lì. Tutto dentro
+  `@media screen` (le stampe restano quelle di prima, e i fogli da stampare non lo caricano); le regole per gli elementi
+  nudi (`a`, `input`) solo nel blocco `@layer vecchio` in testa; colori solo dai gettoni; una regola di una pagina sola
+  con `[data-pagina="…"]` (l'endpoint, scritto sul `body`). Prima le parti comuni, poi una parte per area, fra
+  `/* A: inizio */` e `/* A: fine */` (A Oggi e Agenda, B Sala e Ambulatori, C Pazienti e Statistiche, D Segreteria e
+  Cassa, E Turni, F Dove si fa, G Configura e Aiuto). `prove_mattoni.py` controlla queste regole. Dopo una modifica: la
+  pagina a 1366×657 in chiaro e in scuro, e `strumenti/confronta_rami.py`, che deve finire con 0 pagine e 0 fogli
+  stampati diversi.
 - Caratteri: Manrope (titoli) e Inter (testo), quelli del sito della clinica, dentro
   `static/fonts` (licenza OFL); niente font da internet, il programma gira offline.
 - Immagini della guida: `python strumenti/genera_immagini_guida.py http://127.0.0.1:5001`
