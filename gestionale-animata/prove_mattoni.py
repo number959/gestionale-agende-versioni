@@ -5,15 +5,21 @@
   per i colori della struttura (il predefinito, quelli delle prove, una griglia di tinte; strumenti/leggi_gettoni.py
   risolve var() e color-mix() come il browser); ogni colore di testo di veste.css ha la sua coppia; ogni colore ha il
   suo valore scuro, solo a schermo.
-- Nessun colore scritto a mano nei file nuovi (veste.css, _pezzi.html, il catalogo, la testa di base.html).
+- Nessun colore scritto a mano nei file nuovi (veste.css, veste-pagine.css, _pezzi.html, il catalogo, la testa di
+  base.html).
 - Lo strato (base.html): i fogli di oggi dentro @layer vecchio, nell'ordine di ogni variante, con il :root del colore
-  della struttura; nessun sotto-strato; gettoni.css e veste.css fuori, dopo; i fogli da stampare come prima.
+  della struttura; nessun sotto-strato; gettoni.css, veste.css e veste-pagine.css fuori, dopo; i fogli da stampare come
+  prima.
 - Prefisso: veste.css ha solo classi v- (più quelle tenute per il JavaScript di oggi), nessuna già usata dalle pagine di
   oggi, e nessun selettore senza un pezzo v-.
+- Le pagine (veste-pagine.css, l'aspetto nuovo dato alle classi di oggi): tutto sotto @media screen (le stampe non
+  cambiano), fuori dallo strato nessuna regola per un elemento nudo (cancellerebbe i colori delle classi di oggi),
+  nessuna classe che non esiste.
 - I pezzi (_pezzi.html) con le variabili rigide: agganci di JavaScript, guida e prove; icone che esistono; euro() uguale
   ai tre modi di oggi.
 - marchio.tema: le cinque varianti di sempre non cambiano (copia ferma qui sotto) e i fondi chiari sono quelli dei gettoni.
-- L'autoriparazione controlla anche gettoni.css e veste.css (app.risorse_presenti), e prove_installato.py li chiede.
+- L'autoriparazione controlla anche gettoni.css, veste.css e veste-pagine.css (app.risorse_presenti), e
+  prove_installato.py li chiede.
 - Il lanciatore (strumenti/tutte_le_prove.py) lancia ogni raccolta della cartella: ogni prove*.py che non è un aiuto, e
   ogni file che scrive la riga finale di una raccolta, sta in SENZA_BROWSER o in NEL_BROWSER (revisione dell'unione con
   l'accesso dagli altri PC: una riga persa in un conflitto lasciava tutto verde).
@@ -78,6 +84,7 @@ def cambia(testo, vecchio, nuovo):
 
 GETTONI, VESTE, PEZZI, BASE = (leggi('static/gettoni.css'), leggi('static/veste.css'), leggi('templates/_pezzi.html'),
                                leggi('templates/base.html'))
+PAGINE = leggi('static/veste-pagine.css')
 TEMA_SCURO, CATALOGO = leggi('static/tema-scuro.css'), leggi('strumenti/catalogo_pezzi.html')
 COLORI = L.COLORI_DI_PROVA + L.griglia_di_colori()
 
@@ -95,15 +102,15 @@ def controlla_contrasti(gettoni, veste, coppie=L.COPPIE):
                 elif x < minimo[0]:
                     minimo = (x, '%s su %s in %s con %s' % (testo, fondo, tema, colore))
     assert not male, '%d coppie sotto 4,5:1: %s' % (len(male), sorted(set(male))[:6])
-    # ogni colore di testo usato da veste.css ha almeno una coppia (una regola nuova non passa senza la sua)
+    # ogni colore di testo usato dai fogli nuovi ha almeno una coppia (una regola nuova non passa senza la sua)
     nel_css = set(re.findall(r'(?<![-\w])color\s*:\s*var\(--v-([\w-]+)\)', L.senza_commenti(veste)))
     senza = sorted(nel_css - {t for t, _, _ in coppie})
-    assert not senza, 'colori di testo di veste.css senza una coppia in strumenti/leggi_gettoni.py: %s' % senza
+    assert not senza, 'colori di testo senza una coppia in strumenti/leggi_gettoni.py: %s' % senza
     return minimo
 
 
 def g_contrasti():
-    x, dove_ = controlla_contrasti(GETTONI, VESTE)
+    x, dove_ = controlla_contrasti(GETTONI, VESTE + PAGINE)
     return '%d coppie × %d colori della struttura × 2 temi; la più bassa %.2f (%s)' % (len(L.COPPIE), len(COLORI), x, dove_)
 
 
@@ -200,7 +207,7 @@ def controlla_colori(file_):
 
 
 def g_colori():
-    file_ = {'static/veste.css': VESTE, 'templates/_pezzi.html': PEZZI,
+    file_ = {'static/veste.css': VESTE, 'static/veste-pagine.css': PAGINE, 'templates/_pezzi.html': PEZZI,
              'strumenti/catalogo_pezzi.html': CATALOGO, 'templates/base.html (testa)': testa_nuova(BASE)}
     file_.update({'templates/' + n: leggi('templates/' + n) for n in CORNICE})      # dalla tappa 2, la cornice
     file_['static/domande.js'] = leggi('static/domande.js')                     # dalla tappa 3, le domande
@@ -253,8 +260,8 @@ def controlla_strato(p):
         assert re.findall(r'@layer ([\w.,\s-]+?)\s*[;{]', h) == ['vecchio', 'vecchio'], \
             '%s: lo strato si dichiara una volta prima degli @import, poi il :root: %s' % (nome, re.findall(r'@layer [^;{]*', h))
         assert h.index('@layer vecchio;') < h.index('@import'), '%s: lo strato si dichiara prima degli @import' % nome
-        assert fogli(h) == ['gettoni.css', 'veste.css'], '%s: fuori dallo strato %s' % (nome, fogli(h))
-        assert h.index('@layer vecchio {') < h.index('/static/gettoni.css') < h.index('/static/veste.css'), '%s: ordine' % nome
+        assert fogli(h) == ['gettoni.css', 'veste.css', 'veste-pagine.css'], '%s: fuori dallo strato %s' % (nome, fogli(h))
+        assert h.index('@layer vecchio {') < h.index('/static/gettoni.css'), '%s: ordine' % nome
         assert ("classList.add('anim')" in h) == (nome == 'animata'), '%s: lo script delle animazioni' % nome
     # i fogli da stampare come prima: i link di oggi, senza strato e senza fogli nuovi
     for nome, attesi in (('carta', ['stile.css', 'tema-scuro.css']), ('carta animata', ['stile.css', 'animazioni.css', 'tema-scuro.css'])):
@@ -297,7 +304,7 @@ TENUTE = {'primario', 'gruppo-comandi', 'apri-gruppo', 'tendina', 'aperto', 'num
 # stampa), «Prima volta qui?» della guida, che in basso a sinistra coprirebbe Aiuto e Configura, e il riquadro dei
 # Turni, alto quanto la finestra meno il menu in alto di prima (sotto la barra nuova finiva oltre il bordo)
 DALLA_CORNICE = {'marchio', 'giro-invito', 'scorri-turni'}
-NUOVI = {'veste.css', 'gettoni.css', '_pezzi.html',
+NUOVI = {'veste.css', 'gettoni.css', 'veste-pagine.css', '_pezzi.html',
          '_menu.html', '_barra.html', '_linguette.html',        # dalla tappa 2 i modelli della cornice, fatti con i pezzi v-
          # 1.13, accesso dagli altri PC: la riga di chi è entrato (v-utente-rete) è nuova, non una pagina di oggi
          '_utente_rete.html',
@@ -394,6 +401,56 @@ def gemello_prefisso():
     assert tocca_un_pezzo(':where(.v-pagina) a:not([class])') and tocca_un_pezzo('.v-campo :is(input:not([type=radio]), select)')
     assert tocca_un_pezzo('.v-barra-comandi:has(.aperto)') and not tocca_un_pezzo(':is(.v-scheda, .elenco) td')
     assert {'voce', 'bottone', 'elenco', 'passo', 'anim'} <= vecchie, 'le classi di oggi non si leggono più'
+
+
+# ================================================================ le pagine di oggi con l'aspetto nuovo
+NUDI_VOLUTI = {':root', 'body', 'select:not([multiple], [size])', 'input:is([type=checkbox], [type=radio])'}
+
+
+def regole(css, dentro=()):
+    """Le regole di un foglio: (i blocchi @ che le contengono, il selettore)."""
+    css, i, uscita = L.senza_commenti(css), 0, []
+    while '{' in css[i:]:
+        apre = css.index('{', i)
+        testa, fine, livello = css[i:apre].split(';')[-1].strip(), apre + 1, 1
+        while livello:
+            assert fine < len(css), 'una graffa non si chiude dopo %r' % testa
+            livello += {'{': 1, '}': -1}.get(css[fine], 0)
+            fine += 1
+        uscita += regole(css[apre + 1:fine - 1], dentro + (testa,)) if testa.startswith('@') else [(dentro, testa)]
+        i = fine
+    assert '}' not in css[i:], 'una graffa chiusa in più'
+    return uscita
+
+
+def controlla_pagine(css, note):
+    tutte = regole(css)
+    for dentro, testa in tutte:
+        assert any(x.startswith('@media screen') for x in dentro), 'fuori da @media screen: %r' % testa
+        for sel in re.split(r',(?![^(]*\))', testa):
+            sel = ' '.join(sel.split())
+            assert '@layer vecchio' in dentro or '.' in sel or '#' in sel or sel in NUDI_VOLUTI, \
+                'elemento nudo fuori dallo strato: %r' % sel
+            strane = {c for c in re.findall(r'\.([a-zA-Z_][\w-]*)', re.sub(r'\d*\.\d+', '', sel)) if c not in note}
+            assert not strane, 'classi che non esistono: %s in %r' % (sorted(strane), sel)
+    return '%d regole' % len(tutte)
+
+
+def classi_note():
+    return classi_vecchie() | set(re.findall(r'\.([a-zA-Z_][\w-]*)', L.senza_commenti(VESTE)))
+
+
+def p_pagine():
+    return controlla_pagine(PAGINE, classi_note())
+
+
+def gemello_pagine():
+    note = classi_note()
+    assert 'fuori da @media' in cade(controlla_pagine, PAGINE + '\n.voce { color: var(--v-testo); }', note)
+    assert 'elemento nudo' in cade(controlla_pagine, PAGINE + '\n@media screen { td, .voce { color: var(--v-testo); } }', note)
+    assert 'non esistono' in cade(controlla_pagine, PAGINE + '\n@media screen { .vocce { color: var(--v-testo); } }', note)
+    assert 'graffa' in cade(controlla_pagine, PAGINE + '\n@media screen { .voce { color: var(--v-testo); }', note)
+    controlla_pagine('@layer vecchio { @media screen { td { margin: 0; } } }', note)
 
 
 # ================================================================ i pezzi, con le variabili rigide
@@ -570,7 +627,7 @@ def controlla_risorse(cartella_static):
     try:
         A.app.static_folder = cartella_static
         assert A.risorse_presenti(), 'con tutti i file risorse_presenti() dice che mancano'
-        for nome in ('gettoni.css', 'veste.css', 'stile.css'):
+        for nome in ('gettoni.css', 'veste.css', 'veste-pagine.css', 'stile.css'):
             os.rename(os.path.join(cartella_static, nome), os.path.join(cartella_static, nome + '.via'))
             try:
                 assert not A.risorse_presenti(), 'senza %s risorse_presenti() non se ne accorge' % nome
@@ -582,12 +639,13 @@ def controlla_risorse(cartella_static):
 
 def r_risorse():
     copia = tempfile.mkdtemp(prefix='static-', dir=PROVVISORIA)
-    for nome in ('stile.css', 'gettoni.css', 'veste.css'):
+    for nome in ('stile.css', 'gettoni.css', 'veste.css', 'veste-pagine.css'):
         shutil.copy2(os.path.join(CARTELLA, 'static', nome), copia)
     controlla_risorse(copia)
     installato = leggi('strumenti/prove_installato.py')
-    assert "'/static/gettoni.css'" in installato and "'/static/veste.css'" in installato, 'prove_installato.py non li chiede'
-    return 'gettoni.css e veste.css'
+    for nome in ('gettoni.css', 'veste.css', 'veste-pagine.css'):
+        assert "'/static/%s'" % nome in installato, 'prove_installato.py non chiede %s' % nome
+    return 'gettoni.css, veste.css e veste-pagine.css'
 
 
 def gemello_risorse():
@@ -651,6 +709,8 @@ prova('strato: fogli di oggi in @layer vecchio nell\'ordine di ogni variante, :r
 prova('gemello: :root fuori, sotto-strati, ordine dell\'animata, veste nello strato, fogli nuovi nella carta', gemello_strato)
 prova('prefisso: solo classi v- in veste.css, nessuna classe di oggi pestata, nessun selettore senza un pezzo v-', p_prefisso)
 prova('gemello: classe senza prefisso, elemento nudo, classe v- già usata, .v- solo dentro :not() o in una scelta di :where()', gemello_prefisso)
+prova('pagine: veste-pagine.css solo a schermo, niente elementi nudi fuori dallo strato, niente classi che non esistono', p_pagine)
+prova('gemello: una regola anche in stampa, un elemento nudo, una classe sbagliata, una graffa aperta', gemello_pagine)
 prova('pezzi con le variabili rigide: agganci di JavaScript, guida e prove, testo letto, icone non vuote', pz_pezzi)
 prova('gemello: aria-current tolto, icona che non esiste, striscia senza ul, tendina senza gruppo-comandi', gemello_pezzi)
 prova('icone dei pezzi e del catalogo tutte in _icone.html (chevron-down e id-card comprese)', i_icone)
@@ -659,7 +719,7 @@ prova('euro() uguale ai tre modi di oggi, carattere per carattere', pz_euro)
 prova('gemello: euro() con lo zero sbagliato o senza il vuoto per None', gemello_euro)
 prova('marchio.tema: le cinque varianti di sempre ferme, quattro nuove, fondi chiari uguali ai gettoni', m_tema)
 prova('gemello: una variante di sempre cambiata, un fondo dei gettoni diverso', gemello_tema)
-prova('autoriparazione: risorse_presenti() controlla gettoni.css e veste.css; prove_installato.py li chiede', r_risorse)
+prova('autoriparazione: risorse_presenti() controlla i tre fogli nuovi; prove_installato.py li chiede', r_risorse)
 prova('gemello: senza veste.css nell\'elenco l\'autoriparazione non se ne accorgerebbe', gemello_risorse)
 prova('lanciatore: ogni raccolta della cartella è in SENZA_BROWSER o in NEL_BROWSER, gli aiuti a parte', l_lanciatore)
 prova('gemello: una riga tolta da un elenco (prove_accessi, prove_menu…), un aiuto tolto, un nome in due elenchi, una raccolta '

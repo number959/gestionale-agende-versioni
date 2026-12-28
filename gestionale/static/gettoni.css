@@ -35,6 +35,9 @@
   --v-riga-campo: #B3BDCB;         /* bordo di campi e tendine: 1,9:1, non meno di oggi (#B8C0C4 di .campo input);
                                       la tavola ha #D8DFEB (1,34:1), scelta del 22/11/2026 */
   --v-segno-grigio: #98A3B3;       /* punto e tratteggio di Prenotato e Disdetto */
+  /* la freccia delle tendine di scelta (chevron-down di _icone.html, nel colore del testo tenue): sta qui perché un
+     disegno di sfondo non può leggere una variabile */
+  --v-freccia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B687C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* ---- il colore della struttura, con i nomi dei ruoli (base.html, marchio.tema) */
   --v-primario: var(--primario);                 /* bottone principale, contatore (tavola #1C4184) */
@@ -43,6 +46,7 @@
   --v-primario-chiaro: var(--primario-bordo);    /* bordo delle cose scelte (tavola #BCCCEC) */
   --v-primario-testo: var(--primario-testo);     /* il primario come testo: almeno 4,5:1 sulla tinta e sui fondi */
   --v-collegamento: var(--v-primario-testo);     /* collegamenti (tavola: il blu principale) */
+  --v-sottolineato: color-mix(in srgb, currentColor 45%, transparent);   /* la riga sotto, più leggera del testo */
   /* contorno del pezzo con il fuoco della tastiera: il primario come testo, che si legge (4,5:1) sulla tinta e sui fondi
      con ogni colore della struttura; --primario-fuoco di oggi (il colore con un quarto di bianco) con un verde o un
      azzurro scendeva sotto 3:1 sul fondo del menu. In scuro segue --v-primario-testo scuro */
@@ -143,6 +147,7 @@
     --v-riga: #2E3843;
     --v-riga-campo: #45525F;
     --v-segno-grigio: #6B7785;
+    --v-freccia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA8B4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     /* il primario in scuro: le varianti scure di tema-scuro.css (correzioni a mano), come le pagine di oggi; il premuto
        si scurisce invece di schiarirsi (schiarito, il testo bianco sopra scende fino a 3,1:1 con certi colori) */
     --v-primario-premuto: color-mix(in srgb, var(--primario) 82%, #000000);

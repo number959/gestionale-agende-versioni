@@ -1,0 +1,280 @@
+/* La veste nuova sulle pagine di oggi (1.13, 28/12/2026): l'aspetto delle tavole approvate dato in un colpo solo alle
+   classi che le pagine usano già (.barra, .bottone, .campo, table.elenco, .riquadro...), senza riscrivere i modelli.
+   Stessi testi, moduli, campi, bottoni e indirizzi: cambiano solo forme, colori e spazi.
+
+   Come sta insieme agli altri fogli (base.html): stile.css, animazioni.css e tema-scuro.css stanno nello strato
+   «vecchio»; questo foglio viene dopo gettoni.css e veste.css, fuori dallo strato, quindi le sue regole vincono su
+   quelle di prima QUALUNQUE sia il loro peso. Perciò:
+   - una regola scritta qui per la classe base (.bottone) copre anche le varianti di prima (.bottone.stato-confermato):
+     ogni variante che deve restare diversa si riscrive qui accanto;
+   - le regole per tutti gli elementi (a, h1, input) stanno nel primo blocco, dentro lo strato: fuori cancellerebbero
+     i colori che le classi di prima danno ai collegamenti (per esempio nelle intestazioni colorate).
+   Colori solo dai gettoni (var(--v-...)), che hanno già il valore scuro: qui non serve «html.scuro». Tutto dentro
+   @media screen: le stampe restano identiche a prima. I fogli da stampare (foglio_carta) non lo caricano.
+   Prima le parti comuni a tutte le pagine, poi una parte per area. Lo controlla prove_mattoni.py. */
+
+@layer vecchio {
+  @media screen {
+    a, html.scuro a { color: var(--v-collegamento); }
+    a { text-underline-offset: 3px; text-decoration-color: var(--v-sottolineato); }
+    a:hover { text-decoration-color: currentColor; }
+    h1, h2, h3 { color: var(--v-testo); letter-spacing: -0.01em; }
+    button, input, select, textarea { letter-spacing: inherit; }
+    input:is([type=checkbox], [type=radio]) { accent-color: var(--v-primario); }
+    ::placeholder { color: var(--v-testo-tenue); opacity: 1; }
+    :is(a, button, summary):focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+  }
+}
+
+@media screen {
+  /* ================================================================ la pagina e la cornice */
+  :root { --v-margine: 24px; }             /* il bordo ai lati del contenuto: uguale per barra, linguette e pagina */
+  body { background: var(--v-fondo); color: var(--v-testo); letter-spacing: var(--v-lettere); }
+  .v-cornice .v-barra { padding: 16px var(--v-margine) 0; }
+  .v-cornice .v-linguette-cornice { padding: 12px var(--v-margine) 0; }
+
+  /* ================================================================ testata: titolo sul fondo, comandi in scheda */
+  .barra { background: transparent; border: 0; padding: 14px var(--v-margine) 0; }
+  .giorno, .pagina h1 {
+    margin: 0 0 2px; font: var(--v-peso-medio) 30px/36px var(--v-titoli); letter-spacing: -0.01em;
+    color: var(--v-testo); }
+  .conteggio { margin-left: 12px; font-size: var(--v-car-n); color: var(--v-testo-tenue); }
+  .comandi {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); margin: 10px 0 0;
+    padding: var(--v-spazio-4) var(--v-spazio-5); background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  .comandi .separa { display: none; }
+
+  /* ================================================================ bottoni e frecce */
+  .bottone, .passo {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--v-spazio-4);
+    min-height: var(--v-alto); padding: 0 14px; border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
+    background: var(--v-superficie);
+    color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-n)/20px var(--v-corpo); text-decoration: none; }
+  .passo { width: var(--v-alto); padding: 0 0 3px; font: var(--v-peso-forte) 20px/1 var(--v-titoli); }
+  .bottone:hover, .passo:hover { border-color: var(--v-primario-testo); color: var(--v-primario-testo); }
+  .bottone.primario { background: var(--v-primario); border-color: var(--v-primario); color: var(--v-testo-su-pieno); }
+  .bottone.primario:hover {
+    background: var(--v-primario-premuto); border-color: var(--v-primario-premuto); color: var(--v-testo-su-pieno); }
+  .bottone.piccolo { min-height: 30px; padding: 0 10px; border-radius: 10px; font-size: var(--v-car-m); }
+  .bottone.grande { min-height: 44px; padding: 0 20px; font-size: var(--v-car-l); }
+  .bottone.attivo, .bottone.attivo:hover {
+    background: var(--v-primario-tinta); border-color: var(--v-primario-chiaro); color: var(--v-primario-testo); }
+  .bottone:is(.stato-confermato, .stato-arrivato) { color: var(--v-verde-testo); }
+  .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo) { color: var(--v-rosso); }
+  .bottone:is(.elimina, .elimina-testo, .pericolo) { border-color: var(--v-rosso-riga); }
+  .bottone:is(.stato-confermato, .stato-arrivato):hover { border-color: var(--v-verde); color: var(--v-verde-testo); }
+  .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo):hover {
+    border-color: var(--v-rosso); color: var(--v-rosso); }
+  .azioni, .azioni-novita, .azioni-guida, .popup-comandi {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); }
+  .azioni { margin-top: 18px; }
+  .azioni .elimina { float: none; margin-left: auto; }
+  .riquadro > .bottone { margin: 4px 4px 4px 0; }
+  .bottone:disabled, .bottone:disabled:hover {
+    background: var(--v-chiuso); border-color: var(--v-riga); color: var(--v-testo-tenue); cursor: default; }
+
+  /* ================================================================ campi, tendine di scelta, caselle */
+  .comandi select, .comandi-messaggi select, .mappa-colonne td select,
+  .campo :is(input:not([type=checkbox], [type=radio], [type=color], [type=file]), select, textarea),
+  :is(form, div).filtri :is(input:not([type=checkbox], [type=radio]), select), .cerca-guida input[type=search],
+  form.ricerca input[type=search] {
+    min-height: var(--v-alto); padding: 0 var(--v-spazio-5); border: 1px solid var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background-color: var(--v-superficie); color: var(--v-testo);
+    font: var(--v-peso-normale) var(--v-car-n)/20px var(--v-corpo); }
+  .campo textarea { padding: 9px var(--v-spazio-5); }
+  .comandi select { font-weight: var(--v-peso-medio); }
+  select:not([multiple], [size]) {               /* !important: i campi, che pesano di più, danno 12px */
+    appearance: none; -webkit-appearance: none; padding-right: 36px !important; background-image: var(--v-freccia);
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+  :is(.comandi, .campo, .filtri, .ricerca, .cerca-guida, .comandi-messaggi) :is(input, select, textarea):focus {
+    outline: 2px solid var(--v-fuoco); outline-offset: 1px; border-color: var(--v-fuoco); }
+  input:is([type=checkbox], [type=radio]) { width: 16px; height: 16px; vertical-align: -3px; }
+  .campo { margin-bottom: 14px; }
+  .campo > label, .campo span.etichetta, :is(form, div).filtri label {
+    font-size: var(--v-car-m); line-height: var(--v-int-m); font-weight: var(--v-peso-forte);
+    color: var(--v-testo-medio); }
+  .campo > label, .campo span.etichetta { margin-bottom: 5px; }
+  .campo:is(.spunta, .giorni) label {
+    font-size: var(--v-car-n); font-weight: var(--v-peso-normale); color: var(--v-testo); }
+  :is(form, div).filtri label:has(> input:is([type=checkbox], [type=radio])) {
+    font-size: var(--v-car-n); font-weight: var(--v-peso-normale); color: var(--v-testo); }
+  .filtri > span:not([class]) {
+    font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
+  .filtri > label > input:is([type=checkbox], [type=radio]) { margin: 0 4px 0 0; }
+  .campo p.aiuto, .titolo-sezione p.aiuto {
+    margin: 5px 0 0; font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
+
+  /* ================================================================ tendine che si aprono e suggerimenti */
+  .gruppo-comandi .tendina {
+    min-width: 300px; margin-top: 6px; padding: var(--v-spazio-3); background: var(--v-superficie);
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); box-shadow: var(--v-ombra-3); }
+  .gruppo-comandi .tendina::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+  .gruppo-comandi .freccia {
+    width: 16px; height: 16px; margin: 0; border: 0; background: var(--v-freccia) center / 16px no-repeat; }
+  .gruppo-comandi .tendina a {
+    padding: var(--v-spazio-4) var(--v-spazio-5); border-radius: var(--v-raggio-2); color: var(--v-testo); }
+  .gruppo-comandi .tendina a:is(:hover, :focus) { background: var(--v-primario-tinta); }
+  .gruppo-comandi .tendina a small { font-size: var(--v-car-s); color: var(--v-testo-tenue); }
+  .suggerimenti, .risultati-rapidi {
+    background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
+    box-shadow: var(--v-ombra-3); }
+  .suggerimenti { top: 68px; padding: var(--v-spazio-3); z-index: 20; }
+  .suggerimenti button {
+    border: 0; border-radius: var(--v-raggio-2); color: var(--v-testo); font-size: var(--v-car-n); }
+  .suggerimenti button span, .suggerimenti .nessuno { color: var(--v-testo-tenue); }
+  .suggerimenti button:is(.attiva, :hover) { background: var(--v-primario-tinta); }
+
+  /* ================================================================ pagine e schede */
+  .contenuto { padding: 16px var(--v-margine) 40px; }
+  .telaio { padding: 14px var(--v-margine) 40px; }
+  .contenuto > :first-child { margin-top: 0; }
+  .pagina { max-width: 780px; margin: 0; padding: 14px var(--v-margine) 60px; }
+  .pagina.larga { max-width: none; }
+  .pagina p.sotto {
+    margin: 4px 0 16px; font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-tenue); }
+  h2.sezione { margin: 26px 0 10px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  h2.sezione .bottone.aggiungi {
+    min-height: 34px; margin-top: -5px; font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
+  .pagina h1 + :is(.riquadro, form, table, .filtri) { margin-top: 14px; }
+  .pagina > form:has(> .campo), .due-colonne > form {
+    padding: 18px 22px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  .riquadro, .riepilogo-paziente, .riquadro-modulo, .riquadro-elenco, .guida, .campi-extra, .scheda-oggi,
+  .riquadro-incroci, .riassunto-live, .linea-live, .novita-in-aiuto {
+    background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
+    box-shadow: var(--v-ombra-1); padding: 16px 20px; }
+  .barra-stato {
+    gap: var(--v-spazio-4); padding: 10px 16px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  .titolo-sezione { margin: 14px 0 12px; border-bottom: 1px solid var(--v-riga); }
+  .titolo-sezione h2 { margin: 0 0 6px; font: var(--v-peso-forte) 16px/22px var(--v-titoli); color: var(--v-testo); }
+
+  /* avvisi dentro la pagina: bianchi se informano, gialli e rossi se c'è da guardare */
+  .avvio, .avvisi:not(.v-messaggi) .avviso {
+    margin: 10px var(--v-margine) 0; padding: 10px 16px; background: var(--v-superficie);
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); }
+  .avvio.festivo, .avvisi:not(.v-messaggi) .avviso.avviso-giallo {
+    background: var(--v-avviso-fondo); border-color: var(--v-avviso-riga); color: var(--v-avviso-testo); }
+  .avvio:is(.chiusura, .errore-backup), .avvisi:not(.v-messaggi) .avviso.errore {
+    background: var(--v-rosso-fondo); border-color: var(--v-rosso-riga); color: var(--v-rosso-forte); }
+
+  /* la nota del giorno e gli appunti da confermare: la nota è una scheda, gli appunti chiedono qualcosa (sabbia) */
+  .nota-giorno, .appunti-giorno {
+    margin: 10px var(--v-margine) 0; padding: 8px 16px; border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-3); background: var(--v-superficie); font-size: var(--v-car-n); }
+  .contenuto > .nota-giorno, .contenuto > .appunti-giorno { margin-left: 0; margin-right: 0; }
+  details.nota-giorno summary { font-weight: var(--v-peso-forte); font-size: var(--v-car-n); color: var(--v-testo); }
+  .nota-giorno textarea {
+    padding: 7px var(--v-spazio-5); border: 1px solid var(--v-riga-campo); border-radius: var(--v-raggio-3);
+    background: var(--v-superficie); color: var(--v-testo); font: var(--v-car-n)/20px var(--v-corpo); }
+  .appunti-giorno { background: var(--v-sabbia); border-color: var(--v-sabbia); color: var(--v-avviso-testo); }
+
+  /* testi piccoli */
+  .nota-riga { font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
+  p.vuoto, .pagina p.nota, .senza { color: var(--v-testo-tenue); }
+
+  /* ================================================================ tabelle: scheda tonda, testa chiara, righe */
+  table.elenco {
+    border-collapse: separate; border-spacing: 0; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  table.elenco :is(th, td) {
+    border: 0; border-top: 1px solid var(--v-riga); padding: 8px 14px; line-height: var(--v-int-n); }
+  table.elenco > :first-child > tr:first-child > * { border-top: 0; }
+  table.elenco th {
+    padding: 7px 14px; background: var(--v-incasso); color: var(--v-testo-medio); font-size: var(--v-car-m);
+    line-height: var(--v-int-m); }
+  table.elenco > :first-child > tr:first-child > :first-child { border-top-left-radius: 15px; }
+  table.elenco > :first-child > tr:first-child > :last-child { border-top-right-radius: 15px; }
+  table.elenco > :last-child > tr:last-child > :first-child { border-bottom-left-radius: 15px; }
+  table.elenco > :last-child > tr:last-child > :last-child { border-bottom-right-radius: 15px; }
+  table.elenco td.azione { padding-top: 4px; padding-bottom: 4px; }
+  table.elenco tr.totale td { background: var(--v-incasso); color: var(--v-testo); }
+  table.elenco tr.spento td { color: var(--v-testo-tenue); }
+  .campione { width: 28px; height: 14px; border-radius: var(--v-raggio-1); }
+  /* dentro una scheda la tabella non fa un'altra scheda */
+  :is(.riquadro, .riepilogo-paziente, .scheda-oggi, .riquadro-modulo, details) table.elenco { box-shadow: none; }
+
+  /* ================================================================ griglie dell'Agenda (giorno, settimana, mese) */
+  table:is(.griglia, .settimana, .mese) {
+    border-collapse: separate; border-spacing: 0; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  table:is(.griglia, .settimana, .mese) :is(th, td) {
+    border: 0; border-right: 1px solid var(--v-riga); border-bottom: 1px solid var(--v-riga); }
+  table:is(.griglia, .settimana, .mese) :is(th, td):last-child { border-right: 0; }
+  table:is(.griglia, .settimana, .mese) > :last-child > tr:last-child > * { border-bottom: 0; }
+  table:is(.griglia, .settimana, .mese) thead th {
+    padding: 8px 6px; background: var(--v-incasso); color: var(--v-testo); letter-spacing: inherit;
+    font: var(--v-peso-forte) var(--v-car-m)/18px var(--v-corpo); }
+  table:is(.griglia, .settimana, .mese) thead th a { color: inherit; }
+  table:is(.griglia, .settimana, .mese) thead th .sotto {
+    font: var(--v-peso-normale) var(--v-car-xs)/16px var(--v-corpo); color: var(--v-testo-tenue); }
+  table:is(.griglia, .settimana, .mese) thead tr:first-child > :first-child { border-top-left-radius: 15px; }
+  table:is(.griglia, .settimana, .mese) thead tr:first-child > :last-child { border-top-right-radius: 15px; }
+  table:is(.griglia, .settimana, .mese) > :last-child > tr:last-child > :first-child {
+    border-bottom-left-radius: 15px; }
+  table:is(.griglia, .settimana, .mese) > :last-child > tr:last-child > :last-child {
+    border-bottom-right-radius: 15px; }
+
+  /* ================================================================ numeri in evidenza */
+  ul.numeri { gap: 6px 28px; }
+  ul.numeri b { margin-right: 4px; font: var(--v-peso-medio) 24px/30px var(--v-titoli); color: var(--v-testo); }
+  ul.numeri.grandi {
+    margin: 0 0 18px; padding: 12px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); color: var(--v-testo-tenue); }
+  ul.numeri.grandi b { font-size: 28px; line-height: 34px; }
+  ul.numeri li.allarme, ul.numeri li.allarme b { color: var(--v-rosso); }
+}
+
+@media screen and (min-width: 1440px) { :root { --v-margine: 36px; } }
+@media screen and (max-width: 1100px) { table.elenco :is(th, td) { padding-left: 10px; padding-right: 10px; } }
+@media screen and (max-width: 599px) { :root { --v-margine: 12px; } }
+
+/* ================================================================ A. Oggi e Agenda
+   oggi, giorno, settimana, mese, elenco, appuntamento, sposta, serie, prima disponibilità */
+@media screen {
+  /* A: inizio */
+  /* A: fine */
+}
+
+/* ================================================================ B. Sala e Ambulatori
+   sala, posti letto, chirurghi, ambulatori, riepiloghi, esportazioni, Modo schermo */
+@media screen {
+  /* B: inizio */
+  /* B: fine */
+}
+
+/* ================================================================ C. Pazienti e Statistiche
+   pazienti, scheda, unisci, codici fiscali, statistiche, riepilogo per medico */
+@media screen {
+  /* C: inizio */
+  /* C: fine */
+}
+
+/* ================================================================ D. Segreteria e Cassa
+   conferme, da confermare, chiusura, cose da fare, attesa, cassa, listino, tariffari */
+@media screen {
+  /* D: inizio */
+  /* D: fine */
+}
+
+/* ================================================================ E. Turni
+   giorno, settimana, mese, persone, tipi di turno */
+@media screen {
+  /* E: inizio */
+  /* E: fine */
+}
+
+/* ================================================================ F. Dove si fa
+   ricerca, prestazioni, strutture, indirizzati */
+@media screen {
+  /* F: inizio */
+  /* F: fine */
+}
+
+/* ================================================================ G. Configura, Aiuto e accessi
+   anagrafiche, impostazioni, messaggi, importa, moduli, aggiornamenti, guida */
+@media screen {
+  /* G: inizio */
+  /* G: fine */
+}

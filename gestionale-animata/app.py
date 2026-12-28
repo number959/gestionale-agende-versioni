@@ -1090,7 +1090,8 @@ def richieste_ferme():
 
 RISORSE_DA_CONTROLLARE = (('template_folder', 'base.html'), ('static_folder', 'stile.css'),
                           # 1.13: i mattoni della veste nuova; senza, i pezzi nuovi resterebbero senza aspetto
-                          ('static_folder', 'gettoni.css'), ('static_folder', 'veste.css'))
+                          ('static_folder', 'gettoni.css'), ('static_folder', 'veste.css'),
+                          ('static_folder', 'veste-pagine.css'))
 
 
 def risorse_presenti():

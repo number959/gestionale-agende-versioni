@@ -8,8 +8,9 @@
 <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 {#- variante: 'normale' o 'animata' (aggiornamenti.VARIANTE, da funzioni_modelli in app.py): l'HTML resta quello di ciascuna versione.
     Dalla 1.13 (tappa 1-bis) i fogli di oggi stanno in uno strato, «vecchio» (@layer), nell'ordine di oggi (nell'animata
-    stile, animazioni, tema scuro): le regole fuori dallo strato (gettoni.css e veste.css, più sotto) vincono sempre su
-    quelle dentro, qualunque sia il loro peso, e le pagine di oggi restano uguali al pixel (strumenti/foto_pagine.py).
+    stile, animazioni, tema scuro): le regole fuori dallo strato (gettoni.css, veste.css e veste-pagine.css, più sotto)
+    vincono sempre su quelle dentro, qualunque sia il loro peso. veste-pagine.css dà alle pagine l'aspetto nuovo, solo a
+    schermo: le stampe restano uguali (strumenti/foto_pagine.py).
     Mai dividere lo strato in sotto-strati: l'ordine degli strati vincerebbe sul peso dei selettori (prove_mattoni.py).
     I fogli da stampare (foglio_carta) restano come prima, con i link di oggi, senza strato e senza i fogli nuovi. #}
 {%- set carta = foglio_carta is defined and foglio_carta %}
@@ -46,6 +47,7 @@
   --primario-tinta: {{ tema.tinta }}; --primario-bordo: {{ tema.bordo }}; --primario-profondo: {{ tema.profondo }}; --primario-testo: {{ tema.testo }}; } }</style>
 <link rel="stylesheet" href="{{ url_for('static', filename='gettoni.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='veste.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='veste-pagine.css') }}">
 {#- il controllo delle domande nella pagina (tappa 3, static/domande.js; la finestra è _domanda.html, più sotto): nella
     testa, prima degli script della pagina, perché fermi l'invio dei moduli con data-conferma prima di tutti gli altri #}
 <script src="{{ url_for('static', filename='domande.js') }}"></script>

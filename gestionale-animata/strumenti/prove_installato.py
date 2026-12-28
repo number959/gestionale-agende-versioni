@@ -120,8 +120,8 @@ controlla('Aggiornamenti (1.12.6): senza una versione nuova pronta nessun popup'
           'data-popup="aggiornamento"' not in b.decode('utf-8', 'replace'), s)
 t = b.decode('utf-8', 'replace')
 posti = [t.find(x) for x in ('@import url("/static/stile.css") layer(vecchio);', '@layer vecchio { :root { --primario:',
-                             'href="/static/gettoni.css"', 'href="/static/veste.css"')]
-controlla('veste nuova (1.13): i fogli di oggi nello strato «vecchio», gettoni.css e veste.css fuori',
+                             'href="/static/gettoni.css"', 'href="/static/veste.css"', 'href="/static/veste-pagine.css"')]
+controlla('veste nuova (1.13): i fogli di oggi nello strato «vecchio», gettoni.css, veste.css e veste-pagine.css fuori',
           s == 200 and -1 not in posti and posti == sorted(posti), (s, posti))
 s, b, _ = get('/ambulatori/riepilogo.json?struttura=1&periodo=settimana')
 d = json.loads(b) if s == 200 else {}
@@ -172,6 +172,7 @@ controlla('video: scorrimento (Range → 206)', s == 206 and len(b) == 1000 and 
           (s, len(b), h.get('Content-Range')))
 for p, tipo in (('/static/guida.js', 'text/javascript'), ('/static/stile.css', 'text/css'),
                 ('/static/gettoni.css', 'text/css'), ('/static/veste.css', 'text/css'),       # 1.13: i mattoni
+                ('/static/veste-pagine.css', 'text/css'),                                     # 1.13: le pagine
                 ('/static/domande.js', 'text/javascript'), ('/static/avvisi.js', 'text/javascript'),   # 1.13: tappa 3
                 ('/static/fonts/inter-latin.woff2', 'font/woff2'), ('/static/guida/aggiornare.png', 'image/png')):
     s, b, h = get(p)
