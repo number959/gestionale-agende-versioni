@@ -227,8 +227,10 @@
     border-bottom-right-radius: 15px; }
 
   /* ================================================================ numeri in evidenza */
-  ul.numeri { gap: 6px 28px; }
-  ul.numeri b { margin-right: 4px; font: var(--v-peso-medio) 24px/30px var(--v-titoli); color: var(--v-testo); }
+  /* (la striscia dei numeri di _pezzi.html ha i suoi, in veste.css) */
+  ul.numeri:where(:not(.v-striscia)) { gap: 6px 28px; }
+  ul.numeri:where(:not(.v-striscia)) b {
+    margin-right: 4px; font: var(--v-peso-medio) 24px/30px var(--v-titoli); color: var(--v-testo); }
   ul.numeri.grandi {
     margin: 0 0 18px; padding: 12px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); color: var(--v-testo-tenue); }
