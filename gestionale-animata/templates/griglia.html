@@ -99,10 +99,10 @@
             {% for a in cella.apps %}
             <a class="voce stato-{{ a.stato|lower }}" data-guida="giorno-appuntamento" style="border-left-color: {{ a.operatore.colore_sicuro if a.operatore else '' }}"
                href="{{ url_for('appuntamento', aid=a.id, struttura=sid) }}"
-               title="{{ a.etichetta_stato }}{% if a.paziente and a.paziente.telefono %} · {{ a.paziente.telefono }}{% endif %}">
-              <span class="medico">{{ a.operatore.cognome if a.operatore else '' }}{% if a.inizio.time() != cella.ora %} <b class="scarto">{{ a.inizio.strftime('%H:%M') }}</b>{% elif misto and not etichette[idx] %} <b class="ora-voce">{{ a.inizio.strftime('%H:%M') }}</b>{% endif %}
+               title="{% if a.paziente %}{{ a.paziente.etichetta }} · {% endif %}{{ a.etichetta_stato }}{% if a.stato == 'ARRIVATO' and a.arrivato_alle %} alle {{ a.arrivato_alle.strftime('%H:%M') }}{% endif %}{% if a.paziente and a.paziente.telefono %} · {{ a.paziente.telefono }}{% endif %}">
+              <span class="medico">{% if a.operatore %}<span class="cognome">{{ a.operatore.cognome }}</span>{% endif %}{% if a.inizio.time() != cella.ora %} <b class="scarto">{{ a.inizio.strftime('%H:%M') }}</b>{% elif misto and not etichette[idx] %} <b class="ora-voce">{{ a.inizio.strftime('%H:%M') }}</b>{% endif %}
                 {%- if a.stato == 'CONFERMATO' %} <i class="segno confermato" title="Confermato">✓</i>
-                {%- elif a.stato == 'ARRIVATO' %} <i class="segno arrivato" title="Arrivato">arrivato{% if a.arrivato_alle %} {{ a.arrivato_alle.strftime('%H:%M') }}{% endif %}</i>{% endif %}</span>
+                {%- elif a.stato == 'ARRIVATO' %} <i class="segno arrivato">arrivato{% if a.arrivato_alle %} {{ a.arrivato_alle.strftime('%H:%M') }}{% endif %}</i>{% endif %}</span>
               {% if a.paziente %}<span class="paziente">{{ a.paziente.etichetta }}</span>{% endif %}
               {%- set ck = checklist_di(a) %}
               {%- if ck or a.notti_letto %}<span class="segni-sala" data-guida="giorno-segni-sala">

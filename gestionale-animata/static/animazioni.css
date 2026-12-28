@@ -104,7 +104,8 @@
 .anim .appunti-giorno li { animation: a-da-sinistra .3s var(--curva-uscita) both; animation-delay: calc(.15s + var(--i, 0) * 40ms); }
 .anim .appunti-giorno .bottone.piccolo, .anim td.azione a.bottone.primario[href*="appunto="] {
   background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%);
-  background-size: 250% 100%; background-repeat: no-repeat; animation: a-luccichio 2.6s ease-in-out 1s 2; }
+  background-size: 250% 100%; background-repeat: no-repeat; background-position: 260% 0;
+  animation: a-luccichio 2.6s ease-in-out 1s 2; }
 
 /* numeri grandi (statistiche, anteprima dell'importazione, cassa) */
 .anim ul.numeri li { animation: a-pop .4s var(--curva-molla) both; animation-delay: calc(var(--i, 0) * 60ms); }

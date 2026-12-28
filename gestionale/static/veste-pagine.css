@@ -430,6 +430,16 @@
   .voce .medico { font: var(--v-peso-titolo) 13px/18px var(--v-corpo); }
   .voce .paziente { font-size: 13px; line-height: 16px; }
   .voce .dettaglio { font-size: var(--v-car-s); line-height: 16px; color: var(--v-testo-medio); }
+  /* una giornata piena: le colonne si stringono insieme, di più quelle con più testo, e le ultime stanze restano nella
+     finestra. La targhetta perde l'ora, i nomi finiscono con i puntini: il nome intero e l'ora sono nel titolo */
+  .voce :is(.cognome, .paziente, .dettaglio) {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; white-space: normal; word-break: break-all; }
+  .voce .medico { display: flex; align-items: center; column-gap: 5px; }
+  .voce .cognome { min-width: 2.5em; }
+  .voce .medico .segno { margin-left: 0; }
+  .voce .segni-sala { white-space: normal; }
+  td.occupata.bassa .voce .medico { flex-shrink: 1; min-width: min-content; }
+  td.occupata.bassa .voce .paziente { flex: 1 1 auto; min-width: 5em; }
   .voce :is(.scarto, .ora-voce) { font-weight: var(--v-peso-normale); color: var(--v-testo-medio); }
   .voce .scarto { color: var(--v-rosso-forte); }
   .voce .segno.confermato { font-size: 13px; color: var(--v-verde-testo); }
@@ -437,7 +447,8 @@
     padding: 0 var(--v-spazio-3); border-radius: var(--v-raggio-pieno);
     font: var(--v-peso-forte) var(--v-car-xs)/16px var(--v-corpo); }
   .voce .segno.arrivato {
-    margin-left: var(--v-spazio-1); background: var(--v-verde-pieno); color: var(--v-testo-su-pieno); }
+    flex-shrink: 9999; min-width: min-content; height: 16px; padding: 0 var(--v-spazio-2); overflow: hidden;
+    background: var(--v-verde-pieno); color: var(--v-testo-su-pieno); text-align: center; white-space: normal; }
   .checklist-voce.completa { background: var(--v-superficie); color: var(--v-verde); }
   .checklist-voce.incompleta { background: var(--v-sabbia); color: var(--v-avviso-testo); }
   .degenza-voce { background: var(--v-confermato); color: var(--v-confermato-testo); }

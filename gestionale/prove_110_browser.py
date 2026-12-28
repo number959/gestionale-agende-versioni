@@ -65,6 +65,17 @@ MISURE = """() => {
           complete: complete, celle: celle, ore: righe.map(tr => tr.querySelector('th').textContent.trim())};
 }"""
 
+PIENA = """() => {
+  document.querySelectorAll('table.griglia td.aperta').forEach(td => {
+    td.className = 'occupata' + (td.rowSpan < 2 ? ' bassa' : '');
+    td.innerHTML = '<a class="voce stato-arrivato"><span class="medico"><span class="cognome">Testabianca</span>'
+      + '<i class="segno arrivato">arrivato 10:21</i></span><span class="paziente">Acquavivadellefonti Mariaconcetta</span></a>';
+  });
+  const t = document.querySelector('.telaio'), targhette = [...t.querySelectorAll('.segno.arrivato')];
+  return {voci: t.querySelectorAll('.voce').length, nascosti: t.scrollWidth - t.clientWidth,
+          tagliate: targhette.filter(e => e.scrollWidth > e.clientWidth + 1).length};
+}"""
+
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
@@ -117,6 +128,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     visibile = x.locator('span').evaluate('e => getComputedStyle(e).display')
     ok('"libero" accanto all\'ora solo al passaggio del mouse', nascosto == 'none' and visibile != 'none', (nascosto, visibile))
+    # una giornata piena (revisione della veste nuova, 28/12/2026): ogni fascia libera diventa un paziente arrivato con i
+    # nomi lunghi. Le stanze restano tutte nella finestra e «arrivato» si legge intero; gemello: con i nomi che non
+    # cedono, come prima della correzione, le ultime stanze (le sale operatorie) escono a destra
+    piena = pg.evaluate(PIENA)
+    ok('giornata piena: le otto stanze restano nella finestra', piena['voci'] > 60 and piena['nascosti'] <= 0, piena)
+    ok('giornata piena: «arrivato» si legge intero', piena['tagliate'] == 0, piena)
+    pg.add_style_tag(content='.voce .paziente { display: block !important; white-space: nowrap !important; }')
+    largo = pg.evaluate(PIENA)
+    ok('gemello: con i nomi che non cedono le ultime stanze escono dalla finestra', largo['nascosti'] > 100, largo)
     # clic su una fascia libera della sala: il modulo con quell'ora
     scelta = next((c for c in libere if c['testo'].startswith('09:30')), libere[0] if libere else None)
     pg.goto(B + scelta['href'])
