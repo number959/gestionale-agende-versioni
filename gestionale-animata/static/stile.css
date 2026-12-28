@@ -217,6 +217,7 @@ td.occupata { background: #DFEBDA; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.voce .cognome { display: inline; }        /* nella stampa il segno resta accanto al cognome, non sotto */
 .voce .medico { font-weight: 600; font-size: 13px; line-height: 1.2; }
 .voce .scarto { font-weight: 400; color: #8A1C16; }
 .voce + .voce { border-top: 1px solid #C3D4BC; }
