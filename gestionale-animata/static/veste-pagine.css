@@ -458,6 +458,211 @@
    conferme, da confermare, chiusura, cose da fare, attesa, cassa, listino, tariffari */
 @media screen {
   /* D: inizio */
+  /* tutta l'area: cifre in colonna, 18px fra un pezzo e l'altro, filtri ed elenchi vuoti in una scheda */
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="segreteria.attesa"],
+    [data-pagina^="cassa."], [data-pagina^="tariffari."]) table.elenco {
+    margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="segreteria.attesa"],
+    [data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(.contenuto, .pagina) > :is(p.vuoto, form.filtri),
+  [data-pagina="cassa.listino"] form:has(> table) {
+    margin: 0 0 18px; padding: 12px 16px 14px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="cassa."], [data-pagina^="tariffari."])
+    h2.sezione { margin-top: 18px; }
+  :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) h2.sezione:first-child { margin-top: 0; }
+
+  /* i filtri: aria fra il nome e il campo, le caselle e le scritte a metà del campo accanto */
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="segreteria.attesa"],
+    [data-pagina^="cassa."], [data-pagina^="tariffari."]) .filtri label > br + * { margin-top: 5px; }
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.attesa"]) form.filtri
+    > :is(label:has(> [type="checkbox"]), span) {
+    display: inline-flex; align-items: center; gap: var(--v-spazio-2); min-height: var(--v-alto);
+    font-size: var(--v-car-n); color: var(--v-testo); }
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.attesa"]) form.filtri > label:has(> [type="checkbox"]) {
+    margin-left: 12px; }
+
+  /* nelle righe: il paziente in evidenza, le ore grandi, i bottoni a destra sempre allo stesso posto */
+  :is([data-pagina*="conferm"], [data-pagina="segreteria.chiusura"], [data-pagina^="segreteria.attesa"])
+    table.elenco td:not(.contatti) > a:not(.bottone) { font-weight: var(--v-peso-forte); }
+  :is([data-pagina="viste.conferme"], [data-pagina="segreteria.chiusura"], [data-pagina^="cassa."]) td.ora-lista {
+    font-size: var(--v-car-t3); }
+  :is([data-pagina="viste.conferme"], [data-pagina="segreteria.chiusura"]) table.elenco td.ora-lista a {
+    font-weight: var(--v-peso-medio); text-decoration: none; }
+  :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="cassa."], [data-pagina^="tariffari."])
+    table.elenco td.azione { text-align: right; }
+
+  /* conferme: otto colonne, ognuna su una riga */
+  [data-pagina="viste.conferme"] p.nota { margin-top: 0; color: var(--v-testo-tenue); }
+  [data-pagina*="conferm"] table.elenco :is(th, td) + * { padding-left: 6px; }
+  [data-pagina*="conferm"] table.elenco :is(th, td):not(:last-child) { padding-right: 6px; }
+  [data-pagina="viste.conferme"] table.elenco td:nth-child(3) { white-space: nowrap; }
+  [data-pagina="viste.conferme"] .contatti-rapidi { font-size: var(--v-car-s); }
+  [data-pagina="viste.conferme"] .contatti-rapidi a:last-child { margin-right: 0; }
+  [data-pagina="viste.conferme"] td.promemoria-conferme { min-width: 124px; }
+  [data-pagina="viste.conferme"] td.promemoria-conferme form.in-linea { margin-left: 0; }
+  [data-pagina="viste.conferme"] .stato-invio-annullato { color: var(--v-testo-tenue); }
+
+  /* da confermare: i riquadri che si aprono hanno la freccia delle tendine */
+  :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"]) details > summary {
+    display: flex; align-items: center; gap: var(--v-spazio-3); cursor: pointer; }
+  :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"]) summary::before {
+    content: ''; width: 16px; height: 16px; background: var(--v-freccia) center / 16px no-repeat;
+    transform: rotate(-90deg); }
+  :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"])
+    details[open] > summary::before { transform: none; }
+  :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"])
+    details:not(.riquadro) > summary {
+    margin: 18px 0 10px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  #prenota-insieme > .bottone { margin: 0; }
+  /* nuovo appunto: due righe di campi */
+  [data-pagina="segreteria.da_confermare"] details .filtri { gap: 10px; }
+  [data-pagina="segreteria.da_confermare"] details .filtri + .filtri { margin-top: 12px; }
+  [data-pagina="segreteria.da_confermare"] details .filtri + .filtri label { flex: 1 1 94px; }
+  [data-pagina="segreteria.da_confermare"] details .filtri + .filtri label:has(select) { flex-basis: 134px; }
+  [data-pagina="segreteria.da_confermare"] details .filtri + .filtri label:nth-child(3) { flex-grow: 3; }
+  [data-pagina="segreteria.da_confermare"] details .filtri + .filtri :is(input, select) { width: 100%; }
+  /* le stesse colonne in ogni tabella */
+  [data-pagina="segreteria.da_confermare"] th:first-child { width: 44px; }
+  [data-pagina="segreteria.da_confermare"] th:nth-child(2) { width: 124px; }
+  [data-pagina="segreteria.da_confermare"] th:nth-child(3) { width: 134px; }
+  [data-pagina="segreteria.da_confermare"] th:nth-child(n+4):nth-child(-n+5) { width: 13.5%; }
+  [data-pagina="segreteria.da_confermare"] th:nth-child(6) { width: 22%; }
+  [data-pagina="segreteria.da_confermare"] table.elenco td { vertical-align: top; }
+  [data-pagina="segreteria.da_confermare"] table.elenco td:nth-child(4) { font-weight: var(--v-peso-forte); }
+  [data-pagina="segreteria.da_confermare"] td .nota-riga { display: block; font-weight: var(--v-peso-normale); }
+
+  /* chiusura: i conti in una scheda bassa, uno accanto all'altro */
+  :is([data-pagina="segreteria.chiusura"], [data-pagina="cassa.cassa_mese"]) .comandi .separa:last-of-type {
+    display: block; flex: 1; }
+  [data-pagina="segreteria.chiusura"] ul.numeri {
+    gap: 0; padding: 4px 0; overflow: hidden; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); color: var(--v-testo-tenue); }
+  [data-pagina="segreteria.chiusura"] ul.numeri li {
+    flex: 1 1 auto; margin-left: -1px; padding: 0 22px; border-left: 1px solid var(--v-riga); }
+  [data-pagina="segreteria.chiusura"] ul.numeri + p.vuoto { margin-top: 18px; }
+  [data-pagina="segreteria.chiusura"] p.nota { margin: 0 0 8px; color: var(--v-testo-medio); }
+  [data-pagina="segreteria.chiusura"] :is(th, td):has(> [type="checkbox"]) { width: 1%; }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco {
+    margin-top: 18px; border-left: 4px solid var(--v-avviso-riga); }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco h2 {
+    margin-bottom: 4px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco ul {
+    margin: 0; padding-left: 20px; line-height: var(--v-int-n); }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco > :last-child { margin-bottom: 0; }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco p a { font-weight: var(--v-peso-forte); }
+
+  /* cose da fare: le tabelle delle sezioni con le stesse colonne */
+  [data-pagina="segreteria.cose_da_fare"] table.elenco td:first-child { width: 200px; }
+
+  /* lista d'attesa */
+  [data-pagina="segreteria.attesa"] form.filtri select { min-width: 210px; }
+  [data-pagina="segreteria.attesa"] form.filtri .bottone { margin-left: auto; }
+  [data-pagina="segreteria.attesa"] table.elenco td:nth-child(4) { white-space: nowrap; }
+  [data-pagina="segreteria.attesa_scheda"] p.campo { margin-top: 0; }
+
+  /* cassa */
+  [data-pagina="cassa.cassa_giorno"] [data-guida="cassa-stampa"] { margin-left: auto; }
+  [data-pagina="cassa.cassa_giorno"] table.lista-giorno td:nth-child(n+4) { white-space: nowrap; }
+  [data-pagina="cassa.cassa_giorno"] td.ora-lista a { font-weight: var(--v-peso-titolo); }
+  [data-pagina="cassa.cassa_giorno"] td.azione input { width: 92px; text-align: right; }
+  [data-pagina="cassa.cassa_giorno"] .piede-stampa { font-size: var(--v-car-s); line-height: var(--v-int-s); }
+
+  /* i campi dentro le tabelle: come gli altri, alti quanto i bottoni delle righe */
+  :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(table.elenco, h2) :is(input[type="text"], select) {
+    min-height: 30px; padding: 0 10px; border: 1px solid var(--v-riga-campo); border-radius: 10px;
+    background-color: var(--v-superficie); color: var(--v-testo); font: var(--v-car-n)/20px var(--v-corpo);
+    font-variant-numeric: tabular-nums; }
+  :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(table.elenco, h2) :is(input, select):focus {
+    outline: 2px solid var(--v-fuoco); outline-offset: 1px; border-color: var(--v-fuoco); }
+  :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) td:has(> :is(input[type="text"], select)) {
+    padding-top: 4px; padding-bottom: 4px; }
+  :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) td.numero input { text-align: right; }
+
+  /* listino: il bottone che salva sta nella scheda della tabella */
+  [data-pagina="cassa.listino"] form:has(> table) { padding: 0; }
+  [data-pagina="cassa.listino"] form > table.elenco { margin: 0; border: 0; box-shadow: none; }
+  [data-pagina="cassa.listino"] form > .azioni { margin: 0; padding: 12px 14px; border-top: 1px solid var(--v-riga); }
+  [data-pagina="cassa.listino"] td.numero input { width: 132px; }
+  [data-pagina="cassa.listino"] form > table td:nth-child(2) { white-space: nowrap; }
+
+  /* tariffari */
+  [data-pagina="tariffari.elenco"] .riquadro > h2.sezione { margin-bottom: 6px; }
+  [data-pagina="tariffari.elenco"] p.aiuto {
+    margin: 0 0 14px; line-height: var(--v-int-n); color: var(--v-testo-medio); }
+  [data-pagina="tariffari.elenco"] .riquadro > :is(.filtri, .avviso):last-child { margin-bottom: 0; }
+  /* il controllo dei medici arriva ai bordi della scheda */
+  [data-pagina="tariffari.elenco"] .scorri-live { margin: 0 -20px 14px; }
+  [data-pagina="tariffari.elenco"] .scorri-live:last-child { margin-bottom: -17px; border-radius: 0 0 15px 15px; }
+  [data-pagina="tariffari.elenco"] table.controllo-tariffari { border-width: 1px 0; border-radius: 0; }
+  [data-pagina="tariffari.elenco"] .riquadro .scorri-live table.controllo-tariffari :is(th, td) { border-radius: 0; }
+  [data-pagina="tariffari.elenco"] table.controllo-tariffari :is(th, td):first-child {
+    padding-left: 20px; white-space: nowrap; }
+  /* lo stato lungo va a capo sotto il testo, non sotto il segno */
+  [data-pagina="tariffari.elenco"] td:has(> .segno-tariffario) { padding-left: 38px; text-indent: -24px; }
+  [data-pagina="tariffari.elenco"] .segno-tariffario { min-width: 20px; text-indent: 0; }
+  [data-pagina="tariffari.elenco"] .stato-tariffario-attivo .segno-tariffario { color: var(--v-verde); }
+  [data-pagina="tariffari.elenco"] :is(.stato-tariffario-spento, .stato-tariffario-nessuno) .segno-tariffario {
+    color: var(--v-testo-tenue); }
+  :is([data-pagina="segreteria.attesa_per"], [data-pagina^="tariffari."]) .avviso.avviso-giallo {
+    margin: 0 0 12px; padding: 10px 14px; background: var(--v-avviso-fondo); border: 1px solid var(--v-avviso-riga);
+    border-radius: var(--v-raggio-3); color: var(--v-avviso-testo); }
+  [data-pagina^="tariffari."] .avviso-giallo a { color: inherit; }
+  [data-pagina="tariffari.elenco"] .filtri input { width: 380px; max-width: 100%; }
+  [data-pagina="tariffari.elenco"] .filtri input[type="file"] { padding: 3px; color: var(--v-testo-tenue); }
+  [data-pagina="tariffari.elenco"] .filtri ::file-selector-button {
+    min-height: 32px; margin-right: 10px; border: 0; border-radius: var(--v-raggio-2); background: var(--v-incasso); }
+  [data-pagina^="tariffari."] .scorri-live table.elenco { margin-bottom: 0; box-shadow: none; }
+  [data-pagina^="tariffari."] .medici-tariffario { border-color: var(--v-riga); border-radius: var(--v-raggio-3); }
+  [data-pagina^="tariffari."] .sotto-titolo {
+    font: var(--v-peso-normale) var(--v-car-n)/var(--v-int-n) var(--v-corpo); color: var(--v-testo-tenue); }
+  [data-pagina^="tariffari."] legend {
+    font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
+  [data-pagina^="tariffari."] :is(label.spunta, h2 label) input { margin-left: 0; }
+  [data-pagina="tariffari.anteprima"] h2.sezione {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  [data-pagina="tariffari.anteprima"] h2.sezione small {
+    font: var(--v-peso-normale) var(--v-car-n)/var(--v-int-n) var(--v-corpo); color: var(--v-testo-tenue); }
+  [data-pagina="tariffari.anteprima"] .nome-tariffario { width: 380px; max-width: 100%; }
+  [data-pagina="tariffari.anteprima"] table.voci-tariffario { min-width: 860px; }
+  [data-pagina="tariffari.anteprima"] table.voci-tariffario select { width: 272px; max-width: none; }
+  [data-pagina="tariffari.scheda"] table.voci-tariffario :is(th, td) { padding-left: 6px; padding-right: 6px; }
+  [data-pagina="tariffari.scheda"] table.voci-tariffario th:is(:nth-child(5), :first-child) { width: 15%; }
+  [data-pagina="tariffari.scheda"] table.voci-tariffario th:nth-child(2) { width: 27%; }
+  [data-pagina="tariffari.scheda"] table.voci-tariffario td:nth-child(2) input { min-width: 150px; }
+  [data-pagina="tariffari.scheda"] table.voci-tariffario select { max-width: 196px; }
+
+  /* finestre strette: quello che non ci sta scorre dentro la pagina; prima vanno a capo i bottoni delle righe */
+  @media (max-width: 1340px) {
+    :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina="segreteria.attesa"],
+      [data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(.contenuto, .pagina) { overflow-x: auto; }
+    [data-pagina="cassa.cassa_giorno"] table.elenco td.azione:has(select) {
+      min-width: 316px; white-space: normal; line-height: 36px; }
+    [data-pagina="cassa.cassa_giorno"] td.azione form:has(select) { display: inline-block; white-space: nowrap; }
+  }
+  @media (max-width: 1100px) {
+    [data-pagina="viste.conferme"] table.elenco :is(td.azione, .contatti-rapidi) { white-space: normal; }
+    [data-pagina="viste.conferme"] .pulsanti-stato { flex-wrap: wrap; justify-content: flex-end; }
+    [data-pagina="tariffari.elenco"] td:has(> .segno-tariffario) { padding-left: 34px; }
+  }
+  @media (max-width: 800px) {
+    :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"],
+      [data-pagina="segreteria.attesa"], [data-pagina="cassa.cassa_giorno"])
+      table.elenco :is(td:nth-child(n+4):not(.numero), td.azione) { white-space: normal; }
+    :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"],
+      [data-pagina="segreteria.attesa"], [data-pagina="cassa.cassa_giorno"])
+      table.elenco :is(th, td) + * { padding-left: 4px; }
+    :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"],
+      [data-pagina="segreteria.attesa"], [data-pagina="cassa.cassa_giorno"])
+      table.elenco :is(th, td):not(:last-child) { padding-right: 4px; }
+    :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"],
+      [data-pagina="segreteria.attesa"], [data-pagina="cassa.cassa_giorno"])
+      table.elenco td.azione { line-height: 36px; }
+    :is([data-pagina="segreteria.attesa"], [data-pagina="cassa.cassa_giorno"]) td.azione .bottone {
+      white-space: nowrap; }
+    [data-pagina="segreteria.da_confermare"] table.elenco td:nth-child(2) { white-space: normal !important; }
+    [data-pagina="segreteria.cose_da_fare"] table.elenco td.azione { width: 150px; }
+    [data-pagina="segreteria.cose_da_fare"] table.elenco td:first-child { width: 130px; }
+  }
   /* D: fine */
 }
 
