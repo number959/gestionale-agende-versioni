@@ -221,6 +221,11 @@ tutti, anche quelli scritti con la nuova. Due passi, in quest'ordine:
 2. sul PC della clinica si scarica da lì il suo Setup e si avvia: avvisa che è più vecchio di quello installato, si va
    avanti, e alla fine il gestionale si riapre con l'aspetto e le funzioni di prima.
 
+**Prima di aggiornare**, sul PC della clinica, si mette da parte il Setup della versione in uso (dalla sua pagina di
+GitHub) in una cartella a sé, per esempio *Per tornare indietro* sul Desktop, o su una chiavetta: così si torna indietro
+anche senza internet. Non nella cartella `aggiornamenti` dei dati, che il programma svuota da solo. Dopo essere tornati
+indietro si guarda che gli appuntamenti ci siano e che l'avviso di aggiornamento non ricompaia.
+
 Funziona finché la versione nuova non cambia la struttura dei dati. Per la 1.13, la grafica nuova, è una regola: la
 controlla `prove_16.py`. Per questo le versioni pubblicate non si cancellano.
 
