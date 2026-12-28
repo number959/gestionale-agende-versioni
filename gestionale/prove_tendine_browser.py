@@ -38,6 +38,10 @@ di prima il controllo vede la Sala); il riquadro dei tasti rapidi al centro dell
 spostamento a sinistra il controllo lo vede).
 Dall'unione con la 1.12.11 (28/12): la tendina della Sala a 683 px con la pagina spostata di lato (la tabella è più
 larga dello schermo). Il menu esce a sinistra, e la tendina, che si regolava su di lui, usciva anche lei.
+Dalla grafica nuova (28/12): a 1280x600 il riquadro del «+» della settimana degli Ambulatori, il messaggio sotto il
+codice fiscale e i luoghi di nascita, aperti appena sopra il bordo basso della finestra. Restavano sotto il bordo
+(«Metti», il motivo, le voci); ora gestionale.js scorre la pagina quanto basta. Gemello: senza lo scorrimento il
+controllo li vede fuori.
 
 Dalla tappa 3 (campanella, messaggi in basso, domande nella pagina) i riquadri nuovi, a 1366x657, 1024x657 e 683x657,
 in chiaro e in scuro (e nell'animata, che ha la sua copia di questa raccolta), su quattro pagine (RIQUADRI_DI_PROVA):
@@ -737,6 +741,41 @@ with sync_playwright() as p:
     ok('%s: gemello, la tendina allineata al bottone esce dallo schermo e il controllo lo vede' % dove,
        voci is not None and not pg.evaluate(dentro))
     ctx.close()
+
+    # ---------------------------------------------- quello che si apre sotto il bordo della finestra (28/12)
+    # quello che si preme o si scrive sta appena sopra il bordo, il posto peggiore. Anche qui si misura senza VISIBILI
+    PRENOTA = '/appuntamento?data=%s&struttura=1' % mar.isoformat()
+    SI_APRONO = (
+        ('il riquadro del «+» degli Ambulatori',
+         '/ambulatori/settimana/%s?struttura=1' % (oggi + timedelta(days=7)).isoformat(),
+         '#matrice-ambulatori tbody tr:nth-child(3) .metti > summary', None, '.metti[open] form'),
+        ('il messaggio del codice fiscale', PRENOTA, '#codice_fiscale', 'FNTPRV80A01F839X', '#esito-cf:not(:empty)'),
+        ('i luoghi di nascita', PRENOTA, '#luogo_nascita_testo', 'san g', '#suggerimenti-luogo:not([hidden])'))
+    for gemello in (False, True):
+        ctx = br.new_context(viewport={'width': 1280, 'height': 600})
+        ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','2'); "
+                            "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+        if gemello:                                     # la pagina che non scorre da sola, com'era
+            ctx.add_init_script("Element.prototype.scrollIntoView = function () {};")
+        pg = ctx.new_page()
+        domande.append(prepara_domande(pg))
+        pg.on('pageerror', lambda e: errori.append(str(e)))
+        for nome, h, da, testo, aperto in SI_APRONO:
+            pg.goto(B + h)
+            pg.wait_for_timeout(400)
+            pg.locator(da).first.evaluate("e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 8)")
+            if testo:
+                scrivi(pg, da, testo, aperto)
+            else:
+                pg.locator(da).first.click()
+                pg.wait_for_timeout(300)
+            r = pg.locator(aperto).bounding_box()
+            intero = min(r['x'], r['y']) >= 0 and r['x'] + r['width'] <= 1280 and r['y'] + r['height'] <= 600
+            if gemello:
+                ok('gemello: senza lo scorrimento il controllo vede fuori dalla finestra %s' % nome, not intero, r)
+            else:
+                ok('1280x600: %s per intero nella finestra' % nome, intero, r)
+        ctx.close()
 
     # ---------------------------------------------- i riquadri nuovi della tappa 3, in chiaro e in scuro
     RIQUADRI_DI_PROVA = ('/giorno/%s?struttura=1' % mar.isoformat(), '/personale/turni', '/conferme', '/oggi')

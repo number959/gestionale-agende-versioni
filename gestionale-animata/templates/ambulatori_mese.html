@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icona %}
 {% block titolo %}{{ titolo }}{% endblock %}
 {% block corpo %}
 <div class="barra">
@@ -20,7 +21,7 @@
     {% endif %}
     <span class="separa"></span>
     <a class="bottone" href="{{ url_for('ambulatori.settimana', iso=data_menu, struttura=sid) }}">Pianificazione della settimana</a>
-    <a class="bottone primario" href="{{ url_for('ambulatori.mese_excel', aaaamm=aaaamm, struttura=sid) }}" data-guida="programmazione-excel">Scarica in Excel</a>{% if puo('statistiche') %}
+    <a class="bottone primario" href="{{ url_for('ambulatori.mese_excel', aaaamm=aaaamm, struttura=sid) }}" data-guida="programmazione-excel">{{ icona('file-spreadsheet', 'solo-schermo') }}Scarica in Excel</a>{% if puo('statistiche') %}
     <div class="gruppo-comandi" data-guida="programmazione-altre">
       <button type="button" class="bottone apri-gruppo" aria-haspopup="true" aria-expanded="false">Altre esportazioni<span class="freccia" aria-hidden="true"></span></button>
       <div class="tendina" role="menu">

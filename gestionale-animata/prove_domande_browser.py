@@ -24,6 +24,8 @@ da fare, un appuntamento lontano, un medico, una copia del database…) così i 
 - con un modulo «solo guardare» (data-solo-guardare) nessuna domanda;
 - la domanda sta nello schermo e niente la copre, a 1366×657, 1024, 683 e 390 px;
 - con la domanda aperta i tasti rapidi (frecce, G, E, D, N, T, ?) non fanno niente;
+- Tab e Maiusc+Tab passano da un bottone all'altro e non escono dalla domanda (dalla grafica nuova: da solo il browser
+  portava il fuoco fuori; gemello: senza l'ascolto di domande.js il controllo lo vede);
 - Turni: le due domande di chiedi(): sostituire e togliere più di 8 celle piene (no, Esc, sì, Ctrl+Z dopo) e copiare la
   settimana prima (no, Esc, sì), in un anno lontano, che alla fine torna vuoto;
 - la checklist rifiutata: un messaggio rosso in basso, che resta finché si chiude (prima: una finestrella del browser);
@@ -757,6 +759,23 @@ def s_solo_guardare(pg, xid):
     ok('un modulo «solo guardare» non fa la domanda', sotto is False, sotto)
 
 
+def s_tab(pg, xid):
+    """Il tasto Tab resta fra i due bottoni della domanda."""
+    def giro():
+        visti = []
+        for tasto in ('Tab', 'Tab', 'Shift+Tab', 'Shift+Tab'):
+            pg.keyboard.press(tasto)
+            visti.append(pg.evaluate("() => document.activeElement.getAttribute('data-risposta')"))
+        return visti
+    pg.goto(B + '/cose-da-fare')
+    pg.click('form[action="/cose-da-fare/%s/elimina"] button[data-conferma]' % xid)
+    r = giro()                                                      # si comincia dal no, che ha il fuoco
+    ok('nella domanda Tab e Maiusc+Tab passano da un bottone all\'altro', r == ['si', 'no', 'si', 'no'], r)
+    pg.evaluate("() => addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.stopPropagation(); } }, true)")
+    r = giro()
+    ok('gemello: senza l\'ascolto di domande.js il fuoco esce dalla domanda, e il controllo lo vede', None in r, r)
+
+
 def s_schermo(pg, xid):
     """La domanda nello schermo, niente la copre; i tasti rapidi fermi."""
     pg.goto(B + '/cose-da-fare')
@@ -876,6 +895,7 @@ with sync_playwright() as p:
     if xid:
         sezione('il segno non resta', s_segno, pg, xid)
         sezione('solo guardare', s_solo_guardare, pg, xid)
+        sezione('il tasto Tab nella domanda', s_tab, pg, xid)
         sezione('la domanda nello schermo', s_schermo, pg, xid)
     sezione('la checklist rifiutata', s_checklist, pg, err)
 

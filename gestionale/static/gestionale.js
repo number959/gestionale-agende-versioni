@@ -151,6 +151,8 @@
         r.textContent = riga;
         esitoCf.appendChild(r);
       });
+      // con la finestra bassa il messaggio restava sotto il bordo (solo mentre si scrive il codice, non da altri campi)
+      if (testo && document.activeElement === cf) { esitoCf.scrollIntoView({ block: 'nearest' }); }
     };
 
     var applica = function (d, scritto, calcolando) {
@@ -222,6 +224,12 @@
     if (luogoTesto && luogoCodice && boxLuogo) {
       var vociLuogo = [], datiLuogo = [], scelta = -1, attesaLuogo = null;
       var chiudiLuogo = function () { boxLuogo.hidden = true; boxLuogo.textContent = ''; vociLuogo = []; datiLuogo = []; scelta = -1; };
+      // l'elenco si apre sotto il campo: con la finestra bassa le voci restavano sotto il bordo. Poi il campo, che con
+      // una finestra più bassa dell'elenco (pagina molto ingrandita) uscirebbe in alto mentre si scrive
+      var mostraLuogo = function () {
+        boxLuogo.hidden = false;
+        [boxLuogo, luogoTesto].forEach(function (x) { x.scrollIntoView({ block: 'nearest' }); });
+      };
       var evidenziaLuogo = function (i) {
         vociLuogo.forEach(function (v, k) { v.classList.toggle('attiva', k === i); });
         scelta = i;
@@ -241,7 +249,7 @@
           vuoto.className = 'nessuno';
           vuoto.textContent = 'Nessun comune o stato con questo nome.';
           boxLuogo.appendChild(vuoto);
-          boxLuogo.hidden = false;
+          mostraLuogo();
           return;
         }
         lista.forEach(function (x) {
@@ -259,7 +267,7 @@
           boxLuogo.appendChild(b);
           vociLuogo.push(b);
         });
-        boxLuogo.hidden = false;
+        mostraLuogo();
         evidenziaLuogo(0);
       };
       luogoTesto.addEventListener('input', function () {
@@ -724,6 +732,12 @@
     if (!e.target.closest || !e.target.closest('.menu .gruppo, .gruppo-comandi')) { chiudiTutti(); }
   });
 })();
+
+// il riquadro del «+» nella settimana degli Ambulatori si apre per intero nella finestra: se era bassa o stretta,
+// «Metti» restava sotto il bordo o fuori a destra (toggle non risale: si ascolta in cattura)
+document.addEventListener('toggle', function (e) {
+  if (e.target.matches('.metti[open]')) { e.target.querySelector('form').scrollIntoView({ block: 'nearest' }); }
+}, true);
 
 // la voce accesa del menu sempre in vista (dalla tappa 2): in una finestra bassa il menu a sinistra non ci sta e la parte
 // delle voci scorre per conto suo; ogni pagina la apre dall'inizio, e Cassa e Statistiche starebbero sotto il bordo, con

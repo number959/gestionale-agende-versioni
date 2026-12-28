@@ -52,8 +52,16 @@
     var d = finestra();
     if (!d || d.hasAttribute('data-pronta')) { return; }
     d.setAttribute('data-pronta', '');
-    d.querySelector('[data-risposta="si"]').addEventListener('click', function () { chiudi(true); });
-    d.querySelector('[data-risposta="no"]').addEventListener('click', function () { chiudi(false); });
+    var si = d.querySelector('[data-risposta="si"]');
+    var no = d.querySelector('[data-risposta="no"]');
+    si.addEventListener('click', function () { chiudi(true); });
+    no.addEventListener('click', function () { chiudi(false); });
+    // Tab passa dall'uno all'altro: da solo il browser, dal secondo bottone, portava il fuoco fuori dalla domanda
+    d.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') { return; }
+      e.preventDefault();
+      (document.activeElement === no ? si : no).focus();
+    });
     // Esc: il browser manda «cancel» e chiuderebbe la finestra da solo; vale no
     d.addEventListener('cancel', function (e) { e.preventDefault(); chiudi(false); });
     d.addEventListener('close', function () { if (aperta) { chiudi(false); } });

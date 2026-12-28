@@ -175,6 +175,9 @@
     background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
     box-shadow: var(--v-ombra-3); }
   .suggerimenti { top: 68px; padding: var(--v-spazio-3); z-index: 20; }
+  /* gestionale.js li porta nella finestra appena si aprono: staccati dal bordo, e nell'animata i suggerimenti si aprono
+     8 px più su di dove si fermano */
+  .suggerimenti, .esito-cf, .metti form { scroll-margin: 12px; }
   .suggerimenti button {
     border: 0; border-radius: var(--v-raggio-2); color: var(--v-testo); font-size: var(--v-car-n); }
   .suggerimenti button span, .suggerimenti .nessuno { color: var(--v-testo-tenue); }
@@ -826,6 +829,8 @@
 
   /* ---------------------------------------------------------------- la programmazione del mese */
   @media (min-width: 1341px) { .comandi > [data-guida="programmazione-excel"] { margin-left: auto; } }
+  /* a 1366 l'icona del foglio manderebbe i comandi su due righe */
+  @media (max-width: 1439px) { [data-guida="programmazione-excel"] .icona { display: none; } }
   :is(.programmazione, .calendario-mese) tr.primo-del-gruppo td { border-top: 2px solid var(--v-primario-chiaro); }
   .programmazione :is(th, td:nth-child(n+3):not(.note-prog)) { white-space: nowrap; }
   .programmazione .specialita {
