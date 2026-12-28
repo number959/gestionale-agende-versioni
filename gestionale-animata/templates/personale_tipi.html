@@ -14,7 +14,7 @@
   <table class="elenco elenco-tipi" data-guida="tipi-elenco">
     <tr><th>Codice</th><th>Nome</th><th>Categoria</th><th>Orario</th><th>Ore</th><th></th></tr>
     {% for t in tipi %}
-    <tr{% if not t.attivo %} class="non-attiva"{% endif %}>
+    <tr{% if m and t.id == m.id %} class="in-modifica{{ ' non-attiva' if not t.attivo }}"{% elif not t.attivo %} class="non-attiva"{% endif %}>
       <td><span class="turno{% if not t.con_orario %} senza-orario{% endif %}{% if t.categoria == 'REPERIBILITA' %} reperibile{% endif %}" style="--c: {{ t.colore_sicuro }}; --t: {{ t.colore_testo }}"><b>{{ t.codice }}</b></span></td>
       <td>{{ t.nome }}{% if not t.attivo %} <span class="etichetta-spenta">non in uso</span>{% endif %}</td>
       <td>{{ categorie|selectattr(0, 'equalto', t.categoria)|map(attribute=1)|first }}</td>
