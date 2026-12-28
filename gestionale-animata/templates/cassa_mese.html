@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icona %}
 {% block titolo %}Incassi di {{ titolo }}{% endblock %}
 {% macro euro(c) %}{{ '{:,.2f}'.format(c / 100.0).replace(',', 'x').replace('.', ',').replace('x', '.') }}{% endmacro %}
 {% block corpo %}
@@ -10,7 +11,7 @@
     <a class="passo" data-tasto="precedente" href="{{ url_for('cassa.cassa_mese', aaaamm=prima, struttura=sid) }}" title="Mese precedente">&lsaquo;</a>
     <a class="passo" data-tasto="successivo" href="{{ url_for('cassa.cassa_mese', aaaamm=dopo, struttura=sid) }}" title="Mese successivo">&rsaquo;</a>
     <span class="separa"></span>
-    <a class="bottone" href="{{ url_for('cassa.cassa_mese_excel', aaaamm=aaaamm, struttura=sid) }}">Scarica in Excel</a>
+    <a class="bottone" href="{{ url_for('cassa.cassa_mese_excel', aaaamm=aaaamm, struttura=sid) }}">{{ icona('file-spreadsheet', 'solo-schermo') }}Scarica in Excel</a>
     <button class="bottone" type="button" onclick="window.print()">Stampa</button>
   </div>
 </div>

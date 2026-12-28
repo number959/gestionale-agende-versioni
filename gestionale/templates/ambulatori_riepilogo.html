@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icona %}
 {#- Il riepilogo del periodo (1.12.2), degli ambulatori o della sala operatoria (parte, 1.12.6). Con cruscotto e' la
     stessa pagina dentro la dashboard (il pulsante «Riepilogo del periodo» del riepilogo live, 1.12.6): con ?schermo=1
     senza menu, senza Excel e senza collegamenti alle pagine fuori dalla dashboard; con la classe pagina-live gestionale.js non chiede le notifiche (avrebbero dei nomi). #}
@@ -30,7 +31,7 @@
     <a class="bottone primario" href="{{ url_for('live.pagina', struttura=sid, schermo=sch) }}" data-guida="statistiche-torna">Torna al riepilogo live</a>
     {% endif %}
     {% if not schermo %}
-    <a class="bottone{% if not cruscotto %} primario{% endif %}" href="{{ url_for('ambulatori.riepilogo_excel', struttura=sid, da=r.da, a=r.a, parte=parte) }}" data-guida="periodo-excel">Scarica in Excel</a>
+    <a class="bottone{% if not cruscotto %} primario{% endif %}" href="{{ url_for('ambulatori.riepilogo_excel', struttura=sid, da=r.da, a=r.a, parte=parte) }}" data-guida="periodo-excel">{{ icona('file-spreadsheet', 'solo-schermo') }}Scarica in Excel</a>
     <button class="bottone" type="button" onclick="window.print()">Stampa</button>
     {% endif %}
     {% if not cruscotto %}
