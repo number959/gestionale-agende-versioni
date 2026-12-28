@@ -75,7 +75,7 @@
     <tr>
       <th class="ora"></th>
       {% for col in colonne %}
-      <th>{{ col.risorsa.nome }}
+      <th{% if col.risorsa.nome|length > 16 %} class="nome-lungo"{% endif %}>{{ col.risorsa.nome }}
         <span class="sotto">
           {%- if col.turni -%}
             {{ col.turni | map(attribute='operatore') | map(attribute='cognome') | unique | join(', ') }}

@@ -44,21 +44,23 @@
   .v-cornice .v-barra { padding: 16px var(--v-margine) 0; }
   .v-cornice .v-linguette-cornice { padding: 12px var(--v-margine) 0; }
   /* le otto linguette di Configura e le sette della Segreteria su una riga anche a 1366 e a 1280 */
-  @media (min-width: 1200px) and (max-width: 1439px) {
+  @media (min-width: 1200px) and (max-width: 1459px) {
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8),
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 8) ~ .v-linguetta { padding: 0 10px; } }
-  @media (min-width: 1200px) and (max-width: 1311px) {
+  @media (min-width: 1200px) and (max-width: 1331px) {
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 7),
     .v-linguette-cornice .v-linguetta:nth-child(1):nth-last-child(n + 7) ~ .v-linguetta { padding: 0 7px; } }
   /* chi entra da un altro PC: il nome per intero quando c'è posto; a mezza finestra su una riga sua */
   @media (min-width: 1300px), (max-width: 899px) { .v-barra .v-utente-rete b { max-width: 16em; } }
-  @media (min-width: 600px) and (max-width: 899px) {
+  @media (max-width: 899px) {
     .v-cornice .v-barra:has(.v-utente-rete) { flex-wrap: wrap; }
-    .v-cornice .v-barra .v-utente-rete { order: 1; flex: 1 0 100%; justify-content: flex-end; }
+    .v-cornice .v-barra:has(.v-utente-rete) .v-percorso { flex: 1 1 0; }     /* la campanella resta sulla prima riga */
+    .v-cornice .v-barra .v-utente-rete { order: 1; flex: 1 0 100%; min-width: 0; justify-content: flex-end; }
   }
 
   /* ================================================================ testata: titolo sul fondo, comandi in scheda */
-  .barra { background: transparent; border: 0; padding: 14px var(--v-margine) 0; }
+  /* stretta e uguale in tutte le pagine: passando da una linguetta all'altra non salta, e lo spazio va alle righe */
+  .barra { background: transparent; border: 0; padding: var(--v-spazio-3) var(--v-margine) 0; }
   .giorno, .pagina h1 {
     margin: 0 0 2px; font: var(--v-peso-medio) 30px/36px var(--v-titoli); letter-spacing: -0.01em;
     color: var(--v-testo); }
@@ -68,8 +70,8 @@
     color: var(--v-testo-tenue); }
   .conteggio { display: inline-block; margin-left: 0; font-size: var(--v-car-n); color: var(--v-testo-tenue); }
   .comandi {
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); margin: 10px 0 0;
-    padding: var(--v-spazio-4) var(--v-spazio-5); background: var(--v-superficie); border: 1px solid var(--v-riga);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); margin: var(--v-spazio-2) 0 0;
+    padding: var(--v-spazio-2) 10px; background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
   .comandi .separa { display: none; }
 
@@ -92,8 +94,9 @@
   .bottone:is(.stato-confermato, .stato-arrivato) { color: var(--v-verde-testo); }
   .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo) { color: var(--v-rosso); }
   .bottone:is(.elimina, .elimina-testo, .pericolo) { border-color: var(--v-rosso-riga); }
-  :is(.pulsanti-stato, .barra-stato) .bottone.stato-arrivato { border-color: var(--v-verde); }
-  .bottone:is(.stato-confermato, .stato-arrivato):hover { border-color: var(--v-verde); color: var(--v-verde-testo); }
+  :is(.pulsanti-stato, .barra-stato) .bottone.stato-arrivato:not(:disabled) { border-color: var(--v-verde); }
+  .bottone:is(.stato-confermato, .stato-arrivato):hover {
+    border-color: var(--v-verde); background-color: var(--v-ok-fondo); color: var(--v-ok-testo); }
   .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo):hover {
     border-color: var(--v-rosso); color: var(--v-rosso); }
   .azioni, .azioni-novita, .azioni-guida, .popup-comandi {
@@ -227,19 +230,19 @@
   dialog.finestra-video { border-radius: var(--v-raggio-4); }
 
   /* ================================================================ pagine e schede */
-  .contenuto { padding: 16px var(--v-margine) 40px; }
-  .telaio { padding: 14px var(--v-margine) 40px; }
+  .contenuto, .telaio { padding: var(--v-spazio-4) var(--v-margine) 40px; }
   .contenuto > :first-child { margin-top: 0; }
-  .pagina { max-width: 780px; margin: 0; padding: 14px var(--v-margine) 60px; }
+  .pagina { max-width: 780px; margin: 0; padding: var(--v-spazio-3) var(--v-margine) 60px; }
   .pagina.larga { max-width: none; }
   .pagina p.sotto {
-    margin: 4px 0 16px; font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-tenue); }
+    margin: 0 0 var(--v-spazio-4); font-size: var(--v-car-n); line-height: var(--v-int-n);
+    color: var(--v-testo-tenue); }
   h2.sezione { margin: 26px 0 10px; font: var(--v-peso-medio) 20px/26px var(--v-titoli); }
   h2.sezione .bottone.aggiungi {
     min-height: 34px; margin-top: -5px; font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
   .pagina h1 + :is(.riquadro, form, table, .filtri) { margin-top: 14px; }
   .pagina > form:has(> .campo), .due-colonne > form {
-    padding: 18px 22px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    padding: var(--v-spazio-5) 22px var(--v-spazio-6); background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
   .riquadro, .riepilogo-paziente, .riquadro-modulo, .riquadro-elenco, .guida, .campi-extra, .scheda-oggi,
   .riquadro-incroci, .riassunto-live, .linea-live, .novita-in-aiuto {
@@ -249,7 +252,7 @@
     gap: var(--v-spazio-4); padding: 10px 16px; background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
   .riquadro-elenco { border-left: 4px solid var(--v-arancio); }
-  .titolo-sezione { margin: 14px 0 12px; border-bottom: 1px solid var(--v-riga); }
+  .titolo-sezione { margin: var(--v-spazio-4) 0; border-bottom: 1px solid var(--v-riga); }
   .titolo-sezione:has(> .aiuto) { padding-bottom: 8px; }
   .titolo-sezione h2 { margin: 0 0 6px; font: var(--v-peso-forte) 16px/22px var(--v-titoli); color: var(--v-testo); }
 
@@ -300,7 +303,7 @@
     border-collapse: separate; border-spacing: 0; background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
   table.elenco :is(th, td) {
-    border: 0; border-top: 1px solid var(--v-riga); padding: 8px 14px; line-height: var(--v-int-n); }
+    border: 0; border-top: 1px solid var(--v-riga); padding: 5px 14px; line-height: var(--v-int-n); }
   table.elenco > :first-child > tr:first-child > * { border-top: 0; }
   table.elenco th {
     padding: 7px 14px; background: var(--v-incasso); color: var(--v-testo-medio); font-size: var(--v-car-m);
@@ -309,15 +312,15 @@
   table.elenco > :first-child > tr:first-child > :last-child { border-top-right-radius: 15px; }
   table.elenco > :last-child > tr:last-child > :first-child { border-bottom-left-radius: 15px; }
   table.elenco > :last-child > tr:last-child > :last-child { border-bottom-right-radius: 15px; }
-  table.elenco td.azione { padding-top: 4px; padding-bottom: 4px; }
+  table.elenco td.azione { padding-top: 2px; padding-bottom: 2px; }
   table.elenco tr.totale td { background: var(--v-incasso); color: var(--v-testo); }
   table.elenco tr.spento td { color: var(--v-testo-tenue); }
   tr.stato-disdetto :is(td, a) { color: var(--v-testo-tenue); }
   .campione { width: 28px; height: 14px; border-radius: var(--v-raggio-1); }
   /* dentro una scheda la tabella non fa un'altra scheda */
   :is(.riquadro, .riepilogo-paziente, .scheda-oggi, .riquadro-modulo, details) table.elenco { box-shadow: none; }
-  /* un cognome lunghissimo va a capo; più stretto no, se no si spezzano anche quelli di sempre */
-  @media (min-width: 1280px) { table.lista-giorno td:nth-child(2) { overflow-wrap: anywhere; } }
+  /* un cognome lunghissimo va a capo; quelli di sempre (fino a 14 lettere) restano interi */
+  @media (min-width: 1280px) { table.lista-giorno td:nth-child(2) { min-width: 124px; overflow-wrap: anywhere; } }
 
   /* ================================================================ griglie dell'Agenda (giorno, settimana, mese) */
   table:is(.griglia, .settimana, .mese) {
@@ -328,7 +331,7 @@
   table:is(.griglia, .settimana, .mese) :is(th, td):last-child { border-right: 0; }
   table:is(.griglia, .settimana, .mese) > :last-child > tr:last-child > * { border-bottom: 0; }
   table:is(.griglia, .settimana, .mese) thead th {
-    padding: 8px 6px; background: var(--v-incasso); color: var(--v-testo); letter-spacing: inherit;
+    padding: 5px 6px; background: var(--v-incasso); color: var(--v-testo); letter-spacing: inherit;
     font: var(--v-peso-forte) var(--v-car-m)/18px var(--v-corpo); }
   table:is(.griglia, .settimana, .mese) thead th a { color: inherit; }
   table:is(.griglia, .settimana, .mese) thead th .sotto {
@@ -377,14 +380,6 @@
    oggi, giorno, settimana, mese, elenco, appuntamento, sposta, serie, prima disponibilità */
 @media screen {
   /* A: inizio */
-  /* ---- la testa dell'Agenda: stretta e uguale nelle quattro linguette, perché lo spazio serve alla griglia */
-  :is([data-pagina="giorno"], [data-pagina="viste.settimana"], [data-pagina="viste.mese"],
-    [data-pagina="viste.elenco_giorno"]) .barra { padding-top: var(--v-spazio-3); }
-  :is([data-pagina="giorno"], [data-pagina="viste.settimana"], [data-pagina="viste.mese"],
-    [data-pagina="viste.elenco_giorno"]) .comandi { margin-top: var(--v-spazio-2); padding: var(--v-spazio-2) 10px; }
-  :is([data-pagina="giorno"], [data-pagina="viste.settimana"], [data-pagina="viste.mese"]) .telaio {
-    padding-top: var(--v-spazio-4); }
-
   /* ---- la nota, gli appunti da confermare e la sala sopra la griglia */
   .nota-giorno, .appunti-giorno, .avvio.sala-giorno { margin-top: var(--v-spazio-4); }
   .nota-giorno, .avvio.sala-giorno { padding: var(--v-spazio-2) var(--v-spazio-6); }
@@ -407,6 +402,13 @@
     [data-pagina="giorno"] main { position: relative; }
     [data-pagina="giorno"] .nota-giorno:not([open]) {
       position: absolute; z-index: 41; top: var(--v-spazio-4); right: var(--v-margine); margin: 0; }
+    /* chi può solo guardare ha la riga gialla in cima: la nota scende con il titolo */
+    [data-pagina="giorno"] main:has(> [data-solo-guardare-riga]) .nota-giorno:not([open]) { top: 60px; }
+    /* nell'elenco accanto al titolo c'è già il conteggio: sta in fondo alla riga dei comandi, che le lascia il posto */
+    [data-pagina="viste.elenco_giorno"] .nota-giorno:not([open]) {
+      position: relative; z-index: 41; width: max-content; padding: var(--v-spazio-2) 10px;
+      margin: -40px calc(var(--v-margine) + 10px) 10px auto; }
+    [data-pagina="viste.elenco_giorno"]:has(.nota-giorno:not([open])) .comandi { padding-right: 304px; }
   }
 
   /* ---- la griglia del giorno e l'agenda del medico */
@@ -414,8 +416,8 @@
   table.griglia { overflow: clip; }
   table.griglia a:focus-visible { outline-offset: -2px; }
   table.griglia thead th { padding: var(--v-spazio-3) var(--v-spazio-2) 5px; }
-  @media (min-width: 1280px) {     /* il nome della stanza su una riga: la testa resta bassa */
-    table.griglia thead th { white-space: nowrap; }
+  @media (min-width: 1280px) {     /* il nome della stanza su una riga: la testa resta bassa; se è lungo va a capo */
+    table.griglia thead th:not(.nome-lungo) { white-space: nowrap; }
     table.griglia thead .sotto { white-space: normal; }
   }
   table.griglia .assente { color: var(--v-avviso-testo); }
@@ -495,21 +497,26 @@
     box-shadow: inset 0 -3px 0 var(--v-primario-testo); }
   [data-pagina="viste.settimana"] table thead th.oggi .sotto { color: var(--v-testo-medio); }
   .agenda-medico thead .sotto { text-wrap: balance; }          /* gli orari dei turni non si spezzano sul trattino */
+  /* qui sotto la voce c'è posto: prestazione e stanza vanno a capo, non finiscono con i puntini */
+  .agenda-medico td:not(.bassa) > .voce:only-child .dettaglio {
+    -webkit-line-clamp: 3; word-break: normal; overflow-wrap: anywhere; }
   /* sotto questa misura gli orari si accavallano: la tabella scorre di lato nella sua cornice, come il giorno */
   [data-pagina="viste.settimana"] table:is(.settimana, .agenda-medico) { min-width: 880px; }
   [data-pagina="viste.settimana"] table thead th.festivo:not(.oggi) .sotto { color: var(--v-avviso-testo); }
   [data-pagina="viste.settimana"] th.stanza-sett {
-    width: 136px; padding: var(--v-spazio-4) var(--v-spazio-5); background: var(--v-incasso); color: var(--v-testo);
+    width: 136px; padding: 3px var(--v-spazio-5); background: var(--v-incasso); color: var(--v-testo);
     font: var(--v-peso-forte) var(--v-car-n)/18px var(--v-corpo); }
   [data-pagina="viste.settimana"] td.senza-turno { background: var(--v-chiuso); }
-  a.cella-sett { padding: var(--v-spazio-4) 10px; color: var(--v-testo); }
+  /* la riga è alta quanto il testo, ma si può premere in tutta la casella, anche vuota */
+  td:has(> .cella-sett) { height: 1px; }
+  a.cella-sett { min-height: 0; height: 100%; padding: 3px var(--v-spazio-2) 3px 10px; color: var(--v-testo); }
   a:is(.cella-sett, .giorno-mese):hover { background: var(--v-primario-tinta); }
   .cella-sett .turno-sett {
-    padding-left: 10px; margin-bottom: var(--v-spazio-2);
-    font: var(--v-peso-forte) var(--v-car-n)/18px var(--v-corpo); }
+    padding-left: 10px; margin-bottom: var(--v-spazio-1); overflow-wrap: anywhere;
+    font: var(--v-peso-forte) var(--v-car-n)/17px var(--v-corpo); }
   .cella-sett .turno-sett small {
-    display: block; font-size: 13px; line-height: 16px; white-space: nowrap; color: var(--v-testo-tenue); }
-  .cella-sett .conti { margin-top: var(--v-spazio-3); font-size: 13px; line-height: 16px; color: var(--v-testo-medio); }
+    display: block; font-size: var(--v-car-s); line-height: 15px; white-space: nowrap; color: var(--v-testo-tenue); }
+  .cella-sett .conti { margin-top: 0; font-size: var(--v-car-s); line-height: 15px; color: var(--v-testo-medio); }
   :is(.cella-sett, .giorno-mese) .liberi { color: var(--v-verde-testo); white-space: nowrap; }
   :is(.cella-sett .turno-sett, .medico-mese).assente {
     border-left-color: var(--v-avviso-testo); color: var(--v-avviso-testo); font-style: italic; font-weight: 400; }
@@ -537,7 +544,7 @@
   table.mese td.fuori .medico-mese::before { opacity: .5; }
 
   /* ---- l'elenco del giorno: sotto i 1360 px i bottoni vanno su due righe, così nomi e prestazioni stanno su una */
-  [data-pagina="viste.elenco_giorno"] .contenuto { padding-top: var(--v-spazio-4); overflow-x: auto; }
+  [data-pagina="viste.elenco_giorno"] .contenuto { overflow-x: auto; }
   [data-pagina="viste.elenco_giorno"] .lista-giorno :is(th, td) { padding-left: 8px; padding-right: 8px; }
   [data-pagina="viste.elenco_giorno"] .lista-giorno :is(th, td):first-child { padding-left: var(--v-spazio-6); }
   [data-pagina="viste.elenco_giorno"] .ora-lista a {
@@ -588,6 +595,8 @@
 
   /* ---- Oggi */
   [data-pagina="cruscotto.oggi"] .contenuto > .avvio { margin: 0 0 var(--v-spazio-6); }
+  /* gli avvisi che si aprono da soli lasciano liberi «Arrivato» e «Non presentato», a destra delle righe */
+  @media (min-width: 1000px) { [data-pagina="cruscotto.oggi"] #notifiche[data-da-solo] { right: 226px; } }
   .avvio.nota-oggi { background: var(--v-sabbia); border-color: var(--v-sabbia); color: var(--v-avviso-testo); }
   .scheda-oggi h2 {
     margin: 0 0 var(--v-spazio-3); font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
@@ -598,14 +607,14 @@
   .scheda-oggi .da-completare { color: var(--v-avviso-testo); }
   .numero-grande {
     font: var(--v-peso-medio) var(--v-car-num)/var(--v-int-num) var(--v-titoli); color: var(--v-primario-testo); }
-  /* le schede della stessa riga sono alte uguali; quella di chi è in servizio è lunga e prende tre righe, così le altre
-     le stanno accanto invece di andare sotto */
+  /* le schede della stessa riga sono alte uguali; quelle con un elenco lungo prendono tre righe, così le altre
+     le stanno accanto invece di allungarsi vuote */
   .cruscotto { align-items: stretch; }
-  .in-servizio:has(.gruppo-servizio:nth-of-type(3)) { grid-row: span 3; }
+  .scheda-oggi:has(li:nth-child(5), .gruppo-servizio:nth-of-type(3)) { grid-row: span 3; }
   /* chi deve arrivare: le righe stanno nella scheda, senza un'altra cornice */
   .scheda-oggi table.elenco { margin: 0; border: 0; border-radius: 0; background: none; }
   .scheda-oggi table.elenco tr:first-child td { border-top: 1px solid var(--v-riga); }
-  .scheda-oggi table.elenco.compatta td:nth-child(n) { padding: var(--v-spazio-4); border-radius: 0; }
+  .scheda-oggi table.elenco.compatta td:nth-child(n) { padding: 3px var(--v-spazio-4); border-radius: 0; }
   .scheda-oggi table.elenco.compatta td:first-child { padding-left: var(--v-spazio-5); }
   .scheda-oggi table.elenco.compatta td:last-child { padding-right: 0; }
   .scheda-oggi .ora-lista a {
@@ -635,17 +644,21 @@
     background: var(--v-sabbia); color: var(--v-avviso-testo); }
   [data-pagina="appuntamento"] .pagina div.avviso a { color: inherit; }
   #modulo-appuntamento > .avviso { margin: 0; }
+  /* i campi sono più alti di prima ma più vicini: «Salva appuntamento» resta dov'era */
+  :where(#modulo-appuntamento) .campo { margin-bottom: var(--v-spazio-4); }
+  :where(#modulo-appuntamento) .campo > label { margin-bottom: 3px; line-height: var(--v-int-s); }
   #modulo-appuntamento > input + .titolo-sezione { margin-top: 0; }
   [data-pagina="appuntamento"] .campo > label small {
     font-size: var(--v-car-s); font-weight: var(--v-peso-normale); color: var(--v-testo-tenue); }
   .campi-extra, #modulo-appuntamento .riquadro-modulo {
-    margin: 0 0 14px; padding: 14px var(--v-spazio-6); border-radius: var(--v-raggio-3); box-shadow: none; }
+    margin: 0 0 var(--v-spazio-5); padding: var(--v-spazio-4) var(--v-spazio-6); border-radius: var(--v-raggio-3);
+    box-shadow: none; }
   .campi-extra { row-gap: var(--v-spazio-5); }
   :is(.campi-extra, .riquadro-modulo) .campo { margin: 0; }
   .campi-extra .campo.spunta { display: flex; align-items: center; align-self: end; min-height: var(--v-alto); }
   .riquadro-modulo .solo-ripeti { margin-top: var(--v-spazio-5); }
   #modulo-appuntamento > .azioni {
-    margin-top: var(--v-spazio-2); padding-top: var(--v-spazio-6); border-top: 1px solid var(--v-riga); }
+    margin-top: 0; padding-top: var(--v-spazio-5); border-top: 1px solid var(--v-riga); }
   [data-pagina="appuntamento"] .pagina > .riquadro-modulo {
     margin: var(--v-spazio-6) 0 0; padding: var(--v-spazio-6) 22px 18px; }
   .riquadro-modulo h2, #modulo-appuntamento .titolo-sezione h2 {
@@ -670,7 +683,7 @@
 
   /* ---- prima disponibilità e sposta: le scelte in una scheda, con il nome accanto al campo */
   :is([data-pagina="viste.disponibilita"], [data-pagina^="segreteria.sposta"]) .filtri {
-    gap: var(--v-spazio-4) var(--v-spazio-6); padding: 10px var(--v-spazio-6);
+    gap: var(--v-spazio-2) var(--v-spazio-6); padding: var(--v-spazio-2) var(--v-spazio-6);
     background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
     box-shadow: var(--v-ombra-1); }
   [data-pagina^="segreteria.sposta"] .filtri br { display: none; }
@@ -752,9 +765,12 @@
   /* dove la tabella non entra, ogni intervento ha la checklist sotto, larga quanto la riga; sul telefono scorre */
   @media (max-width: 1340px) {
     .sala-elenco { display: block; overflow: auto hidden; }
-    .sala-elenco tbody { display: block; min-width: 517px; }
-    .sala-elenco tr { display: grid; grid-template-columns: 66px 57px repeat(2, minmax(116px, 1fr)) 86px 76px; }
+    .sala-elenco tbody { display: block; min-width: 544px; }
+    .sala-elenco tr {
+      display: grid;
+      grid-template-columns: 66px minmax(84px, 100px) repeat(2, minmax(116px, 1fr)) minmax(86px, 116px) 76px; }
     .sala-elenco th { white-space: normal; }
+    .sala-elenco td:nth-child(3n + 2) { white-space: normal; overflow-wrap: anywhere; }    /* la sala e l'anestesista */
     .sala-elenco td:nth-child(3) { min-width: 0; }
     .sala-elenco tr:first-child { background: var(--v-incasso); }
     .sala-elenco tr > :nth-child(7) { grid-column: 1 / -1; width: auto; padding-top: 0; border-top: 0; }
@@ -764,7 +780,11 @@
   }
 
   /* ---------------------------------------------------------------- la matrice della settimana */
-  [data-pagina="ambulatori.settimana"] .telaio > p.nota:first-child { margin-top: 0; }
+  /* il titolo più piccolo sta sempre su una riga con il conteggio: la freccia › non si sposta sotto il mouse */
+  @media (max-width: 1459px) { [data-pagina="ambulatori.settimana"] h1.giorno { font-size: 24px; } }
+  /* la spiegazione sta sotto la tabella, come nella Settimana dell'Agenda: si vede una stanza in più */
+  [data-pagina="ambulatori.settimana"] .telaio { display: flex; flex-direction: column; }
+  [data-pagina="ambulatori.settimana"] .telaio > p.nota:first-child { order: 1; margin: var(--v-spazio-4) 0 0; }
   /* le sette voci di «Stampa e scarica» si vedono tutte a 1366 x 657 */
   [data-pagina="ambulatori.settimana"] .gruppo-comandi .tendina {
     width: max-content; max-width: min(440px, 100vw - 48px); }
@@ -773,7 +793,7 @@
   table.matrice thead th { border-right-color: var(--v-riga-campo); }
   table.matrice thead th.stanza-sett { padding-left: 10px; vertical-align: middle; color: var(--v-testo-tenue); }
   table.matrice thead th.meta {
-    padding: 5px 2px; font: var(--v-peso-normale) var(--v-car-xs)/18px var(--v-corpo); color: var(--v-testo-tenue);
+    padding: 3px 2px; font: var(--v-peso-normale) var(--v-car-xs)/18px var(--v-corpo); color: var(--v-testo-tenue);
     white-space: nowrap; }
   table.matrice thead th.oggi {
     background: var(--v-primario-tinta); color: var(--v-primario-testo); box-shadow: inset 0 -3px 0 var(--v-primario); }
@@ -866,7 +886,8 @@
   @media (max-width: 1439px) { [data-guida="programmazione-excel"] .icona { display: none; } }
   :is(.programmazione, .calendario-mese) tr.primo-del-gruppo td { border-top: 2px solid var(--v-primario-chiaro); }
   .programmazione :is(th, td:nth-child(n+3):not(.note-prog)) { white-space: nowrap; }
-  .programmazione .specialita {
+  .programmazione .specialita {                /* una specialità dal nome lungo va a capo: la pagina non esce di lato */
+    min-width: 140px; white-space: normal;
     font: var(--v-peso-forte) var(--v-car-n)/var(--v-int-n) var(--v-corpo); color: var(--v-primario-testo); }
   .programmazione .medico-prog {
     display: inline-block; padding-left: 9px; border-left: 4px solid; font-weight: var(--v-peso-forte);
@@ -947,7 +968,7 @@
   .giorni-periodo td > a { font-weight: var(--v-peso-forte); }
   .occupazione { width: 52px; height: 6px; background: var(--v-riga); }
   @media (max-width: 1439px) { table.tabella-periodo :is(th, td) { padding-left: 6px; padding-right: 6px; } }
-  @media (min-width: 1340px) { table.tabella-periodo thead th:not(:last-child) { white-space: nowrap; } }
+  @media (min-width: 1340px) { .tabella-periodo td.medici-periodo { min-width: 190px; } }   /* più nomi su una riga */
   .giorni-periodo .nota-riga { display: inline; margin-left: 6px; }
 
   .linea-live .riga-live { border-top-color: var(--v-riga); }
@@ -973,7 +994,7 @@
   .mezza:is(.passata, .chiusa) { background: none; border-color: var(--v-segno-grigio); }
 
   /* Modo schermo, la pagina sul televisore: comandi accanto al titolo, caratteri grandi */
-  .schermo .barra { display: flex; flex-wrap: wrap; align-items: center; }
+  .schermo .barra { display: flex; flex-wrap: wrap; align-items: center; padding-top: var(--v-spazio-5); }
   .schermo .marchio { margin: 0 20px 0 0; padding-right: 20px; border-color: var(--v-riga); }
   .schermo .marchio img { height: 44px; }
   .schermo .giorno { font-size: 36px; line-height: 44px; }
@@ -1101,11 +1122,11 @@
     [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(5) { grid-area: 2 / 2 / auto / -1; }
     [data-pagina="pazienti.scheda"] .elenco tr { grid-template-columns: 104px minmax(0, 1fr) 146px; }
   }
-  @media (min-width: 901px) {   /* vanno a capo le email e le note, non giorni, telefono, medico e stanza */
+  @media (min-width: 901px) {   /* non vanno a capo i giorni e il telefono; una nota lunga resta larga qualche parola */
     [data-pagina="pazienti.elenco"] .elenco td:nth-child(n+3):nth-child(odd),
-    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:nth-child(-n+2),
-    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:nth-child(4) { white-space: nowrap; }
-    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:last-child { max-width: 260px; }
+    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:first-child { white-space: nowrap; }
+    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:last-child:not(:empty) {
+      min-width: 176px; max-width: 260px; }
   }
 
   /* la scheda del paziente: il modulo e «In breve» */
@@ -1229,17 +1250,17 @@
    conferme, da confermare, chiusura, cose da fare, attesa, cassa, listino, tariffari */
 @media screen {
   /* D: inizio */
-  /* tutta l'area: cifre in colonna, 18px fra un pezzo e l'altro, filtri ed elenchi vuoti in una scheda */
+  /* tutta l'area: cifre in colonna, 12px fra un pezzo e l'altro, filtri ed elenchi vuoti in una scheda */
   :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="segreteria.attesa"],
     [data-pagina^="cassa."], [data-pagina^="tariffari."]) table.elenco {
-    margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    margin-bottom: var(--v-spazio-5); font-variant-numeric: tabular-nums; }
   :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="segreteria.attesa"],
     [data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(.contenuto, .pagina) > :is(p.vuoto, form.filtri),
   [data-pagina="cassa.listino"] form:has(> table) {
-    margin: 0 0 18px; padding: 12px 16px 14px; background: var(--v-superficie); border: 1px solid var(--v-riga);
-    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+    margin: 0 0 var(--v-spazio-5); padding: var(--v-spazio-4) var(--v-spazio-6) 10px; background: var(--v-superficie);
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
   :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="cassa."], [data-pagina^="tariffari."])
-    h2.sezione { margin-top: 18px; }
+    h2.sezione { margin: var(--v-spazio-5) 0 var(--v-spazio-3); }
   :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) h2.sezione:first-child { margin-top: 0; }
 
   /* i filtri: aria fra il nome e il campo, le caselle e le scritte a metà del campo accanto */
@@ -1262,14 +1283,18 @@
   :is([data-pagina*="conferm"], [data-pagina^="segreteria.c"], [data-pagina^="cassa."], [data-pagina^="tariffari."])
     table.elenco td.azione { text-align: right; }
 
-  /* conferme: otto colonne, ognuna su una riga */
-  [data-pagina="viste.conferme"] p.nota { margin-top: 0; color: var(--v-testo-tenue); }
-  [data-pagina*="conferm"] table.elenco :is(th, td) + * { padding-left: 6px; }
-  [data-pagina*="conferm"] table.elenco :is(th, td):not(:last-child) { padding-right: 6px; }
+  /* conferme: otto colonne; promemoria e contatti si stringono e vanno a capo, così nome e prestazione stanno interi */
+  [data-pagina="viste.conferme"] p.nota {
+    margin: 0 0 var(--v-spazio-3); font-size: var(--v-car-m); line-height: var(--v-int-s);
+    color: var(--v-testo-tenue); }
+  [data-pagina*="conferm"] table.elenco :is(th, td) + * { padding-left: 4px; }
+  [data-pagina*="conferm"] table.elenco :is(th, td):not(:last-child) { padding-right: 4px; }
   [data-pagina="viste.conferme"] table.elenco td:nth-child(3) { white-space: nowrap; }
-  [data-pagina="viste.conferme"] .contatti-rapidi { font-size: var(--v-car-s); }
+  [data-pagina="viste.conferme"] .contatti-rapidi {
+    display: flex; flex-wrap: wrap; font-size: var(--v-car-s); line-height: var(--v-int-m); }
   [data-pagina="viste.conferme"] .contatti-rapidi a:last-child { margin-right: 0; }
-  [data-pagina="viste.conferme"] td.promemoria-conferme { min-width: 124px; }
+  [data-pagina="viste.conferme"] td:has(> .contatti-rapidi) { width: 11%; }
+  [data-pagina="viste.conferme"] td.promemoria-conferme { width: 12%; line-height: var(--v-int-s); }
   [data-pagina="viste.conferme"] td.promemoria-conferme form.in-linea { margin-left: 0; }
 
   /* da confermare: i riquadri che si aprono hanno la freccia delle tendine */
@@ -1480,8 +1505,8 @@
   table.turni thead th.nome-col { background: var(--v-incasso); }
   table.turni th.nome-col a { color: var(--v-testo); font-size: 13.5px; line-height: 17px; }
   table.turni tr.non-attiva th.nome-col a { color: var(--v-testo-tenue); }
-  table.turni th.nome-col small { font-size: var(--v-car-s); line-height: 15px; color: var(--v-testo-tenue); }
-  table.turni-settimana th.nome-col small { white-space: normal; }
+  table.turni th.nome-col small {              /* va a capo: con i puntini si perdevano le ore del contratto */
+    font-size: var(--v-car-s); line-height: 15px; white-space: normal; color: var(--v-testo-tenue); }
   table.turni tr.testa-ruolo th {
     padding: 7px 16px; border-top: 0; border-bottom: 1px solid var(--v-riga); background: var(--v-superficie-tenue);
     color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-l)/28px var(--v-titoli); }
@@ -1820,7 +1845,8 @@
     .giorni-cop span { width: 17px; }
   }
   @media (min-width: 1360px) {               /* a 1366 le viste stanno accanto al titolo, i comandi su una riga */
-    .schede-vista { position: absolute; top: 12px; right: var(--v-margine); }
+    .schede-vista { position: absolute; top: var(--v-spazio-2); right: var(--v-margine); }
+    .barra-turni .comandi { margin-top: var(--v-spazio-4); }     /* se no le viste arrivano quasi a toccarli */
     /* il mese intero ci sta: scorre la pagina, con la riga dei giorni ferma in alto */
     .telaio-turni { padding-bottom: 72px; overflow: visible; }
     .v-cornice .scorri-turni { max-height: none; overflow: visible; }
@@ -2163,9 +2189,10 @@
     min-height: 32px; padding: 0 var(--v-spazio-5); border: 1px solid var(--v-riga-campo); border-radius: 10px;
     background-color: var(--v-superficie); color: var(--v-testo); font: var(--v-car-n)/20px var(--v-corpo); }
   [data-pagina="importa.anteprima"] .riga-dubbia td { background: var(--v-avviso-fondo); }
+  [data-pagina="importa.anteprima"] .lista-giorno :is(th, td) { padding-left: 8px; padding-right: 8px; }
   [data-pagina="importa.anteprima"] .lista-giorno td:last-child { min-width: 160px; }
   [data-pagina="importa.anteprima"] .lista-giorno td:nth-child(2) .nota-riga { white-space: nowrap; }
-  @media (max-width: 900px) {                /* nove colonne: la tabella scorre dentro la pagina */
+  @media (max-width: 1339px) {               /* nove colonne: la tabella scorre dentro la pagina */
     [data-pagina="importa.anteprima"] .lista-giorno { display: block; overflow-x: auto; }
   }
   .esito-nuovo { color: var(--v-verde); }
