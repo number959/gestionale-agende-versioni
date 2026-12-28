@@ -333,8 +333,10 @@
       if (pannello.hasAttribute('data-da-solo') && tempo.parentNode) { riparti(6); }
     });
     var segna = function () {
-      Array.prototype.forEach.call(elenco.children, function (li, k) {
+      var k = 0;         // solo gli avvisi che si vedono: contando i nascosti, uno nuovo in fondo tardava un secondo
+      Array.prototype.forEach.call(elenco.children, function (li) {
         li.style.setProperty('--i', Math.min(k, 8));
+        if (!li.hidden) { k += 1; }
         if (li.getAttribute('data-livello') === 'errore' && !li.hasAttribute('data-icona')) {
           li.setAttribute('data-icona', '');
           var titolo = li.querySelector('b');
