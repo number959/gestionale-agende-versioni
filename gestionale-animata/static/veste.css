@@ -544,6 +544,15 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-menu-fondo { padding-top: var(--v-spazio-4); }
 }
 
+/* con un nome della struttura su più righe le voci si stringono insieme, fino a 28 px: si vedono tutte lo stesso */
+@media screen and (min-width: 1200px) {
+  .v-menu-scorre { gap: var(--v-spazio-1); }
+  .v-menu-gruppo { display: contents; }
+  .v-menu-titolo { flex: none; }
+  .v-menu-gruppo + .v-menu-gruppo .v-menu-titolo { margin-top: 10px; }
+  .v-menu-scorre .v-voce { flex: 0 1 auto; min-height: 28px; }
+}
+
 /* sotto 1200 px: solo le icone, il nome per i lettori di schermo e nel title; le iniziali al posto del logo */
 @media screen and (max-width: 1199px) {
   .v-cornice { --v-colonna: 72px; grid-template-columns: 72px minmax(0, 1fr); }
@@ -598,8 +607,8 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-voce { width: var(--v-alto); }
   .v-gruppo > .tendina { top: 100%; bottom: auto; left: auto; right: 0; }
   .v-barra { padding: var(--v-spazio-4) var(--v-spazio-5) 0; }
+  .v-percorso { flex: 1 1 0; }        /* un percorso lungo va a capo da sé: la campanella gli resta accanto, a destra */
   .v-cerca { flex: 1 1 100%; order: 2; margin: 0; }
-  .v-campanella { order: 1; }           /* sul telefono la campanella resta accanto al percorso, la ricerca va sotto */
   .v-linguette-cornice { padding: var(--v-spazio-4) var(--v-spazio-5) 0; }
 }
 
