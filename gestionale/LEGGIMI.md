@@ -3131,7 +3131,8 @@ bottoni e dati; cambia solo quello che hanno intorno.
   Ambulatori, Dove si fa, Segreteria con il numero da confermare, Cassa, Statistiche) e in fondo Aiuto (che resta una
   tendina, con le quattro voci di prima, e si apre a destra del menu) e Configura. Resta fermo mentre la pagina scorre;
   a 1366×657 si vedono tutte le voci (dalla 1.13 sono un poco più basse, 36 px, quando la finestra è bassa); in una
-  finestra ancora più bassa scorre per conto suo la parte delle voci, mentre Aiuto e Configura restano in fondo, e
+  finestra ancora più bassa si stringono fino a 28 px, e solo sotto i 555 px circa scorre per conto suo la parte delle
+  voci, mentre Aiuto e Configura restano in fondo, e
   la voce della pagina aperta è sempre in vista (`gestionale.js` sposta la parte delle voci, mai la pagina). Sotto
   1200 px solo le icone (72 px; il nome resta per i lettori di schermo e compare sotto il mouse) e al posto del
   logo le iniziali della struttura (il nome resta per i lettori di schermo); sotto 600 px (il telefono) il menu torna

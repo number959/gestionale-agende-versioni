@@ -92,6 +92,7 @@
   .bottone:is(.stato-confermato, .stato-arrivato) { color: var(--v-verde-testo); }
   .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo) { color: var(--v-rosso); }
   .bottone:is(.elimina, .elimina-testo, .pericolo) { border-color: var(--v-rosso-riga); }
+  :is(.pulsanti-stato, .barra-stato) .bottone.stato-arrivato { border-color: var(--v-verde); }
   .bottone:is(.stato-confermato, .stato-arrivato):hover { border-color: var(--v-verde); color: var(--v-verde-testo); }
   .bottone:is(.stato-disdetto, .stato-non_presentato, .elimina, .elimina-testo, .pericolo):hover {
     border-color: var(--v-rosso); color: var(--v-rosso); }
@@ -102,6 +103,8 @@
   .riquadro > .bottone { margin: 4px 4px 4px 0; }
   .bottone:disabled, .bottone:disabled:hover {
     background: var(--v-chiuso); border-color: var(--v-riga); color: var(--v-testo-tenue); cursor: default; }
+  #principale :is(input, select, textarea):disabled {          /* «solo guardare» da un altro PC */
+    background-color: var(--v-chiuso); border-color: var(--v-riga); opacity: 1; cursor: default; }
 
   /* ================================================================ campi, tendine di scelta, caselle */
   .comandi select, .comandi-messaggi select, .mappa-colonne td select,
@@ -199,15 +202,17 @@
   /* la guida sullo schermo: il fumetto e l'invito */
   .giro-riflettore { border-radius: var(--v-raggio-2); }
   .giro-fumetto {
-    padding: 16px 20px 14px; border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
+    width: 380px; padding: 16px 20px 14px; border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
     background: var(--v-superficie); color: var(--v-testo); box-shadow: var(--v-ombra-3);
     font: var(--v-car-n)/var(--v-int-n) var(--v-corpo); }
   .giro-fumetto h3 { font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
   .giro-fumetto .giro-conto, .giro-fumetto .giro-chiudi, .giro-invito .giro-no { color: var(--v-testo-tenue); }
+  .giro-fumetto .giro-conto { white-space: nowrap; }
   .giro-fumetto a.giro-articolo { color: var(--v-collegamento); }
   .giro-invito {
     border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); background: var(--v-superficie);
     color: var(--v-testo); box-shadow: var(--v-ombra-3); }
+  .giro-invito button { flex: none; }   /* si stringe il testo, non il bottone */
   /* i tasti rapidi, l'aggiornamento pronto, i video */
   .aiuto-tasti, .popup-scatola {
     border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4); background: var(--v-superficie);
@@ -279,10 +284,14 @@
   /* testi piccoli */
   .nota-riga { font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
   p.vuoto, .pagina p.nota, .senza, .stato-invio-annullato { color: var(--v-testo-tenue); }
-  /* nell'animata «Nessun…» ha la sua icona: su due righe il testo sta accanto, non sotto */
+  /* nell'animata «Nessun…» ha la sua icona: il testo le sta accanto, anche su due righe e nelle schede col margine */
   p.vuoto.con-icona { line-height: var(--v-int-n); }
-  p.vuoto:has(> .icona-animata) { position: relative; padding: 6px 0 6px 44px; }   /* con le animazioni spente l'icona non c'è */
-  p.vuoto.con-icona > .icona-animata { position: absolute; left: 0; top: 0; margin: 0; }
+  p.vuoto:has(> .icona-animata) { display: table; position: relative; width: 100%; padding: 6px 0; }
+  p.vuoto:has(> .icona-animata)::before { content: ''; display: table-cell; width: 44px; }
+  p.vuoto.con-icona > .icona-animata { position: absolute; margin: -6px 0 0 -44px; }
+  .riquadro-attesa {                                      /* nell'animata: «Un momento…» quando importa o ripristina */
+    border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4); background: var(--v-superficie);
+    color: var(--v-testo); box-shadow: var(--v-ombra-3); }
   :is(.stato-invio-da_inviare, .stato-invio-in_corso), .stato-tariffario-scollegato .segno-tariffario {
     color: var(--v-avviso-testo); }
 
@@ -307,6 +316,8 @@
   .campione { width: 28px; height: 14px; border-radius: var(--v-raggio-1); }
   /* dentro una scheda la tabella non fa un'altra scheda */
   :is(.riquadro, .riepilogo-paziente, .scheda-oggi, .riquadro-modulo, details) table.elenco { box-shadow: none; }
+  /* un cognome lunghissimo va a capo; più stretto no, se no si spezzano anche quelli di sempre */
+  @media (min-width: 1280px) { table.lista-giorno td:nth-child(2) { overflow-wrap: anywhere; } }
 
   /* ================================================================ griglie dell'Agenda (giorno, settimana, mese) */
   table:is(.griglia, .settimana, .mese) {
@@ -343,19 +354,24 @@
   /* ================================================================ quello che si apre */
   /* la freccia prima del testo, che gira quando è aperto (Da confermare, Cose da fare e il mese degli ambulatori hanno la loro) */
   :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
-    .formato-dove) > summary {
+    .formato-dove, .nota-giorno) > summary {
     position: relative; padding: 0 0 0 26px; cursor: pointer; list-style: none; font-weight: var(--v-peso-forte); }
   :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
-    .formato-dove) > summary::before {
+    .formato-dove, .nota-giorno) > summary::before {
     content: ''; position: absolute; left: 0; top: calc(50% - 8px); width: 16px; height: 16px;
     background: var(--v-freccia) center / 16px no-repeat; transform: rotate(-90deg); }
   :is(:is([data-pagina^="invii."], [data-pagina^="accessi."]) details, .versione-precedente, .altri-medici, .cambi-dove,
-    .formato-dove)[open] > summary::before { transform: none; }
+    .formato-dove, .nota-giorno)[open] > summary::before { transform: none; }
 }
 
 @media screen and (min-width: 1440px) { :root { --v-margine: 36px; } }
 @media screen and (max-width: 1100px) { table.elenco :is(th, td) { padding-left: 10px; padding-right: 10px; } }
 @media screen and (max-width: 599px) { :root { --v-margine: 12px; } }
+/* finestre strette: la tabella che non ci sta scorre nella pagina, non insieme al menu; il campo lungo si stringe */
+@media screen and (max-width: 760px) {
+  :is(.pagina, .scheda-oggi):has(table.elenco) { overflow-x: auto; }
+  .filtri label, .filtri label > :is(input, select) { min-width: 0; }
+}
 
 /* ================================================================ A. Oggi e Agenda
    oggi, giorno, settimana, mese, elenco, appuntamento, sposta, serie, prima disponibilità */
@@ -376,6 +392,8 @@
   .nota-giorno[open] summary { float: left; margin: 0 var(--v-spazio-6) 0 0; line-height: 36px; }
   .nota-giorno textarea { field-sizing: content; }          /* una nota lunga si legge tutta, senza scorrerla */
   .nota-giorno .bottone.piccolo { min-height: 36px; border-radius: var(--v-raggio-3); }
+  @media (max-width: 760px) {
+    .nota-giorno[open] summary { float: none; margin: 0 0 var(--v-spazio-2); line-height: 24px; } }
   .appunti-giorno {
     padding: var(--v-spazio-2) var(--v-spazio-5) var(--v-spazio-3) var(--v-spazio-6);
     border-radius: var(--v-raggio-4); }
@@ -527,6 +545,9 @@
   [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(2) > a { font-weight: var(--v-peso-forte); }
   @media (max-width: 1599px) {
     [data-pagina="viste.elenco_giorno"] .pulsanti-stato { flex-wrap: wrap; min-width: 206px; } }
+  @media (min-width: 1440px) and (max-width: 1599px) {
+    [data-pagina="viste.elenco_giorno"] .pulsanti-stato { min-width: 247px; }
+    [data-pagina="viste.elenco_giorno"] .pulsanti-stato .bottone { padding: 0 7px; font-size: var(--v-car-s); } }
   @media (min-width: 1320px) {
     [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(2) { min-width: 142px; }
     [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(5) { min-width: 120px; } }
@@ -536,23 +557,28 @@
     color: var(--v-testo-tenue); }
   :is([data-pagina="viste.elenco_giorno"], [data-pagina="segreteria.serie"])
     tr:is(.stato-non_presentato, .stato-disdetto) a { color: inherit; }
-  /* lo stato come pillola, parola e punto: nell'elenco (la classe è sulla riga) e nella modifica (è sulla parola) */
-  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b, .barra-stato b {
-    display: inline-flex; align-items: center; gap: var(--v-spazio-3); height: 24px; padding: 0 10px;
-    border: 1px dashed var(--v-segno-grigio); border-radius: var(--v-raggio-pieno);
-    color: var(--v-testo-tenue); font-size: var(--v-car-s); white-space: nowrap; }
-  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b { margin: -1px 0 1px; vertical-align: top; }
-  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b::before, .barra-stato b::before {
-    content: ''; width: 7px; height: 7px; border-radius: var(--v-raggio-pieno); background: currentColor; }
-  [data-pagina="viste.elenco_giorno"] .stato-confermato td > b, .barra-stato b.stato-confermato {
+  /* lo stato in una pillola, parola e punto, come .v-pillola di veste.css: nell'elenco e nella scheda del paziente
+     (la classe è sulla riga) e nella modifica (è sulla parola) */
+  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b, .barra-stato b, .pillola-stato {
+    display: inline-flex; align-items: center; gap: var(--v-spazio-3); height: 26px; padding: 0 10px;
+    border: 1px dashed var(--v-segno-grigio); border-radius: var(--v-raggio-pieno); color: var(--v-testo-tenue);
+    font-size: var(--v-car-s); font-weight: var(--v-peso-forte); white-space: nowrap; }
+  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b { margin: -2px 0 0; vertical-align: top; }
+  [data-pagina="viste.elenco_giorno"] .lista-giorno td > b::before, .barra-stato b::before, .pillola-stato::before {
+    content: ''; width: 7px; height: 7px; border-radius: var(--v-raggio-pieno);
+    background: var(--punto, var(--v-segno-grigio)); }
+  .stato-confermato :is([data-pagina="viste.elenco_giorno"] td > b, .pillola-stato), .barra-stato b.stato-confermato {
+    --punto: var(--v-azzurro);
     border-color: transparent; background: var(--v-confermato); color: var(--v-confermato-testo); }
-  [data-pagina="viste.elenco_giorno"] .stato-arrivato td > b, .barra-stato b.stato-arrivato {
+  .stato-arrivato :is([data-pagina="viste.elenco_giorno"] td > b, .pillola-stato), .barra-stato b.stato-arrivato {
+    --punto: var(--v-verde);
     border-color: transparent; background: var(--v-occupato); color: var(--v-verde-testo); }
-  [data-pagina="viste.elenco_giorno"] .stato-non_presentato td > b, .barra-stato b.stato-non_presentato {
+  .stato-non_presentato :is([data-pagina="viste.elenco_giorno"] td > b, .pillola-stato),
+  .barra-stato b.stato-non_presentato {
+    --punto: var(--v-rosso);
     border-color: transparent; background: var(--v-rosso-fondo); color: var(--v-rosso); }
-  [data-pagina="viste.elenco_giorno"] .stato-disdetto td > b, .barra-stato b.stato-disdetto {
-    border-color: transparent; background: var(--v-chiuso); color: var(--v-testo-tenue);
-    text-decoration: line-through; }
+  .stato-disdetto :is([data-pagina="viste.elenco_giorno"] td > b, .pillola-stato), .barra-stato b.stato-disdetto {
+    border-color: transparent; background: var(--v-chiuso); text-decoration: line-through; }
   /* chi c'è in lista d'attesa non è disdetto: un pezzo a sé, senza la riga sopra */
   [data-pagina="viste.elenco_giorno"] .stato-disdetto td > b + .nota-riga a {
     display: inline-block; color: var(--v-collegamento); }
@@ -595,9 +621,10 @@
   /* chi è in servizio */
   .in-servizio .gruppo-servizio > b { font: var(--v-peso-forte) 13px/20px var(--v-corpo); color: var(--v-testo-medio); }
   .in-servizio .gruppo-servizio > b .icona { color: var(--v-primario-testo); }
-  .in-servizio li { font-size: var(--v-car-n); line-height: 20px; color: var(--v-testo); }
+  .in-servizio li { gap: 4px; font-size: var(--v-car-n); line-height: 20px; color: var(--v-testo); }
+  .in-servizio li .nota-riga { flex-shrink: 1000000; }   /* se manca posto va a capo l'orario, non il nome */
   .in-servizio li.finito { color: var(--v-testo-tenue); }
-  .in-servizio li .al-lavoro { background: var(--v-verde); box-shadow: 0 0 0 3px var(--v-occupato); }
+  .in-servizio li .al-lavoro { margin-left: 3px; background: var(--v-verde); box-shadow: 0 0 0 3px var(--v-occupato); }
 
   /* ---- il modulo dell'appuntamento: i riquadri dentro la scheda, le caselle in riga con i campi */
   [data-pagina="appuntamento"] .pagina div.avviso {
@@ -719,10 +746,13 @@
   .sala-elenco .conto-checklist.completa { background: var(--v-ok-fondo); color: var(--v-ok-testo); }
   .sala-elenco .conto-checklist.incompleta { background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
   .sala-elenco .spunta-checklist { position: absolute; right: 40px; bottom: 0; }
-  /* dove la tabella non entra, ogni intervento ha la checklist sotto, larga quanto la riga */
+  /* dove la tabella non entra, ogni intervento ha la checklist sotto, larga quanto la riga; sul telefono scorre */
   @media (max-width: 1340px) {
-    .sala-elenco, .sala-elenco tbody { display: block; overflow: hidden; }
-    .sala-elenco tr { display: grid; grid-template-columns: 66px 57px minmax(136px, 1fr) minmax(0, 2fr) 86px 76px; }
+    .sala-elenco { display: block; overflow: auto hidden; }
+    .sala-elenco tbody { display: block; min-width: 517px; }
+    .sala-elenco tr { display: grid; grid-template-columns: 66px 57px repeat(2, minmax(116px, 1fr)) 86px 76px; }
+    .sala-elenco th { white-space: normal; }
+    .sala-elenco td:nth-child(3) { min-width: 0; }
     .sala-elenco tr:first-child { background: var(--v-incasso); }
     .sala-elenco tr > :nth-child(7) { grid-column: 1 / -1; width: auto; padding-top: 0; border-top: 0; }
   }
@@ -852,7 +882,9 @@
   .calendario-mese table.elenco { border-width: 1px 0 0; }
   .calendario-mese :is(table.elenco, table.elenco > :first-child > tr:first-child > *) { border-radius: 0; }
   @media (max-width: 1199px) { table.programmazione :is(th, td) { padding-left: 8px; padding-right: 8px; } }
-  @media (max-width: 900px) { .programmazione { display: block; overflow-x: auto; } }
+  .calendario-mese summary:focus-visible {                                     /* la scheda taglia quello che esce */
+    border-radius: var(--v-raggio-4); outline-offset: -3px; }
+  @media (max-width: 980px) { .programmazione { display: block; overflow-x: auto; } }
 
   /* ---------------------------------------------------------------- riepilogo del periodo e riepilogo live */
   /* «Ambulatori / Sala operatoria» e i periodi pronti: scelte in una striscia, come le linguette */
@@ -898,7 +930,7 @@
   .fatti-live b { font-weight: var(--v-peso-forte); color: var(--v-testo); }
   .fatti-live .attenzione b { color: var(--v-avviso-testo); }
 
-  table.tabella-periodo { margin-bottom: 2px; }
+  table.tabella-periodo { min-width: 880px; margin-bottom: 2px; }
   table.tabella-periodo :is(th, td) { padding-left: 8px; padding-right: 8px; }
   table.tabella-periodo thead th { vertical-align: bottom; line-height: 17px; white-space: normal; }
   .tabella-periodo :is(td:first-child, td:has(> .occupazione)) { white-space: nowrap; }
@@ -911,7 +943,8 @@
   .tabella-periodo tr.chiuso td { background: var(--v-incasso); color: var(--v-testo-tenue); }
   .giorni-periodo td > a { font-weight: var(--v-peso-forte); }
   .occupazione { width: 52px; height: 6px; background: var(--v-riga); }
-  @media (max-width: 1100px) { table.tabella-periodo :is(th, td) { padding-left: 6px; padding-right: 6px; } }
+  @media (max-width: 1439px) { table.tabella-periodo :is(th, td) { padding-left: 6px; padding-right: 6px; } }
+  @media (min-width: 1340px) { table.tabella-periodo thead th:not(:last-child) { white-space: nowrap; } }
   .giorni-periodo .nota-riga { display: inline; margin-left: 6px; }
 
   .linea-live .riga-live { border-top-color: var(--v-riga); }
@@ -986,6 +1019,7 @@
   .altri-medici summary { color: var(--v-collegamento); }    /* in scuro era blu scuro su nero */
 
   /* ---------------------------------------------------------------- esportazioni in Excel */
+  [data-pagina^="esport"] .scelta-data label { font-size: var(--v-car-m); font-weight: var(--v-peso-forte); }
   table.esportazioni { max-width: none; }
   table.esportazioni th { color: var(--v-testo); }
   .esportazioni th.periodo-esp {
@@ -1056,6 +1090,14 @@
     [data-pagina="pazienti.elenco"] .elenco td:empty { padding: 0; }
     [data-pagina="pazienti.elenco"] .elenco td.azione { width: auto; }
   }
+  /* sul telefono anche la data di nascita va sotto, e l'email, se c'è, su una riga sua */
+  @media (max-width: 599px) {
+    [data-pagina="pazienti.elenco"] .elenco tr { grid-template-columns: minmax(0, 1fr) 122px 92px; }
+    [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(2) { grid-area: 2 / 1; border: 0; padding-top: 0; }
+    [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(4):nth-child(n) { grid-area: 3 / 1 / auto / -1; }
+    [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(5) { grid-area: 2 / 2 / auto / -1; }
+    [data-pagina="pazienti.scheda"] .elenco tr { grid-template-columns: 104px minmax(0, 1fr) 146px; }
+  }
   @media (min-width: 901px) {   /* vanno a capo le email e le note, non giorni, telefono, medico e stanza */
     [data-pagina="pazienti.elenco"] .elenco td:nth-child(n+3):nth-child(odd),
     [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:nth-child(-n+2),
@@ -1073,6 +1115,7 @@
   .modulo-paziente .esito-cf.ok { font-weight: var(--v-peso-forte); }
   .modulo-paziente .azioni {
     margin-top: var(--v-spazio-2); padding-top: var(--v-spazio-6); border-top: 1px solid var(--v-riga); }
+  .riepilogo-paziente h2 { font-weight: var(--v-peso-forte); }
   .riepilogo-paziente h2:first-child { font-size: var(--v-car-t3); line-height: var(--v-int-t3); }
   .riepilogo-paziente ul.numeri { gap: var(--v-spazio-2) var(--v-spazio-8); }
   .riepilogo-paziente ul.numeri b {
@@ -1093,25 +1136,8 @@
     .riepilogo-paziente { order: -1; }
   }
 
-  /* la scheda del paziente: lo stato di ogni appuntamento in una pillola, come nelle agende (.v-pillola, veste.css) */
-  .pillola-stato {
-    display: inline-flex; align-items: center; gap: var(--v-spazio-3); height: 26px; margin: -3px 0; padding: 0 10px;
-    border: 1px dashed var(--v-segno-grigio); border-radius: var(--v-raggio-pieno); background: var(--v-superficie);
-    color: var(--v-testo-tenue); font-size: var(--v-car-s); font-weight: var(--v-peso-forte); white-space: nowrap;
-    vertical-align: middle; }
-  .pillola-stato::before {
-    content: ''; width: 7px; height: 7px; border-radius: var(--v-raggio-pieno); background: var(--v-segno-grigio); }
-  .stato-confermato .pillola-stato {
-    border-color: transparent; background: var(--v-confermato); color: var(--v-confermato-testo); }
-  .stato-confermato .pillola-stato::before { background: var(--v-azzurro); }
-  .stato-arrivato .pillola-stato {
-    border-color: transparent; background: var(--v-occupato); color: var(--v-verde-testo); }
-  .stato-arrivato .pillola-stato::before { background: var(--v-verde); }
-  .stato-non_presentato .pillola-stato {
-    border-color: transparent; background: var(--v-rosso-fondo); color: var(--v-rosso); }
-  .stato-non_presentato .pillola-stato::before { background: var(--v-rosso); }
-  .stato-disdetto .pillola-stato {
-    border-color: transparent; background: var(--v-chiuso); text-decoration: line-through; }
+  /* la scheda del paziente: lo stato di ogni appuntamento nella pillola dell'elenco */
+  .pillola-stato { margin: -3px 0; vertical-align: middle; }
   [data-pagina="pazienti.scheda"] tr.stato-disdetto a { text-decoration: none; }   /* resta la riga che lo barra */
   [data-pagina="pazienti.scheda"] tr.stato-non_presentato :is(td, a) { color: var(--v-rosso); }
 
@@ -1452,6 +1478,7 @@
   table.turni th.nome-col a { color: var(--v-testo); font-size: 13.5px; line-height: 17px; }
   table.turni tr.non-attiva th.nome-col a { color: var(--v-testo-tenue); }
   table.turni th.nome-col small { font-size: var(--v-car-s); line-height: 15px; color: var(--v-testo-tenue); }
+  table.turni-settimana th.nome-col small { white-space: normal; }
   table.turni tr.testa-ruolo th {
     padding: 7px 16px; border-top: 0; border-bottom: 1px solid var(--v-riga); background: var(--v-superficie-tenue);
     color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-l)/28px var(--v-titoli); }
@@ -1678,6 +1705,7 @@
     background: repeating-linear-gradient(135deg, var(--v-primario-tinta) 0 6px, var(--v-superficie-tenue) 6px 12px); }
   /* «adesso»: la linea passa sotto le barre; la parola resta nella scala delle ore anche quando si scorre */
   .barra-turno { z-index: 1; font-size: var(--v-car-s); }
+  .barra-turno.fino-domani { gap: 4px; padding: 0 2px 0 6px; font-size: var(--v-car-xs); }   /* la notte: poco posto */
   .barra-turno.reperibile { background: var(--c); }        /* le righe chiare anche in scuro, sotto l'orario */
   .barra-turno.reperibile::before {
     content: ""; position: absolute; inset: 1.5px; z-index: -1; opacity: .28;
@@ -1759,6 +1787,27 @@
     /* il riquadro che scorre finisce dentro la finestra, con la sua barra di scorrimento */
     .v-cornice .scorri-turni { max-height: calc(100vh - 348px - var(--v-spazio-messaggi, 0px)); }
   }
+  @media (min-width: 1000px) {               /* la settimana ci sta già da qui: scorre la pagina, come a 1366 */
+    .telaio-turni:has(.turni-settimana) { padding-bottom: 72px; overflow: visible; }
+    .v-cornice .scorri-turni:has(.turni-settimana) { max-height: none; overflow: visible; }
+    table.turni-settimana td.cella { scroll-margin: 56px 0 max(12px, 100px - var(--v-spazio-messaggi, 0px)); }
+    table.turni thead th:first-child { border-top-left-radius: 15px; }
+    table.turni thead th:last-child { border-top-right-radius: 15px; }
+    table.turni tbody:last-child tr:last-child :is(th, td) { border-bottom: 0; }
+    table.turni tbody:last-child tr:last-child th { border-bottom-left-radius: 15px; }
+    table.turni tbody:last-child tr:last-child td:last-child { border-bottom-right-radius: 15px; }
+  }
+  /* caselle strette: quasi tutto il posto va alle parole, che se no finiscono con i puntini */
+  @media (max-width: 1359px) {
+    table.turni-settimana td.cella { padding: 4px 2px; }
+    table.turni-settimana td.cella .turno { padding: 0 1px; }
+    table.turni-settimana .area-turno { letter-spacing: -.02em; }
+  }
+  @media (max-width: 999px) { table.turni-settimana { min-width: 896px; } }
+  /* finestra bassa: il riquadro è alto quanto la finestra, e la riempie quando la pagina è scorsa */
+  @media (min-width: 761px) and (max-width: 1359px) and (max-height: 640px) {
+    .v-cornice .scorri-turni { max-height: calc(100vh - 64px - var(--v-spazio-messaggi, 0px)); }
+  }
   @media (max-width: 760px) {
     .linea-tempo { --nome: 170px; }
     .riga-presenze .nome-giorno b { font-size: var(--v-car-m); }
@@ -1775,11 +1824,6 @@
     /* con le frecce la cella resta sotto la riga dei giorni e, con la sua copertura, sopra il posto dei messaggi */
     table.turni td.cella { scroll-margin: 56px 0 max(12px, 100px - var(--v-spazio-messaggi, 0px)); }
     table.turni-settimana td.cella .turno.a-mano b { font-size: 13px; letter-spacing: normal; }
-    table.turni thead th:first-child { border-top-left-radius: 15px; }
-    table.turni thead th:last-child { border-top-right-radius: 15px; }
-    table.turni tbody:last-child tr:last-child :is(th, td) { border-bottom: 0; }
-    table.turni tbody:last-child tr:last-child th { border-bottom-left-radius: 15px; }
-    table.turni tbody:last-child tr:last-child td:last-child { border-bottom-right-radius: 15px; }
   }
   /* E: fine */
 }
@@ -2180,9 +2224,11 @@
   pre.modello-wa {
     margin: 8px 0; padding: 10px 14px; border-radius: var(--v-raggio-3); background: var(--v-incasso);
     color: var(--v-testo); font: 13px/20px Consolas, 'Courier New', monospace; }
-  form.registra-numero h3 { font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
-  form.registra-numero h3 small {
+  :is(form.registra-numero, [data-pagina="cruscotto_configura.pagina"]) h3 {
+    font: var(--v-peso-forte) 16px/22px var(--v-titoli); }
+  :is(form.registra-numero, [data-pagina="cruscotto_configura.pagina"]) h3 small {
     font: var(--v-peso-normale) var(--v-car-s)/18px var(--v-corpo); color: var(--v-testo-tenue); }
+  [data-pagina="cruscotto_configura.pagina"] .bottone + .bottone { margin-left: var(--v-spazio-2); }
   form.registra-numero .registrato { color: var(--v-verde); }
   form.registra-numero .riga-registra label {
     font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
