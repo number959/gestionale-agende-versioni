@@ -30,7 +30,9 @@ da fare, un appuntamento lontano, un medico, una copia del database…) così i 
 - nessuna finestrella del browser in tutto il giro (prepara_domande), nessun errore JavaScript.
 La domanda dei file rovinati (Controllo del programma) vuole due file messi da parte nella cartella del gestionale di
 prova: la prova li mette se quella cartella è su questo PC (strumenti/demo.py lanciato qui), altrimenti lo dice e la
-lascia a prove_domande.py (senza browser), che le fa tutte anche senza il segno risposta=si."""
+lascia a prove_domande.py (senza browser), che le fa tutte anche senza il segno risposta=si.
+Le due domande del Cruscotto online (dall'unione con la 1.12.11) sono le sole che lasciano qualcosa nei dati di prova:
+una chiave del Reparto e le righe negli «Ultimi invii» (senza organizzazione non può partire niente)."""
 import os
 import random
 import re
@@ -592,6 +594,27 @@ def d_utente(pg):
                   atteso='Togliere l’utente %s? Non potrà più entrare dagli altri PC.' % nome)
 
 
+def d_cruscotto(pg):
+    """Le due domande di Configura → Cruscotto online (1.12.11): «Cambia la chiave» del Reparto (cambia il numero della
+    chiave) e «Togli i dati da internet» (una riga in più negli «Ultimi invii»). Solo su un cruscotto senza
+    organizzazione, com'è nei dati di prova: così niente può andare su internet. Restano la chiave e le due righe."""
+    url = '/configura/cruscotto-online'
+    assert 'name="org" value=""' in pagina(pg, url), 'questo cruscotto ha un\'organizzazione: non sono i dati di prova'
+    chiave = lambda: re.search(r'Reparto \(senza incassi\)</b>(.*?)</div>', pagina(pg, url), re.S).group(1)
+    invii = lambda: re.findall(r'<tr><td style="white-space:nowrap">.*?</tr>', pagina(pg, url), re.S)
+    chiave_prima = chiave()
+    prova_domanda(pg, 'cruscotto online: Cambia la chiave', 'cruscotto_online.html', url,
+                  'button[value="cambia"][data-conferma*=" del Reparto?"]', lambda: chiave() != chiave_prima,
+                  'Chiave nuova per il Reparto', atteso='Cambiare la chiave del Reparto? Il collegamento di adesso non '
+                                                        'aprirà più i dati nuovi: quello nuovo va dato di persona.')
+    invii_prima = invii()
+    prova_domanda(pg, 'cruscotto online: Togli i dati da internet', 'cruscotto_online.html', url,
+                  'button[value="togli"][data-conferma]', lambda: invii() != invii_prima,
+                  'I dati si tolgono da internet adesso', atteso='Togliere i dati da internet? Il cruscotto si '
+                                                                 'spegne, e i collegamenti non mostrano più niente '
+                                                                 'finché non lo riaccendi.')
+
+
 def d_file_rovinati(pg):
     """Svuota i file rovinati: due file messi da parte nel 2020, nella cartella del gestionale di prova (se è qui)."""
     m = re.search(r'<code>([^<]+\.db)</code>', pagina(pg, '/autoriparazione'))
@@ -821,7 +844,7 @@ with sync_playwright() as p:
     # ------------------------------------------------ le domande, una per una, con il sì vero
     giro = [d_ripristina, d_importa_documento_paziente, d_cosa_da_fare, d_appunto, d_attesa, d_registro_dove,
             d_togli_turno_ambulatori, d_tipo_turno, d_persona, d_regola_e_allegato, d_modulo, d_tariffario,
-            d_appuntamento, d_serie, d_sposta, d_anagrafiche, d_utente, d_file_rovinati, d_turni]
+            d_appuntamento, d_serie, d_sposta, d_anagrafiche, d_utente, d_cruscotto, d_file_rovinati, d_turni]
     rovinati = True
     for fai in giro:
         try:

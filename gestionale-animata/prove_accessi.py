@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Prove dell'accesso dagli altri PC della rete (accessi.py, dalla 1.13).
+"""Prove dell'accesso dagli altri PC della rete (accessi.py, dalla 1.12.10).
 
 Le richieste «dalla rete» si fanno con il test_client di Flask cambiando l'ambiente: REMOTE_ADDR di un altro PC,
 la presa della rete (environ['gestionale.presa_rete'], come la mette accessi.MarcaRete), X-Forwarded-For, Forwarded
@@ -771,10 +771,11 @@ def k_messaggi_e_registro():
         assert any(atteso_ in r for r in righe), 'manca nel registro: %s' % atteso_
     assert not any('/oggi' in r and 'Tutto Provolo' in r for r in righe), 'gemello: una pagina normale non si scrive'
     # ogni Excel e ogni documento scaricato dalla rete si scrive: le funzioni che danno un Excel sono in REGISTRA_LETTURE
-    # (dalla 1.13 anche i PDF: la pianificazione delle sale operatorie; il gemello: il controllo vede il PDF che c'è)
+    # (anche i PDF: la pianificazione delle sale operatorie; il gemello: il controllo vede i due PDF che ci sono)
     excel = {r.endpoint for r in A.app.url_map.iter_rules()
              if 'excel' in r.endpoint or r.rule.endswith(('.xlsx', '/excel', '.pdf'))}
-    assert 'report_sale.compilata_pdf' in excel, 'gemello: il controllo non vede il PDF della pianificazione delle sale'
+    assert {'report_sale.compilata_pdf', 'report_sale.periodo_pdf'} <= excel, \
+        'gemello: il controllo non vede i PDF della pianificazione delle sale'
     assert excel <= accessi.REGISTRA_LETTURE, 'Excel e PDF non scritti nel registro: %s' % sorted(excel - accessi.REGISTRA_LETTURE)
     # i file più vecchi di un anno e mezzo si cancellano all'avvio, gli altri no
     vecchio = os.path.join(PROVVISORIA, 'accessi', 'accessi-2020-01-01.log')
@@ -2343,7 +2344,7 @@ def bomba_excel(righe, colonne=10):
 
 
 def leggi_come_prima(dati):
-    """L'oracolo: importa.leggi_file per gli .xlsx com'era fino alla 1.13 (il foglio aperto per intero), copiato qui
+    """L'oracolo: importa.leggi_file per gli .xlsx com'era fino alla 1.12.9 (il foglio aperto per intero), copiato qui
     e da non toccare. La lettura nuova, in sola lettura, deve dare le stesse righe."""
     from openpyxl import load_workbook
     import importa
@@ -2942,7 +2943,7 @@ def z_nv_nuovo_utente_rifiutato():
 
 def z_nv_rifiuto_e_pagina_per_la_segreteria():
     """Problema 14: la pagina 403 mandava a «Configura → Aree e accessi», che nel menu di allora non c'era (dall'unione
-    con la tappa 2 è la settima linguetta di Configura, e il percorso è di nuovo quello); nella pagina, in mezzo
+    con la tappa 2 è l'ottava linguetta di Configura, e il percorso è di nuovo quello); nella pagina, in mezzo
     alle scelte di tutti i giorni, c'erano Caddy, Caddyfile, netsh e «Altri nomi»; ogni utente era una tabella aperta di 13
     righe; la barra «Entrato da un altro PC» non aveva stile. Ora: il percorso vero (gemello: in Impostazioni c'è il
     bottone «Aree e accessi»), le cose da tecnico in riquadri chiusi «Per l'assistenza», gli utenti chiusi con le parti in
@@ -3135,12 +3136,13 @@ def z_menu_per_area():
     for u in pagine:
         assert con[u] == senza[u], ('sul PC il menu cambia con la condizione per pagina', u)
     linguette = [p_ for p_, _, _ in PC_.linguette(con['/anagrafiche'])]
-    assert linguette == ['Anagrafiche', 'Strutture del gruppo', 'Email e WhatsApp', 'Importa da Excel', 'Impostazioni',
-                         'Aggiornamenti', 'Aree e accessi'], linguette
+    assert linguette == ['Anagrafiche', 'Strutture del gruppo', 'Email e WhatsApp', 'Cruscotto online',
+                         'Importa da Excel', 'Impostazioni', 'Aggiornamenti', 'Aree e accessi'], linguette
     assert gemello and any('403' in x for x in gemello), ('gemello: senza la condizione le voci delle altre aree '
                                                          'dovrebbero portare al 403', gemello[:3])
-    return '%d aree, %d pagine viste dalla rete: ogni voce e linguetta si apre, la sua c\'è; sul PC tutte (7 linguette ' \
-           'in Configura); gemello: senza la condizione %d voci al 403' % (len(accessi.CODICI_AREE), viste, len(gemello))
+    return '%d aree, %d pagine viste dalla rete: ogni voce e linguetta si apre, la sua c\'è; sul PC tutte ' \
+           '(8 linguette in Configura); gemello: senza la condizione %d voci al 403' % (
+               len(accessi.CODICI_AREE), viste, len(gemello))
 
 
 def z_menu_voce_al_posto():
@@ -3179,7 +3181,7 @@ def z_menu_voce_al_posto():
 def z_cornice_dalla_rete():
     """La cornice nuova dalla rete: nome, «La mia password» ed «Esci» nella barra in alto (data-cornice="barra"), non
     sopra la pagina; l'accesso, la propria password, il rifiuto e il Modo schermo senza cornice (e senza quella riga);
-    il rifiuto dice dove si cambia: «Configura → Aree e accessi», la settima linguetta di Configura sul PC (gemello: il
+    il rifiuto dice dove si cambia: «Configura → Aree e accessi», l'ottava linguetta di Configura sul PC (gemello: il
     percorso è vero), che dalla rete non c'è nemmeno per chi ha tutte le parti."""
     ospiti(('Cornice Rete', {'agenda': 'modifica', 'ambulatori': 'guarda'}))
     c = dentro_come('Cornice Rete', '192.168.8.1')
@@ -3381,17 +3383,20 @@ def z_rv_ricerca_solo_se_serve():
 
 
 def z_ut_pianificazione_nella_sala():
-    """Revisione dell'unione con la tappa 3 (29/11): «Stampa e scarica» delle pagine Sala e Posti letto con le tre voci
-    della pianificazione delle sale (_pianificazione_sale.html, dietro puo('statistiche')). Dagli altri PC chi ha la Sala
-    ma non «Statistiche e report» non ha il gruppo né le voci (i tre file gli rispondono 403: le voci porterebbero al
-    rifiuto); chi ha anche «Statistiche e report» ha il gruppo con le tre voci, e i tre file rispondono 200; chi ha solo
-    «Statistiche e report» non entra nella Sala (403) ma scarica i file. Prima nessuna prova guardava le voci nella
-    pagina: con {% if true %} al posto della condizione restavano tutte verdi. Gemello: sul PC il gruppo e le voci ci
-    sono, con gli stessi indirizzi."""
+    """«Stampa e scarica» delle pagine Sala e Posti letto: le sette voci della pianificazione delle sale (giorno e
+    settimana in Excel e in PDF, il mese in Excel e in PDF, il modello vuoto: _pianificazione_sale.html, dietro
+    puo('statistiche')). Dagli altri PC chi ha la Sala ma non «Statistiche e report» non ha il gruppo né le voci (i file
+    gli rispondono 403: le voci porterebbero al rifiuto); chi ha anche «Statistiche e report» ha il gruppo con le sette
+    voci, e i file rispondono 200; chi ha solo «Statistiche e report» non entra nella Sala (403) ma scarica i file.
+    Gemello: sul PC il gruppo e le voci ci sono, con gli stessi indirizzi. (Dal ramo della 1.13, 583194c, con le voci
+    del giorno e della settimana della 1.12.9.)"""
     import html as _html
-    file_ = {per('report_sale.compilata_excel', aaaamm=MESE, struttura=1),
-             per('report_sale.compilata_pdf', aaaamm=MESE, struttura=1),
-             per('report_sale.modello_excel', aaaamm=MESE, struttura=1)}
+    file_ = {per('report_sale.periodo_excel', periodo=x, iso=OGGI, struttura=1) for x in ('giorno', 'settimana')} | \
+        {per('report_sale.periodo_pdf', periodo=x, iso=OGGI, struttura=1) for x in ('giorno', 'settimana')} | \
+        {per('report_sale.compilata_excel', aaaamm=MESE, struttura=1),
+         per('report_sale.compilata_pdf', aaaamm=MESE, struttura=1),
+         per('report_sale.modello_excel', aaaamm=MESE, struttura=1)}
+    assert len(file_) == 7, file_
     pagine = (per('sala.giornata', iso=OGGI, struttura=1), per('sala.posti_letto', struttura=1))
 
     def voci(t):
@@ -3417,7 +3422,7 @@ def z_ut_pianificazione_nella_sala():
         for f in sorted(file_):
             r = chiedi(c, 'GET', f)
             assert (r.status_code == 200) == report and (report or rifiutata(r)), (nome or 'PC', f, r.status_code)
-    return 'Sala e Posti letto: le tre voci solo con «Statistiche e report» (2 utenti con la Sala), i file 403 senza; ' \
+    return 'Sala e Posti letto: le sette voci solo con «Statistiche e report» (2 utenti con la Sala), i file 403 senza; ' \
            'solo «Statistiche e report»: niente Sala, i file sì; sul PC tutto'
 
 

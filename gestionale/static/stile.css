@@ -394,6 +394,9 @@ table.elenco td.logo .senza { color: #8C979E; font-size: 13px; }
 .gruppo-comandi .freccia { width: 0; height: 0; margin-left: 7px; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; }
 .gruppo-comandi .tendina { display: none; position: absolute; top: 100%; right: 0; z-index: 40; min-width: 260px; background: #FFFFFF;
   border: 1px solid #CFD5D8; border-top: 3px solid var(--primario); box-shadow: 0 8px 24px rgba(22, 38, 63, .18); padding: 4px 0; text-align: left; }
+/* tante voci (le sette della pianificazione delle sale): larga quanto il testo più lungo, ogni voce in due righe, così
+   a 1366x657 la tendina sta tutta nello schermo. gestionale.js la tiene fra il menu e il bordo destro (max-width) */
+.gruppo-comandi .tendina.larga { width: max-content; }
 .gruppo-comandi:hover .tendina, .gruppo-comandi:focus-within .tendina, .gruppo-comandi.aperto .tendina { display: block; }
 .gruppo-comandi.chiuso .tendina { display: none; }
 .gruppo-comandi .tendina a { display: block; color: #16263F; text-decoration: none; padding: 7px 14px; }
@@ -585,6 +588,10 @@ details.metti summary { list-style: none; cursor: pointer; width: 19px; height: 
 details.metti summary::-webkit-details-marker { display: none; }
 details.metti summary:hover, details.metti[open] summary { background: var(--primario); color: #FFFFFF; border-color: var(--primario); }
 details.metti form { position: absolute; right: 0; bottom: 23px; z-index: 30; width: 240px; background: #FFFFFF; border: 1px solid #CFD5D8; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); padding: 10px 12px; text-align: left; font-size: 13px; font-weight: 400; }
+/* nei primi due giorni il modulo si apre verso destra: verso sinistra finiva sotto il menu, con «Metti» coperto. La
+   cella con il modulo aperto sta sopra le altre: nell'animata ognuna è un piano a sé, e quelle dopo lo coprivano */
+table.matrice td:nth-child(-n+5) details.metti form { right: auto; left: 0; }
+table.matrice td:has(details.metti[open]) { z-index: 31; }
 details.metti form b { display: block; margin-bottom: 6px; color: var(--primario); }
 details.metti form label { display: block; margin-bottom: 6px; color: #46596A; }
 details.metti form select, details.metti form input { width: 100%; box-sizing: border-box; margin-top: 2px; }

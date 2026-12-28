@@ -292,3 +292,14 @@ Le domande per Giovanni nate lì, ancora senza risposta:
    selezionato», come nella tavola?
 6. L'etichetta nascosta «Cerca un paziente» della tavola Paz1: metterla? I lettori di schermo leggerebbero un nome
    diverso da oggi.
+
+## Unione con la 1.12.11 (28/12, ramo `lavoro-unione`)
+`ccr-interfaccia` (91a3858) e `lavoro-cruscotto` (6543b69) in un commit solo; il racconto è nei LEGGIMI, *L'unione con
+la 1.12.11*. Per i moduli e gli agganci:
+- I file del cruscotto online (`cruscotto_busta.py`, `cruscotto_configura.py`, `cruscotto_invio.py`,
+  `cruscotto_online.py`) stanno nel nucleo: le loro pagine e le loro notifiche sono del Sistema. I cinque legami nuovi
+  sono in `confini.txt` con il passo della parte che usano (M2 la cassa, M4 `invii.py`, M6 gli ambulatori e la
+  dashboard): in tutto 123 righe.
+- Le notifiche del cruscotto hanno l'ordine 45. `prove_agganci.py` continua il confronto con d3fc35f: le parti nate dopo
+  stanno in `PARTI_NUOVE`, con le loro chiavi e la loro area, e si tolgono prima di confrontare.
+- Le domande nella pagina sono 28 (le 25 del piano, «Togli» di un utente, e le due del cruscotto).

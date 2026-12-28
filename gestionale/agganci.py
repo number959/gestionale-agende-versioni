@@ -69,8 +69,8 @@ def registra_notifiche(modulo, nome, funzione, chiavi, ordine):
 
 def notifiche(s, struttura_id, adesso=None):
     """Le notifiche a scomparsa della campanella: quelle di ogni parte registrata, nell'ordine (Segreteria, Sala,
-    Comunicazioni, aggiornamenti, copie di sicurezza, autoriparazione). Ognuna ha una chiave che cambia quando cambia il
-    contenuto: chiusa una volta, ricompare solo se c'è qualcosa di nuovo."""
+    Comunicazioni, aggiornamenti, cruscotto online, copie di sicurezza, autoriparazione). Ognuna ha una chiave che
+    cambia quando cambia il contenuto: chiusa una volta, ricompare solo se c'è qualcosa di nuovo."""
     adesso = adesso or datetime.now()
     uscita = []
     for parte in NOTIFICHE:

@@ -18,8 +18,9 @@ Le pagine sono quelle del programma, senza nessun cambio: in piu' c'e' solo una 
 - il nome del programma per /salute e' suo: il programma vero non scambia mai la prova per se stesso;
 - l'accesso dagli altri PC si prova sulla porta 5085, mai sulla 5080 della clinica né sulle 5000-5009, con un cookie
   suo; non si accende da solo all'avvio (solo dalla pagina Aree e accessi);
-- niente email, WhatsApp o registrazione del numero (le funzioni che vanno su internet dicono di no),
-  nessun thread degli invii, delle copie o degli aggiornamenti, nessun custode e nessun riavvio da solo;
+- niente email, WhatsApp o registrazione del numero, e niente numeri del cruscotto online su GitHub (le funzioni
+  che vanno su internet dicono di no), nessun thread degli invii, del cruscotto, delle copie o degli
+  aggiornamenti, nessun custode e nessun riavvio da solo;
   «Backup ora», «Ripristina» e la cartella dei backup dicono di no; il controllo degli aggiornamenti non ha
   indirizzo e se se ne scrive uno non va su internet; «Aggiorna adesso» e il popup non ci sono (non e' il
   programma installato);
@@ -144,6 +145,7 @@ def chiudi_le_porte(cartella, db):
     import aggiornamenti
     import autoripara
     import backup
+    import cruscotto_invio
     import importa
     import invii
 
@@ -160,6 +162,12 @@ def chiudi_le_porte(cartella, db):
         raise invii.ErroreInvio('versione di prova: email e WhatsApp non partono mai', permanente=True)
     invii.manda_email = invii.manda_whatsapp = invii.registra_numero = niente_invii
     invii.avvia = lambda *_, **__: None
+
+    def niente_cruscotto(*_, **__):
+        raise cruscotto_invio.ErroreCaricamento('versione di prova: i numeri del cruscotto non vanno su internet',
+                                                False)
+    cruscotto_invio.carica = niente_cruscotto
+    cruscotto_invio.avvia = lambda *_, **__: None
 
     def niente_aggiornamenti(*_, **__):
         raise aggiornamenti.ErroreAggiornamento('versione di prova: non cerca e non installa aggiornamenti')
@@ -185,7 +193,7 @@ def chiudi_le_porte(cartella, db):
     # (importa.cartella_lavoro, che li' cancella i file di ieri): qui nella cartella della prova
     importa.tempfile = types.SimpleNamespace(gettempdir=lambda: cartella)
 
-    # l'accesso dagli altri PC (1.13, accessi.py) si può provare anche nella prova, ma mai sulla porta della clinica
+    # l'accesso dagli altri PC (accessi.py) si può provare anche nella prova, ma mai sulla porta della clinica
     # (5080) né su quelle del programma vero o della prova: la porta di partenza è la 5085, il cookie è suo (i cookie
     # non guardano la porta: con lo stesso nome la prova e il programma vero si caccerebbero fuori a vicenda)
     import accessi
@@ -304,6 +312,10 @@ def collega_la_prova(A, sig, rimasti, giorno_dati=None):
 
     @A.app.after_request
     def metti_la_cornice(r):
+        if r.direct_passthrough and r.status_code == 200 and r.mimetype == 'text/html':
+            # la pagina del cruscotto online e' servita come file: si legge, e dice «Versione di prova» anche lei
+            r.direct_passthrough = False
+            r.make_sequence()
         if r.direct_passthrough or (r.is_streamed and r.status_code < 400) or r.mimetype != 'text/html':
             # (le pagine d'errore di Flask sono «a pezzi» ma corte: si leggono)
             return r                    # anche le pagine d'errore (4xx, 5xx) prendono la cornice

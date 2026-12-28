@@ -4,7 +4,7 @@ le prove nel browser, le immagini e i video della guida, le dimostrazioni.
 Mai con i dati veri: i nomi sono inventati (e scelti per non coincidere con
 quelli dei file della clinica), le email sono @example.it.
 
-    python strumenti/demo.py                      # dati in una cartella temporanea, porta 5001
+    python strumenti/demo.py                      # dati in una cartella temporanea della porta, porta 5001
     python strumenti/demo.py --dati C:\\prova --porta 5077
     python strumenti/demo.py --nomi-inventati     # anche clinica, medici e logo inventati
 
@@ -31,12 +31,13 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SRC)
 os.chdir(SRC)
 parametri = argparse.ArgumentParser(description='Gestionale con i dati di prova.')
-parametri.add_argument('--dati', default=os.path.join(tempfile.gettempdir(), 'gestionale-demo'),
-                       help='cartella del database di prova (si svuota a ogni avvio)')
+parametri.add_argument('--dati', help='cartella del database di prova (si svuota a ogni avvio)')
 parametri.add_argument('--porta', type=int, default=5001)
 parametri.add_argument('--nomi-inventati', action='store_true',
                        help='anche nome, indirizzo e logo della clinica e i due medici veri inventati')
 ARG = parametri.parse_args()
+# una cartella per porta: due programmi di prova accesi insieme non si cancellano i dati
+ARG.dati = ARG.dati or os.path.join(tempfile.gettempdir(), 'gestionale-demo-%d' % ARG.porta)
 os.makedirs(ARG.dati, exist_ok=True)
 os.environ.setdefault('GESTIONALE_PROVE_RIGIDE', '1')      # le variabili che mancano fermano la pagina (=0 per spegnerle)
 import app as A  # noqa: E402   prima dei dati, come prima: registra le pagine e collega i moduli

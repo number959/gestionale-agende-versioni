@@ -734,8 +734,10 @@ def b_esportazioni():
     assert valori(libri[('settimana', 'tutto')]['Sala operatoria']) == valori(libri[('settimana', 'sala')]['Sala operatoria'])
     # la sala del mese giorno per giorno: le stesse celle delle matrici delle settimane
     ws = libri[('mese', 'sala')]['Sala operatoria']
+    # solo le righe dei giorni («Lunedì 7/12»), come per novembre più sotto: con '/12' contava anche la nota in fondo
+    # («Calcolata … il 03/12/2026»), quando le prove girano in dicembre (3/12/2026, 1.12.8)
     righe = {str(ws.cell(i, 1).value).split('\n')[0]: i for i in range(7, ws.max_row + 1)
-             if ws.cell(i, 1).value and '/12' in str(ws.cell(i, 1).value).split('\n')[0]}
+             if re.match(r'^\w+ \d+/12$', str(ws.cell(i, 1).value or '').split('\n')[0])}
     visti = 0
     lunedi = calendario.lunedi_di(date(2026, 12, 1))
     while lunedi <= date(2026, 12, 31):
@@ -985,7 +987,7 @@ def b_sala_casi_limite():
     # la sala del mese: tutte le sale, giorno per giorno, uguali alle settimane (anche la domenica di sola sala)
     ws = wb['Sala operatoria']
     righe_x = {str(ws.cell(i, 1).value).split('\n')[0]: i for i in range(7, ws.max_row + 1)
-               if ws.cell(i, 1).value and '/12' in str(ws.cell(i, 1).value).split('\n')[0]}
+               if re.match(r'^\w+ \d+/12$', str(ws.cell(i, 1).value or '').split('\n')[0])}   # solo i giorni (vedi sopra)
     s = S()
     visti = 0
     lunedi = calendario.lunedi_di(date(2026, 12, 1))
@@ -1216,23 +1218,28 @@ def d_settimana():
     tid = s.scalars(select(Turno).where(Turno.operatore_id == I['Lippiello'])).first().id
     s.close()
     assert ('/anagrafiche/turni/%d?torna=/ambulatori/settimana/2026-12-07' % tid) in t, t[t.find('/anagrafiche/turni/'):][:120]
-    # il «+» c'e' solo nei giorni da oggi in poi (dicembre 2026 e' nel futuro, ottobre 2026 nel passato)
+    # il «+» c'e' solo nei giorni da oggi in poi (ottobre 2026 e' nel passato): 48 mezze giornate aperte nella settimana
+    # (6 stanze, 6 giorni, 2 mezze giornate, meno le 24 chiuse), con il «+» quelle da oggi (dal 7/12/2026 la settimana
+    # della prova non e' piu' tutta nel futuro: prima si contavano solo quelle da oggi e la prova cadeva)
     s = S()
     v = AM.matrice(s, LUN, s.get(Struttura, 1))
     s.close()
-    aperte = sum(1 for r_ in v['righe'] for c in r_['celle'] if not c['chiuso'] and c['data'] >= OGGI)
-    assert aperte == 6 * 6 * 2 - 24 and t.count('<details class="metti">') == aperte, (aperte, t.count('<details class="metti">'))
+    celle = [c for r_ in v['righe'] for c in r_['celle'] if not c['chiuso']]
+    aperte = sum(1 for c in celle if c['data'] >= OGGI)
+    assert len(celle) == 6 * 6 * 2 - 24 and t.count('<details class="metti">') == aperte, \
+        (len(celle), aperte, t.count('<details class="metti">'))
     passato = date(2026, 10, 5)
     t2 = testo(C.get('/ambulatori/settimana/%s' % passato.isoformat()))
     assert '<details class="metti">' not in t2 and 'id="matrice-ambulatori"' in t2
-    # una settimana a cavallo di oggi: il + solo da oggi
+    # una settimana a cavallo di oggi: il + solo da oggi, e mai nei giorni di festa, in cui la struttura è chiusa (il
+    # 25/12/2026 la prova lo voleva anche a Natale)
     lunedi_oggi = calendario.lunedi_di(OGGI)
     t3 = testo(C.get('/ambulatori/settimana/%s' % lunedi_oggi.isoformat()))
     for k in range(6):
         g = lunedi_oggi + timedelta(days=k)
         # il modulo del «+» (stanza e poi giorno); quello della «x» ha prima il turno
         ha = ('name="risorsa" value="%d"><input type="hidden" name="data" value="%s"' % (I['Ambulatorio 2'], g.isoformat())) in t3
-        assert ha == (g >= OGGI), (g, ha)
+        assert ha == (g >= OGGI and not calendario.festivo(g)), (g, ha)
     # il menu: la voce Ambulatori e' accesa, con la sua linguetta (dalla tappa 2)
     assert ambulatori_acceso(t) and linguetta_accesa(t) == 'Pianificazione della settimana', linguetta_accesa(t)
     # stampa e scarica

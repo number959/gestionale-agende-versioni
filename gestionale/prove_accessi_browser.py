@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Prove nel browser dell'accesso dagli altri PC (1.13, accessi.py), su un gestionale gia' avviato con i dati di
+"""Prove nel browser dell'accesso dagli altri PC (1.12.10, accessi.py), su un gestionale gia' avviato con i dati di
 prova (strumenti/demo.py), tutto il giro come lo fa la segreteria:
     python prove_accessi_browser.py http://127.0.0.1:5001
-- dal PC principale: Configura → Aree e accessi (la settima linguetta di Configura, dall'unione con la tappa 2; e
+- dal PC principale: Configura → Aree e accessi (l'ultima linguetta di Configura, dall'unione con la tappa 2; e
   anche dal bottone in Impostazioni); l'accesso dagli altri PC acceso su una porta libera
   (mai la 5080 della clinica), con l'indirizzo da scrivere sugli altri PC, «nessuna richiesta da un altro PC» e il
   firewall spiegato (i comandi in «Per l'assistenza»); un utente rifiutato (la password con il suo nome) torna con nome e
@@ -186,13 +186,13 @@ with sync_playwright() as p:
         principale(pg).get_by_role('link', name='Aree e accessi', exact=True).click()
     ok('da Impostazioni si arriva ad «Aree e accessi»', pg.url.endswith('/configura/accessi')
        and pg.get_by_role('heading', name='Aree e accessi', exact=True).count() == 1, pg.url)
-    # dall'unione con la tappa 2: la settima linguetta di Configura, accesa con la voce Configura
+    # dall'unione con la tappa 2: l'ultima linguetta di Configura, accesa con la voce Configura
     pg.goto(B + '/oggi')
     vai_dal_menu(pg, 'Configura', 'Aree e accessi')
     nomi_linguette = [' '.join(x.split()) for x in linguette(pg).get_by_role('link').all_inner_texts()]
-    ok('dal menu: Configura → Aree e accessi, la settima linguetta, accesa con la voce Configura',
+    ok('dal menu: Configura → Aree e accessi, l\'ultima linguetta, accesa con la voce Configura',
        pg.url.endswith('/configura/accessi') and voce_accesa(pg) == 'Configura' and linguetta_accesa(pg) == 'Aree e accessi'
-       and len(nomi_linguette) == 7 and nomi_linguette[-1] == 'Aree e accessi', (pg.url, nomi_linguette))
+       and len(nomi_linguette) == 8 and nomi_linguette[-1] == 'Aree e accessi', (pg.url, nomi_linguette))
     if pg.get_by_role('group', name='Utente %s' % NOME).count():
         # una prova di prima fermata a metà: si riparte da capo (il riquadro dell'utente si apre con un clic sul nome)
         riquadro = pg.get_by_role('group', name='Utente %s' % NOME)

@@ -47,7 +47,8 @@
 M3	giro	dovesifa.py importa.py invii.py segreteria.py viste.py
 
 # M2, Turni e Cassa nelle loro cartelle e spegnibili: chi li usa dal nucleo (app.py li registra, Oggi ne mostra i
-# riquadri, la prenotazione apre l'incasso, la guida ne ha gli articoli, Configura i tariffari).
+# riquadri, la prenotazione apre l'incasso, la guida ne ha gli articoli, Configura i tariffari; il cruscotto online, che
+# è del Sistema, manda anche gli incassi).
 M2	anagrafiche.py	importa	tariffari.py	del_medico leggi_importo
 M2	app.py	importa	cassa.py	collega mappa_tariffe
 M2	app.py	importa	personale.py	collega
@@ -56,6 +57,7 @@ M2	appuntamento.html	pagina	cassa.pagamento
 M2	chiusura.html	pagina	cassa.cassa_giorno
 M2	cruscotto.py	importa	cassa.py	incassi totali
 M2	cruscotto.py	importa	personale.py	Persona in_servizio
+M2	cruscotto_online.py	importa	cassa.py	incassi
 M2	guida.py	pagina	cassa.cassa_giorno
 M2	guida.py	pagina	personale.giorno
 M2	guida.py	pagina	personale.mese
@@ -79,7 +81,8 @@ M3	statistiche.html	pagina	dovesifa.registro
 M3	viste.py	importa	dovesifa.py	conteggi_periodo
 
 # M4, Comunicazioni spegnibile: email e WhatsApp chiamati dalla prenotazione, dalle conferme, dalle anagrafiche, dalla prova;
-# e la pagina di Email e WhatsApp che porta alle Conferme (della Segreteria, anche se scritte in viste.py).
+# e la pagina di Email e WhatsApp che porta alle Conferme (della Segreteria, anche se scritte in viste.py). Il cruscotto
+# online usa di invii.py la protezione dei segreti di Windows e il registro degli errori di un lavoro in sottofondo.
 M4	anagrafiche.py	importa	invii.py	regole_del_medico
 M4	anagrafiche.py	pagina	invii.regola
 M4	app.py	importa	invii.py	_thread avvia collega dopo_salvataggio pannello ricontrolla sveglia
@@ -87,6 +90,8 @@ M4	appuntamento.html	pagina	invii.appuntamento
 M4	appuntamento.html	pagina	invii.pagina
 M4	conferme.html	pagina	invii.appuntamento
 M4	conferme.html	pagina	invii.pagina
+M4	cruscotto_busta.py	importa	invii.py	_dpapi
+M4	cruscotto_invio.py	importa	invii.py	_registra_errore
 M4	guida.py	pagina	invii.pagina
 M4	impostazioni.html	pagina	invii.pagina
 M4	invii.html	pagina	viste.conferme
@@ -122,13 +127,16 @@ M5	app.py	importa	report_sale.py	collega
 M5	posti_letto.html	modello	_pianificazione_sale.html
 M5	sala.html	modello	_pianificazione_sale.html
 
-# M6, Ambulatori e dashboard spegnibile: il Modo schermo in accessi.py, la guida, app.py.
+# M6, Ambulatori e dashboard spegnibile: il Modo schermo in accessi.py, la guida, app.py, e il cruscotto online, che
+# manda i numeri della dashboard e del riepilogo.
 M6	accessi.py	pagina	live.dati
 M6	ambulatori_mese.html	pagina	sala.giornata
 M6	ambulatori_riepilogo.html	pagina	sala.giornata
 M6	ambulatori_settimana.html	pagina	sala.giornata
 M6	app.py	importa	ambulatori.py	collega
 M6	app.py	importa	live.py	collega
+M6	cruscotto_online.py	importa	ambulatori.py	TIPO_SALA riepilogo_periodo
+M6	cruscotto_online.py	importa	live.py	riepilogo
 M6	guida.py	pagina	ambulatori.mese
 M6	guida.py	pagina	ambulatori.riepilogo
 M6	guida.py	pagina	ambulatori.settimana

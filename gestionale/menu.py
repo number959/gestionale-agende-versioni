@@ -26,7 +26,7 @@ voce di un altro (per esempio in Configura) e il suo tasto.
 
 I moduli (dalla 1.14) aggiungono voci e linguette con registra_voce() e registra_linguetta(), senza toccare i modelli;
 una linguetta di un modulo sotto la voce di un altro si accende su una sezione sua, data alla voce con registra_sezioni()
-(«Aree e accessi», la settima linguetta di Configura, la registra accessi.py sulla sezione «accessi»).
+(«Aree e accessi», l'ottava linguetta di Configura, la registra accessi.py sulla sezione «accessi»).
 Ogni voce, linguetta, voce della tendina Aiuto e collegamento nascosto dice il suo modulo (modulo=…, un codice di
 moduli.py: 'nucleo', 'sala', 'segreteria'…; dalla M1): è quello dell'area della sua pagina in accessi.py, anche quando
 sta sotto la voce di un altro modulo (le Esportazioni in Excel sono di Statistiche e report, sotto Ambulatori). È
@@ -233,7 +233,8 @@ registra_voce('aree', 'statistiche', 'viste.statistiche', 'Statistiche', ('strut
 registra_voce('aiuto', 'aiuto', None, 'Aiuto', icona='circle-question-mark', sezioni={'aiuto'}, guida='menu-aiuto',
               tendina=AIUTO, modulo='nucleo')
 registra_voce('aiuto', 'configura', 'anagrafiche.elenco', 'Configura', icona='sliders-horizontal',
-              sezioni={'anagrafiche', 'gruppo', 'invii', 'importa', 'impostazioni', 'aggiornamenti'},
+              sezioni={'anagrafiche', 'gruppo', 'invii', 'cruscotto_online', 'importa', 'impostazioni',
+                       'aggiornamenti'},
               guida='menu-configura', modulo='nucleo')
 
 # la tendina Aiuto: «Guida di questa pagina» resta nascosta finché guida.js non la mostra
@@ -300,13 +301,16 @@ registra_linguetta('configura', 'dovesifa.strutture', 'Strutture del gruppo', se
                    sotto='database delle prestazioni e recapiti, per Dove si fa', modulo='dove')
 registra_linguetta('configura', 'invii.pagina', 'Email e WhatsApp', sezioni={'invii'},
                    sotto='email automatiche, promemoria, registro', modulo='comunicazioni')
+# dalla 1.12.11; è del Sistema, come Impostazioni e Aggiornamenti: dagli altri PC non c'è
+registra_linguetta('configura', 'cruscotto_configura.pagina', 'Cruscotto online', sezioni={'cruscotto_online'},
+                   sotto='numeri chiusi a chiave su GitHub, collegamenti', modulo='nucleo')
 registra_linguetta('configura', 'importa.carica', 'Importa da Excel', sezioni={'importa'},
                    sotto='rubrica e agende dei file vecchi', modulo='nucleo')
 registra_linguetta('configura', 'viste.impostazioni', 'Impostazioni', sezioni={'impostazioni'},
                    sotto='backup, messaggi, stampa, tema', modulo='nucleo')
 registra_linguetta('configura', 'aggiornamenti.pagina', 'Aggiornamenti', sezioni={'aggiornamenti'},
                    sotto='versione installata, Aggiorna adesso', modulo='nucleo')
-# la settima linguetta, «Aree e accessi» (DECISIONI-VESTE.md, Configura), la registra accessi.py, con la sua sezione
+# l'ottava linguetta, «Aree e accessi» (DECISIONI-VESTE.md, Configura), la registra accessi.py, con la sua sezione
 
 
 # ---------------------------------------------------------------- le voci per la pagina aperta

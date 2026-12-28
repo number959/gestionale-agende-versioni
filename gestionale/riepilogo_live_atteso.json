@@ -7984,6 +7984,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8004,6 +8005,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 60,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8024,6 +8026,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8044,6 +8047,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8064,6 +8068,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8084,6 +8089,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 45,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [],
     "mezze": 2,
     "libere": 2,
@@ -8315,6 +8321,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8335,6 +8342,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8355,6 +8363,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8375,6 +8384,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8395,6 +8405,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8415,6 +8426,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -8588,6 +8600,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -8610,6 +8623,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 60,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -8632,6 +8646,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [
      "Curanti Carla"
     ],
@@ -8654,6 +8669,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [
      "Visitoni Dario"
     ],
@@ -8676,6 +8692,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [
      "Ricettari Elsa"
     ],
@@ -8698,6 +8715,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 45,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [
      "Dottorelli Bruno"
     ],
@@ -9244,6 +9262,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -9266,6 +9285,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -9288,6 +9308,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [
      "Curanti Carla"
     ],
@@ -9310,6 +9331,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [
      "Visitoni Dario"
     ],
@@ -9332,6 +9354,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [
      "Ricettari Elsa"
     ],
@@ -9354,6 +9377,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [
      "Dottorelli Bruno"
     ],
@@ -9900,6 +9924,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -9922,6 +9947,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 60,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -9944,6 +9970,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [
      "Curanti Carla"
     ],
@@ -9966,6 +9993,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [
      "Visitoni Dario"
     ],
@@ -9988,6 +10016,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [
      "Ricettari Elsa"
     ],
@@ -10010,6 +10039,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 45,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [
      "Dottorelli Bruno"
     ],
@@ -11612,6 +11642,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -11634,6 +11665,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -11656,6 +11688,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [
      "Curanti Carla"
     ],
@@ -11678,6 +11711,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [
      "Visitoni Dario"
     ],
@@ -11700,6 +11734,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [
      "Ricettari Elsa"
     ],
@@ -11722,6 +11757,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [
      "Dottorelli Bruno"
     ],
@@ -13280,6 +13316,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Ambulatorio 1",
+    "id": 1,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -13302,6 +13339,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 60,
     "stanza": "Ambulatorio 2",
+    "id": 2,
     "medici": [
      "Medicorossi Ada"
     ],
@@ -13324,6 +13362,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 3",
+    "id": 3,
     "medici": [
      "Curanti Carla"
     ],
@@ -13346,6 +13385,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 4",
+    "id": 4,
     "medici": [
      "Visitoni Dario"
     ],
@@ -13368,6 +13408,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Ambulatorio 5",
+    "id": 5,
     "medici": [
      "Ricettari Elsa"
     ],
@@ -13390,6 +13431,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 45,
     "stanza": "Sala endoscopia",
+    "id": 6,
     "medici": [
      "Dottorelli Bruno"
     ],
@@ -14364,6 +14406,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 2,
     "libere": 1,
@@ -14384,6 +14427,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 90,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 2,
     "libere": 1,
@@ -14596,6 +14640,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -14616,6 +14661,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 0,
     "libere": 0,
@@ -14921,6 +14967,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 12,
     "libere": 11,
@@ -14941,6 +14988,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 90,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 12,
     "libere": 11,
@@ -15417,6 +15465,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 12,
     "libere": 12,
@@ -15437,6 +15486,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 12,
     "libere": 12,
@@ -16402,6 +16452,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 54,
     "libere": 53,
@@ -16422,6 +16473,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 90,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 54,
     "libere": 53,
@@ -17932,6 +17984,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 50,
     "libere": 50,
@@ -17952,6 +18005,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 0,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 50,
     "libere": 50,
@@ -19071,6 +19125,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 120,
     "stanza": "Sala A",
+    "id": 7,
     "medici": [],
     "mezze": 26,
     "libere": 25,
@@ -19091,6 +19146,7 @@
     "minuti_occupati": 0,
     "minuti_fuori_turno": 90,
     "stanza": "Sala B",
+    "id": 8,
     "medici": [],
     "mezze": 26,
     "libere": 25,

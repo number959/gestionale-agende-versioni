@@ -1,0 +1,86 @@
+{
+  "resourceType": "Measure",
+  "id": "incassi",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/incassi",
+  "version": "1.0.0",
+  "name": "Incassi",
+  "title": "Incassi del giorno",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Per un giorno passato: i pagamenti registrati in cassa con data di pagamento in quel giorno (conteggio) e la loro somma in euro (punteggio: Quantity con system urn:iso:std:iso:4217 e code EUR, al massimo due decimali, calcolata dai centesimi interi). Solo i soldi entrati: storni e rimborsi non si sottraggono. Solo per chi vede gli incassi. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/measure-scoring",
+        "code": "continuous-variable",
+        "display": "Continuous Variable"
+      }
+    ]
+  },
+  "rateAggregation": "somma delle osservazioni",
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "incassi",
+            "display": "Incassi"
+          }
+        ]
+      },
+      "description": "Conteggio: i pagamenti. Punteggio: la loro somma in euro.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "I pagamenti del giorno.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Pagamenti registrati in cassa con data di pagamento nel periodo: solo i soldi entrati, storni e rimborsi non si sottraggono."
+          }
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "measure-population",
+                "display": "Measure Population"
+              }
+            ]
+          },
+          "description": "Uguale alla popolazione iniziale.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Pagamenti registrati in cassa con data di pagamento nel periodo: solo i soldi entrati, storni e rimborsi non si sottraggono."
+          }
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "measure-observation",
+                "display": "Measure Observation"
+              }
+            ]
+          },
+          "description": "L'importo di ogni pagamento, in euro.",
+          "criteria": {"language": "text/plain", "expression": "Importo del pagamento in centesimi interi, diviso 100."}
+        }
+      ]
+    }
+  ]
+}

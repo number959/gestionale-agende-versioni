@@ -10,7 +10,7 @@ Non salva niente. Le pagine sono tutte quelle senza parametri di indirizzi.txt c
 1. Ogni pagina, a 1366x657 (lo schermo della segreteria con le barre del browser):
    - si apre con la cornice nuova (menu largo 248 px a sinistra, alto quanto la finestra; la barra in alto, alta 62
      px, con la ricerca; la pagina accanto e sotto), senza errori JavaScript e senza errori nella console; solo i
-     fogli da stampare restano senza cornice (SENZA_CORNICE);
+     fogli da stampare e la pagina del cruscotto online restano senza cornice (SENZA_CORNICE);
    - accende una voce sola del menu e, se ha le linguette, una linguetta sola (aria-current); e le linguette ci sono
      in tutte le pagine di una voce che le ha;
    - in stampa (il media «print») la cornice non si vede e la pagina comincia dal bordo, larga quanto il foglio;
@@ -59,8 +59,9 @@ OGGI = date.today()
 ALTRO = OGGI + timedelta(days=9)                     # un giorno che non è oggi (e nemmeno di questa settimana)
 LARGO, ALTO = 1366, 657
 MENU_LARGO, BARRA_ALTA = 248, 62                     # le misure delle tavole Nefro-*
-# le pagine senza parametri che restano senza cornice: i fogli da stampare (prove_senza_menu.py ha il loro gemello)
-SENZA_CORNICE = {'guida.stampa'}
+# le pagine senza parametri che restano senza cornice: i fogli da stampare (prove_senza_menu.py ha il loro gemello) e la
+# pagina del cruscotto online (1.12.11), che va anche su internet: un file a sé, senza niente del programma
+SENZA_CORNICE = {'guida.stampa', 'cruscotto_online.pagina'}
 # le pagine che nel menu di prima stavano nel menu o nelle sue tendine (prove_menu_principale.html, la copia ferma del
 # menu del ramo principale): nella cornice nuova si raggiungono con un clic sul menu, o due (la voce e la linguetta).
 # Una lista scritta qui, non presa da menu.py: se una voce o una linguetta porta altrove, la pagina manca
@@ -119,6 +120,13 @@ def funzione_di(href):
     percorso = urlsplit(href).path
     trovate = sorted(((fisso, ep) for espr, fisso, ep in REGOLE if espr.match(percorso)), reverse=True)
     return trovate[0][1] if trovate else None
+
+
+def funzione_aperta(pg):
+    """La funzione che ha fatto la pagina aperta (data-pagina). La pagina del cruscotto online non la dice: si
+    riconosce dall'indirizzo, e solo lei."""
+    return pg.evaluate('document.body.dataset.pagina') or (
+        'cruscotto_online.pagina' if urlsplit(pg.url).path == '/cruscotto-online/' else None)
 
 
 # ---------------------------------------------------------------- i controlli (funzioni pure: le usano anche i gemelli)
@@ -315,10 +323,11 @@ def guarda_le_pagine(pg, errori, pagine):
         pg.goto(B + u)
         pg.wait_for_timeout(200)
         aspetta_animazioni(pg)
-        funzione = pg.evaluate('document.body.dataset.pagina')
+        funzione = funzione_aperta(pg)
         if funzione in SENZA_CORNICE:
             r = pg.evaluate(MISURE)
-            ok('%s: un foglio da stampare, senza cornice' % u, not r['cornici'] and menu(pg).count() == 0, r['cornici'])
+            ok('%s: senza cornice (un foglio da stampare o il cruscotto online)' % u,
+               not r['cornici'] and menu(pg).count() == 0, r['cornici'])
             e = errori_di(errori, u)
             ok('%s: nessun errore JavaScript' % u, not e, e[:3])
             continue
@@ -418,7 +427,7 @@ def raggiungi(pg, viste):
         except (AssertionError, ErrorePlaywright) as e:
             ok('dalla home, %s: si apre' % nome, False, str(e)[:200])
             continue
-        funzione = arrivo.evaluate('document.body.dataset.pagina')
+        funzione = funzione_aperta(arrivo)
         tipo, cosa = passi[-1]
         voce = 'Aiuto' if passi[0][0] == 'aiuto' else passi[0][1]
         p = dopo_il_clic(arrivo, voce, cosa if tipo == 'linguetta' else None)
@@ -445,7 +454,7 @@ def raggiungi(pg, viste):
             passi, h = candidati[0]
             try:
                 arrivo = ripeti(pg, passi + [('pagina', h)])
-                arrivata = arrivo.evaluate('document.body.dataset.pagina')
+                arrivata = funzione_aperta(arrivo)
             except (AssertionError, ErrorePlaywright) as e:
                 arrivata, arrivo = 'errore: %s' % str(e)[:120], None
             strada = ' › '.join(c for _, c in passi) + ' › ' + urlsplit(h).path
@@ -572,10 +581,11 @@ def problemi_tab(pg):
 sys.path.append(os.path.join(CARTELLA, 'strumenti'))
 from confronta_rami import forma, interni  # noqa: E402
 
-# le pagine senza cornice: i fogli da stampare (le funzioni) e il modo schermo (prove_senza_menu.py ha i loro gemelli)
+# le pagine senza cornice: i fogli da stampare (le funzioni) e il modo schermo (prove_senza_menu.py ha i loro gemelli),
+# e la pagina del cruscotto online
 SENZA_CORNICE_CON_PARAMETRI = {'viste.stampa', 'segreteria.agenda_medico', 'sala.lista_operatoria', 'cruscotto.riepilogo',
                                'viste.promemoria', 'documenti.stampa_modulo', 'guida.stampa', 'dovesifa.stampa',
-                               'tariffari.stampa'}
+                               'tariffari.stampa', 'cruscotto_online.pagina'}
 # pagine che scorrono di lato per il loro contenuto, già note (non per la cornice): la scheda della persona dei Turni
 # (la radio larga, da sistemare nella tappa 7, DECISIONI-VESTE.md)
 DI_LATO_NOTE = {'personale.persona'}
@@ -622,12 +632,12 @@ def guarda_con_parametri(pg, errori, pagine):
         pg.goto(B + u)
         pg.wait_for_timeout(120)
         aspetta_animazioni(pg)
-        funzione = pg.evaluate('document.body.dataset.pagina')
+        funzione = funzione_aperta(pg)
         e = errori_di(errori, u)
         if pg.locator('[data-cornice]').count() == 0:
             senza = funzione in SENZA_CORNICE_CON_PARAMETRI or 'schermo=1' in u
-            ok('%s (%s): senza cornice solo un foglio da stampare o il modo schermo; nessun errore JavaScript' % (u, funzione),
-               senza and not e, (senza, e[:3]))
+            ok('%s (%s): senza cornice solo un foglio da stampare, il modo schermo o il cruscotto online; nessun '
+               'errore JavaScript' % (u, funzione), senza and not e, (senza, e[:3]))
             continue
         if 'guida=' in urlsplit(u).query:
             # la pagina apre la guida sullo schermo, che la fa scorrere fino al suo primo punto: le misure della cornice
@@ -765,7 +775,9 @@ with sync_playwright() as p:
     def nuova_scheda(pagina):
         domande.append(prepara_domande(pagina))     # subito: ogni domanda del browser passa da qui, nessuna è attesa
         pagina.on('pageerror', lambda e: errori.append('errore JavaScript: %s' % e))
-        pagina.on('console', lambda m: errori.append('console: %s' % m.text) if m.type == 'error' else None)
+        # l'icona che il browser chiede da sé alla pagina del cruscotto online, che non ne ha una, non è un errore
+        pagina.on('console', lambda m: errori.append('console: %s' % m.text)
+                  if m.type == 'error' and not m.location['url'].endswith('/favicon.ico') else None)
 
     ctx = br.new_context(viewport={'width': LARGO, 'height': ALTO})
     ctx.add_init_script(PRIMA_VOLTA)

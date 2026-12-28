@@ -1,0 +1,46 @@
+# validatore HL7 sui buoni: 2 CodeSystem, 9 Measure, 4 StructureDefinition, 3 Bundle
+# 2026-12-13 07:11 - comando: sh script/valida_hl7.sh <uscita> esempi/definizioni/*.json esempi/Bundle-*.json
+
+FHIR Validation tool Version 7.0.10 (Git# a483447cc40f). Built 2026-12-09T05:29:31.693Z (4 days old)
+CodeSystem-cruscotto.json                            errori   0  avvisi   2  note   0
+CodeSystem-stanza.json                               errori   0  avvisi   2  note   0
+Measure-appuntamenti-stanze.json                     errori   0  avvisi   6  note   0
+Measure-appuntamenti.json                            errori   0  avvisi   5  note   0
+Measure-da-confermare.json                           errori   0  avvisi   4  note   0
+Measure-incassi-metodo.json                          errori   0  avvisi   9  note   0
+Measure-incassi.json                                 errori   0  avvisi   8  note   0
+Measure-interventi.json                              errori   0  avvisi   5  note   0
+Measure-mezze-giornate.json                          errori   0  avvisi   8  note   0
+Measure-mezze-prossime.json                          errori   0  avvisi   6  note   0
+Measure-occupazione-stanze.json                      errori   0  avvisi  16  note   0
+StructureDefinition-luogo-cruscotto.json             errori   0  avvisi   1  note   0
+StructureDefinition-organizzazione-cruscotto.json    errori   0  avvisi   1  note   0
+StructureDefinition-pacchetto-cruscotto.json         errori   0  avvisi   1  note   0
+StructureDefinition-rapporto-cruscotto.json          errori   0  avvisi   1  note   0
+Bundle-centro-nord-direzione-oggi.json               errori   0  avvisi   5  note   9
+Bundle-centro-nord-direzione-storico.json            errori   0  avvisi 198  note 452
+Bundle-centro-sud-prova-oggi.json                    errori   0  avvisi   5  note   9
+TOTALE: 18 file, 0 errori, 283 avvisi, 470 note
+--- tipi (gravita', quante volte, messaggio)
+information    406  There are no valid display names found for the code URL for language(s) '…'. The display is '…' which is a valid display for the default language
+information     64  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+warning        127  Constraint failed: dom-N: '…' (defined in URL (Best Practice Recommendation)
+warning         72  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+warning         29  The code provided (text/plain) could not be validated against the maximum value set URL actually refers to '…' (URL (error = No_Service)
+warning         24  Unable to validate code '…' in system '…' because the validator is running without terminology services
+warning         20  The expression language text/plain is not supported, so can't be validated
+warning         11  Unable to validate code without using server because: Resolved system urn:ietf:bcp:N (vN.N.N), but the definition doesn't include any codes, so the code has not
+
+
+# variante: i 3 Bundle con -language it (le note sui display in inglese spariscono)
+# 2026-12-13 07:11 - comando: sh script/valida_hl7.sh <uscita> -language it esempi/Bundle-*.json
+
+Bundle-centro-nord-direzione-oggi.json               errori   0  avvisi   5  note   0
+Bundle-centro-nord-direzione-storico.json            errori   0  avvisi 198  note  64
+Bundle-centro-sud-prova-oggi.json                    errori   0  avvisi   5  note   0
+TOTALE: 3 file, 0 errori, 208 avvisi, 64 note
+--- tipi (gravita', quante volte, messaggio)
+information     64  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+warning        112  Constraint failed: dom-N: '…' (defined in URL (Best Practice Recommendation)
+warning         72  A definition for CodeSystem '…' could not be found, so the code cannot be validated
+warning         24  Unable to validate code '…' in system '…' because the validator is running without terminology services

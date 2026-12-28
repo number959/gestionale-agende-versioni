@@ -64,8 +64,13 @@ GET	/cerca-tutto.json	segreteria.cerca_tutto	200
 GET,POST	/chiusura/<iso>	segreteria.chiusura
 GET	/conferme	viste.conferme	200
 GET,POST	/configura/accessi	accessi.pagina	200
+GET,POST	/configura/cruscotto-online	cruscotto_configura.pagina	200
 GET,POST	/cose-da-fare	segreteria.cose_da_fare	200
 POST	/cose-da-fare/<int:xid>/<azione>	segreteria.cosa_fatta
+GET	/cruscotto-online/	cruscotto_online.pagina	200
+GET	/cruscotto-online/<nome>	cruscotto_online.file_pagina
+GET	/cruscotto-online/dati/<nome>	cruscotto_online.dati
+GET	/cruscotto-online/fonts/<nome>	cruscotto_online.carattere
 GET,POST	/da-confermare	segreteria.da_confermare	200
 POST	/da-confermare/<int:xid>/<azione>	segreteria.appunto_azione
 POST	/da-confermare/prenota	segreteria.prenota_appunti
@@ -91,6 +96,8 @@ GET	/esportazioni/<periodo>/<parte>/<iso>.xlsx	esportazioni.scarica
 GET	/esportazioni/pianificazione-sale/<aaaamm>/compilata.pdf	report_sale.compilata_pdf
 GET	/esportazioni/pianificazione-sale/<aaaamm>/compilata.xlsx	report_sale.compilata_excel
 GET	/esportazioni/pianificazione-sale/<aaaamm>/modello.xlsx	report_sale.modello_excel
+GET	/esportazioni/pianificazione-sale/<periodo>/<iso>/compilata.pdf	report_sale.periodo_pdf
+GET	/esportazioni/pianificazione-sale/<periodo>/<iso>/compilata.xlsx	report_sale.periodo_excel
 GET	/giorno/<iso>	giorno
 GET	/giorno/<iso>/elenco	viste.elenco_giorno
 GET,POST	/importa	importa.carica	200

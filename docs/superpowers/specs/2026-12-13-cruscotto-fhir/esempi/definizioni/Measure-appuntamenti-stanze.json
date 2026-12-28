@@ -1,0 +1,89 @@
+{
+  "resourceType": "Measure",
+  "id": "appuntamenti-stanze",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/appuntamenti-stanze",
+  "version": "1.0.0",
+  "name": "AppuntamentiStanze",
+  "title": "Appuntamenti per stanza e stato",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Gli stessi appuntamenti della misura appuntamenti, per una settimana (dal lunedi') o un mese (dal primo), divisi per stanza e stato. Ci sono tutte le stanze del periodo (anche una stanza spenta dopo, se nel periodo aveva appuntamenti), ognuna con tutti e cinque gli stati, anche a zero. La somma delle stanze da' il totale della struttura per stato. Il periodo arriva al piu' tardi a ieri, quindi «da fare» e' zero. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "appuntamenti",
+            "display": "Appuntamenti"
+          }
+        ]
+      },
+      "description": "Gli appuntamenti del periodo, per stanza e stato.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Gli appuntamenti del periodo negli ambulatori.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Appuntamenti con inizio in un giorno del periodo, in una stanza della struttura che non e' una sala operatoria, in qualsiasi stato. In FHIR R4: Appointment con status booked, pending, arrived, checked-in, fulfilled, noshow o cancelled; mai proposed, waitlist o entered-in-error."
+          }
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "per-stanza-e-stato",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stanza",
+                    "display": "Stanza"
+                  }
+                ]
+              },
+              "description": "La stanza.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "Il codice della stanza nel sistema https://cruscotto.prova.invalid/fhir/CodeSystem/stanza, con il nome sul cruscotto in display (da 1 a 40 caratteri)."
+              }
+            },
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stato",
+                    "display": "Stato dell'appuntamento"
+                  }
+                ]
+              },
+              "description": "Lo stato all'istante di MeasureReport.date.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "fatto: arrivo segnato (FHIR arrived, checked-in, fulfilled); non-presentato: noshow; disdetto: cancelled; da-segnare: booked o pending con orario di fine passato; da-fare: booked o pending con orario di fine non ancora passato."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,8 @@ Le copie non si cambiano per far passare la prova. Un passo che cambia apposta u
 alle notifiche un campo con il testo senza il nome) fa così:
 - un campo NUOVO di una notifica si scrive in CAMPI_NUOVI, con il passo e il perché: il confronto lo toglie dalle
   notifiche di oggi (e controlla che nelle copie ferme non ci sia, così non nasconde un campo di prima cambiato);
+- una PARTE nuova della campanella (il cruscotto online, 1.12.11) si scrive in PARTI_NUOVE con le sue chiavi: le aree
+  delle altre si confrontano senza di lei, le sue con quelle scritte lì;
 - un campo di prima che cambia valore, o un foglio delle esportazioni che cambia apposta: quel passo chiude il confronto
   con d3fc35f e lo rifà con il suo commit di partenza (COMMIT_DI_PRIMA e le copie prese da lì), e lo scrive in
   piano/ESECUZIONE.md con il cambiamento voluto (come fa confronta_rami.py con cambiamenti_approvati.txt).
@@ -72,6 +74,7 @@ import autoripara  # noqa: E402
 import aggiornamenti  # noqa: E402
 import backup  # noqa: E402
 import comune  # noqa: E402
+import cruscotto_invio  # noqa: E402
 import dati_prova  # noqa: E402
 import esportazioni  # noqa: E402
 import calendario  # noqa: E402
@@ -110,6 +113,8 @@ def prova(nome, f):
 # I campi nuovi delle notifiche, aggiunti apposta da un passo dopo la M1 (vedi sopra): {campo: 'passo: perché'}. Vuoto
 # fino alla M6.
 CAMPI_NUOVI = {}
+# Le parti della campanella nate dopo le copie ferme (vedi sopra): {nome: le sue chiavi}
+PARTI_NUOVE = {'cruscotto online': (('cruscotto-', 'sistema', None),)}       # 1.12.11 (cruscotto_invio.py)
 
 # ============================================================== le copie ferme (d3fc35f)
 # segreteria.notifiche_di com'era prima della M1: tutte le notifiche in una funzione sola. Copiata e non cambiata.
@@ -617,10 +622,20 @@ def a_pagina_notifiche():
     return '%d risposte uguali' % fatte
 
 
+def chiavi_di_prima():
+    """Le chiavi delle parti registrate, come agganci.chiavi_notifiche(), senza quelle nate dopo (PARTI_NUOVE)."""
+    return tuple(c for p in agganci.NOTIFICHE if p['nome'] not in PARTI_NUOVE for c in p['chiavi'])
+
+
 def a_aree_notifiche():
     """Le aree delle notifiche, che accessi.py legge dalle parti registrate (agganci.chiavi_notifiche), sono quelle
-    della tabella di prima, nello stesso ordine; area_notifica e pagina_notifica danno lo stesso per ogni chiave."""
-    assert agganci.chiavi_notifiche() == AREA_NOTIFICHE, agganci.chiavi_notifiche()
+    della tabella di prima, nello stesso ordine; area_notifica e pagina_notifica danno lo stesso per ogni chiave. Le
+    parti nate dopo (PARTI_NUOVE) hanno le chiavi e le aree scritte lì."""
+    assert chiavi_di_prima() == AREA_NOTIFICHE, chiavi_di_prima()
+    nuove = {p['nome']: p['chiavi'] for p in agganci.NOTIFICHE if p['nome'] in PARTI_NUOVE}
+    assert nuove == PARTI_NUOVE, nuove
+    for inizio, dove_, pagina in (c for chiavi in nuove.values() for c in chiavi):
+        assert (accessi.area_notifica(inizio + 'x'), accessi.pagina_notifica(inizio + 'x')) == (dove_, pagina), inizio
 
     def area_di_prima(chiave, tabella=AREA_NOTIFICHE):
         return next((a for i, a, _ in tabella if (chiave or '').startswith(i)), SISTEMA)
@@ -691,7 +706,7 @@ def a_regole_agganci():
         assert len(rifiutati) == 7 and agganci.NOTIFICHE == notifiche, (rifiutati, len(agganci.NOTIFICHE))
         della_sala = next(p for p in notifiche if p['modulo'] == 'sala')
         agganci.registra_notifiche('sala', 'sala', della_sala['funzione'], della_sala['chiavi'], 20)
-        assert len(agganci.NOTIFICHE) == len(notifiche) and agganci.chiavi_notifiche() == AREA_NOTIFICHE
+        assert len(agganci.NOTIFICHE) == len(notifiche) and chiavi_di_prima() == AREA_NOTIFICHE
         try:
             agganci.registra_esportazione('cassa', 'sala', len)
         except ValueError as e:
@@ -912,6 +927,7 @@ def _tutto_al_contrario(s, st, periodo, g, adesso):
 # le parti della campanella e la funzione che ognuna chiama per nome nel suo file
 PER_NOME = (('segreteria', segreteria, 'notifiche_della_segreteria'), ('sala', sala, 'notifiche'),
             ('comunicazioni', invii, 'notifiche'), ('aggiornamenti', aggiornamenti, 'notifiche'),
+            ('cruscotto online', cruscotto_invio, 'notifiche'),
             ('copie di sicurezza', viste, 'notifiche_delle_copie'), ('autoriparazione', A, 'notifiche_dell_autoriparazione'))
 
 

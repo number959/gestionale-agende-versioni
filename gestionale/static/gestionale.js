@@ -641,12 +641,13 @@
   // 28/11 (la tendina della pianificazione delle sale): una tendina dei comandi della pagina non finisce nemmeno sotto il
   // menu a sinistra. A 1280 o 1024 px il bottone andava a capo, all'inizio della riga, e la tendina, allineata al suo
   // bordo destro, usciva a sinistra sotto il menu; ora si sposta a destra. Il bordo è il menu quando sta a sinistra
-  // (sotto i 600 px è una riga in alto); per la tendina Aiuto, che è nel menu, resta il bordo dello schermo
+  // (sotto i 600 px è una riga in alto); per la tendina Aiuto, che è nel menu, resta il bordo dello schermo. Anche il
+  // menu, con la pagina spostata di lato (una tabella larga), esce a sinistra: allora vale il bordo dello schermo
   var bordoSinistro = function (g) {
     var m = g.classList.contains('gruppo-comandi') && (document.querySelector('[data-cornice="menu"]') || document.querySelector('nav.menu'));
     var r = m && m.getBoundingClientRect();
     var largo = document.documentElement.clientWidth;
-    return r && r.width && r.width < largo / 2 && r.left < largo / 2 ? Math.ceil(r.right) + 8 : 8;
+    return r && r.width && r.width < largo / 2 && r.left < largo / 2 ? Math.max(8, Math.ceil(r.right) + 8) : 8;
   };
   var dentro = function (g) {
     var t = g.querySelector('.tendina');

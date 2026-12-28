@@ -1,0 +1,73 @@
+{
+  "resourceType": "Measure",
+  "id": "appuntamenti",
+  "language": "it",
+  "url": "https://cruscotto.prova.invalid/fhir/Measure/appuntamenti",
+  "version": "1.0.0",
+  "name": "Appuntamenti",
+  "title": "Appuntamenti per stato",
+  "status": "draft",
+  "experimental": true,
+  "subjectCodeableConcept": {"coding": [{"system": "http://hl7.org/fhir/resource-types", "code": "Location"}]},
+  "date": "2026-12-13",
+  "publisher": "Gestionale Agende",
+  "description": "Conta gli appuntamenti degli ambulatori della struttura (sale operatorie escluse) con inizio nei giorni di MeasureReport.period e li divide in cinque stati che sommano sempre al totale: fatto (arrivo segnato, anche con la visita in corso), non presentato, disdetto, da segnare (orario di fine passato senza esito segnato), da fare (orario di fine non ancora passato). Gli stati valgono all'istante di MeasureReport.date. Un rapporto per giorno: oggi (pending) e ogni giorno passato (complete), anche a zero quando la struttura e' chiusa. Ogni stato c'e' sempre, anche a zero; nei giorni passati «da fare» e' zero. Solo numeri: nessun dato dei pazienti.",
+  "scoring": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "cohort", "display": "Cohort"}]
+  },
+  "group": [
+    {
+      "code": {
+        "coding": [
+          {
+            "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+            "code": "appuntamenti",
+            "display": "Appuntamenti"
+          }
+        ]
+      },
+      "description": "Gli appuntamenti del giorno, divisi per stato.",
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population",
+                "display": "Initial Population"
+              }
+            ]
+          },
+          "description": "Gli appuntamenti del giorno negli ambulatori.",
+          "criteria": {
+            "language": "text/plain",
+            "expression": "Appuntamenti con inizio in un giorno del periodo, in una stanza della struttura che non e' una sala operatoria, in qualsiasi stato. In FHIR R4: Appointment con status booked, pending, arrived, checked-in, fulfilled, noshow o cancelled; mai proposed, waitlist o entered-in-error."
+          }
+        }
+      ],
+      "stratifier": [
+        {
+          "id": "per-stato",
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://cruscotto.prova.invalid/fhir/CodeSystem/cruscotto",
+                    "code": "stato",
+                    "display": "Stato dell'appuntamento"
+                  }
+                ]
+              },
+              "description": "Lo stato all'istante di MeasureReport.date.",
+              "criteria": {
+                "language": "text/plain",
+                "expression": "fatto: arrivo segnato (FHIR arrived, checked-in, fulfilled); non-presentato: noshow; disdetto: cancelled; da-segnare: booked o pending con orario di fine passato; da-fare: booked o pending con orario di fine non ancora passato."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

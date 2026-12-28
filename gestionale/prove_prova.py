@@ -161,6 +161,7 @@ import aggiornamenti  # noqa: E402
 import autoripara  # noqa: E402
 import backup  # noqa: E402
 import comune  # noqa: E402
+import cruscotto_invio  # noqa: E402
 import importa  # noqa: E402
 import invii  # noqa: E402
 import viste  # noqa: E402
@@ -169,19 +170,20 @@ import accessi  # noqa: E402
 # l'elenco delle sostituzioni, scritto qui apposta (non preso da prova.py): (modulo, nome)
 SOLLEVANO = {(invii, 'manda_email'): invii.ErroreInvio, (invii, 'manda_whatsapp'): invii.ErroreInvio,
              (invii, 'registra_numero'): invii.ErroreInvio,
+             (cruscotto_invio, 'carica'): cruscotto_invio.ErroreCaricamento,
              (aggiornamenti, 'leggi_manifesto'): aggiornamenti.ErroreAggiornamento,
              (aggiornamenti, 'scarica'): aggiornamenti.ErroreAggiornamento,
              (aggiornamenti, 'apri'): aggiornamenti.ErroreAggiornamento,
              (aggiornamenti, 'lancia'): aggiornamenti.ErroreAggiornamento,
              (backup, 'ripristina'): RuntimeError,
              (backup, 'avvia_automatico'): RuntimeError}
-NON_FANNO_NIENTE = [(invii, 'avvia'), (aggiornamenti, 'avvia'), (autoripara, 'imposta_riavvio'),
-                    (autoripara, 'avvia_custode')]
+NON_FANNO_NIENTE = [(invii, 'avvia'), (cruscotto_invio, 'avvia'), (aggiornamenti, 'avvia'),
+                    (autoripara, 'imposta_riavvio'), (autoripara, 'avvia_custode')]
 DANNO = {(aggiornamenti, 'installato'): False, (autoripara, 'riavvia_programma'): False}
 # backup.esegui: le importazioni vogliono prima una copia; nella prova si fa, solo del database della prova e solo
 # nella sua cartella (lo controlla p_sostituzioni)
 COPIA_NELLA_PROVA = (backup, 'esegui')
-# accessi.presa_della_rete (la presa su 0.0.0.0 per gli altri PC, 1.13): nella prova si apre, ma mai sulla porta della
+# accessi.presa_della_rete (la presa su 0.0.0.0 per gli altri PC): nella prova si apre, ma mai sulla porta della
 # clinica (5080) ne' sulle 5000-5009 del programma vero o sulle 5050-5059 della prova; la sua porta e' la 5085
 PRESA_NELLA_PROVA = (accessi, 'presa_della_rete')
 PORTE_MAI_NELLA_PROVA = [5080] + list(range(5000, 5010)) + list(range(5050, 5060))
@@ -226,6 +228,8 @@ def p_sostituzioni():
             assert 'versione di prova' in str(e), '%s.%s: %s' % (m.__name__, n, e)
             assert not isinstance(e, invii.ErroreInvio) or e.permanente, '%s.%s: l\'errore va detto permanente' \
                 % (m.__name__, n)
+            assert not isinstance(e, cruscotto_invio.ErroreCaricamento) or not e.temporaneo, \
+                '%s.%s: l\'errore non passa da solo' % (m.__name__, n)
         else:
             raise AssertionError('%s.%s non dice di no' % (m.__name__, n))
     import threading
@@ -317,7 +321,8 @@ def g_guardia():
     assert not scoperte, ('chiamate verso fuori non coperte dal pacchetto di prova: %s. Vanno sostituite in '
                           'prova.chiudi_le_porte (e scritte qui), o ammesse qui con il perche\'' % '; '.join(scoperte))
     # gemello: la ricerca trova quelle che ci sono (se non trovasse niente, passerebbe sempre)
-    for attesa in ('invii.manda_email', 'invii.manda_whatsapp', 'invii.registra_numero', 'aggiornamenti.apri',
+    for attesa in ('invii.manda_email', 'invii.manda_whatsapp', 'invii.registra_numero', 'cruscotto_invio.carica',
+                   'aggiornamenti.apri',
                    'aggiornamenti.lancia', 'autoripara.salute', 'prova.firma'):
         assert attesa in trovate, '%s non trovata dalla guardia' % attesa
     vecchie = sorted(set(AMMESSE) - set(trovate))
@@ -704,7 +709,7 @@ def p_avvio_vero():
         assert os.path.isdir(lavoro) and any(n.endswith('.dat') for n in os.listdir(lavoro)), \
             'il file importato non e\' nella cartella della prova (risposta %d)' % codice
         assert not os.path.exists(os.path.join(TEMP_FINTA, 'gestionale-importazioni')), 'importazione in %TEMP%'
-        # gli altri PC (1.13): nella prova la porta di partenza e' la 5085; la 5080 della clinica si rifiuta, una porta
+        # gli altri PC: nella prova la porta di partenza e' la 5085; la 5080 della clinica si rifiuta, una porta
         # qualsiasi si apre (e da li' si e' «dalla rete»: la pagina di accesso), e spegnendo si chiude
         codice, t = chiedi('/configura/accessi')
         assert codice == 200 and 'value="5085"' in t and ':5085/' in t and ':5080/' not in t, 'porta della rete nella prova'
@@ -759,7 +764,7 @@ def p_avvio_vero():
     processi = [v['processo'] for v in voci if 'processo' in v and programma(v['processo']) not in ('git', 'git.exe')]
     assert not processi, 'programmi lanciati: %s' % processi
     fili = [v['filo'] for v in voci if 'filo' in v]
-    vietati = [f for f in fili if f in ('invii', 'backup', 'aggiornamenti', 'custode', 'aggiornamento')]
+    vietati = [f for f in fili if f in ('invii', 'cruscotto', 'backup', 'aggiornamenti', 'custode', 'aggiornamento')]
     assert not vietati, 'lavori in sottofondo partiti: %s' % vietati
     assert 'controllo-aggiornamenti' in fili, 'gemello: la guardia non ha visto i thread (%s)' % fili
     assert impronta(VERA) == prima, 'la cartella vera finta e\' cambiata'

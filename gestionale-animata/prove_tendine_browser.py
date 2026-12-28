@@ -36,6 +36,8 @@ apriva /sala/posti-letto, che è la Sala di oggi) e ogni pagina controllata dal 
 di prima il controllo vede la Sala); il riquadro dei tasti rapidi al centro della finestra e per intero a 1366, 1024 e
 683 px su cinque pagine (nell'animata stava a destra di mezza larghezza, e a 683 usciva dallo schermo; gemello: senza lo
 spostamento a sinistra il controllo lo vede).
+Dall'unione con la 1.12.11 (28/12): la tendina della Sala a 683 px con la pagina spostata di lato (la tabella è più
+larga dello schermo). Il menu esce a sinistra, e la tendina, che si regolava su di lui, usciva anche lei.
 
 Dalla tappa 3 (campanella, messaggi in basso, domande nella pagina) i riquadri nuovi, a 1366x657, 1024x657 e 683x657,
 in chiaro e in scuro (e nell'animata, che ha la sua copia di questa raccolta), su quattro pagine (RIQUADRI_DI_PROVA):
@@ -706,6 +708,34 @@ with sync_playwright() as p:
                       '%s: Stampa e scarica aperta passandoci sopra, fuori dal menu' % dove)
             pg.mouse.move(3, 600)
         ctx.close()
+
+    # ---------------------------------------------- la pagina spostata di lato (unione con la 1.12.11, 28/12)
+    ctx = br.new_context(viewport={'width': 683, 'height': 657})
+    ctx.add_init_script("try { localStorage.setItem('guida-benvenuto','1'); "
+                        "localStorage.setItem('guida-viste', '{\"*\":1}'); } catch (e) {}")
+    pg = ctx.new_page()
+    domande.append(prepara_domande(pg))
+    pg.on('pageerror', lambda e: errori.append(str(e)))
+    pg.goto(B + '/sala/%s?struttura=1' % mar.isoformat())
+    pg.wait_for_timeout(400)
+    # una riga larga in fondo alla pagina, come la tabella di un giorno pieno: così non dipende dai dati di prova
+    pg.evaluate("""() => { const d = document.createElement('div'); d.style.cssText = 'width: 1000px; height: 1px';
+        document.querySelector('main').appendChild(d); window.scrollTo(190, 0); }""")
+    dove = '683x657, Sala spostata di lato'
+    ok('%s: il menu è uscito a sinistra' % dove, pg.evaluate(
+        "() => document.querySelector('[data-cornice=\"menu\"]').getBoundingClientRect().right < 0"))
+    # si misura la tendina, senza VISIBILI: lui porta ogni voce dentro lo schermo, e il difetto non si vedrebbe
+    dentro = """() => { const r = document.querySelector('[data-guida="sala-pianificazione"] .tendina')
+        .getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }"""
+    voci = apri(pg, STAMPA, dove)
+    ok('%s: Stampa e scarica aperta con il clic, per intero nello schermo' % dove,
+       voci is not None and pg.evaluate(dentro))
+    # il gemello: la tendina allineata al bottone, com'era finché si regolava sul menu uscito dallo schermo
+    pg.evaluate("""() => { const t = document.querySelector('[data-guida="sala-pianificazione"] .tendina');
+        t.style.left = ''; t.style.right = ''; }""")
+    ok('%s: gemello, la tendina allineata al bottone esce dallo schermo e il controllo lo vede' % dove,
+       voci is not None and not pg.evaluate(dentro))
+    ctx.close()
 
     # ---------------------------------------------- i riquadri nuovi della tappa 3, in chiaro e in scuro
     RIQUADRI_DI_PROVA = ('/giorno/%s?struttura=1' % mar.isoformat(), '/personale/turni', '/conferme', '/oggi')

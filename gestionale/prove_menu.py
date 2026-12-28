@@ -76,11 +76,12 @@ ACCESA_ALTROVE = {'elenco': ('Segreteria', 'agenda')}
 # come il menu di prima (in alto, con le tendine) disegnava le voci di menu.py (scritto qui, non in menu.py: serve solo
 # a questo confronto): le linguette dell'Agenda stavano in fila nel menu (Giorno, Settimana, Mese); una voce con
 # linguette (Ambulatori, Segreteria, Configura) o con una tendina (Aiuto) era una tendina; le altre un collegamento.
-# La linguetta Elenco dell'Agenda lì non c'era (stava nella tendina Segreteria come «Elenco del giorno»); la linguetta
-# «Aree e accessi» di Configura (1.13, registrata da accessi.py) nemmeno: la sua pagina nel ramo principale non c'è
-# (strumenti/cambiamenti_approvati.txt, regola «nuova»), e lì si accende lei sola, dove il menu di prima non accende niente
+# La linguetta Elenco dell'Agenda lì non c'era (stava nella tendina Segreteria come «Elenco del giorno»); le linguette
+# «Aree e accessi» (registrata da accessi.py) e «Cruscotto online» (1.12.11) di Configura nemmeno: le loro pagine nel
+# ramo principale non ci sono (strumenti/cambiamenti_approvati.txt, regola «nuova»), e lì si accendono loro sole, dove
+# il menu di prima non accende niente
 IN_FILA = {'agenda'}
-NON_NEL_MENU_DI_PRIMA = {('agenda', 'Elenco'), ('configura', 'Aree e accessi')}
+NON_NEL_MENU_DI_PRIMA = {('agenda', 'Elenco'), ('configura', 'Aree e accessi'), ('configura', 'Cruscotto online')}
 
 
 def come_era(v):

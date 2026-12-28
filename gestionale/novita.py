@@ -13,6 +13,40 @@ spiega (lo slug di guida.py: il suo video e il suo articolo).
 Nessun import: lo legge anche prepara_aggiornamento.py, senza Flask."""
 
 NOVITA = [
+    ('1.12.11', [
+        dict(titolo='I numeri del gruppo anche sul telefono',
+             testo='In Configura → Cruscotto online si può accendere una pagina da aprire con il telefono, anche fuori '
+                   'dalla clinica: le visite, la crescita e gli incassi di tutte le strutture, aggiornati ogni mezz\'ora. '
+                   'I numeri escono chiusi a chiave e li vede solo chi ha il collegamento; i nomi dei pazienti e dei '
+                   'medici non escono mai. Di partenza è spento: finché non lo si accende non cambia niente.',
+             guida='cruscotto-online'),
+    ]),
+    ('1.12.10', [
+        dict(titolo='Il programma anche dagli altri PC della clinica',
+             testo='Dal PC della segreteria, in Configura → Impostazioni → Aree e accessi, si può accendere l\'accesso dagli '
+                   'altri PC della rete della clinica: ogni persona entra con il suo nome e la sua password e trova solo le '
+                   'parti che le sono state date, da guardare o anche da modificare. Di partenza è spento: finché non lo si '
+                   'accende non cambia niente, e questo PC apre sempre tutto senza password, come prima.',
+             guida='altri-pc'),
+    ]),
+    ('1.12.9', [
+        dict(titolo='La pianificazione delle sale anche del giorno e della settimana',
+             testo='La pianificazione delle sale operatorie si scarica anche per un giorno e per una settimana, dal lunedì '
+                   'alla domenica, oltre che per il mese: in Esportazioni in Excel, sotto, alla voce «Pianificazione delle '
+                   'sale operatorie», per la data scelta, in Excel o in PDF (il giorno in A4, o in A3 se le sale sono più di '
+                   'quattro; la settimana in A3). Anche da '
+                   '«Stampa e scarica» nella pagina Sala e nei Posti letto. Le righe sono le stesse del mese.',
+             guida='esportazioni'),
+    ]),
+    ('1.12.8', [
+        dict(titolo='La pianificazione mensile delle sale operatorie',
+             testo='In Esportazioni in Excel, sotto, c\'è «Pianificazione delle sale operatorie»: il foglio della '
+                   'pianificazione mensile delle sale, compilato dal programma con gli interventi del mese (ogni giorno '
+                   'dalle 08:00 alle 19:00, i chirurghi e il tipo di intervento in ogni sala, senza dati dei pazienti), in '
+                   'Excel o in PDF da stampare in A3, e il modello vuoto da compilare a mano. Si scarica anche da «Stampa e '
+                   'scarica» nella pagina Sala e nei Posti letto.',
+             guida='esportazioni'),
+    ]),
     ('1.12.7', [
         dict(titolo='La domanda prima di eliminare compare sempre',
              testo='Eliminando una persona del personale (Turni → Persone) o un tariffario (Cassa → Tariffari), la '
