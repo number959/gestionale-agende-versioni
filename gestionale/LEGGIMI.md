@@ -3034,8 +3034,8 @@ JSON e gli Excel li salta e li conta). Per ognuna controlla:
   Agenda, Segreteria, Ambulatori e Configura);
 - il menu che scorre per conto suo: scorrendolo la pagina non si muove, l'ultima voce si raggiunge, Aiuto e Configura
   restano in fondo; scorrendo la pagina il menu resta fermo; niente della cornice esce dal bordo destro e la pagina non
-  viene spinta di lato. *Nuova persona* dei Turni scorre di lato per il suo contenuto (la radio larga, come prima, da
-  sistemare nella tappa 7): la prova lo scrive come nota;
+  viene spinta di lato (dalla rifinitura dei Turni del 28/12/2026 nemmeno la scheda di una persona, che scorreva di 805
+  px per le radio larghe);
 - in stampa la cornice non si vede e la pagina comincia dal bordo, larga quanto il foglio.
 
 Poi, partendo dalla home e solo con clic, raggiunge ogni pagina: le 30 che stavano nel menu di prima (una lista scritta

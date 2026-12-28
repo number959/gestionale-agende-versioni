@@ -532,16 +532,6 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-barra { flex-wrap: nowrap; }
 }
 
-/* i Turni (mese e settimana): il riquadro che scorre è alto «la finestra meno 230 px» (stile.css), pensato per il menu
-   in alto di 35 px; nella cornice comincia 89 px più in basso (la barra in alto, e la testa della pagina più stretta
-   che va a capo) e finiva 70 px sotto il bordo della finestra, con la sua barra di scorrimento di lato. Sotto 761 px
-   stile.css lo lascia alto quanto vuole: lì niente. Dalla revisione della tappa 3 finisce anche sopra i messaggi in
-   basso (--v-spazio-messaggi): il suo fondo stava sotto di loro, e la cella che si stava scrivendo ci finiva sotto. Le
-   colonne, che a 1366 accanto al menu non entrano tutte, le sistema la tappa 7 (DECISIONI-VESTE.md, Turni) */
-@media screen and (min-width: 761px) {
-  .v-cornice .scorri-turni { max-height: calc(100vh - 320px - var(--v-spazio-messaggi, 0px)); }
-}
-
 /* finestra bassa (1366×657, il PC della segreteria): voci un poco più basse, così si vedono tutte senza scorrere */
 @media screen and (min-width: 1200px) and (max-height: 719px) {
   .v-voce { height: var(--v-alto-piccolo); }

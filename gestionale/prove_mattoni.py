@@ -299,11 +299,10 @@ def gemello_strato():
 
 # ================================================================ prefisso: i nomi nuovi non pestano quelli vecchi
 TENUTE = {'primario', 'gruppo-comandi', 'apri-gruppo', 'tendina', 'aperto', 'numeri', 'allarme'}   # agganci del JavaScript di oggi
-# dalla tappa 2: tre classi delle pagine di oggi che la cornice nasconde, sposta o accorcia, solo dentro la cornice (in
-# un selettore che comincia da un pezzo v-, «.v-cornice .marchio»): il logo della pagina (c'è già nel menu; resta in
-# stampa), «Prima volta qui?» della guida, che in basso a sinistra coprirebbe Aiuto e Configura, e il riquadro dei
-# Turni, alto quanto la finestra meno il menu in alto di prima (sotto la barra nuova finiva oltre il bordo)
-DALLA_CORNICE = {'marchio', 'giro-invito', 'scorri-turni'}
+# dalla tappa 2: due classi delle pagine di oggi che la cornice nasconde o sposta, solo dentro la cornice (in un
+# selettore che comincia da un pezzo v-, «.v-cornice .marchio»): il logo della pagina (c'è già nel menu; resta in
+# stampa) e «Prima volta qui?» della guida, che in basso a sinistra coprirebbe Aiuto e Configura
+DALLA_CORNICE = {'marchio', 'giro-invito'}
 NUOVI = {'veste.css', 'gettoni.css', 'veste-pagine.css', '_pezzi.html',
          '_menu.html', '_barra.html', '_linguette.html',        # dalla tappa 2 i modelli della cornice, fatti con i pezzi v-
          # 1.13, accesso dagli altri PC: la riga di chi è entrato (v-utente-rete) è nuova, non una pagina di oggi

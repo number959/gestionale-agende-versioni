@@ -580,7 +580,7 @@ SENZA_CORNICE_CON_PARAMETRI = {'viste.stampa', 'segreteria.agenda_medico', 'sala
                                'tariffari.stampa'}
 # pagine che scorrono di lato per il loro contenuto, già note (non per la cornice): la scheda della persona dei Turni
 # (la radio larga, da sistemare nella tappa 7, DECISIONI-VESTE.md)
-DI_LATO_NOTE = {'personale.persona'}
+DI_LATO_NOTE = set()
 
 
 def pagine_con_parametri(ctx, intere, massimo=400):
@@ -789,6 +789,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': LARGO, 'height': BASSA})
     for u in ('/impostazioni', '/statistiche'):
         pg.goto(B + u)
+        pg.wait_for_timeout(200)
+        aspetta_animazioni(pg)
         p, r = problemi_menu_che_scorre(pg)
         ok('%s a %dx%d: il menu non ci sta e scorre per conto suo, con la voce accesa in vista' % (u, LARGO, BASSA),
            r.get('trabocca') and not p, p)
@@ -813,12 +815,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1200)                 # gli avvisi chiesti (0,8 secondi dopo la pagina) e disegnati
         p = problemi_tab(pg)
         ok('%s: con il tasto Tab dall\'ultima voce del menu alla ricerca della barra, poi alla campanella, poi fuori' % u, not p, p)
-    # i riquadri dei Turni dentro la finestra
+    # i riquadri dei Turni dentro la finestra: a 1200 px, perché da 1360 in su scorre la pagina e non il riquadro (1.13)
+    pg.set_viewport_size({'width': 1200, 'height': ALTO})
     for u, sel in sorted(RIQUADRI.items()):
         pg.goto(B + u)
         pg.wait_for_timeout(200)
         p = problemi_riquadro(pg, sel)
         ok('%s: il riquadro che scorre (%s) finisce dentro la finestra, con la sua barra di scorrimento' % (u, sel), not p, p)
+    pg.set_viewport_size({'width': LARGO, 'height': ALTO})
 
     # ---------------------------------------------- 2. con soli clic dalla home
     strade = raggiungi(pg, viste)

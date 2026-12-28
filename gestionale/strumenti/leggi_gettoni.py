@@ -31,6 +31,7 @@ COPPIE = [
     ('rosso-forte', 'rosso-fondo', 'riquadro di errore'), ('avviso-testo', 'avviso-fondo', 'riquadro di avviso'),
     ('avviso-testo', 'sabbia', 'scheda «Da confermare»'), ('ok-testo', 'ok-fondo', 'riquadro ok'),
     ('avviso-testo', 'superficie', '«!» dei tariffari, promemoria da mandare'),
+    ('festivo-testo', 'festivo', 'Turni: la testa dei giorni festivi'),
     ('avviso-testo', 'superficie-tenue', 'Dove si fa: «recapiti da scrivere» sotto il mouse'),
     ('sala-testo', 'sala-fondo', 'pillola della Sala'), ('testo', 'disponibile', 'stanza senza medico'),
     ('testo-su-pieno', 'verde-pieno', 'targhetta «arrivato 10:21»'), ('testo-su-pieno', 'rosso-pieno', 'segno rosso pieno'),

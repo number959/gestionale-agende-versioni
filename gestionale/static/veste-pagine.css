@@ -1042,7 +1042,7 @@
   table.turni thead th .gn {
     display: block; min-width: 0; width: 22px; height: 22px; margin: 1px auto 0; padding: 0; border-radius: 11px;
     font-size: var(--v-car-m); line-height: 22px; }
-  table.turni thead th.festivo { background: var(--v-sabbia); color: var(--v-avviso-testo); }
+  table.turni thead th.festivo { background: var(--v-festivo); color: var(--v-festivo-testo); }
   table.turni thead th.festivo .gs { color: inherit; }
   table.turni thead th.oggi .gn {
     background: var(--v-superficie); color: var(--v-primario-testo); box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -1067,10 +1067,11 @@
   table.turni td { border-right: 1px solid var(--v-incasso); border-bottom: 1px solid var(--v-riga); }
   table.turni tr > :last-child { border-right: 0; }
   table.turni col.sabato { background: var(--v-superficie-tenue); }
+  table.turni col.festivo { background: var(--v-festivo-tenue); }
   table.turni td.cella.scelta { background: var(--v-primario-tinta); }
   table.turni td.cella .turno { position: relative; }
-  /* l'orario scritto a mano: il testo della pagina, che si legge anche in scuro */
-  [data-pagina^="personale."] .turno.a-mano {
+  /* l'orario scritto a mano (anche nella pagina Oggi): il testo della pagina, che si legge anche in scuro */
+  .turno.a-mano {
     background: var(--v-superficie); color: var(--v-testo); box-shadow: inset 0 0 0 1px var(--v-segno-grigio); }
   table.turni td.tot {
     border-right-color: var(--v-riga); background: var(--v-superficie-tenue); color: var(--v-testo);

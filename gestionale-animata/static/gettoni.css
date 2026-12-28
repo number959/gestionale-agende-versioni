@@ -72,6 +72,9 @@
   --v-avviso-fondo: #FFF4D6;
   --v-avviso-riga: #EBD49A;
   --v-avviso-testo: #7A5412;
+  --v-festivo: #F1E2D1;            /* Turni: la testa dei giorni festivi e la loro colonna (tavola Turni1) */
+  --v-festivo-testo: #6B4524;
+  --v-festivo-tenue: #FBF0E4;
   --v-arancio: #D9822B;            /* il filo a sinistra dei riquadri con un elenco da guardare (tavola Seg3) */
   --v-ok-fondo: #E3F1E4;
   --v-ok-testo: #1E5E22;
@@ -174,6 +177,9 @@
     --v-avviso-fondo: #3A3528;
     --v-avviso-riga: #61563A;
     --v-avviso-testo: #EAD3AC;
+    --v-festivo: #3A2D20;
+    --v-festivo-testo: #EBC9A0;
+    --v-festivo-tenue: #2A221B;
     --v-arancio: #E8B27D;
     --v-ok-fondo: #293A2A;
     --v-ok-testo: #B6E8B9;

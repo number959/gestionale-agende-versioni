@@ -79,7 +79,7 @@ strumenti/cambiamenti_approvati.txt con il perché.
   11 px); con 7 giorni scorrimento laterale della sola matrice con la prima colonna ferma. Cruscotto: h1 «Riepilogo del
   periodo» con «Torna al riepilogo live». Dove senza mappa: ordine di oggi (si riordina in M3).
 - Turni (7): colonne del mese giorni 24 px, Ore 56, Notti/Fest./Ass. 30, nome elastico; la riga dei giorni resta ferma
-  scorrendo la pagina; classi lungo-3/lungo-4 nei due disegni della cella; riga in modifica azzurra; i due difetti trovati
+  scorrendo la pagina; i codici da 3 e 4 lettere si leggono già nella cella da 24 px; riga in modifica azzurra; i due difetti trovati
   (scheda della persona che scorre di lato di 805 px; scala delle ore del Giorno che non resta ferma) si correggono con una
   prova e un gemello, e si scrivono nei LEGGIMI.
 - Pazienti/Statistiche (4): titolo diviso di Statistiche approvato; righe delle tabelle compatte (~40 px) per vedere quasi

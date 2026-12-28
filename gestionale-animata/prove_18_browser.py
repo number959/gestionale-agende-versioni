@@ -6,6 +6,8 @@ avviato con i dati di prova (strumenti/demo.py):
   M e P: dalla 1.12.1), frecce, Canc, Ctrl+Z e Ctrl+Y,
   piu' celle con Maiusc+frecce e trascinando, orario scritto a mano, errori e
   avvisi (sovrapposizioni, riposi brevi), totali e copertura ridisegnati;
+- dalla 1.13: a 1366×657 il mese intero senza scorrere di lato, e le righe
+  dei giorni e delle ore ferme in alto;
 - la scelta del turno: dove si apre (dentro lo schermo, mai sopra la cella,
   mai coperta), solo tastiera, Esc, clic fuori;
 - settimana: copia della settimana prima; schema a rotazione con anteprima;
@@ -200,6 +202,7 @@ with sync_playwright() as p:
         pg.goto(B + '/personale/turni/mese/' + AAAAMM)
         if stile:
             pg.add_style_tag(content=stile)
+        pg.wait_for_timeout(700)         # la pagina ha finito di entrare: su una cella che si muove il clic riprova e la pagina scorre
         k = pg.evaluate(IN_FONDO)
         pg.locator('#griglia-turni td.cella[data-k="%s"]' % k).click()
         pg.keyboard.press('Escape')
@@ -254,12 +257,49 @@ with sync_playwright() as p:
     ok('… scorrendo dentro di sé resta ferma, e «Metti l\'orario» in fondo si preme (l\'orario a metà: lo dice)',
        giu == aperta and dopo == aperta and pop.is_visible() and 'Scrivere sia' in pg.inner_text('#scelta-errore'),
        (aperta, giu, dopo, pg.inner_text('#scelta-errore')))
+    # a 1366 il mese intero sta nella finestra (1.13): per farla scorrere di lato ci vuole una finestra più stretta
+    pg.keyboard.press('Escape')
+    pg.set_viewport_size({'width': 1200, 'height': 657})
+    pg.goto(B + '/personale/turni/mese/' + AAAAMM)
+    pg.wait_for_timeout(700)
+    pg.locator('#griglia-turni td.cella[data-k="%s"]' % pg.evaluate(IN_FONDO)).click()
+    pop.wait_for(state='visible', timeout=3000)
+    pg.locator('#scelta-altro summary').click()
+    pg.wait_for_timeout(300)
+    aperta = pg.evaluate(POSTO)
     pg.evaluate("""() => { const b = document.querySelector('.scorri-turni');
       b.scrollLeft += (b.scrollLeft + b.clientWidth < b.scrollWidth - 60) ? 60 : -60; }""")
     pg.wait_for_timeout(300)
     di_lato = pg.evaluate(POSTO)
     ok('gemello: la griglia che scorre di lato sposta la scelta con la sua cella', di_lato[0] != aperta[0], (aperta, di_lato))
     pg.keyboard.press('Escape')
+    pg.set_viewport_size({'width': 1366, 'height': 768})
+    pg.goto(B + '/personale/turni/mese/' + AAAAMM)
+
+    # ------------------------------------------------ dalla 1.13 a 1366×657: il mese intero, le righe ferme in alto
+    # un mese di 31 giorni si vede tutto, con i totali, senza scorrere di lato (prima dal 30 in poi restava fuori);
+    # scorrendo la pagina restano in alto la riga dei giorni e, nella vista del giorno, la scala delle ore (prima se ne
+    # andava). Gemelli: con i giorni da 32 px la griglia scorre; con il telaio che scorre lui le due righe se ne vanno
+    pg.set_viewport_size({'width': 1366, 'height': 657})
+    DI_LATO = "() => { const b = document.querySelector('.scorri-turni'); return b.scrollWidth - b.clientWidth; }"
+    IN_ALTO = """sel => { window.scrollTo(0, 700); const y = Math.round(document.querySelector(sel).getBoundingClientRect().top);
+      return window.scrollY > 100 ? y : 'la pagina non scorre'; }"""
+    for indirizzo, sel, telaio, che in (('mese/%d-01' % MESE.year, '#griglia-turni thead th', '.telaio-turni', 'la riga dei giorni'),
+                                        ('giorno/%s' % OGGI, '.scala-ore', '.telaio-giorno', 'la scala delle ore')):
+        pg.goto(B + '/personale/turni/' + indirizzo)
+        pg.wait_for_timeout(700)
+        if sel.startswith('#'):
+            ok('un mese di 31 giorni ci sta tutto, con i totali', pg.evaluate(DI_LATO) == 0, pg.evaluate(DI_LATO))
+        y = pg.evaluate(IN_ALTO, sel)
+        ok('scorrendo la pagina %s resta ferma in alto' % che, y == 0, y)
+        pg.add_style_tag(content=telaio + ' { overflow-x: auto !important; }')
+        y = pg.evaluate(IN_ALTO, sel)
+        ok('gemello: con il telaio che scorre %s se ne va' % che, isinstance(y, int) and y < -100, y)
+        if sel.startswith('#'):
+            pg.add_style_tag(content='table.turni-mese col.col-giorno { width: 32px !important; }')
+            largo = pg.evaluate("""() => Math.round(document.querySelector('#griglia-turni').getBoundingClientRect().right -
+              document.querySelector('.scorri-turni').getBoundingClientRect().right)""")
+            ok('gemello: con i giorni da 32 px la griglia esce dal riquadro', largo > 50, largo)
     pg.set_viewport_size({'width': 1366, 'height': 768})
     pg.goto(B + '/personale/turni/mese/' + AAAAMM)
 
