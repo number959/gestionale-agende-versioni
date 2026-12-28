@@ -202,7 +202,7 @@ if not esiti[-1][0]:
 biscotti = CookieJar()
 cliente = urllib.request.build_opener(senza_proxy, urllib.request.HTTPCookieProcessor(biscotti))
 codice, intestazioni, oggi = chiedi(PROVA, '/', cliente=cliente)
-m = re.search(r'Versione di prova &middot; (tappa [^<]*?) &middot; dati inventati', oggi)
+m = re.search(r'Versione di prova &middot; ([^<]*?) &middot; dati inventati', oggi)
 controlla('pagina Oggi della prova con la cornice e «PROVA» nel titolo',
           codice == 200 and oggi.count('id="cornice-prova"') == 1 and '<title>PROVA &middot; ' in oggi, m.group(1) if m else '')
 controlla('nella prova i nomi inventati', 'Clinica Esempio' in oggi and 'Posillipo' not in oggi)

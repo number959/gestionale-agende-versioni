@@ -19,7 +19,7 @@ Primo avvio: l'avviso di Windows
   niente: avvisare.
 
 Come si riconosce
-  Una cornice arancione intorno alla pagina, in alto «Versione di prova · tappa · commit · giorno», e il
+  Una cornice arancione intorno alla pagina, in alto «Versione di prova · numero · commit · giorno», e il
   titolo della scheda del browser che comincia con «PROVA». Le prenotazioni vere vanno solo nel programma
   dall'icona «Agende».
 

@@ -272,7 +272,9 @@ def scritta(sig):
         giorno = date.fromisoformat(sig['giorno']).strftime('%d/%m/%Y')
     except ValueError:
         giorno = sig['giorno']
-    return 'tappa %s &middot; %s &middot; %s' % (sig['tappa'], sig['commit'], giorno)
+    import comune
+    commit = [] if sig['commit'] == 'sorgenti' else [sig['commit']]       # dai sorgenti senza git non si sa
+    return ' &middot; '.join([comune.VERSIONE] + commit + [giorno])
 
 
 PAGINA_CHIUDI = ('<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Chiudi la prova</title></head>'

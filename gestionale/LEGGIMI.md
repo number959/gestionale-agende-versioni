@@ -4683,7 +4683,7 @@ Il gestionale di oggi, da provare sul PC di Giovanni prima che arrivi in clinica
 clinica: un file solo, `GestionaleProva-tappa1-<commit>-<giorno>.exe`, con accanto `LEGGIMI-PROVA.txt` (la mezza pagina
 su SmartScreen, come si riconosce, come si chiude). Il punto di partenza è `prova.py`, con una ricetta sua
 (`gestionale-prova.spec`): le pagine sono quelle del programma, con in più una cornice arancione «Versione di prova ·
-tappa · commit · giorno · dati inventati · Chiudi la prova» e «PROVA» davanti al titolo. I dati sono quelli di
+numero · commit · giorno · dati inventati · Chiudi la prova» e «PROVA» davanti al titolo. I dati sono quelli di
 `strumenti/demo.py`, che ora stanno in `strumenti/dati_prova.py` (`fai_dati`), con nomi, indirizzo e logo della clinica
 e i due medici inventati (`nomi_inventati`: Clinica Esempio, Dr. Provetti e Dr. Saggiatori); si rifanno al primo avvio
 del giorno, con un pacchetto nuovo o se il database non è integro. La prova ha la sua cartella
