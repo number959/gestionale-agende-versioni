@@ -132,7 +132,8 @@ def principale():
                 x0 = min(x for _, (x, y, w, h) in caselle) - 60
                 y0 = min(y for _, (x, y, w, h) in caselle) - 70
                 x1 = max(x + w for _, (x, y, w, h) in caselle) + 60
-                y1 = max(y + h for _, (x, y, w, h) in caselle) + 70
+                # di una tabella lunga (i turni di tutte le persone) basta la prima parte
+                y1 = max(y + min(h, 620) for _, (x, y, w, h) in caselle) + 70
                 if x1 - x0 < 900:
                     c = (x0 + x1) / 2
                     x0, x1 = c - 450, c + 450
