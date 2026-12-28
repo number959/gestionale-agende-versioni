@@ -461,6 +461,11 @@ def st_rinomina():
     assert re.search(r'<th>Studio Lippiello\s*<span class="sotto">', t), 'nome nuovo assente dall intestazione'
     # gemello: la stessa intestazione c'e' nella stessa giornata prima di rinominare
     manca(t, re.compile(r'<th>Ambulatorio 1\s*<span'), prima, 'il nome vecchio e ancora in griglia')
+    # un nome oltre le 16 lettere va a capo (.nome-lungo): su una riga sola la griglia usciva dalla finestra
+    C.post('/anagrafiche/stanze/%d' % rid, data=dati_stanza('Ambulatorio di ecocardiografia', ordine=1))
+    assert '<th class="nome-lungo">Ambulatorio di ecocardiografia' in html(C.get('/giorno/%s' % MARTEDI.isoformat()))
+    C.post('/anagrafiche/stanze/%d' % rid, data=dati_stanza('Studio Lippiello', ordine=1))
+    svuota_avvisi(C)
 
 
 def fai_rifiuto_stanza(dati, frammento):

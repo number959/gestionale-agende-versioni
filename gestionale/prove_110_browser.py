@@ -10,7 +10,11 @@ fasce da 15 minuti, il resto della struttura resta a 30):
   medico di turno;
 - la guida sullo schermo «Le fasce di ogni ambulatorio» illumina i suoi punti;
 - agenda della settimana del medico, modulo del turno, tema scuro, schermo
-  stretto; nessun errore JavaScript.
+  stretto; nessun errore JavaScript;
+- la giornata della segreteria a 1366x657 (revisione della veste, 28/12/2026):
+  nelle pagine di ogni giorno le righe cominciano in alto e restano basse, i
+  nomi lunghi non escono e non coprono, nella stampa della griglia il segno
+  resta accanto al cognome.
 Le domande del browser passano da aiuti_browser.py (tappa 1 della base): una
 domanda che nessuno aspettava fa cadere la prova.
 Non salva niente."""
@@ -75,6 +79,24 @@ PIENA = """() => {
   return {voci: t.querySelectorAll('.voce').length, nascosti: t.scrollWidth - t.clientWidth,
           tagliate: targhette.filter(e => e.scrollWidth > e.clientWidth + 1).length};
 }"""
+
+
+# la giornata della segreteria a 1366x657 (revisione della veste nuova, 28/12/2026): con la veste nuova si vedevano 4
+# visite da confermare invece di 7, 4 stanze invece di 6, e «Salva appuntamento» era 200 px più in basso. Per ogni pagina:
+# l'indirizzo, le righe, dove comincia la prima e quanto è alta la più bassa (gli avvisi in cima, un festivo, non contano)
+SEGRETERIA = (
+    ('Oggi', '/oggi?struttura=1', '.scheda-oggi', 180, 900),
+    ('Conferme', '/conferme?struttura=1&data=%s' % MAR, 'table.elenco tr:has(td)', 315, 53),
+    ('Settimana', '/settimana/%s?struttura=1' % MAR, 'table.settimana tbody tr', 300, 60),
+    ('Elenco', '/giorno/%s/elenco?struttura=1' % MAR, 'table.lista-giorno tr:has(td)', 270, 58),
+    ('Da fare', '/cose-da-fare', 'table.elenco tr:has(td)', 335, 52),
+    ('Cassa', '/cassa/%s?struttura=1' % MAR, 'table.elenco tr:has(td)', 215, 34),
+    ('Pianificazione della settimana', '/ambulatori/settimana/%s?struttura=1' % MAR, 'table.matrice tbody tr', 310, 900),
+    ('Nuovo appuntamento, «Salva»', '/appuntamento?data=%s&struttura=1' % MAR, '#modulo-appuntamento > .azioni', 1620, 900),
+)
+RIGHE = """sel => { document.querySelectorAll('.avvio, .avviso').forEach(e => e.remove());
+  const r = [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect());
+  return r.length ? [Math.round(r[0].top), Math.round(Math.min(...r.map(x => x.height)))] : null; }"""
 
 
 with sync_playwright() as p:
@@ -183,6 +205,16 @@ with sync_playwright() as p:
     ok("agenda del medico: fasce da 15' il martedi, righe complete, ore nelle fasce libere",
        a['misto'] and "fasce da 15'" in a['testa'] and a['complete'] and a['libere'] and a['libere'][0].startswith('08:45'), a)
 
+    voce = pg.evaluate("""() => {
+      const v = [...document.querySelectorAll('.agenda-medico td:not(.bassa) > .voce:only-child')].find(e => e.parentElement.rowSpan > 2);
+      if (!v) { return null; }                       // la settimana della prova non ha una visita di tre fasce
+      const d = v.querySelector('.dettaglio'), titolo = v.title === d.textContent;
+      d.textContent = 'Visita cardiologica con elettrocardiogramma · Ambulatorio 3';
+      return {titolo: titolo, tagliati: d.scrollHeight - d.clientHeight};
+    }""")
+    ok('agenda del medico: prestazione e stanza vanno a capo dove c\'è posto, e stanno anche nel title',
+       voce and voce['titolo'] and voce['tagliati'] <= 1, voce)
+
     # il modulo del turno
     pg.goto(B + '/anagrafiche')
     pg.wait_for_timeout(400)
@@ -217,6 +249,57 @@ with sync_playwright() as p:
     }""")
     ok('tema scuro: l\'ora delle fasce libere si legge (contrasto almeno 3)', colori['scuro'] and colori['contrasto'] >= 3, colori)
     ctx2.close()
+
+    # ---- la giornata della segreteria
+    def misura(u, js, arg=None):
+        pg.goto(B + u)
+        pg.wait_for_timeout(700)                     # nell'animata la pagina entra scorrendo
+        return pg.evaluate(js, arg)
+
+    pg.set_viewport_size({'width': 1366, 'height': 657})
+    for nome, u, sel, su, alta in SEGRETERIA:
+        m = misura(u, RIGHE, sel)
+        ok('%s: comincia entro %d px, la riga più bassa al più %d' % (nome, su, alta), m and m[0] <= su and m[1] <= alta, m)
+    freccia = [misura('/ambulatori/settimana/%s?struttura=1' % (MAR + timedelta(days=7 * k)),
+                      "() => Math.round(document.querySelectorAll('.comandi a')[1].getBoundingClientRect().top)") for k in range(8)]
+    ok('Pianificazione: la freccia › non si sposta da una settimana all\'altra', max(freccia) - min(freccia) <= 4, freccia)
+    m = misura('/oggi?struttura=1', """() => {
+      const l = document.querySelector('.righe-oggi'), n = document.getElementById('notifiche');
+      while (l.children.length < 8) { l.append(l.firstElementChild.cloneNode(true)); }
+      n.hidden = false; n.dataset.daSolo = '';
+      return {scheda: getComputedStyle(l.closest('.scheda-oggi')).gridRowStart,
+              libero: Math.round(document.querySelector('.scheda-oggi.larga').getBoundingClientRect().right - n.getBoundingClientRect().right)};
+    }""")
+    ok('Oggi: accanto a una scheda con tante righe le altre non si allungano vuote', m['scheda'] == 'span 3', m)
+    ok('Oggi: gli avvisi aperti da soli lasciano liberi «Arrivato» e «Non presentato»', m['libero'] >= 200, m)
+    m = misura('/ambulatori/riepilogo?struttura=1', "() => document.querySelector('td.medici-periodo').getBoundingClientRect().width")
+    ok('Riepilogo del periodo: la colonna dei medici ha posto per più nomi', m >= 189, m)
+    # i nomi lunghi: stanze nella griglia, la sala in Sala (sotto 1340 px), i cognomi di un file da importare
+    m = misura('/giorno/%s?struttura=1' % MAR, """() => {
+      document.querySelectorAll('table.griglia thead th:not(.ora)').forEach((th, i) => {
+        th.className = 'nome-lungo'; th.firstChild.textContent = 'Ambulatorio di ecocardiografia ' + i; });
+      const t = document.querySelector('.telaio'); return t.scrollWidth - t.clientWidth; }""")
+    ok('Giorno: con i nomi delle stanze lunghi la griglia resta nella finestra', m <= 0, m)
+    pg.goto(giorno)
+    pg.emulate_media(media='print')
+    m = pg.evaluate("""() => [...document.querySelectorAll('.voce .segno.confermato')].map(s =>
+      Math.round(s.getBoundingClientRect().bottom - s.parentElement.querySelector('.cognome').getBoundingClientRect().bottom))""")
+    pg.emulate_media(media='screen')
+    ok('stampa della griglia: il segno sta accanto al cognome del medico, non sotto', m and max(m) < 8, m)
+    pg.set_viewport_size({'width': 1280, 'height': 657})
+    m = misura('/sala/%s?struttura=1' % OGGI, """() => {
+      const td = document.querySelector('.sala-elenco tr:nth-child(2) td:nth-child(2)');
+      td.textContent = 'Sala operatoria grande'; return td.scrollWidth - td.clientWidth; }""")
+    ok('Sala: il nome lungo della sala non va sopra il cognome del paziente', m <= 0, m)
+    pg.goto(B + '/importa')
+    pg.set_input_files('#file', {'name': 'rubrica.csv', 'mimeType': 'text/csv', 'buffer': (
+        'Cognome;Nome;Telefono;Email;Codice fiscale;Data di nascita;Indirizzo\n' + ''.join(
+            '%s;Immacolata;333000100%d;%s.immacolata@example.it;;12/03/1978;Via Fittizia %d, 80100 Napoli\n' % (c, k, c.lower(), k)
+            for k, c in enumerate(('Mastrogiovanni', 'Cacciapuoti', 'Scognamiglio')))).encode('utf-8')})
+    pg.get_by_role('button', name='Carica e mostra l\'anteprima').click()
+    pg.wait_for_selector('table.lista-giorno')
+    m = pg.evaluate("""() => [...document.querySelectorAll('table.lista-giorno td:nth-child(2) b')].map(b => b.getClientRects().length)""")
+    ok('anteprima dell\'importazione: i cognomi di 11-14 lettere restano su una riga', len(m) == 3 and set(m) == {1}, m)
 
     # schermo stretto: la griglia scorre dentro il suo riquadro, niente errori
     pg.set_viewport_size({'width': 420, 'height': 800})

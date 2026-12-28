@@ -31,6 +31,8 @@ Non salva niente. Le pagine sono tutte quelle senza parametri di indirizzi.txt c
    4-bis. Il logo della struttura nel menu largo (1366 e 1200 px) ha le proporzioni del suo file e sta in 216x36 px:
    quello dei dati di prova e, sostituiti solo nel browser (page.route, non si salva niente), uno quadrato, uno alto
    e uno larghissimo.
+   4-ter. Sul telefono (412 e 360 px) il pannello degli avvisi si apre dentro la finestra; con un nome della struttura
+   su più righe nel menu si vedono ancora tutte le voci.
 5. Ogni pagina registra le domande del browser (prepara_domande): nessuna è attesa.
 Ogni controllo ha il suo gemello, in fondo: lo stesso controllo, sulla pagina guastata apposta (un menu tolto, due
 voci accese, il menu in stampa, il menu che non scorre o non resta fermo, un pezzo largo nel menu, un errore
@@ -51,8 +53,8 @@ from playwright.sync_api import Error as ErrorePlaywright, sync_playwright
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, CARTELLA)
 from aiuti_browser import (apri_gruppo, barra_in_alto, indirizzo_di_prova, linguetta, linguetta_accesa, linguette,  # noqa: E402
-                           menu, nome_voce, prepara_domande, principale, voce_accesa, voce_attiva, voce_del_menu,
-                           zona_ricerca)
+                           menu, nome_voce, prepara_domande, principale, problemi_pannello, voce_accesa, voce_attiva,
+                           voce_del_menu, zona_ricerca)
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
 esiti = []
@@ -739,6 +741,8 @@ LOGO = r"""() => { const i = document.querySelector('[data-cornice="menu"] img')
           fuori: [b.width, b.height], nw: i.naturalWidth, nh: i.naturalHeight, adatta: s.objectFit};
 }"""
 LOGO_MASSIMO = (216, 36)                             # veste.css, .v-marchio-logo (con il suo bordo chiaro)
+PERCORSO_LUNGO = '/ambulatori/settimana/%s?struttura=2' % ALTRO
+NOME_LUNGO = 'Casa di cura e poliambulatorio Esempio, centro diagnostico e chirurgia di giorno'
 
 
 def problemi_logo(pg):
@@ -888,7 +892,21 @@ with sync_playwright() as p:
                not pr, pr)
             if corpo:
                 pg.unroute('**/logo/**')
+    # ---------------------------------------------- 4-ter. il pannello degli avvisi sul telefono, il nome lungo nel menu
+    for larghezza in (412, 360):
+        pg.set_viewport_size({'width': larghezza, 'height': 780})
+        pg.goto(B + PERCORSO_LUNGO)
+        pr = problemi_pannello(pg)
+        ok('%d px: il pannello degli avvisi si apre dentro la finestra' % larghezza, not pr, pr)
     pg.set_viewport_size({'width': LARGO, 'height': ALTO})
+
+    def voci_con_il_nome_lungo(stile=''):
+        pg.goto(B + '/oggi?struttura=1')
+        pg.add_style_tag(content='/* il gemello */ ' + stile)
+        pg.evaluate("n => { document.querySelector('.v-marchio-sotto span').textContent = n; }", NOME_LUNGO)
+        return problemi_menu_che_scorre(pg)[1]
+    r = voci_con_il_nome_lungo()
+    ok('con un nome della struttura su più righe nel menu si vedono ancora tutte le voci', r.get('trabocca') is False, r)
     e = errori_di(errori, 'giri')
     ok('nessun errore JavaScript nei giri (clic, tasti, menu stretto)', not e, e[:3])
 
@@ -980,7 +998,15 @@ with sync_playwright() as p:
     pg.add_style_tag(content='[data-cornice="menu"] nav span { position: static !important; width: auto !important; '
                              'height: auto !important; clip: auto !important; clip-path: none !important; }')
     gemello('a 1199 px i nomi visibili nel menu si vedono', problemi_stretto(pg, True)[0], 'il nome si vede')
+    # i difetti trovati nella revisione della veste (28/12/2026): la campanella a capo da sola, a sinistra; le voci
+    # che non si stringono
+    pg.set_viewport_size({'width': 412, 'height': 780})
+    pg.goto(B + PERCORSO_LUNGO)
+    pg.add_style_tag(content='.v-percorso { flex: 0 1 auto !important; } .v-campanella { order: 1; }')
+    gemello('a 412 px la campanella che va a capo apre il pannello fuori dalla finestra', problemi_pannello(pg), 'il pannello degli avvisi va da -')
     pg.set_viewport_size({'width': LARGO, 'height': ALTO})
+    r = voci_con_il_nome_lungo('.v-menu-scorre .v-voce { flex: none !important; }')
+    ok('gemello: con le voci che non si stringono le ultime non si vedono', r.get('trabocca') is True, r)
     # il difetto di prima: il logo tirato fino alla larghezza della colonna (align-self stretch, il valore di un flex)
     pg.route('**/logo/**', servi_logo(logo_finto(160, 160)))
     pg.goto(B + '/oggi?struttura=1')

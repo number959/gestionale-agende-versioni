@@ -313,6 +313,14 @@ def pannello_avvisi(pg, anche_nascosto=False):
     return pg.get_by_role('region', name=AVVISI, exact=True, include_hidden=anche_nascosto)
 
 
+def problemi_pannello(pg):
+    """Il pannello degli avvisi, aperto da solo, sta tutto nella finestra (sul telefono si apriva per tre quarti fuori, a
+    sinistra: revisione della veste nuova, 28/12/2026)."""
+    s, d, w = pg.evaluate("""() => { const n = document.getElementById('notifiche'); n.hidden = false; n.dataset.daSolo = '';
+        const b = n.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), innerWidth]; }""")
+    return [] if 0 <= s < d <= w else ['il pannello degli avvisi va da %d a %d px, la finestra è larga %d' % (s, d, w)]
+
+
 def avvisi_della_campanella(pg):
     """Gli avvisi del pannello aperto (le voci del suo elenco)."""
     return pannello_avvisi(pg).get_by_role('listitem')

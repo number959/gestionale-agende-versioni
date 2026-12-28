@@ -19,7 +19,8 @@ prova (strumenti/demo.py), tutto il giro come lo fa la segreteria:
   stesso clic salva, poi Ctrl+Z); in Agenda
   la nota del giorno si salva, in Cassa la pagina si apre con «Salva il listino» spento e la riga «Solo guardare», in
   Sala le caselle della checklist spente, Pazienti (aperta dall'indirizzo: nel menu non c'è) risponde con la pagina in
-  italiano, senza cornice, e «Torna alle pagine disponibili»;
+  italiano, senza cornice, e «Torna alle pagine disponibili»; a 820 e a 390 px il pannello degli avvisi e «Esci» stanno
+  nella finestra;
   «Esci», e la pagina dopo chiede di nuovo l'accesso;
 - di nuovo dal PC principale: la pagina di accesso non c'è, il registro dice chi è entrato, uscito e cosa ha salvato; il
   riquadro chiuso dell'utente con le parti in una riga; «Togli» fa la domanda; l'accesso spento chiude davvero la porta;
@@ -39,8 +40,8 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aiuti_browser import (barra_in_alto, indirizzo_di_prova, linguetta_accesa, linguette, menu, messaggi,  # noqa: E402
-                           messaggio_in_basso, nome_voce, prepara_domande, principale, rispondi, vai_dal_menu,
-                           voce_accesa)
+                           messaggio_in_basso, nome_voce, prepara_domande, principale, problemi_pannello, rispondi,
+                           vai_dal_menu, voce_accesa)
 
 B = indirizzo_di_prova(sys.argv)   # mai la porta 5000, quella del programma vero
 esiti = []
@@ -463,6 +464,19 @@ with sync_playwright() as p:
     with altro.expect_navigation():
         altro.get_by_role('link', name='Torna alle pagine disponibili').click()
     ok('di nuovo «Torna alle pagine disponibili»: Oggi', altro.url.endswith('/oggi'), altro.url)
+
+    # nelle finestre strette (il telefono, la mezza finestra) il pannello degli avvisi e «Esci» stanno nella finestra,
+    # anche con il nome lungo (revisione della veste, 28/12/2026)
+    pr = []
+    for w in (820, 390):
+        altro.set_viewport_size({'width': w, 'height': 780})
+        altro.goto(RETE + '/oggi')
+        esci = altro.get_by_role('region', name='Utente', exact=True).get_by_role('button', name='Esci', exact=True).bounding_box()
+        pr += ['%d px: %s' % (w, x) for x in problemi_pannello(altro)]
+        if esci['x'] < 0 or esci['x'] + esci['width'] > w:
+            pr.append('%d px: «Esci» è fuori dalla finestra: %s' % (w, esci))
+    ok('a 820 e a 390 px il pannello degli avvisi e «Esci» stanno nella finestra', not pr, pr)
+    altro.set_viewport_size({'width': 1366, 'height': 900})
 
     # Esci: fuori davvero, anche per chi si fosse tenuto il cookie di prima (la sessione si chiude sul programma)
     cookie_di_prima = [c for c in ctx.cookies(RETE) if c['name'] == 'gestionale_rete']
