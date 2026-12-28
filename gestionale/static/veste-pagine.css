@@ -408,6 +408,7 @@
     [data-pagina="viste.elenco_giorno"] .nota-giorno:not([open]) {
       position: relative; z-index: 41; width: max-content; padding: var(--v-spazio-2) 10px;
       margin: -40px calc(var(--v-margine) + 10px) 10px auto; }
+    [data-pagina="viste.elenco_giorno"] .nota-giorno:not([open]) + .appunti-giorno { margin-top: 18px; }   /* 10 + 8 */
     [data-pagina="viste.elenco_giorno"]:has(.nota-giorno:not([open])) .comandi { padding-right: 304px; }
   }
 
