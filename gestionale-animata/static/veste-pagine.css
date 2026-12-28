@@ -250,6 +250,343 @@
    sala, posti letto, chirurghi, ambulatori, riepiloghi, esportazioni, Modo schermo */
 @media screen {
   /* B: inizio */
+  /* note e sottotitoli dentro un titolo: testo normale, grigio-blu */
+  :is([data-pagina^="sala."], [data-pagina^="ambulatori."], [data-pagina^="live."], [data-pagina^="esport"]) p.nota {
+    font-size: var(--v-car-m); line-height: var(--v-int-m); color: var(--v-testo-tenue); }
+  :is([data-pagina^="sala."], [data-pagina^="ambulatori."], [data-pagina^="esport"]) p.nota b:not([class]) {
+    color: var(--v-testo); }
+  :is(.giorno, .pagina-periodo, .pagina-live) .sotto-titolo, .blocco-sala h2 small {
+    font: var(--v-peso-normale) var(--v-car-n)/var(--v-int-n) var(--v-corpo); letter-spacing: var(--v-lettere);
+    color: var(--v-testo-tenue); }
+  .giorno .sotto-titolo { vertical-align: 6px; }             /* alla stessa altezza del conto che ha accanto */
+  .vivo-live { display: inline-flex; }                       /* il pallino verde in fila con «aggiornato alle» */
+  /* l'ultimo gruppo dei comandi («Stampa e scarica») a destra, come nelle tavole */
+  :is([data-pagina="sala.posti_letto"], [data-pagina^="ambulatori."]) .comandi > .gruppo-comandi:last-child {
+    margin-left: auto; }
+
+  /* ---------------------------------------------------------------- Sala operatoria */
+  [data-pagina="sala.giornata"] .comandi { gap: var(--v-spazio-3); }
+  [data-pagina="sala.giornata"] .comandi .bottone { padding: 0 10px; font-size: var(--v-car-m); }
+  [data-pagina="sala.giornata"] .comandi select { padding-left: 10px; font-size: var(--v-car-m); }
+  /* su una riga sola: con un nome di struttura lungo si accorcia quel menu (il nome intero è in cima alla pagina) */
+  @media (min-width: 1341px) {
+    [data-pagina="sala.giornata"] .comandi { flex-wrap: nowrap; }
+    [data-pagina="sala.giornata"] .comandi > :not(form) { flex: none; }
+    [data-pagina="sala.giornata"] .comandi form { min-width: 0; }
+    [data-pagina="sala.giornata"] .comandi > .gruppo-comandi { margin-left: auto; }
+    [data-pagina="sala.giornata"] .comandi select { max-width: 100%; text-overflow: ellipsis; }
+  }
+  .blocco-sala h2 { margin: 14px 0 6px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  .blocco-sala h2 small b { font-weight: var(--v-peso-forte); color: var(--v-testo); }
+  .chirurghi-giorno {
+    margin: 0 0 8px; padding: 8px 16px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-3); font-size: var(--v-car-n); color: var(--v-testo-medio); }
+  .chirurghi-giorno b { color: var(--v-testo); }
+  .chirurghi-giorno .libero { color: var(--v-verde); }
+  table.sala-elenco :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  table.sala-elenco th { font-size: var(--v-car-s); }
+  .sala-elenco th, .sala-elenco td:nth-child(2) { white-space: nowrap; }
+  .sala-elenco td:nth-child(3) { min-width: 136px; }
+  .sala-elenco td:nth-child(3) > a { font-weight: var(--v-peso-forte); }
+  .sala-elenco .ora-lista a {
+    font: var(--v-peso-medio) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); text-decoration: none; }
+  .sala-elenco .ora-lista .nota-riga { font-family: var(--v-corpo); font-weight: var(--v-peso-normale); }
+  /* la checklist in tre colonne allineate, con il conto in fondo a destra; le voci lunghe vanno a capo */
+  .sala-elenco .checklist-cella { width: 488px; }
+  .sala-elenco .checklist {
+    position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between;
+    align-items: start; gap: var(--v-spazio-2) var(--v-spazio-4); }
+  .sala-elenco .checklist label {
+    padding-left: 22px; text-indent: -22px; font-size: var(--v-car-s); line-height: 20px; white-space: normal; }
+  .sala-elenco .checklist label input { margin-right: 3px; }
+  .sala-elenco .conto-checklist {
+    grid-column: -2; justify-self: end; margin: 0; padding: 2px 9px; border-radius: var(--v-raggio-pieno);
+    font: var(--v-peso-forte) var(--v-car-xs)/16px var(--v-corpo); }
+  .sala-elenco .conto-checklist.completa { background: var(--v-ok-fondo); color: var(--v-ok-testo); }
+  .sala-elenco .conto-checklist.incompleta { background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  .sala-elenco .spunta-checklist { position: absolute; right: 40px; bottom: 0; }
+  /* dove la tabella non entra, ogni intervento ha la checklist sotto, larga quanto la riga */
+  @media (max-width: 1340px) {
+    .sala-elenco, .sala-elenco tbody { display: block; overflow: hidden; }
+    .sala-elenco tr { display: grid; grid-template-columns: 66px 57px minmax(136px, 1fr) minmax(0, 2fr) 86px 76px; }
+    .sala-elenco tr:first-child { background: var(--v-incasso); }
+    .sala-elenco tr > :nth-child(7) { grid-column: 1 / -1; width: auto; padding-top: 0; border-top: 0; }
+  }
+  @media (min-width: 861px) and (max-width: 1340px) {
+    .sala-elenco .checklist { grid-template-columns: repeat(6, auto); }
+  }
+
+  /* ---------------------------------------------------------------- la matrice della settimana */
+  [data-pagina="ambulatori.settimana"] .telaio > p.nota:first-child { margin-top: 0; }
+  /* le sette voci di «Stampa e scarica» si vedono tutte a 1366 x 657 */
+  [data-pagina="ambulatori.settimana"] .gruppo-comandi .tendina {
+    width: max-content; max-width: min(440px, 100vw - 48px); }
+  b.verde { color: var(--v-verde-testo); }
+  table.matrice th.stanza-sett { width: 106px; }
+  table.matrice thead th { border-right-color: var(--v-riga-campo); }
+  table.matrice thead th.stanza-sett { padding-left: 10px; vertical-align: middle; color: var(--v-testo-tenue); }
+  table.matrice thead th.meta {
+    padding: 5px 2px; font: var(--v-peso-normale) var(--v-car-xs)/18px var(--v-corpo); color: var(--v-testo-tenue);
+    white-space: nowrap; }
+  table.matrice thead th.oggi {
+    background: var(--v-primario-tinta); color: var(--v-primario-testo); box-shadow: inset 0 -3px 0 var(--v-primario); }
+  table.matrice thead th.festivo { background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  table.matrice thead th.festivo .sotto { color: inherit; }
+  table.matrice tbody th.stanza-sett {
+    padding: 6px 6px 6px 10px; background: var(--v-superficie); color: var(--v-testo);
+    border-right-color: var(--v-riga-campo); font: var(--v-peso-forte) 13px/18px var(--v-corpo); }
+  table.matrice td { padding: 5px 4px 36px; font-size: 11.5px; line-height: 16px; overflow-wrap: anywhere; }
+  table.matrice td:not(.parziale) { background: var(--v-incasso); }       /* libera in parte: il verde di sempre */
+  /* fra un giorno e l'altro la riga è più scura che fra mattina e pomeriggio */
+  table.matrice:has([colspan="2"]) :is(td:nth-child(odd), .meta:nth-child(even)) {
+    border-right-color: var(--v-riga-campo); }
+  table.matrice:has([colspan="2"]) .meta:nth-child(odd) { border-right-color: var(--v-riga); }
+  table.matrice td.libera { background: var(--v-disponibile); }
+  table.matrice td.chiusa { background: var(--v-chiuso); color: var(--v-testo-tenue); }
+  .matrice .disponibile { color: var(--v-verde-testo); font-size: 11.5px; white-space: nowrap; }
+  .matrice .libero { color: var(--v-verde-testo); font-size: 11px; line-height: 15px; }
+  .matrice .turno-sett { padding-left: 5px; font-size: var(--v-car-s); line-height: 17px; }
+  .matrice .turno-sett a:not(.interventi-sala) { color: var(--v-testo); }
+  .matrice .turno-sett small { color: var(--v-testo-tenue); font-size: 11px; line-height: 15px; }
+  .matrice .senza-turno small { color: var(--v-avviso-testo); }
+  .matrice .assente small { white-space: normal; }
+  .togli-turno button {
+    width: 24px; height: 18px; margin-left: -5px; border-radius: var(--v-raggio-1); color: var(--v-testo-tenue);
+    font-size: 15px; line-height: 18px; vertical-align: top; }
+  .togli-turno button:hover { background: var(--v-rosso-fondo); color: var(--v-rosso); }
+  /* la × e il «+» stanno sulla stessa riga: una riga in meno */
+  .matrice .turno-sett:has(.togli-turno):has(+ .metti) { margin-bottom: -20px; }
+  .metti { right: 4px; bottom: 4px; }
+  .metti summary {
+    width: 30px; height: 30px; border-color: var(--v-riga-campo); background: var(--v-superficie);
+    color: var(--v-primario-testo); font: var(--v-peso-medio) 20px/27px var(--v-titoli); }
+  .metti summary:hover, .metti[open] summary {
+    border-color: var(--v-primario); background: var(--v-primario); color: var(--v-testo-su-pieno); }
+  table.matrice td:has(.metti[open]) { z-index: 5; }
+  .metti form {
+    bottom: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 300px; padding: 14px 16px 16px;
+    background: var(--v-superficie); border-color: var(--v-riga); border-radius: var(--v-raggio-3);
+    box-shadow: var(--v-ombra-3); line-height: 18px; }
+  .metti form > :is(label:has(select), b, .azioni) { grid-column: 1 / -1; margin: 0; }
+  .metti .azioni { justify-self: end; }
+  .metti .azioni .bottone { height: 36px; padding: 0 18px; }
+  .metti form b { font-size: var(--v-car-n); color: var(--v-testo); }
+  .metti form label {
+    margin: 0; font-size: var(--v-car-s); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
+  .metti form label :is(select, input) {
+    min-height: 36px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--v-riga-campo);
+    border-radius: 10px; background-color: var(--v-superficie); color: var(--v-testo);
+    font: var(--v-car-m)/20px var(--v-corpo); }
+  .metti form [name="ripetizione"] { font-size: var(--v-car-s); }
+  .matrice td:nth-child(-n+3) .metti form { right: auto; left: 0; }
+  /* nella prima riga, aprendosi in alto, il riquadro sarebbe tagliato: si apre di fianco al «+» */
+  .matrice tr:first-child .metti form { bottom: -90px; margin: 0 36px; }
+  /* sotto, la sala operatoria: solo da guardare */
+  table.matrice .parte-sala th.titolo-sala {
+    padding: 8px 12px; border-top: 2px solid var(--v-primario-chiaro); background: var(--v-primario-tinta);
+    color: var(--v-testo); font: var(--v-peso-medio) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  .matrice .parte-sala .titolo-sala small {
+    font-size: var(--v-car-m); line-height: var(--v-int-m); color: var(--v-testo-medio); }
+  table.matrice .parte-sala td { height: 52px; padding-bottom: 5px; }
+  table.matrice td.sala-vuota { background: var(--v-superficie-tenue); }
+  .matrice .sala-libera { font-size: 11.5px; color: var(--v-testo-tenue); }
+  .matrice .interventi-sala {
+    margin-top: 0; font-size: 11.5px; font-weight: var(--v-peso-forte); color: var(--v-collegamento);
+    text-decoration: underline; white-space: nowrap; }
+  /* sette giorni aperti: a 1366 una mezza giornata è larga 68 px, il testo si stringe e gli orari vanno su due righe */
+  @media (min-width: 1341px) and (max-width: 1535px) {
+    table.matrice:has(thead tr:first-child > :nth-child(8)) :is(td, .meta) {
+      padding-left: 2px; padding-right: 2px; font-size: 11px; letter-spacing: -.03em; }
+    .matrice:has(thead tr:first-child > :nth-child(8)) :is(.disponibile, .interventi-sala, .turno-sett) {
+      font-size: 11px; }
+    .matrice:has(thead tr:first-child > :nth-child(8)) :is(.disponibile, .libero, .interventi-sala) {
+      margin: 0 -1px; font-weight: var(--v-peso-forte); letter-spacing: -.045em; }
+    .matrice:has(thead tr:first-child > :nth-child(8)) .turno-sett { padding-left: 4px; }
+    .matrice:has(thead tr:first-child > :nth-child(8)) :is(.turno-sett small, .interventi-sala) { white-space: normal; }
+  }
+  /* finestra stretta: scorre di lato solo la matrice, con la colonna delle stanze ferma */
+  @media (max-width: 1340px) {
+    .scorri-matrice { overflow-x: auto; }
+    table.matrice thead tr:first-child th:not(.stanza-sett) { width: 156px; }
+    table.matrice th.stanza-sett { position: sticky; left: 0; z-index: 2; }
+    .matrice tr:nth-child(-n+3) .metti form { bottom: -160px; margin: 0 36px; }
+    .scorri-matrice:has(.metti[open]) { padding-bottom: 160px; }
+  }
+
+  /* ---------------------------------------------------------------- la programmazione del mese */
+  @media (min-width: 1341px) { .comandi > [data-guida="programmazione-excel"] { margin-left: auto; } }
+  :is(.programmazione, .calendario-mese) tr.primo-del-gruppo td { border-top: 2px solid var(--v-primario-chiaro); }
+  .programmazione :is(th, td:nth-child(n+3):not(.note-prog)) { white-space: nowrap; }
+  .programmazione .specialita {
+    font: var(--v-peso-forte) var(--v-car-n)/var(--v-int-n) var(--v-corpo); color: var(--v-primario-testo); }
+  .programmazione .medico-prog {
+    display: inline-block; padding-left: 9px; border-left: 4px solid; font-weight: var(--v-peso-forte);
+    line-height: 20px; color: var(--v-testo); }
+  .programmazione .note-prog { min-width: 150px; font-size: var(--v-car-m); color: var(--v-testo-tenue); }
+  .programmazione :is(.senza-date, .riga-sala .specialita, .senza-turno .note-prog) { color: var(--v-avviso-testo); }
+  .calendario-mese {
+    margin-top: 16px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); overflow: hidden; }
+  .calendario-mese summary {
+    display: flex; align-items: center; gap: 12px; padding: 12px 18px; font-weight: var(--v-peso-forte);
+    color: var(--v-primario-testo); }
+  .calendario-mese summary::before {
+    content: ''; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+  .calendario-mese[open] summary::before { transform: rotate(45deg); }
+  .calendario-mese table.elenco { border-width: 1px 0 0; }
+  .calendario-mese :is(table.elenco, table.elenco > :first-child > tr:first-child > *) { border-radius: 0; }
+  @media (max-width: 900px) { .programmazione { display: block; overflow-x: auto; } }
+
+  /* ---------------------------------------------------------------- riepilogo del periodo e riepilogo live */
+  /* «Ambulatori / Sala operatoria» e i periodi pronti: scelte in una striscia, come le linguette */
+  .parti-periodo, .periodi-pronti {
+    display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 4px; background: var(--v-incasso);
+    border-radius: var(--v-raggio-3); }
+  :is(.parti-periodo, .periodi-pronti) .bottone {
+    min-height: 36px; border-color: transparent; background: transparent; color: var(--v-testo-medio); }
+  :is(.parti-periodo, .periodi-pronti) .bottone:is(:hover, .attivo) {
+    background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  .parti-periodo .attivo:last-child { background: var(--v-sala-fondo); color: var(--v-sala-testo); }
+  .parti-periodo { margin-bottom: 8px; }
+  .scelta-periodo { margin: 0 0 12px; }
+  .scelta-periodo .periodi-pronti { margin-right: 0; }
+  .scelta-periodo label { font-size: var(--v-car-n); color: var(--v-testo-tenue); }
+  :is(.scelta-periodo, .scelta-data) input[type=date] {
+    height: var(--v-alto); margin-left: 6px; padding: 0 12px; border: 1px solid var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background: var(--v-superficie); color: var(--v-testo);
+    font: var(--v-car-n)/20px var(--v-corpo); }
+  /* i periodi e, a destra, le parti su una riga; sotto le date */
+  @media (min-width: 1000px) {
+    .parti-periodo { float: right; }
+    .scelta-periodo { row-gap: 4px; }
+    .scelta-periodo::before { content: ''; order: 1; flex-basis: 100%; }
+    .scelta-periodo > :not(.periodi-pronti) { order: 2; }
+  }
+  .avanzamento-live { height: 12px; gap: 3px; border-radius: 0; background: none; }
+  .avanzamento-live span { border-radius: 6px; }
+  .conti-oggi-live { font-size: var(--v-car-n); color: var(--v-testo-tenue); }
+  .conti-oggi-live li {
+      display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 7px; }
+  .conti-oggi-live i { width: 10px; height: 10px; margin: 0; }
+  .conti-oggi-live b { font: var(--v-peso-medio) 30px/36px var(--v-titoli); color: var(--v-testo); }
+  .conti-oggi-live .gr-da-segnare.acceso b { color: var(--v-avviso-testo); }
+  .conti-oggi-live .gr-non-presentati.acceso b { color: var(--v-rosso); }
+  .conti-oggi-live small { grid-column: 3; padding: 0; font-size: var(--v-car-xs); line-height: 16px; color: inherit; }
+  .conti-oggi-live .totale { padding: 0; border: 0; }
+  @media (min-width: 1200px) {
+    .conti-oggi-live li + li { padding-left: 24px; border-left: 1px solid var(--v-riga); }
+  }
+  .fatti-live {
+    gap: 4px 28px; border-top-color: var(--v-riga); font-size: var(--v-car-m); color: var(--v-testo-tenue); }
+  .fatti-live b { font-weight: var(--v-peso-forte); color: var(--v-testo); }
+  .fatti-live .attenzione b { color: var(--v-avviso-testo); }
+
+  table.tabella-periodo { margin-bottom: 2px; }
+  table.tabella-periodo :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  table.tabella-periodo thead th { vertical-align: bottom; line-height: 17px; white-space: normal; }
+  .tabella-periodo :is(td:first-child, td:has(> .occupazione)) { white-space: nowrap; }
+  .tabella-periodo .medici-periodo { font-size: var(--v-car-m); line-height: 18px; color: var(--v-testo-medio); }
+  .tabella-periodo .acceso { color: var(--v-avviso-testo); }
+  .tabella-periodo .acceso-rosso { color: var(--v-rosso); }
+  .tabella-periodo .fuori-turno { font-size: var(--v-car-xs); line-height: 16px; color: var(--v-avviso-testo); }
+  table.tabella-periodo tfoot th {
+    border-top-color: var(--v-riga-campo); color: var(--v-testo); font-size: var(--v-car-n); line-height: 24px; }
+  .tabella-periodo tr.chiuso td { background: var(--v-incasso); color: var(--v-testo-tenue); }
+  .giorni-periodo td > a { font-weight: var(--v-peso-forte); }
+  .occupazione { width: 52px; height: 6px; background: var(--v-riga); }
+  @media (max-width: 1100px) { table.tabella-periodo :is(th, td) { padding-left: 6px; padding-right: 6px; } }
+  .giorni-periodo .nota-riga { display: inline; margin-left: 6px; }
+
+  .linea-live .riga-live { border-top-color: var(--v-riga); }
+  .pista-live { background: var(--v-incasso); border-radius: var(--v-raggio-2); }
+  .asse-live .pista-live { background: none; }
+  .ora-griglia { background: var(--v-riga); }
+  .turno-live span { top: 0; font-size: 11px; }              /* le visite, sotto, non coprono più il nome */
+  .ora-live .colonna { background: var(--v-incasso); }
+  .due-colonne-live { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  /* le mezze giornate libere prendono lo spazio che serve alla tabella, le ore quello che resta */
+  @media (min-width: 901px) {
+    .due-colonne-live { grid-template-columns: minmax(260px, 1fr) minmax(0, max-content); }
+  }
+  .due-colonne-live > section {
+    padding: 16px 20px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  .due-colonne-live h2.sezione { margin-top: 0; }
+  .due-colonne-live p.nota { margin: 10px 0 0; }
+  .libere-tab th { color: var(--v-testo-medio); }
+  .libere-tab tbody th { font-weight: var(--v-peso-forte); color: var(--v-testo); }
+  .libere-tab .oggi th { color: var(--v-primario-testo); }
+  .mezza.occupata { background: var(--v-riga); border-color: var(--v-riga-campo); }
+  .mezza:is(.passata, .chiusa) { background: none; border-color: var(--v-segno-grigio); }
+
+  /* Modo schermo, la pagina sul televisore: comandi accanto al titolo, caratteri grandi */
+  .schermo .barra { display: flex; flex-wrap: wrap; align-items: center; }
+  .schermo .marchio { margin: 0 20px 0 0; padding-right: 20px; border-color: var(--v-riga); }
+  .schermo .marchio img { height: 44px; }
+  .schermo .giorno { font-size: 36px; line-height: 44px; }
+  .schermo .giorno .sotto-titolo { font-size: 20px; }
+  .schermo .conteggio { margin-left: 20px; font-size: 16px; }
+  .schermo h2.sezione { font-size: 22px; line-height: 28px; }
+  .schermo h2.sezione .sotto-titolo { font-size: 15px; }
+  .schermo .comandi { margin: 0 0 0 auto; padding: 0; background: none; border: 0; box-shadow: none; }
+  .schermo .conti-oggi-live { font-size: 18px; }
+  .schermo .conti-oggi-live b { font-size: 40px; line-height: 46px; }
+  .schermo .conti-oggi-live small, .schermo .legenda-live { font-size: 14px; line-height: 18px; }
+  .schermo .fatti-live { font-size: 16px; line-height: 24px; }
+  .schermo .turno-live span { left: 4px; right: 2px; font-size: 12px; letter-spacing: -.02em; }
+  .schermo .nome-live { flex-flow: row wrap; column-gap: 10px; align-items: baseline; }
+  .schermo .nome-live .medico-live { order: 1; }
+  .schermo .nome-live :is(.stato-live, .conti-live) { order: 2; flex-basis: 100%; }
+  /* a 1920 tutto in una schermata: a sinistra le stanze, a destra le ore e le mezze giornate libere */
+  @media (min-width: 1600px) {
+    .schermo .pagina-live-contenuto { display: grid; grid-template-columns: minmax(0, 1fr) 700px; column-gap: 16px; }
+    .schermo .riassunto-live { grid-column: 1 / -1; }
+    .schermo .due-colonne-live {
+      grid-column: 2; grid-row: 2 / span 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
+    .schermo .riga-live { grid-template-columns: 326px minmax(0, 1fr); }
+    .schermo .libere-tab { font-size: 14px; }
+  }
+
+  /* ---------------------------------------------------------------- posti letto e chirurghi */
+  .letti td:first-child a { font-weight: var(--v-peso-medio); text-decoration: none; }
+  .letti td:first-child a:hover { text-decoration: underline; }
+  .letti td:last-child a { font-weight: var(--v-peso-forte); }
+  .letti tr.fine-settimana td { background: var(--v-incasso); }
+  @media (max-width: 900px) {
+    table.letti .c-notte { width: 178px; }
+    table.letti .c-barra { width: 90px; }
+  }
+  .barra-letti { background: var(--v-riga); }
+  .barra-letti span { background: var(--v-sala); }
+  .barra-letti i { background: var(--v-testo); }
+  .letti tr.oltre td {
+    background: var(--v-rosso-fondo); color: var(--v-rosso-forte); font-weight: var(--v-peso-normale); }
+  .letti tr.oltre a { color: inherit; }
+  .letti tr.oltre .barra-letti span { background: var(--v-rosso-pieno); }
+  .giorni-sala td.storico { background: var(--v-sala-fondo); }
+  .giorni-sala .volte { font-size: var(--v-car-xs); color: var(--v-sala-testo); }
+  @media (max-width: 480px) { .giorni-sala .giorno-sala { padding-left: 4px; padding-right: 4px; } }
+  .altri-medici summary { color: var(--v-collegamento); }    /* in scuro era blu scuro su nero */
+
+  /* ---------------------------------------------------------------- esportazioni in Excel */
+  table.esportazioni { max-width: none; }
+  table.esportazioni th { color: var(--v-testo); }
+  .esportazioni th.periodo-esp {
+    background: var(--v-superficie-tenue); font: var(--v-peso-medio) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  .esportazioni .periodo-esp small, .esportazioni .parte-esp small {
+    font: var(--v-peso-normale) var(--v-car-m)/19px var(--v-corpo); color: var(--v-testo-tenue); }
+  .esportazioni .senza { color: var(--v-testo-tenue); }
+  @media (min-width: 701px) {
+    table.esportazioni { table-layout: fixed; }
+    table.esportazioni th:first-child { width: 21%; }
+    table.esportazioni tr > * + * { border-left: 1px solid var(--v-riga); }
+    table.esportazioni th.periodo-esp { padding-top: 11px; vertical-align: top; }
+  }
+  @media (max-width: 700px) {
+    table.esportazioni { overflow: hidden; }
+    .esportazioni th.periodo-esp { width: auto; background: var(--v-incasso); }
+    table.esportazioni > :last-child > tr > .periodo-esp:first-child { border-radius: 0; }
+  }
   /* B: fine */
 }
 

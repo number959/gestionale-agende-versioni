@@ -37,6 +37,7 @@
 <div class="telaio">
 <p class="nota" data-guida="matrice-spiegazione">Chi occupa ogni stanza, mattina e pomeriggio, calcolato dai turni dei medici: una cella senza nessuno è <b class="verde">DISPONIBILE</b>, le ore avanzate sono segnate come <b class="verde">libere</b>. Dal <b>+</b> si mette un medico in una stanza, dal nome si apre il turno, dalla <b>×</b> si toglie da quella settimana in poi.{% if vista.sale %} In fondo la <b>sala operatoria</b>: chi opera e quanti interventi; si programma dalla pagina Sala e non conta nelle disponibilità.{% endif %}</p>
 {% if vista.righe or vista.sale %}
+<div class="scorri-matrice">
 <table class="settimana matrice" id="matrice-ambulatori" data-lunedi="{{ lunedi.isoformat() }}">
   <thead>
     <tr><th class="stanza-sett" rowspan="2">Ambulatorio</th>
@@ -138,6 +139,7 @@
   </tbody>
   {% endif %}
 </table>
+</div>
 <p class="nota legenda-matrice">Mattina dall'apertura ({{ st.apertura.strftime('%H:%M') }}) alle {{ vista.meta[0].a.strftime('%H:%M') if vista.meta|length > 1 else st.chiusura.strftime('%H:%M') }}, pomeriggio fino alla chiusura ({{ st.chiusura.strftime('%H:%M') }}): si cambiano in Configura → Anagrafiche → Strutture. Un medico assente lascia la stanza libera solo in quella settimana; per i turni, le assenze e le chiusure c'è Anagrafiche.</p>
 {% else %}
 <p class="vuoto">Nessuna stanza attiva in questa struttura: si aggiungono in Configura → Anagrafiche → Stanze.</p>
