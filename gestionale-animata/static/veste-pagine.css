@@ -260,6 +260,197 @@
    pazienti, scheda, unisci, codici fiscali, statistiche, riepilogo per medico */
 @media screen {
   /* C: inizio */
+  /* le schede bianche: la ricerca (con la lente nel campo) e gli elenchi vuoti */
+  [data-pagina^="pazienti."] :is(form.ricerca, p.vuoto) {
+    padding: var(--v-spazio-4) var(--v-spazio-5); background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  [data-pagina^="pazienti."] p.vuoto { padding: 14px; line-height: var(--v-int-n); }
+  [data-pagina^="pazienti."] form.ricerca { position: relative; gap: var(--v-spazio-4); }
+  [data-pagina^="pazienti."] .ricerca .icona { width: 18px; height: 18px; }
+  [data-pagina^="pazienti."] .ricerca > .icona {
+    position: absolute; left: 26px; top: 19px; color: var(--v-testo-tenue); pointer-events: none; }
+  [data-pagina^="pazienti."] .ricerca > .icona + input[type=search] { padding-left: 40px; }
+  [data-pagina^="pazienti."] .ricerca + h2.sezione { margin-top: var(--v-spazio-6); }
+  /* i doppioni, l'unione e il controllo dei codici: da guardare, con il filo giallo di prima */
+  [data-pagina^="pazienti."] .guida, .pagina-codici .da-vedere { border-left: 4px solid var(--v-avviso-riga); }
+  [data-pagina^="pazienti."] .guida ul { margin: 0 0 var(--v-spazio-3); padding-left: var(--v-spazio-7); }
+  [data-pagina^="pazienti."] .guida p { margin: 0 0 var(--v-spazio-5); }
+  [data-pagina^="pazienti."] .guida > :last-child { margin-bottom: 0; }
+
+  /* pazienti: il nome in evidenza, «Prenota» come bottone piccolo */
+  [data-pagina^="pazienti."] table.elenco { font-variant-numeric: tabular-nums; }
+  [data-pagina="pazienti.elenco"] table.elenco td:first-child a { font-weight: var(--v-peso-forte); }
+  :is([data-pagina="pazienti.elenco"], [data-pagina="pazienti.unisci_pagina"]) .elenco td:nth-child(4) {
+    overflow-wrap: anywhere; }   /* le email lunghe */
+  [data-pagina="pazienti.elenco"] td.azione a {
+    display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border: 1px solid var(--v-riga);
+    border-radius: 10px; font-size: var(--v-car-m); font-weight: var(--v-peso-forte); text-decoration: none; }
+  [data-pagina="pazienti.elenco"] td.azione a:hover { border-color: var(--v-primario-testo); }
+  /* a mezza finestra gli elenchi con sei colonne mettono ogni riga su due: sotto vanno email e prossimo appuntamento
+     del paziente, oppure medico, stanza e note dell'appuntamento */
+  @media (max-width: 900px) {
+    [data-pagina="pazienti.elenco"] .ricerca input[type=search] { flex-basis: 100%; }
+    [data-pagina^="pazienti."] .elenco:has(th:nth-child(6)),
+    [data-pagina^="pazienti."] .elenco:has(th:nth-child(6)) tbody { display: block; }
+    [data-pagina^="pazienti."] .elenco:has(th:nth-child(6)) tr { display: grid; }
+    [data-pagina^="pazienti."] .elenco:has(th:nth-child(6)) tr:first-child {
+      background: var(--v-incasso); border-radius: 15px 15px 0 0; }
+    [data-pagina^="pazienti."] .elenco:has(th:nth-child(6)) th { background: none; }
+    [data-pagina="pazienti.elenco"] .elenco tr { grid-template-columns: minmax(0, 1fr) 101px 122px 92px; }
+    [data-pagina="pazienti.scheda"] .elenco tr { grid-template-columns: 146px minmax(0, 1fr) 156px; }
+    [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(n+4):nth-child(-n+5),
+    [data-pagina="pazienti.scheda"] .elenco:has(th:nth-child(6)) tr > :nth-child(even) {
+      grid-row: 2; border: 0; padding-top: 0; }
+    [data-pagina="pazienti.elenco"] .elenco tr > :nth-child(5) { grid-column: 2 / span 3; }
+    [data-pagina="pazienti.elenco"] .elenco td:empty { padding: 0; }
+    [data-pagina="pazienti.elenco"] .elenco td.azione { width: auto; }
+  }
+  @media (min-width: 901px) {   /* vanno a capo le email e le note, non giorni, telefono, medico e stanza */
+    [data-pagina="pazienti.elenco"] .elenco td:nth-child(n+3):nth-child(odd),
+    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:nth-child(-n+2),
+    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:nth-child(4) { white-space: nowrap; }
+    [data-pagina="pazienti.scheda"] tr[class^="stato-"] td:last-child { max-width: 260px; }
+  }
+
+  /* la scheda del paziente: il modulo e «In breve» */
+  [data-pagina="pazienti.scheda"] .due-colonne, .modulo-paziente { column-gap: var(--v-spazio-7); }
+  :is(.modulo-paziente .spunta, [data-pagina="pazienti.unisci_pagina"] .guida) label {
+    display: flex; align-items: center; }
+  :is(.modulo-paziente .spunta, [data-pagina="pazienti.unisci_pagina"] .guida) input {
+    margin: 0 var(--v-spazio-4) 0 0; }
+  .modulo-paziente .allinea-basso label { min-height: var(--v-alto); margin: 0; }
+  .modulo-paziente .esito-cf.ok { font-weight: var(--v-peso-forte); }
+  /* «avviso» qui è solo il colore dell'esito: non è il riquadro dei messaggi */
+  .modulo-paziente .esito-cf.avviso { margin-bottom: 0; padding: 0; border: 0; background: none; }
+  .modulo-paziente .azioni {
+    margin-top: var(--v-spazio-2); padding-top: var(--v-spazio-6); border-top: 1px solid var(--v-riga); }
+  .riepilogo-paziente h2:first-child { font-size: var(--v-car-t3); line-height: var(--v-int-t3); }
+  .riepilogo-paziente ul.numeri { gap: var(--v-spazio-2) var(--v-spazio-8); }
+  .riepilogo-paziente ul.numeri b {
+    font-size: 28px; line-height: 34px; font-weight: var(--v-peso-forte); color: var(--v-primario-testo); }
+  .riepilogo-paziente > p { margin: 0 0 var(--v-spazio-4); }
+  .riepilogo-paziente > :is(h2:not(:first-child), form) {
+    margin-top: 14px; padding-top: var(--v-spazio-5); border-top: 1px solid var(--v-riga); }
+  .riepilogo-paziente > ul:not(.numeri) { margin: 0; padding-left: var(--v-spazio-7); }
+  .riepilogo-paziente .campo { margin-bottom: var(--v-spazio-4); }
+  .riepilogo-paziente .campo:has(> .bottone) { display: flex; gap: var(--v-spazio-4); margin: 0; }
+  .riepilogo-paziente .campo input[type=date] { flex: 0 1 190px; min-width: 0; }
+  .riepilogo-paziente .campo > .bottone {
+    min-height: var(--v-alto); padding: 0 14px; border-radius: var(--v-raggio-3); font-size: var(--v-car-n); }
+  @media (max-width: 1100px) { .due-colonne .modulo-paziente { padding-left: 16px; padding-right: 16px; } }
+  /* a mezza finestra le due colonne vanno una sotto l'altra, con «In breve» per primo */
+  @media (max-width: 980px) {
+    [data-pagina="pazienti.scheda"] .due-colonne { grid-template-columns: minmax(0, 1fr); gap: var(--v-spazio-6); }
+    .riepilogo-paziente { order: -1; }
+  }
+
+  /* la scheda del paziente: lo stato di ogni appuntamento in una pillola, come nelle agende (.v-pillola, veste.css) */
+  .pillola-stato {
+    display: inline-flex; align-items: center; gap: var(--v-spazio-3); height: 26px; margin: -3px 0; padding: 0 10px;
+    border: 1px dashed var(--v-segno-grigio); border-radius: var(--v-raggio-pieno); background: var(--v-superficie);
+    color: var(--v-testo-tenue); font-size: var(--v-car-s); font-weight: var(--v-peso-forte); white-space: nowrap;
+    vertical-align: middle; }
+  .pillola-stato::before {
+    content: ''; width: 7px; height: 7px; border-radius: var(--v-raggio-pieno); background: var(--v-segno-grigio); }
+  .stato-confermato .pillola-stato {
+    border-color: transparent; background: var(--v-confermato); color: var(--v-confermato-testo); }
+  .stato-confermato .pillola-stato::before { background: var(--v-azzurro); }
+  .stato-arrivato .pillola-stato {
+    border-color: transparent; background: var(--v-occupato); color: var(--v-verde-testo); }
+  .stato-arrivato .pillola-stato::before { background: var(--v-verde); }
+  .stato-non_presentato .pillola-stato {
+    border-color: transparent; background: var(--v-rosso-fondo); color: var(--v-rosso); }
+  .stato-non_presentato .pillola-stato::before { background: var(--v-rosso); }
+  .stato-disdetto .pillola-stato {
+    border-color: transparent; background: var(--v-chiuso); text-decoration: line-through; }
+  [data-pagina="pazienti.scheda"] tr.stato-disdetto :is(td, a) { color: var(--v-testo-tenue); }
+  [data-pagina="pazienti.scheda"] tr.stato-disdetto a { text-decoration: none; }   /* resta la riga che lo barra */
+  [data-pagina="pazienti.scheda"] tr.stato-non_presentato :is(td, a) { color: var(--v-rosso); }
+
+  /* la scheda del paziente: i documenti e il modulo per allegarne, in una scheda sola */
+  .documento-tipo {
+    margin-right: var(--v-spazio-4); padding: 1px 7px; border-radius: var(--v-raggio-1); background: var(--v-incasso);
+    color: var(--v-testo-medio); font-size: var(--v-car-xs); font-weight: var(--v-peso-forte); }
+  [data-pagina="pazienti.scheda"] td.azione form { margin-left: var(--v-spazio-2); }
+  [data-pagina="pazienti.scheda"] form.filtri {
+    margin: 0; padding: var(--v-spazio-5) 14px 14px; background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  [data-pagina="pazienti.scheda"] table.elenco:has(+ form.filtri) {
+    margin: 0; border-bottom: 0; border-radius: var(--v-raggio-4) var(--v-raggio-4) 0 0; }
+  [data-pagina="pazienti.scheda"] table.elenco:has(+ form.filtri) tr > td:nth-child(n) { border-radius: 0; }
+  [data-pagina="pazienti.scheda"] table.elenco + form.filtri {
+    border-radius: 0 0 var(--v-raggio-4) var(--v-raggio-4); }
+  [data-pagina="pazienti.scheda"] .filtri label > input { margin-top: 5px; }
+  [data-pagina="pazienti.scheda"] .filtri label:has(> input[type=text]) { min-width: 260px; }
+  [data-pagina="pazienti.scheda"] .filtri input[type=file] {
+    width: 300px; padding: 3px var(--v-spazio-5) 3px 3px; color: var(--v-testo-tenue); }
+  [data-pagina="pazienti.scheda"] .filtri ::file-selector-button {
+    min-height: 32px; margin-right: var(--v-spazio-4); border: 0; border-radius: var(--v-raggio-2);
+    background: var(--v-incasso); }
+  @media (max-width: 1100px) {   /* le celle qui hanno 10px di lato */
+    [data-pagina="pazienti.scheda"] form.filtri { padding-left: 10px; padding-right: 10px; } }
+
+  /* unisci: la casella e il suo bottone sulla stessa riga */
+  [data-pagina="pazienti.unisci_pagina"] .guida form {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-5) var(--v-spazio-7); }
+
+  /* controllo dei codici fiscali */
+  .pagina-codici .tutto-bene { border-left: 4px solid var(--v-verde); }
+  .pagina-codici td:first-child { white-space: nowrap; }
+  .pagina-codici code {
+    padding: 2px var(--v-spazio-3); border-radius: var(--v-raggio-1); background: var(--v-incasso);
+    font-size: var(--v-car-m); }
+  .pagina-codici table.elenco:has(+ form) { margin-bottom: var(--v-spazio-5); }
+
+  /* statistiche: i comandi in una scheda; i numeri separati da un filo, che il primo di ogni riga ha fuori scheda */
+  [data-pagina="viste.statistiche"] .filtri {
+    gap: var(--v-spazio-4); margin: 0 0 var(--v-spazio-6); padding: var(--v-spazio-4) var(--v-spazio-5);
+    background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
+    box-shadow: var(--v-ombra-1); }
+  [data-pagina="viste.statistiche"] .filtri label { display: flex; align-items: center; gap: var(--v-spazio-3); }
+  [data-pagina="viste.statistiche"] .filtri input[type=date] { width: 132px; }
+  [data-pagina="viste.statistiche"] .filtri .bottone { padding: 0 var(--v-spazio-5); }
+  [data-pagina="viste.statistiche"] .filtri .icona { width: 18px; height: 18px; }
+  [data-pagina="viste.statistiche"] ul.numeri {
+    gap: var(--v-spazio-4) 0; margin: 0; padding: var(--v-spazio-5) 0; overflow: hidden; }
+  [data-pagina="viste.statistiche"] ul.numeri li {
+    margin-left: -1px; padding: 0 var(--v-spazio-7); border-left: 1px solid var(--v-riga); font-size: var(--v-car-m); }
+  [data-pagina="viste.statistiche"] ul.numeri b {
+    font-size: var(--v-car-num); line-height: var(--v-int-num); font-variant-numeric: tabular-nums; }
+
+  /* statistiche: ogni sezione è una scheda sola: titolo, nota e tabella attaccati */
+  [data-pagina="viste.statistiche"] h2.sezione {
+    margin: var(--v-spazio-6) 0 0; padding: var(--v-spazio-5) 14px; background: var(--v-superficie);
+    border: 1px solid var(--v-riga); border-bottom: 0; border-radius: var(--v-raggio-4) var(--v-raggio-4) 0 0; }
+  [data-pagina="viste.statistiche"] h2.sezione:has(+ p) { padding-bottom: 0; }
+  [data-pagina="viste.statistiche"] p:is(.nota, .vuoto) {
+    margin: 0; padding: 0 14px var(--v-spazio-5); background: var(--v-superficie); border: 1px solid var(--v-riga);
+    border-width: 0 1px; font-size: var(--v-car-m); line-height: var(--v-int-m); }
+  [data-pagina="viste.statistiche"] table.elenco {
+    margin: 0; border-radius: 0 0 var(--v-raggio-4) var(--v-raggio-4); font-variant-numeric: tabular-nums; }
+  [data-pagina="viste.statistiche"] table.elenco tr:first-child > :nth-child(n) {
+    border-top-left-radius: 0; border-top-right-radius: 0; }
+  [data-pagina="viste.statistiche"] table.elenco:has(+ .nota),
+  [data-pagina="viste.statistiche"] table.elenco:has(+ .nota) tr > :nth-child(n) { border-radius: 0; }
+  [data-pagina="viste.statistiche"] :is(table.elenco + .nota, p.vuoto) {
+    padding-top: 9px; border-bottom-width: 1px; border-radius: 0 0 var(--v-raggio-4) var(--v-raggio-4);
+    box-shadow: var(--v-ombra-1); }
+  [data-pagina="viste.statistiche"] table.elenco + .nota { padding-bottom: 9px; }
+  [data-pagina="viste.statistiche"] .due-colonne { column-gap: var(--v-spazio-6); }
+
+  /* statistiche: i numeri a destra; la barra tonda riempie la colonna e lascia al suo numero il bordo destro */
+  [data-pagina="viste.statistiche"] .elenco th:not(.largo, :first-child),
+  [data-pagina="viste.statistiche"] .elenco td:not(:first-child):not(:has(> span)) { text-align: right; }
+  .barra-dato {
+    width: calc(100% - 52px); height: 8px; margin: 0; border-radius: var(--v-raggio-pieno); background: var(--v-riga); }
+  .barra-dato span { border-radius: inherit; }
+  td:has(> .barra-dato) { text-align-last: justify; }
+  .due-colonne td.largo { width: 75%; }
+  @media (max-width: 1100px) {   /* le celle qui hanno 10px di lato: titoli e note restano in riga con loro */
+    [data-pagina="viste.statistiche"] :is(h2.sezione, p.nota, p.vuoto) {
+      padding-left: 10px; padding-right: 10px; }
+  }
+  @media (max-width: 900px) { [data-pagina="viste.statistiche"] th.largo { width: 24%; } }
   /* C: fine */
 }
 

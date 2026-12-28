@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icona %}
 {% block titolo %}Statistiche{% endblock %}
 {# ore con un decimale, arrotondate a meta' per eccesso: 75 minuti = 1,3 #}
 {% macro ore(m) %}{% set d = ((m|int) + 3) // 6 %}{{ d // 10 }},{{ d % 10 }}{% endmacro %}
@@ -17,7 +18,7 @@
     <label>Dal <input type="date" name="dal" value="{{ dal.isoformat() }}"></label>
     <label>Al <input type="date" name="al" value="{{ al.isoformat() }}"></label>
     <button class="bottone primario" type="submit">Aggiorna</button>
-    <a class="bottone" href="{{ url_for('viste.statistiche_excel', struttura=sid, dal=dal.isoformat(), al=al.isoformat()) }}">Scarica in Excel</a>
+    <a class="bottone" href="{{ url_for('viste.statistiche_excel', struttura=sid, dal=dal.isoformat(), al=al.isoformat()) }}">{{ icona('file-spreadsheet', 'solo-schermo') }}Scarica in Excel</a>
     <a class="bottone" href="{{ url_for('cruscotto.riepilogo', aaaamm=dal.strftime('%Y-%m'), struttura=sid if strutture|length > 1 else none) }}" data-guida="statistiche-riepilogo-medici">Riepilogo del mese per medico</a>
   </form>
 

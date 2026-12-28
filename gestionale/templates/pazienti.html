@@ -1,14 +1,16 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icona %}
 {% block titolo %}Pazienti{% endblock %}
 {% block corpo %}
 <div class="pagina larga">
   <h1>Pazienti</h1>
   <p class="sotto">{{ totale }} in anagrafica. La ricerca non bada a maiuscole, accenti e apostrofi; un numero si cerca nei telefoni.</p>
   <form method="get" class="ricerca" data-guida="pazienti-cerca">
+    {{ icona('search', 'solo-schermo') }}
     <input type="search" name="q" value="{{ q }}" placeholder="cognome, nome, telefono, email o codice fiscale" autofocus>
     <button class="bottone primario" type="submit">Cerca</button>
-    <a class="bottone" href="{{ url_for('pazienti.scheda') }}">Nuovo paziente</a>
-    <a class="bottone" href="{{ url_for('pazienti.codici_fiscali') }}" data-guida="controllo-codici">Controllo dei codici fiscali</a>
+    <a class="bottone" href="{{ url_for('pazienti.scheda') }}">{{ icona('user-plus', 'solo-schermo') }}Nuovo paziente</a>
+    <a class="bottone" href="{{ url_for('pazienti.codici_fiscali') }}" data-guida="controllo-codici">{{ icona('id-card', 'solo-schermo') }}Controllo dei codici fiscali</a>
   </form>
   {% if q and not risultati %}
   <p class="vuoto">Nessun paziente trovato per «{{ q }}». <a href="{{ url_for('pazienti.scheda') }}">Aggiungilo</a>.</p>
