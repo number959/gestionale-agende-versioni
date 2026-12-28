@@ -536,7 +536,7 @@
   table.mese td.fuori :is(.numero, .quanti, .liberi, .medico-mese) { color: var(--v-testo-tenue); }
   table.mese td.fuori .medico-mese::before { opacity: .5; }
 
-  /* ---- l'elenco del giorno: i bottoni vanno su due righe, così nomi, prestazioni e intestazioni stanno su una */
+  /* ---- l'elenco del giorno: sotto i 1360 px i bottoni vanno su due righe, così nomi e prestazioni stanno su una */
   [data-pagina="viste.elenco_giorno"] .contenuto { padding-top: var(--v-spazio-4); overflow-x: auto; }
   [data-pagina="viste.elenco_giorno"] .lista-giorno :is(th, td) { padding-left: 8px; padding-right: 8px; }
   [data-pagina="viste.elenco_giorno"] .lista-giorno :is(th, td):first-child { padding-left: var(--v-spazio-6); }
@@ -545,9 +545,12 @@
   [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(2) > a { font-weight: var(--v-peso-forte); }
   @media (max-width: 1599px) {
     [data-pagina="viste.elenco_giorno"] .pulsanti-stato { flex-wrap: wrap; min-width: 206px; } }
-  @media (min-width: 1440px) and (max-width: 1599px) {
-    [data-pagina="viste.elenco_giorno"] .pulsanti-stato { min-width: 247px; }
-    [data-pagina="viste.elenco_giorno"] .pulsanti-stato .bottone { padding: 0 7px; font-size: var(--v-car-s); } }
+  @media (min-width: 1360px) and (max-width: 1599px) {       /* tre bottoni su una riga: una visita in più in vista */
+    [data-pagina="viste.elenco_giorno"] .pulsanti-stato { min-width: 236px; gap: 3px; }
+    [data-pagina="viste.elenco_giorno"] .pulsanti-stato .bottone { padding: 0 6px; font-size: var(--v-car-s); } }
+  @media (min-width: 1360px) and (max-width: 1439px) {
+    [data-pagina="viste.elenco_giorno"] .lista-giorno :is(th, td):not(:first-child) {
+      padding-left: var(--v-spazio-3); padding-right: var(--v-spazio-3); } }
   @media (min-width: 1320px) {
     [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(2) { min-width: 142px; }
     [data-pagina="viste.elenco_giorno"] .lista-giorno td:nth-child(5) { min-width: 120px; } }
