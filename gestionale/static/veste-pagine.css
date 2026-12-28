@@ -32,6 +32,9 @@
       font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
     ::file-selector-button:hover { border-color: var(--v-primario-testo); color: var(--v-primario-testo); }
     :is(a, button, summary):focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
+    code, html.scuro code {
+      padding: 2px var(--v-spazio-3); border-radius: var(--v-raggio-1); background: var(--v-incasso);
+      color: inherit; }
   }
 }
 
@@ -92,7 +95,7 @@
     min-height: var(--v-alto); padding: 0 var(--v-spazio-5); border: 1px solid var(--v-riga-campo);
     border-radius: var(--v-raggio-3); background-color: var(--v-superficie); color: var(--v-testo);
     font: var(--v-peso-normale) var(--v-car-n)/20px var(--v-corpo); }
-  .campo textarea { padding: 9px var(--v-spazio-5); }
+  .campo textarea:not([type]) { padding: 9px var(--v-spazio-5); }   /* il :not dà il peso per vincere sui campi */
   .comandi select { font-weight: var(--v-peso-medio); }
   select:not([multiple], [size]) {               /* !important: i campi, che pesano di più, danno 12px */
     appearance: none; -webkit-appearance: none; padding-right: 36px !important; background-image: var(--v-freccia);
@@ -112,6 +115,13 @@
   .filtri > span:not([class]) {
     font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
   .filtri > label > input:is([type=checkbox], [type=radio]) { margin: 0 4px 0 0; }
+  /* scegliere un file fra i filtri: il suo bottone sta dentro il campo */
+  :is(form, div).filtri input[type=file] {
+    margin-top: 5px; padding: 3px var(--v-spazio-5) 3px 3px; color: var(--v-testo-tenue); }
+  :is(form, div).filtri ::file-selector-button {
+    min-height: 32px; margin-right: var(--v-spazio-4); border: 0; border-radius: var(--v-raggio-2);
+    background: var(--v-incasso); }
+  .esito-cf.avviso { margin-bottom: 0; padding: 0; border: 0; background: none; }   /* non è un riquadro di messaggi */
   .campo p.aiuto, .titolo-sezione p.aiuto {
     margin: 5px 0 0; font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
 
@@ -143,7 +153,7 @@
   .pagina.larga { max-width: none; }
   .pagina p.sotto {
     margin: 4px 0 16px; font-size: var(--v-car-n); line-height: var(--v-int-n); color: var(--v-testo-tenue); }
-  h2.sezione { margin: 26px 0 10px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
+  h2.sezione { margin: 26px 0 10px; font: var(--v-peso-medio) 20px/26px var(--v-titoli); }
   h2.sezione .bottone.aggiungi {
     min-height: 34px; margin-top: -5px; font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
   .pagina h1 + :is(.riquadro, form, table, .filtri) { margin-top: 14px; }
@@ -201,6 +211,7 @@
   table.elenco td.azione { padding-top: 4px; padding-bottom: 4px; }
   table.elenco tr.totale td { background: var(--v-incasso); color: var(--v-testo); }
   table.elenco tr.spento td { color: var(--v-testo-tenue); }
+  tr.stato-disdetto :is(td, a) { color: var(--v-testo-tenue); }
   .campione { width: 28px; height: 14px; border-radius: var(--v-raggio-1); }
   /* dentro una scheda la tabella non fa un'altra scheda */
   :is(.riquadro, .riepilogo-paziente, .scheda-oggi, .riquadro-modulo, details) table.elenco { box-shadow: none; }
@@ -320,8 +331,6 @@
     margin: 0 var(--v-spazio-4) 0 0; }
   .modulo-paziente .allinea-basso label { min-height: var(--v-alto); margin: 0; }
   .modulo-paziente .esito-cf.ok { font-weight: var(--v-peso-forte); }
-  /* «avviso» qui è solo il colore dell'esito: non è il riquadro dei messaggi */
-  .modulo-paziente .esito-cf.avviso { margin-bottom: 0; padding: 0; border: 0; background: none; }
   .modulo-paziente .azioni {
     margin-top: var(--v-spazio-2); padding-top: var(--v-spazio-6); border-top: 1px solid var(--v-riga); }
   .riepilogo-paziente h2:first-child { font-size: var(--v-car-t3); line-height: var(--v-int-t3); }
@@ -363,7 +372,6 @@
   .stato-non_presentato .pillola-stato::before { background: var(--v-rosso); }
   .stato-disdetto .pillola-stato {
     border-color: transparent; background: var(--v-chiuso); text-decoration: line-through; }
-  [data-pagina="pazienti.scheda"] tr.stato-disdetto :is(td, a) { color: var(--v-testo-tenue); }
   [data-pagina="pazienti.scheda"] tr.stato-disdetto a { text-decoration: none; }   /* resta la riga che lo barra */
   [data-pagina="pazienti.scheda"] tr.stato-non_presentato :is(td, a) { color: var(--v-rosso); }
 
@@ -382,11 +390,7 @@
     border-radius: 0 0 var(--v-raggio-4) var(--v-raggio-4); }
   [data-pagina="pazienti.scheda"] .filtri label > input { margin-top: 5px; }
   [data-pagina="pazienti.scheda"] .filtri label:has(> input[type=text]) { min-width: 260px; }
-  [data-pagina="pazienti.scheda"] .filtri input[type=file] {
-    width: 300px; padding: 3px var(--v-spazio-5) 3px 3px; color: var(--v-testo-tenue); }
-  [data-pagina="pazienti.scheda"] .filtri ::file-selector-button {
-    min-height: 32px; margin-right: var(--v-spazio-4); border: 0; border-radius: var(--v-raggio-2);
-    background: var(--v-incasso); }
+  [data-pagina="pazienti.scheda"] .filtri input[type=file] { width: 300px; }
   @media (max-width: 1100px) {   /* le celle qui hanno 10px di lato */
     [data-pagina="pazienti.scheda"] form.filtri { padding-left: 10px; padding-right: 10px; } }
 
@@ -397,9 +401,7 @@
   /* controllo dei codici fiscali */
   .pagina-codici .tutto-bene { border-left: 4px solid var(--v-verde); }
   .pagina-codici td:first-child { white-space: nowrap; }
-  .pagina-codici code {
-    padding: 2px var(--v-spazio-3); border-radius: var(--v-raggio-1); background: var(--v-incasso);
-    font-size: var(--v-car-m); }
+  .pagina-codici code { font-size: var(--v-car-m); }
   .pagina-codici table.elenco:has(+ form) { margin-bottom: var(--v-spazio-5); }
 
   /* statistiche: i comandi in una scheda; i numeri separati da un filo, che il primo di ogni riga ha fuori scheda */
@@ -608,9 +610,6 @@
     border-radius: var(--v-raggio-3); color: var(--v-avviso-testo); }
   [data-pagina^="tariffari."] .avviso-giallo a { color: inherit; }
   [data-pagina="tariffari.elenco"] .filtri input { width: 380px; max-width: 100%; }
-  [data-pagina="tariffari.elenco"] .filtri input[type="file"] { padding: 3px; color: var(--v-testo-tenue); }
-  [data-pagina="tariffari.elenco"] .filtri ::file-selector-button {
-    min-height: 32px; margin-right: 10px; border: 0; border-radius: var(--v-raggio-2); background: var(--v-incasso); }
   [data-pagina^="tariffari."] .scorri-live table.elenco { margin-bottom: 0; box-shadow: none; }
   [data-pagina^="tariffari."] .medici-tariffario { border-color: var(--v-riga); border-radius: var(--v-raggio-3); }
   [data-pagina^="tariffari."] .sotto-titolo {
