@@ -10,14 +10,17 @@ hanno spazi; i messaggi d'errore che dicono cosa correggere (password secondo
 il fornitore, SSL sulla porta sbagliata, certificato di un altro nome, server
 che non si trova, che rifiuta, che non risponde, relay, mittente); le
 impostazioni salvate con la 1.9 che continuano a funzionare; il vecchio
-indirizzo della guida.
+indirizzo della guida; lo strumento che prova l'email sul programma installato
+(strumenti/prova_email_installato.py), sulle pagine di qui.
 
 Niente rete vera: le email vanno a un finto server di posta su 127.0.0.1 (lo
 stesso di prove_15.py, con STARTTLS, SSL e accesso con password), gli altri
 errori si provano con un finto smtplib. Dati inventati."""
 import base64
 from prove_dove import dove
+import contextlib
 import email
+import io
 import json
 import os
 import re
@@ -50,6 +53,7 @@ import viste
 import invii
 import app as A
 from modelli import crea_sessione, Struttura, Invio, VERSIONE_SCHEMA, leggi_impostazione, scrivi_impostazione
+from strumenti import prova_email_installato as strumento
 
 A.app.config['TESTING'] = True
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
@@ -759,6 +763,26 @@ def d_coda():
     assert 'non usa SSL' in testo(C.get('/invii'))
 
 
+def d_strumento_installato():
+    """strumenti/prova_email_installato.py, che si lancia sul programma installato, sulle pagine di qui: legge i
+    messaggi dall'HTML e, se la pagina cambia, non li trova piu' (successo il 28/11/2026, con data-livello)."""
+    _, C = mondo()
+    certificati = os.path.join(PROVVISORIA, 'strumento')
+    strumento.certificato(certificati, 'certificato', 'IP:127.0.0.1,DNS:localhost')
+    fidato = ssl.create_default_context(cafile=os.path.join(certificati, 'certificato.pem'))
+    strumento.chiedi = lambda percorso, dati=None: html(
+        C.get(percorso) if dati is None else C.post(percorso, data=dati, follow_redirects=True))
+    argomenti, sys.argv = sys.argv, ['prova_email_installato.py', '--certificato', certificati]
+    invii.contesto_tls = lambda: fidato
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as uscita:
+            esito = strumento.main()
+    finally:
+        sys.argv, invii.contesto_tls = argomenti, lambda: CLIENT_GIUSTO
+    cadute = [x[:160] for x in uscita.getvalue().splitlines() if x.startswith('KO')]
+    assert esito == 0 and uscita.getvalue().endswith('\n11 controlli, 11 a posto\n'), (cadute, uscita.getvalue()[-60:])
+
+
 prova('casella del sito con SSL e con STARTTLS', d_casella_del_sito)
 prova('nome utente diverso dall\'indirizzo: si entra con quello, scrive l\'indirizzo', d_nome_utente_diverso)
 prova('server senza password; e se invece la vuole', d_senza_password)
@@ -767,6 +791,7 @@ prova('SSL su una porta senza SSL: si dice di scegliere STARTTLS', d_ssl_sulla_p
 prova('certificato di un altro nome (da correggere) o sconosciuto (si riprova)', d_certificato)
 prova('ogni errore con il suo consiglio, e se riprovare o no', d_errori_spiegati)
 prova('dalla pagina: l\'errore da correggere nel registro, senza nuovi tentativi', d_coda)
+prova('lo strumento per il programma installato legge le pagine di adesso', d_strumento_installato)
 
 
 # ============================================================ dalla 1.9

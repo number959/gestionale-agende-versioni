@@ -19,8 +19,8 @@ Le pagine sono quelle del programma, senza nessun cambio: in piu' c'e' solo una 
 - l'accesso dagli altri PC si prova sulla porta 5085, mai sulla 5080 della clinica né sulle 5000-5009, con un cookie
   suo; non si accende da solo all'avvio (solo dalla pagina Aree e accessi);
 - niente email, WhatsApp o registrazione del numero, e niente numeri del cruscotto online su GitHub (le funzioni
-  che vanno su internet dicono di no), nessun thread degli invii, del cruscotto, delle copie o degli
-  aggiornamenti, nessun custode e nessun riavvio da solo;
+  che vanno su internet dicono di no, e la pagina del cruscotto non promette invii), nessun thread degli invii,
+  del cruscotto, delle copie o degli aggiornamenti, nessun custode e nessun riavvio da solo;
   «Backup ora», «Ripristina» e la cartella dei backup dicono di no; il controllo degli aggiornamenti non ha
   indirizzo e se se ne scrive uno non va su internet; «Aggiorna adesso» e il popup non ci sono (non e' il
   programma installato);
@@ -145,6 +145,7 @@ def chiudi_le_porte(cartella, db):
     import aggiornamenti
     import autoripara
     import backup
+    import cruscotto_configura
     import cruscotto_invio
     import importa
     import invii
@@ -168,6 +169,13 @@ def chiudi_le_porte(cartella, db):
                                                 False)
     cruscotto_invio.carica = niente_cruscotto
     cruscotto_invio.avvia = lambda *_, **__: None
+    # la pagina di Configura non promette un invio che qui non parte mai; il resto è quello del programma vero
+    qui, stato_vero = 'Versione di prova: i numeri del cruscotto non vanno su internet.', cruscotto_invio.stato
+    cruscotto_invio.stato = lambda s, adesso: (
+        'attenzione', '%s Il programma vero direbbe: «%s»' % (qui, stato_vero(s, adesso)[1]))
+    for nome in ('ACCESO', 'CHIESTO', 'TROPPO_PRESTO', 'TOLTI'):
+        setattr(cruscotto_configura, nome, qui)
+    cruscotto_configura.PRIMA_UN_INVIO = qui + ' Il collegamento si dà solo dal programma vero.'
 
     def niente_aggiornamenti(*_, **__):
         raise aggiornamenti.ErroreAggiornamento('versione di prova: non cerca e non installa aggiornamenti')

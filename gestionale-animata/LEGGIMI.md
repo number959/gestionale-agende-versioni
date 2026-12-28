@@ -2853,10 +2853,11 @@ python prove_18.py           # 35 prove sulla 1.8: turni del personale (regole c
 python prove_19.py           # 27 prove sulla 1.9: Dove si fa (lettura del file in tanti modi e con i suoi errori,
                              # importazione e versioni nuove, ricerca contro un oracolo su 1200 prestazioni
                              # inventate, pagine, registro, statistiche, protezioni, aggiornamento dalla 9)
-python prove_191.py          # 21 prove sulla 1.9.1: l'email con qualsiasi casella (tipi, server proposti, modulo con
+python prove_191.py          # 22 prove sulla 1.9.1: l'email con qualsiasi casella (tipi, server proposti, modulo con
                              # errori e avvisi, anche quello della 1.9 senza tipo, pagina, nome utente diverso, server
                              # senza password, password con spazi, ogni errore con il suo consiglio e se riprovare,
                              # certificati, impostazioni della 1.9 che restano), con lo stesso finto server di prove_15
+                             # e, dal 28/12/2026, strumenti/prova_email_installato.py fatto girare sui sorgenti
 python prove_110.py          # 22 prove sulla 1.10: le fasce dei turni. Senza fasce proprie griglia, agenda del medico,
                              # controlli, avvisi e prima disponibilità identici alle funzioni della 1.9.1 (copiate e
                              # ferme) su centinaia di giorni inventati; con le fasce proprie colonne e celle contro un
@@ -2954,10 +2955,11 @@ python prove_domande.py      # 43 prove sulle domande nella pagina (tappa 3): gr
                              # checklist, la campanella e /notifiche.json
 python prove_cruscotto_online.py  # 51 prove sui numeri del cruscotto online (1.12.11): i pacchetti contro il riepilogo
                              # del periodo e la cassa, la lista chiusa, nessun dato personale, gli orari di invio
-python prove_cruscotto_invio.py  # 59 prove: chiavi e buste, l'invio a un GitHub finto, Configura → Cruscotto online
+python prove_cruscotto_invio.py  # 60 prove: chiavi e buste, l'invio a un GitHub finto, Configura → Cruscotto online
+                             # e strumenti/prova_cruscotto_installato.py fatto girare sui sorgenti
 python prove_live_json.py    # 4 prove: i due JSON del riepilogo live, chiave per chiave
 python prove_dati_prova.py   # 7 prove: i dati di prova di demo.py, con l'orologio fermo
-python prove_prova.py        # 12 prove sul pacchetto di prova (prova.py)
+python prove_prova.py        # 13 prove sul pacchetto di prova (prova.py)
 python prove_111_importa.py  # 10 prove sull'importazione da Excel (correzioni della 1.11)
 python prove_111_turni.py    # 10 prove sui turni (correzioni della 1.11)
 python prove_112.py          # 42 prove sugli ambulatori (1.12): matrice contro un oracolo, Excel, Metti e Togli
@@ -3040,9 +3042,9 @@ python prove_icone_animate.py http://127.0.0.1:5001   # 15 controlli sulle icone
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1715 prove (43 raccolte) più 2550 casi generati e 3686 controlli nel browser (21 raccolte), su Python 3.13
+In tutto 1718 prove (43 raccolte) più 2550 casi generati e 3686 controlli nel browser (21 raccolte), su Python 3.13
 (alla 1.9 anche su 3.11 e 3.14). Dopo l'unione con la 1.12.11 (28/12/2026) sono state rilanciate tutte, nelle due
-cartelle: tutte verdi, su Linux.
+cartelle: tutte verdi, su Linux; dopo le correzioni della sua revisione, lo stesso giorno, quelle senza browser.
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
 vecchie escono con codice 0 anche se una prova non va: conta la riga finale («0 da
 sistemare»), che è quella che legge `tutte_le_prove.py`.
@@ -3384,9 +3386,10 @@ altri PC (`accessi.py`, ramo `ccr-interfaccia`). L'unione tiene tutte e due le p
 la cornice senza ordine e le regole «nuova» e «foglio», con la cornice di una pagina nuova solo nel catalogo di qui;
 tutte le regole approvate e tutte le raccolte nuove dei due lati), e poi le fa lavorare insieme:
 
-- **«Aree e accessi» è la settima linguetta di Configura**, registrata da `accessi.py` con `menu.registra_linguetta`
-  su una sezione sua («accessi», data alla voce Configura con `menu.registra_sezioni`, la funzione che mancava ai moduli,
-  qui sopra fra i rimandati) e con la condizione `sul_pc_principale`. Il bottone in *Impostazioni* resta. Il rifiuto e
+- **«Aree e accessi» è la settima linguetta di Configura** (dal 28/12, con «Cruscotto online», l'ottava), registrata da
+  `accessi.py` con `menu.registra_linguetta` su una sezione sua («accessi», data alla voce Configura con
+  `menu.registra_sezioni`, la funzione che mancava ai moduli, qui sopra fra i rimandati) e con la condizione
+  `sul_pc_principale`. Il bottone in *Impostazioni* resta. Il rifiuto e
   la pagina d'attesa dicono `PERCORSO_PAGINA`, «Configura → Aree e accessi», e così la guida «Far usare il programma
   dagli altri PC» (il riassunto e il primo passo; il passo indica la voce Configura con `data-guida`). L'immagine e il
   video di quella guida mostrano ancora il bottone di Impostazioni: si rifanno nella tappa 10 con le altre (nessuna
@@ -3409,9 +3412,10 @@ tutte le regole approvate e tutte le raccolte nuove dei due lati), e poi le fa l
 
 Le prove: in `prove_accessi.py` `z_menu_per_area` (per ognuna delle 12 aree un utente che ha solo quella, dalla sua
 prima pagina, segue ogni voce e linguetta della cornice: tutte 200, almeno una della sua area, niente tolto che per lui
-si apre; sul PC il menu identico a quello senza condizione, con le 7 linguette di Configura; gemello: senza la
-condizione le voci delle altre aree portano al 403), `z_menu_voce_al_posto` e `z_cornice_dalla_rete`; in
-`prove_menu.py` `m_condizione_per_pagina` (la condizione su un menu costruito, e `registra_sezioni` con i suoi rifiuti);
+si apre; sul PC il menu identico a quello senza condizione, con le 7 linguette di Configura (8 dal 28/12);
+gemello: senza la condizione le voci delle altre aree portano al 403), `z_menu_voce_al_posto` e
+`z_cornice_dalla_rete`; in `prove_menu.py` `m_condizione_per_pagina` (la condizione su un menu costruito, e
+`registra_sezioni` con i suoi rifiuti);
 in `prove_accessi_browser.py` la linguetta dal menu, la riga dell'utente nella barra su una riga a 1366 e 1024 px (il
 gemello la sposta sopra la pagina), il menu dalla rete seguito tutto, le pagine senza cornice. I mutanti, fatti su una
 copia in /dev/shm, sono presi tutti: la condizione per pagina tolta alle linguette, alla tendina Aiuto, ai collegamenti
@@ -3476,9 +3480,11 @@ il suo gemello o mutante:
 
 Rimandato, da decidere con Giovanni (scritto in `piano/DECISIONI-VESTE.md`, Configura):
 
-- **le linguette di Configura a 1200 e a 1024 px** sul PC principale: sono 7, e «Aree e accessi» va da sola sulla seconda
-  riga (le 7 pagine di Configura scendono di 38 px); lo stesso succede alle 7 della Segreteria. Accorciare la parola non
-  basta (a 1024 px anche «Accessi» va a capo: servirebbe meno spazio fra tutte le linguette, in tutte le aree).
+- **le linguette di Configura su due righe** sul PC principale: il 22/11 erano 7, e a 1200 e a 1024 px «Aree e accessi»
+  andava da sola sulla seconda riga (le pagine di Configura scendono di 38 px); lo stesso succede alle 7 della
+  Segreteria. Dal 28/12, con «Cruscotto online», quelle di Configura sono 8 e succede a ogni larghezza da 1024 a 1395
+  px, quindi anche a 1366 e a 1280. Accorciare la parola non basta (con «Accessi» una riga a 1366 px, ancora due a 1280,
+  a 1200 e a 1024: servirebbe meno spazio fra tutte le linguette, in tutte le aree).
 
 Resta com'era, da sapere: chi ha l'Agenda senza i Pazienti ha la ricerca rapida (trova giorni e medici), ma cercando
 il nome di un paziente legge «Nessun risultato.».
@@ -3955,8 +3961,9 @@ Fino alla 1.12 le domande «Eliminare…?», «Annullare il pagamento?», «Togl
   Nel primo passo lo faceva una funzione provvisoria di `domande.js`; dal secondo passo è `avvisa` di `static/avvisi.js`,
   la funzione unica dei messaggi in basso (vedi la sezione dopo).
 
-**Le domande, una per una** (24 nei modelli, 2 in `turni.js`, l'alert della checklist; negli script il punto si dice per
-nome, non per riga: le righe si spostano, e la revisione della tappa 3 ha trovato qui tre numeri vecchi):
+**Le domande, una per una** (26 nei modelli, 2 in `turni.js`, l'alert della checklist; negli script il punto si dice per
+nome, non per riga: le righe si spostano, e la revisione della tappa 3 ha trovato qui tre numeri vecchi; dal 28/12
+quelle dei modelli le controlla `prove_domande.py`):
 
 | Dove | Testo | Il sì | Cosa fa | Nel programma |
 |---|---|---|---|---|
@@ -3983,14 +3990,17 @@ nome, non per riga: le righe si spostano, e la revisione della tappa 3 ha trovat
 | `da_confermare.html:23` | Eliminare l'appunto? | Elimina | cancella l'appunto | `segreteria.appunto_azione` |
 | `scheda.html:78` | Eliminare questo medico? / questa stanza? / questa prestazione? / questo turno? / questa struttura? / questa assenza? / questa chiusura? | Elimina | cancella (con i controlli di ogni scheda) | `anagrafiche`, sette rami |
 | `accessi.html:88` | Togliere l'utente NOME? Non potrà più entrare dagli altri PC. | Togli | toglie l'utente degli altri PC (arrivato con `accessi.py`, in più del piano) | `accessi.pagina` |
+| `cruscotto_online.html:55` | Cambiare la chiave della Direzione / del Reparto? … | Cambia la chiave | fa una chiave nuova: il collegamento di prima non apre più i dati nuovi (arrivato con il cruscotto online, in più del piano) | `cruscotto_configura.pagina` |
+| `cruscotto_online.html:83` | Togliere i dati da internet? … | Togli i dati | spegne il cruscotto e toglie i dati da GitHub (come sopra) | `cruscotto_configura.pagina` |
 | `turni.js`, `cambia` (Canc o un codice su molte celle) | Togliere i turni di N celle? / Sostituire i turni già messi in N celle? (Ctrl+Z annulla) | Togli / Sostituisci | mette o toglie turni in molte celle | (fuori: c'è Ctrl+Z) |
 | `turni.js`, «Copia la settimana prima» | Copiare qui i turni della settimana prima? … | Copia | copia la settimana prima | (fuori: c'è Ctrl+Z) |
 | `gestionale.js`, la checklist della Sala | Checklist non salvata: … | — | (non è una domanda) | messaggio rosso in basso |
 
 **Nel programma, il segno `risposta=si`** (`comune.senza_risposta`, `comune.risposto_si`, `comune.NON_CAMBIATO`): per
-le 23 domande della tabella che cancellano o cambiano dati (le 22 del piano più il «Togli» di un utente) il programma,
-in 28 punti (sette per le anagrafiche), senza `risposta=si` non tocca niente, torna alla pagina e dice in rosso «Non è stato
-cambiato niente: per farlo, usa il bottone e rispondi sì alla domanda.». Il controllo sta prima di ogni scrittura
+le 25 domande della tabella che cancellano o cambiano dati (le 22 del piano, il «Togli» di un utente e, dal 28/12, le
+due del cruscotto online) il programma, in 29 punti (sette per le anagrafiche, uno per le due del cruscotto), senza
+`risposta=si` non tocca niente, torna alla pagina e dice in rosso «Non è stato cambiato niente: per farlo, usa il
+bottone e rispondi sì alla domanda.». Il controllo sta prima di ogni scrittura
 (per Ripristina dopo la spunta «confermo», che resta com'è con il suo nome `conferma=1`; lo stesso per Unisci). Il nome
 non è `conferma`, così il programma distingue la spunta dalla risposta. Restano fuori: l'importazione (fa prima la copia
 di sicurezza), le due di Turni (Ctrl+Z), il «Togli» di Dove si fa chiesto in JSON da `dove.js` (l'«Annulla» subito dopo
@@ -4006,11 +4016,12 @@ passare dalla domanda (uno script, un'estensione del browser, un doppio invio) n
 **Le prove.** `prove_domande.py` (nuova, senza browser): nessun `confirm(` né `alert(` nei modelli e negli script
 (gemello: le forme di prima si vedono); l'elenco delle domande (`ELENCO`, come la tabella qui sopra): ogni
 `data-conferma` dei modelli è dell'elenco con il suo verbo, ognuna c'è, ogni modello con una domanda ha la finestra
-(gemello: una tolta, una in più, un verbo cambiato, un modello senza menu); per ognuna delle 23 domande, in 29 casi (i sette rami delle anagrafiche, la cassa dalle due pagine)
-sui dati di `strumenti/demo.py` (`CASI`), la pagina con la finestra e la domanda di sempre, il modulo letto dalla
-pagina e mandato come lo manda il browser senza `risposta=si`: il database (riga per riga, `iterdump`) e i file rovinati
-restano uguali e il messaggio è rosso; lo stesso modulo con il segno fa quello che faceva prima del sì (è il gemello);
-l'importazione e il JSON di `dove.js` fuori dal segno; la notifica; ogni file del programma con il controllo è
+(gemello: una tolta, una in più, un verbo cambiato, un modello senza menu); per ognuna delle 25 domande, in 31 casi (i
+sette rami delle anagrafiche, la cassa dalle due pagine) sui dati di `strumenti/demo.py` (`CASI`), la pagina con la
+finestra e la domanda di sempre, il modulo letto dalla pagina e mandato come lo manda il browser senza
+`risposta=si`: il database (riga per riga, `iterdump`) e i file rovinati restano uguali e il messaggio è rosso; lo
+stesso modulo con il segno fa quello che faceva prima del sì (è il gemello); l'importazione e il JSON di `dove.js`
+fuori dal segno; la notifica; ogni file del programma con il controllo è
 nell'elenco. `prove_domande_browser.py` (nuova, nel browser, sul
 gestionale di prova): per 19 domande che i dati di prova mostrano, il clic non manda niente e apre la domanda con il
 testo e il verbo dei suoi attributi; no ed Esc non mandano niente e rimettono il fuoco sul bottone; all'apertura il
@@ -4286,7 +4297,7 @@ controlla che le prove di prima prendano ancora i loro difetti. Ogni mutante è 
   grep (tutto `templates`, anche nelle sottocartelle e non solo `.html`, e i `.js` di `static`; gemelli: le forme di
   prima si vedono, `role="alert"` no, e in una cartella finta un file in una sottocartella di `templates` e uno script
   sì, un `.js` dentro una cartella di `static` no). L'elenco dei controlli del segno preso dal codice, non scritto a mano
-  due volte: le chiamate a `senza_risposta()` e `risposto_si()` lette con `ast` (29 chiamate in 13 file: i 28 punti, uno
+  due volte: le chiamate a `senza_risposta()` e `risposto_si()` lette con `ast` (30 chiamate in 14 file: i 29 punti, uno
   ne ha due) devono avere fermato tutte almeno una delle richieste senza segno dei casi (la prova cambia le due funzioni
   con una spia che segna file, riga e pagina del programma), e ogni domanda dell'elenco con il segno deve essere stata
   fermata dalla pagina scritta nell'elenco (`request.endpoint`); una chiamata nuova senza il suo caso fa cadere la prova.
@@ -4696,9 +4707,16 @@ I rami `ccr-interfaccia` (91a3858: la cornice nuova, i mattoni, i moduli, la cam
   sta nel nucleo, con cinque legami nuovi in `confini.txt`: gli incassi della Cassa, i numeri degli ambulatori e della
   dashboard, e da `invii.py` la protezione dei segreti e il registro degli errori. `viste.py` non importa
   `cruscotto_invio.py`, sarebbe un giro di file: glielo passa `app.py` (`viste.collega(…, cruscotto=…)`).
+- *Linguette di Configura su due righe*: con «Cruscotto online» sono 8, e con la finestra larga da 1024 a 1395 px non
+  stanno su una riga. A 1366 e a 1280 px «Aree e accessi» va a capo (a 1200 e a 1024 px anche «Aggiornamenti»), e le
+  pagine di Configura scendono di 38 px; con 7, a 1366 e a 1280 px, la riga era una. Resta così finché non decide
+  Giovanni (`piano/DECISIONI-VESTE.md`, Configura).
 - *Versione di prova* (`prova.py`): il cruscotto non manda niente su internet (`cruscotto_invio.carica` e `avvia`), e
-  anche `/cruscotto-online/`, servita come file, dice «Versione di prova». Lì la scritta è in cima e senza colori: la
-  pagina non lascia passare l'aspetto scritto dentro gli elementi (la sua Content-Security-Policy).
+  *Configura → Cruscotto online* lo dice nella riga dello stato e nei messaggi dei bottoni: quelli del programma vero
+  («parte entro un minuto», «il primo invio parte al prossimo orario») lì promettevano un invio che non parte mai. Lo
+  dice anche `LEGGIMI-PROVA.txt`. Pure `/cruscotto-online/`, servita come file, dice «Versione di prova»: lì la
+  scritta è in cima e senza colori, perché la pagina non lascia passare l'aspetto scritto dentro gli elementi (la sua
+  Content-Security-Policy).
 - *Riepilogo in JSON* (`/riepilogo-live/statistiche.json`): ogni stanza ha in più il suo numero (`id`), che dalla
   1.12.11 serve ai nomi neutri del cruscotto. `riepilogo_live_atteso.json` è stato riscritto: 56 righe in più, nessuna
   cambiata.
@@ -4713,6 +4731,9 @@ I rami `ccr-interfaccia` (91a3858: la cornice nuova, i mattoni, i moduli, la cam
   `aiuti_browser.indirizzo_di_prova`, come le altre: senza indirizzo andava sulla porta 5000. `prove_cornice_browser.py`
   sa che `/cruscotto-online/` non ha la cornice; `prove_domande_browser.py` fa anche le due domande del cruscotto.
   L'icona che il Chromium intero chiede da sé a quella pagina, che non ne ha una, non conta come errore.
+  I due strumenti per il programma installato (`strumenti/prova_cruscotto_installato.py` e `prova_email_installato.py`)
+  seguivano le pagine di prima: corretti, e ora due raccolte li fanno girare sui sorgenti (`prove_cruscotto_invio.py` e
+  `prove_191.py`), così una pagina che cambia non li lascia più indietro senza che si veda.
 - *Confronto con la 1.12.11* (`strumenti/confronta_rami.py --principale origin/lavoro-cruscotto`, nella normale): 645
   pagine, nessuna con differenze non volute; dei 49 fogli in PDF uno, la guida, per una frase voluta («Configura → Aree
   e accessi»). Le regole nuove di `cambiamenti_approvati.txt` sono la linguetta «Cruscotto online» e quella frase.
@@ -4728,9 +4749,9 @@ tappa · commit · giorno · dati inventati · Chiudi la prova» e «PROVA» dav
 e i due medici inventati (`nomi_inventati`: Clinica Esempio, Dr. Provetti e Dr. Saggiatori); si rifanno al primo avvio
 del giorno, con un pacchetto nuovo o se il database non è integro. La prova ha la sua cartella
 (`%LOCALAPPDATA%\GestionaleAgendeProva`, mai `...\GestionaleAgende`), la porta 5050 (5051-5059; la 5000-5009 si
-rifiuta), chiave e cookie suoi e un nome suo per `/salute`; email, WhatsApp, registrazione del numero, aggiornamenti,
-Setup, copie, ripristino, cartella dei backup, riavvio e custode dicono di no (`chiudi_le_porte`), e le importazioni
-lavorano nella sua cartella.
+rifiuta), chiave e cookie suoi e un nome suo per `/salute`; email, WhatsApp, registrazione del numero, cruscotto
+online, aggiornamenti, Setup, copie, ripristino, cartella dei backup, riavvio e custode dicono di no
+(`chiudi_le_porte`), e le importazioni lavorano nella sua cartella.
 
 ```
 python prove_dati_prova.py        # i dati di prova con l'orologio fermo in quattro momenti, contro dati_prova_atteso.txt
@@ -5281,6 +5302,7 @@ falliscono, cioè il difetto c'era davvero.
 | `prove_112.py` che cadeva in dicembre (3/12/2026, 1.12.8) | Due prove della sala del mese («le nove esportazioni» e «dalla verifica») contavano 28 giorni di dicembre invece di 27, anche sulla 1.12.7 senza modifiche: prendevano ogni riga del foglio con «/12», e quando le prove girano in dicembre anche la nota in fondo («Calcolata … il 03/12/2026») ce l'ha. Un difetto della prova, non del programma | Contano solo le righe dei giorni («Lunedì 7/12»), con la stessa regola che la prova usava già per novembre: 42 su 42 |
 | La data fuori dalla sua colonna nel PDF con otto sale o più (5/12/2026, 1.12.9) | Facendo il PDF del giorno in A4 con le otto sale di Clinica Piena, la data «14/01/2027» entrava nella colonna GIORNO: le colonne del PDF avevano solo le proporzioni dell'Excel, e con tante sale in una pagina stretta DATA era più stretta della data (46 punti di testo più 6 di margine in 33). Succedeva già nella 1.12.8 nel mese in A3 con otto sale o più (48 punti, al limite), che in clinica non ci sono | `larghezze_pdf` dà a DATA, GIORNO e FASCIA ORARIA almeno `MINIMI_PDF` (misurati con Inter e con l'Helvetica di riserva) e il resto alle altre colonne, nelle stesse proporzioni; fino a sette sale in A3 e a quattro in A4 non cambia niente. Il giorno va in A4 solo fino a quattro sale (`in_a3`). Prove: `d_larghezze` (gemello: con le proporzioni sole otto sale in A3 e cinque in A4 non ci stanno) e `d_giorno_pieno`; mutanti: senza i minimi, il giorno sempre in A4 |
 | La prima pagina vuota sotto il titolo (5/12/2026, 1.12.9, dalla revisione indipendente) | Un giorno più alto del posto che resta nella prima pagina sotto il titolo, la riga 2 e la legenda, ma non di una pagina intera, andava tutto nella pagina 2, per la regola «un giorno non si divide fra due pagine»: nell'Excel un'interruzione subito dopo la riga 5, nel PDF il NOSPLIT. La prima pagina restava con il solo titolo. Nel file del giorno il giorno è uno solo (un giorno pieno di Clinica Piena, o un giorno di tre sale con molti interventi in A4); nel mese capitava al 1° del mese, già nella 1.12.8 | Il primo giorno comincia sempre nella prima pagina: in `scala_e_interruzioni` nessuna interruzione prima del primo giorno, nel PDF il primo giorno resta intero solo se ci sta sotto il titolo (`posto_primo`, con 12 punti di margine). Gli altri giorni come prima. Prova: `d_prima_pagina` (i tre giorni pieni nell'Excel del giorno, della settimana e del mese; un giorno che cresce di una riga di testo alla volta, in A4: la prima pagina del PDF ha sempre delle righe). La prima versione della prova era cieca: cercava la data nella prima pagina, che c'è anche nella riga 2 («DATA 09/12/2026»); il mutante del PDF la passava. Ora la data deve esserci almeno due volte, e i mutanti dell'Excel e del PDF la fanno cadere |
+| Unione con la 1.12.11, revisione dei due revisori (28/12/2026, prima di consegnarla) | Sette problemi, tutti veri. `strumenti/prova_cruscotto_installato.py` dava 19 su 24: premeva «Cambia la chiave» senza il sì alla domanda nella pagina, e per il QR cercava `<svg`, che c'è sempre (le icone della cornice). `strumenti/prova_email_installato.py` dava 2 su 11, già dal 28/11: non trovava più i messaggi della pagina, che hanno anche `data-livello`. Le novità della 1.12.10 mandavano a «Configura → Impostazioni → Aree e accessi». Nella versione di prova «Manda adesso» prometteva un invio che non parte mai. Nei documenti mancavano le linguette di Configura su due righe a 1366 e a 1280 px e le due domande del cruscotto, e restavano una tabella che non c'è più (`AREA_NOTIFICHE`) e un controllo già sistemato | I due strumenti leggono le pagine di adesso: dai sorgenti, su Linux, 23 su 24 (manca solo la protezione di Windows) e 11 su 11. Li fanno girare `prove_cruscotto_invio.py` e `prove_191.py`. `novita.py` corretto: `prove_guida.py` guarda i percorsi scritti nella guida e nelle novità. `prova.py` cambia lo stato e i messaggi di quella pagina (`prove_prova.py`). `prove_domande.py` controlla la tabella delle domande qui nel LEGGIMI. Ogni prova nuova ha il suo gemello. I documenti detti qui, `PASSAGGIO_DI_CONSEGNE.md` e `piano/DECISIONI-VESTE.md` |
 
 Nota sullo schema: `create_all` crea le tabelle mancanti ma non modifica quelle già
 esistenti. Le colonne nuove le aggiunge `aggiorna_database` con `ALTER TABLE`, al primo

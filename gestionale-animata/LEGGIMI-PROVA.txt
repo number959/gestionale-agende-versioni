@@ -5,7 +5,8 @@ GESTIONALE AGENDE - VERSIONE DI PROVA (tappa {tappa}, commit {commit}, {giorno})
 Che cos'è
   Il gestionale di oggi, con dati inventati, per provarlo prima che arrivi in clinica. Non si installa e
   non tocca il programma della clinica: ha una cartella sua, un indirizzo suo (http://127.0.0.1:5050,
-  quello vero è :5000), non manda email o WhatsApp, non fa copie di sicurezza e non cerca aggiornamenti.
+  quello vero è :5000), non manda email o WhatsApp, non mette su internet i numeri del cruscotto online,
+  non fa copie di sicurezza e non cerca aggiornamenti.
 
 Primo avvio: l'avviso di Windows
   Il file non ha una firma digitale, quindi al primo doppio clic Windows può mostrare una finestra blu

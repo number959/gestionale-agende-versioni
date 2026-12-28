@@ -162,6 +162,18 @@ def gu_menu():
     # gemello: lo stesso controllo vede una voce spenta e una pagina senza la linguetta
     t = html(C.get('/conferme'))
     assert not voce_accesa(t, 'menu-configura') and not voce_accesa(t.replace(' aria-current="page"', ''), 'menu-segreteria')
+    # i percorsi scritti nelle guide e nelle novità: una linguetta si apre dalla sua voce, non da un'altra linguetta
+    import menu as M
+    import novita
+    parole = {v['chiave']: v['parola'] for v in M.VOCI}
+
+    def sotto_un_altra(testo):
+        return [x for k, g in M.LINGUETTE.items() for x in re.findall(r'%s → [^→.;,:»"]+ → (?:%s)' % (
+            parole[k], '|'.join(re.escape(v['parola']) for v in g['voci'])), testo)]
+    storti = sotto_un_altra(json.dumps([guida.ARTICOLI, novita.NOVITA], ensure_ascii=False))
+    assert not storti, 'percorsi che nel menu non ci sono: %s' % storti
+    # gemello: com'era nelle novità della 1.12.10 fino al 28/12/2026
+    assert sotto_un_altra('in Configura → Impostazioni → Aree e accessi, si può accendere')
     # la barra del giorno: Stampa e scarica raccoglie le stampe
     t = html(C.get('/giorno/%s?struttura=1' % date.today().isoformat()))
     blocco = t.split('data-guida="giorno-stampa"')[1].split('</div>\n    </div>')[0]
@@ -224,7 +236,7 @@ def gu_selettori_stabili():
 
 prova('ogni articolo: pagina, immagine, passi per lo schermo, Mostrami che porta alla pagina giusta', gu_articoli)
 prova('indice, ricerca nella guida (anche sporca), pagine inesistenti, versione da stampare', gu_indice_ricerca_stampa)
-prova('menu e linguette: tutte le pagine di prima, tasti rapidi, voce accesa, guide della pagina', gu_menu)
+prova('menu e linguette: tutte le pagine di prima, tasti rapidi, voce accesa, percorsi, guide della pagina', gu_menu)
 prova('i passi indicano i punti solo con data-guida o un id, nomi che esistono', gu_selettori_stabili)
 
 if __name__ == '__main__':

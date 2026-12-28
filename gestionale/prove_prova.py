@@ -13,7 +13,8 @@ Nel processo della prova:
   perche': una chiamata nuova fa cadere la prova finche' non la si copre in prova.py;
 - i dati: fatti, ripresi lo stesso giorno, rifatti con un altro giorno o con il database rovinato;
 - le pagine sono quelle del programma con la sola cornice (e «PROVA» nel titolo): tolta la cornice, l'HTML
-  e' identico; i pezzi di pagina e il JSON restano senza; cookie e chiave suoi; la cartella dei backup no.
+  e' identico; i pezzi di pagina e il JSON restano senza; cookie e chiave suoi; la cartella dei backup no;
+- la pagina del cruscotto online dice che qui i numeri non partono, e nessun suo bottone promette un invio.
 In un processo a parte, come si avvia davvero (python prova.py, con una cartella dei dati di Windows finta
 che contiene una cartella vera finta), con una guardia che ferma e scrive ogni connessione verso fuori e ogni
 programma lanciato: prova di email, WhatsApp e numero, «Backup ora», cartella dei backup, aggiornamenti da
@@ -41,6 +42,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
+from html import unescape
 from http.cookiejar import CookieJar
 
 from prove_dove import dove
@@ -161,6 +163,7 @@ import aggiornamenti  # noqa: E402
 import autoripara  # noqa: E402
 import backup  # noqa: E402
 import comune  # noqa: E402
+import cruscotto_configura  # noqa: E402
 import cruscotto_invio  # noqa: E402
 import importa  # noqa: E402
 import invii  # noqa: E402
@@ -207,6 +210,10 @@ AMMESSE = {
 }
 ORIGINALI = {(m, n): getattr(m, n) for m, n in list(SOLLEVANO) + NON_FANNO_NIENTE + list(DANNO) +
              [COPIA_NELLA_PROVA, PRESA_NELLA_PROVA]}
+# quello che la pagina del cruscotto online dice nel programma vero, e che nella prova sarebbe una promessa a vuoto
+CRUSCOTTO_VERO = {(cruscotto_configura, n): getattr(cruscotto_configura, n)
+                  for n in ('ACCESO', 'CHIESTO', 'TROPPO_PRESTO', 'PRIMA_UN_INVIO', 'TOLTI')}
+CRUSCOTTO_VERO[(cruscotto_invio, 'stato')] = cruscotto_invio.stato
 PORTA_RETE_VERA, COOKIE_RETE_VERO = accessi.PORTA_RETE, accessi.COOKIE_RETE
 PDB_VERO = modelli.percorso_db
 try:
@@ -461,6 +468,41 @@ def p_cookie_e_cartella_dei_backup():
     assert 'la cartella dei backup non si cambia' in C.get('/impostazioni').get_data(as_text=True)
 
 
+def p_cruscotto():
+    """Configura → Cruscotto online: lo stato e i messaggi dei bottoni dicono che qui i numeri non partono (fino al
+    28/12/2026 «Manda adesso» rispondeva «parte entro un minuto», e l'invio non partiva mai)."""
+    C = A.app.test_client()
+
+    def giro():
+        """Quello che la pagina dice dopo ogni bottone, i messaggi e lo stato, tolto quello che parla della prova."""
+        cruscotto_invio._azzera()
+        detti = []
+        for campi in (dict(azione='salva', org='organizzazione-finta', permesso='permesso_finto_123'),
+                      dict(azione='accendi'), dict(azione='manda'), dict(azione='manda'),
+                      dict(azione='mostra', pubblico='direzione'), dict(azione='togli', risposta='si')):
+            t = C.post('/configura/cruscotto-online', data=campi, follow_redirects=True).get_data(as_text=True)
+            messaggi = re.findall(r'data-livello="\w+">([^<]*)<', t)
+            stato = re.findall(r'class="avviso[^"]*">([^<]*)<', t)          # la sola riga senza data-livello
+            assert messaggi and len(stato) == 1, (campi['azione'], messaggi, stato)
+            detti += map(unescape, messaggi + stato)
+        qui = 'Versione di prova: i numeri del cruscotto non vanno su internet.'
+        return [x for x in detti if not x.startswith(qui)]
+    detti = giro()
+    assert detti == [cruscotto_configura.SALVATO, cruscotto_configura.APPUNTI], detti
+    # gemello: con i testi del programma vero le promesse si vedono
+    della_prova = {(m, n): getattr(m, n) for m, n in CRUSCOTTO_VERO}
+    try:
+        for (m, n), vero in CRUSCOTTO_VERO.items():
+            setattr(m, n, vero)
+        detti = giro()
+    finally:
+        for (m, n), suo in della_prova.items():
+            setattr(m, n, suo)
+    for (m, n), vero in CRUSCOTTO_VERO.items():
+        assert n == 'stato' or vero in detti, 'gemello: %s non si vede (%s)' % (n, detti)
+    assert any('il primo invio parte il' in x for x in detti), detti
+
+
 def p_cornice_dappertutto():
     """Su una piccola applicazione a parte: la cornice anche nelle pagine d'errore, i collegamenti verso fuori spenti,
     la scritta quando i dati sono di un altro giorno, la firma dai sorgenti senza firma_prova.json."""
@@ -497,6 +539,7 @@ prova_('guardia: ogni chiamata verso fuori nei sorgenti e\' sostituita o ammessa
 prova_('i dati: fatti, ripresi, rifatti con un altro giorno, un altro pacchetto o il database rovinato', p_dati)
 prova_('le pagine di oggi con la sola cornice, nei pezzi e nel JSON niente', p_pagine_con_la_cornice)
 prova_('cookie e chiave suoi; «Backup ora» copia nella cartella della prova; la cartella dei backup non si cambia', p_cookie_e_cartella_dei_backup)
+prova_('la pagina del cruscotto online dice che qui i numeri non partono, e non promette invii', p_cruscotto)
 prova_('cornice anche sugli errori, WhatsApp, telefono ed email spenti, dati di un altro giorno, firma', p_cornice_dappertutto)
 
 
