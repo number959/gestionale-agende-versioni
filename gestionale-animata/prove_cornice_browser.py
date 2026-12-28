@@ -14,8 +14,9 @@ Non salva niente. Le pagine sono tutte quelle senza parametri di indirizzi.txt c
    - accende una voce sola del menu e, se ha le linguette, una linguetta sola (aria-current); e le linguette ci sono
      in tutte le pagine di una voce che le ha;
    - in stampa (il media «print») la cornice non si vede e la pagina comincia dal bordo, larga quanto il foglio;
-   - il menu sta nella finestra e scorre per conto suo: scorrendo la parte delle voci la pagina non si muove, l'ultima
-     voce si raggiunge, Aiuto e Configura restano in fondo; scorrendo la pagina il menu resta fermo; niente della
+   - il menu sta nella finestra con tutte le voci in vista (dalla 1.13; in una finestra più bassa, 560 px, scorre per
+     conto suo: scorrendo la parte delle voci la pagina non si muove, l'ultima voce si raggiunge, Aiuto e Configura
+     restano in fondo); scorrendo la pagina il menu resta fermo; niente della
      cornice esce dal bordo destro e la pagina non viene spinta di lato (una pagina può scorrere di lato per il suo
      contenuto: lo dice, ma non è la cornice).
 2. Ogni pagina si raggiunge con soli clic partendo dalla home: le pagine delle voci e delle linguette dal menu e dalle
@@ -58,6 +59,7 @@ esiti = []
 OGGI = date.today()
 ALTRO = OGGI + timedelta(days=9)                     # un giorno che non è oggi (e nemmeno di questa settimana)
 LARGO, ALTO = 1366, 657
+BASSA = 560                    # una finestra più bassa: lì il menu non ci sta e scorre per conto suo (dalla 1.13)
 MENU_LARGO, BARRA_ALTA = 248, 62                     # le misure delle tavole Nefro-*
 # le pagine senza parametri che restano senza cornice: i fogli da stampare (prove_senza_menu.py ha il loro gemello)
 SENZA_CORNICE = {'guida.stampa'}
@@ -215,8 +217,8 @@ IL_MENU = r"""() => {
   const scorrevoli = [...nav.querySelectorAll('*')].filter(e => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY));
   if (scorrevoli.length !== 1) { out.problemi.push('parti del menu che scorrono per conto loro: ' + scorrevoli.length); return out; }
   const s = scorrevoli[0];
-  // la voce accesa si vede tutta, nella parte che scorre o in fondo, appena aperta la pagina (a 1366x657 Cassa e
-  // Statistiche starebbero sotto il bordo: gestionale.js la porta in vista)
+  // la voce accesa si vede tutta, nella parte che scorre o in fondo, appena aperta la pagina (in una finestra bassa Cassa
+  // e Statistiche starebbero sotto il bordo: gestionale.js la porta in vista)
   const accesa = nav.querySelector('[aria-current]');
   if (accesa && accesa.getClientRects().length) {
     const a = accesa.getBoundingClientRect(), dove = s.contains(accesa) ? s.getBoundingClientRect() : rl;
@@ -782,8 +784,15 @@ with sync_playwright() as p:
         f = re.search(r'data-pagina="([^"]*)"', r.text())
         if f:
             PERCORSI.setdefault(f.group(1), urlsplit(r.url).path)
-    ok('a %dx%d il menu non ci sta e scorre per conto suo (in %d pagine su %d)' % ((LARGO, ALTO) + trabocca),
-       trabocca[0] >= 1, trabocca)
+    ok('a %dx%d nel menu si vedono tutte le voci, senza scorrere (non ci stanno in %d pagine su %d)' % ((LARGO, ALTO) + trabocca),
+       trabocca[0] == 0 and trabocca[1] >= 40, trabocca)
+    pg.set_viewport_size({'width': LARGO, 'height': BASSA})
+    for u in ('/impostazioni', '/statistiche'):
+        pg.goto(B + u)
+        p, r = problemi_menu_che_scorre(pg)
+        ok('%s a %dx%d: il menu non ci sta e scorre per conto suo, con la voce accesa in vista' % (u, LARGO, BASSA),
+           r.get('trabocca') and not p, p)
+    pg.set_viewport_size({'width': LARGO, 'height': ALTO})
     # le linguette ci sono in tutte le pagine di una voce che le ha
     con_linguette, senza = senza_linguette(viste)
     ok('le linguette ci sono in tutte le pagine delle voci che le hanno (%s)' % ', '.join(sorted(con_linguette)),
@@ -889,6 +898,7 @@ with sync_playwright() as p:
     pg.goto(B + '/impostazioni')
     pg.add_style_tag(content='[data-cornice="menu"] { position: static !important; }')
     gemello('il menu che non resta fermo scorrendo la pagina si vede', problemi_menu_che_scorre(pg)[0], 'non resta fermo')
+    pg.set_viewport_size({'width': LARGO, 'height': BASSA})
     pg.goto(B + '/impostazioni')
     pg.evaluate("""() => { const s = [...document.querySelectorAll('[data-cornice="menu"] nav *')].find(e => getComputedStyle(e).overflowY === 'auto');
                    const voci = s.querySelectorAll('a'); voci[voci.length - 1].style.cssText = 'position: fixed; top: 900px;'; }""")
@@ -905,6 +915,7 @@ with sync_playwright() as p:
                 ".forEach(e => { if (getComputedStyle(e).overflowY === 'auto') { e.scrollTop = 0; } })")
     gemello('la voce accesa sotto il bordo del menu (Statistiche, la parte delle voci in cima) si vede',
             problemi_menu_che_scorre(pg)[0], 'la voce accesa non si vede')
+    pg.set_viewport_size({'width': LARGO, 'height': ALTO})
     pg.goto(B + '/personale/turni')
     pg.add_style_tag(content='.v-cornice .scorri-turni { max-height: calc(100vh - 230px) !important; }')
     gemello('il riquadro dei Turni alto come prima (finestra meno 230 px) esce dalla finestra', problemi_riquadro(pg, '.scorri-turni'),

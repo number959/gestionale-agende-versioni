@@ -293,9 +293,9 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
    - Larghezze: da 1200 px il menu è largo 248 px, con il nome delle voci; sotto 1200 px solo le icone (72 px; il nome
      resta per i lettori di schermo e nel title) e al posto del logo le iniziali della struttura; sotto 600 px (il
      telefono) il menu torna in alto, su una riga di icone, e la pagina ha tutta la larghezza.
-   - Il menu resta fermo mentre la pagina scorre (sticky, alto quanto la finestra): se non ci sta (1366×657), scorre
-     per conto suo la parte delle voci; Aiuto e Configura restano in fondo, e la tendina Aiuto si apre a destra, fuori
-     dalla parte che scorre (dentro sarebbe tagliata).
+   - Il menu resta fermo mentre la pagina scorre (sticky, alto quanto la finestra): a 1366×657 ci sta tutto, con le voci
+     un poco più basse; in una finestra ancora più bassa scorre per conto suo la parte delle voci. Aiuto e Configura
+     restano in fondo, e la tendina Aiuto si apre a destra, fuori dalla parte che scorre (dentro sarebbe tagliata).
    - Il nav tiene la classe «menu» (la guida e le prove lo cercano), e con lei arrivano dallo strato le regole del menu
      di prima (fondo blu, opacità, bordo sotto, 13 px, a capo; nel tema scuro il testo bianco): qui ogni proprietà che
      quelle cambiano è riscritta, sul nav, sulle voci, sulla tendina e sul contatore. La tendina si apre ancora con le
@@ -540,6 +540,13 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
    colonne, che a 1366 accanto al menu non entrano tutte, le sistema la tappa 7 (DECISIONI-VESTE.md, Turni) */
 @media screen and (min-width: 761px) {
   .v-cornice .scorri-turni { max-height: calc(100vh - 320px - var(--v-spazio-messaggi, 0px)); }
+}
+
+/* finestra bassa (1366×657, il PC della segreteria): voci un poco più basse, così si vedono tutte senza scorrere */
+@media screen and (min-width: 1200px) and (max-height: 719px) {
+  .v-voce { height: var(--v-alto-piccolo); }
+  .v-marchio { padding-bottom: var(--v-spazio-4); }
+  .v-menu-fondo { padding-top: var(--v-spazio-4); }
 }
 
 /* sotto 1200 px: solo le icone, il nome per i lettori di schermo e nel title; le iniziali al posto del logo */

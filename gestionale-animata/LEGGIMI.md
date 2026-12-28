@@ -3013,9 +3013,9 @@ bottoni e dati; cambia solo quello che hanno intorno.
   `strumenti/genera_icone.py`; una, `bell`, è già lì per la campanella della tappa 3 e nessuna pagina la usa), alte 40 px, in tre gruppi: «Agende» (Oggi, Agenda, Sala), «Aree» (Pazienti, Turni,
   Ambulatori, Dove si fa, Segreteria con il numero da confermare, Cassa, Statistiche) e in fondo Aiuto (che resta una
   tendina, con le quattro voci di prima, e si apre a destra del menu) e Configura. Resta fermo mentre la pagina scorre;
-  a 1366×657 non ci sta tutto e scorre per conto suo la parte delle voci, mentre Aiuto e Configura restano in fondo;
-  la voce della pagina aperta è sempre in vista (`gestionale.js` sposta la parte delle voci, mai la pagina: senza,
-  Statistiche e Cassa stavano sotto il bordo). Sotto 1200 px solo le icone (72 px; il nome resta per i lettori di schermo e compare sotto il mouse) e al posto del
+  a 1366×657 si vedono tutte le voci (dalla 1.13 sono un poco più basse, 36 px, quando la finestra è bassa); in una
+  finestra ancora più bassa scorre per conto suo la parte delle voci, mentre Aiuto e Configura restano in fondo, e
+  la voce della pagina aperta è sempre in vista (`gestionale.js` sposta la parte delle voci, mai la pagina). Sotto 1200 px solo le icone (72 px; il nome resta per i lettori di schermo e compare sotto il mouse) e al posto del
   logo le iniziali della struttura (il nome resta per i lettori di schermo); sotto 600 px (il telefono) il menu torna
   in alto, su una riga di icone. Resta un solo `<nav class="menu" aria-label="Pagine">`, che serve alla guida; il
   menu intero, con il logo (`alt=""`: il nome è scritto sotto), è un `<aside aria-label="Menu">`. Il logo

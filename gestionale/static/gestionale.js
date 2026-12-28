@@ -724,9 +724,9 @@
   });
 })();
 
-// la voce accesa del menu sempre in vista (dalla tappa 2): a 1366x657 il menu a sinistra non ci sta e la parte delle
-// voci scorre per conto suo; ogni pagina la apre dall'inizio, e Cassa e Statistiche starebbero sotto il bordo, con la
-// voce della pagina aperta nascosta. Si muove solo la parte delle voci, mai la pagina
+// la voce accesa del menu sempre in vista (dalla tappa 2): in una finestra bassa il menu a sinistra non ci sta e la parte
+// delle voci scorre per conto suo; ogni pagina la apre dall'inizio, e Cassa e Statistiche starebbero sotto il bordo, con
+// la voce della pagina aperta nascosta. Si muove solo la parte delle voci, mai la pagina
 (function () {
   var parte = document.querySelector('.v-menu-scorre');
   var voce = parte && parte.querySelector('[aria-current]');
