@@ -117,13 +117,14 @@ strutture inventate di `strumenti/catalogo_prova.py`).
   qualsiasi cosa; il programma della clinica scarica solo l'ultima release, quindi niente del ramo dei moduli le può
   arrivare. Le correzioni fatte sul principale si portano anche lì, e quando i moduli sono pronti, provati e approvati da
   Giovanni il ramo si unisce al principale e da lì si pubblica la 1.13.
-- **La 1.13, la grafica nuova (28 dicembre 2026, ramo `lavoro-grafica`): unita, in prova finale, non pubblicata.** Giovanni,
+- **La 1.13, la grafica nuova (28 dicembre 2026, ramo `lavoro-grafica`): in prova da Giovanni, non pubblicata.** Giovanni,
   il 28/12: «Riusciamo a mandare live l'aggiornamento grafico?» e «Manteniamo la possibilità di fare un rollback prima
   dell'upgrade grafico». Nel ramo c'è tutto: la cornice nuova e i moduli (`ccr-interfaccia`), la 1.12.11
   (`lavoro-cruscotto`) e le pagine con l'aspetto delle tavole approvate, da un foglio di stile solo
   (`static/veste-pagine.css`). Che cosa cambia, che cosa resta diverso dalle tavole e come è stata provata: *Le pagine
-  con l'aspetto nuovo* nei `LEGGIMI.md`. Mancano la prova di Giovanni, con dati inventati, e il suo via; come si pubblica
-  e come si torna indietro: *La base 1.13 e i moduli*, più sotto.
+  con l'aspetto nuovo* nei `LEGGIMI.md`. Dal 28/12 Giovanni la prova sul suo PC, con dati inventati: `prova.py` con il
+  Python della prova del cruscotto, sulla porta 5050, senza toccare niente del programma vero. Manca il suo via; come si
+  pubblica e come si torna indietro: *La base 1.13 e i moduli*, più sotto.
 - **La 1.12.11 dentro la veste nuova (28 dicembre 2026, ramo `lavoro-unione`).** I due rami, `lavoro-cruscotto` (dalla
   1.12.8 alla 1.12.11) e `ccr-interfaccia` (la cornice nuova, la campanella, le domande nella pagina, i moduli), sono
   uniti: è la base della 1.13; niente di pubblicato. Che cosa si è scelto dove i due
@@ -1358,9 +1359,10 @@ le decisioni prese per eseguirlo e le ricognizioni delle aree stanno in `piano/`
   `prove_16.py`) e le versioni di prima restano pubblicate con il loro Setup. Come si fa: *Tornare alla versione di
   prima* nei due `LEGGIMI.md`. Provato il 28/12 dai sorgenti, stessi dati e stesso browser: 1.12.9 → 1.13 → 1.12.9 →
   1.13, un paziente e un appuntamento scritti a ogni passaggio, 82 pagine per volta, nessuna riga persa e l'aspetto
-  della 1.12.9 identico al pixel. Da rifare in Wine con i Setup veri prima di pubblicare la 1.13: quello di prima sopra
-  quello nuovo. Tornando alla 1.12.9 si perdono anche l'accesso dagli altri PC e il cruscotto online: se prima della
-  1.13 si pubblica la 1.12.11, che li ha già con l'aspetto di oggi, tornando indietro si perde solo la grafica.
+  della 1.12.9 identico al pixel. Rifatto in Wine con i Setup veri, quello di prima sopra quello nuovo e poi di nuovo il
+  nuovo, partendo dalla 1.12.9 pubblicata e dalla 1.12.11: 29 controlli su 29 tutte e due le volte. Tornando alla
+  1.12.9 si perdono anche l'accesso dagli altri PC e il cruscotto online: se prima della 1.13 si pubblica la 1.12.11,
+  che li ha già con l'aspetto di oggi, tornando indietro si perde solo la grafica.
 - **Pubblicare la 1.13** (solo con il via di Giovanni, come in *Pubblicare una versione*):
   1. meglio prima la 1.12.11, che porta l'accesso dagli altri PC e il cruscotto con l'aspetto di oggi, e dopo la 1.13:
      così, tornando indietro, si perde solo la grafica;

@@ -2884,7 +2884,7 @@ python prove_cerca_dati_veri.py  # 12 prove su strumenti/cerca_dati_veri.py (29/
                              # scrive colonna per colonna) e rade, si trova; con un pdftotext finto che la scrive riga
                              # per riga in un modo solo, si trova in ognuno dei tre; un modo che non va: incompleto.
                              # Ognuna con il suo gemello
-python prove_16.py           # 49 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
+python prove_16.py           # 50 prove sulla 1.6: Aggiorna adesso da una cartella e da un finto GitHub su https
                              # (rimandi, errori del sito, certificati anche con certificati.pem e senza quelli di
                              # sistema, file delle versioni storpiati, Setup rovinati),
                              # installazione, esito al riavvio, novità, videoguide, installer e file delle versioni,
@@ -2894,7 +2894,7 @@ python prove_accessi.py      # 62 prove sull'accesso dagli altri PC (1.12.10), c
                              # parte; le pagine del report delle sale solo con Statistiche e report, anche nel registro
 python prove_canarino.py     # 5 prove: il Modo schermo non mostra mai i dati del paziente «canarino»
 python prove_pagine.py       # 14 prove: moduli dentro moduli, id ripetuti, niente da internet, le righe dell'animata
-python prove_mattoni.py      # 24 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
+python prove_mattoni.py      # 26 prove sui mattoni della veste (tappa 1-bis), ognuna con il suo mutante
 python prove_senza_menu.py   # 16 prove sulle 13 pagine senza menu (tappa 2)
 python prove_menu.py         # 12 prove sul menu di menu.py e sulla cornice che lo disegna (tappa 2)
 python prove_confini.py      # 24 prove sui confini fra i moduli (M1): chi usa chi, letto dai sorgenti, contro
@@ -2924,7 +2924,7 @@ python prove_16_browser.py http://127.0.0.1:5001   # 21 controlli: finestra dei 
                              # l'indirizzo degli aggiornamenti: su un gestionale di prova a parte)
 python prove_17_browser.py http://127.0.0.1:5001   # 18 controlli: codice fiscale mentre si scrive, calcolo,
                              # suggerimenti del luogo, prenotazione, pagina di controllo (salva pazienti di prova)
-python prove_tendine_browser.py http://127.0.0.1:5001   # 729 controlli: le tendine sopra la pagina, a 1366x657;
+python prove_tendine_browser.py http://127.0.0.1:5001   # 735 controlli: le tendine sopra la pagina, a 1366x657;
                              # dalla tappa 2 anche menu, barra e linguette che non coprono niente; dalla tappa 3 i
                              # riquadri nuovi (campanella e pannello, messaggi in basso, domanda) a 1366x657, 1024 e
                              # 683, in chiaro e in scuro; dalla revisione gli errori di un modulo (un messaggio solo,
@@ -2933,14 +2933,14 @@ python prove_tendine_browser.py http://127.0.0.1:5001   # 729 controlli: le tend
                              # 1280 e 1024, fuori dal menu; dalla revisione dell'unione con la tappa 3 i Posti letto
                              # dal loro indirizzo, ogni pagina controllata dal titolo, e i tasti rapidi al centro e
                              # per intero a 1366, 1024 e 683 su cinque pagine
-python prove_cornice_browser.py http://127.0.0.1:5001   # 665 controlli: la cornice nuova (tappa 2) sulle 58
+python prove_cornice_browser.py http://127.0.0.1:5001   # 667 controlli: la cornice nuova (tappa 2) sulle 58
                              # pagine senza parametri a 1366x657 e su una pagina per ogni forma con parametri (circa
                              # 200), ogni pagina raggiunta con soli clic dalla home, una voce e una linguetta accese
                              # (la voce sempre in vista), i tasti G E C D e il tasto Tab, la stampa, il menu che scorre
                              # per conto suo, il menu a sole icone sotto 1200 px, la barra su una riga, il riquadro
                              # dei Turni dentro la finestra; dall'unione con la 1.12.11 /cruscotto-online/ è la sola
                              # pagina intera senza cornice, oltre al foglio della guida (non salva niente)
-python prove_18_browser.py http://127.0.0.1:5001   # 69 controlli sui turni: griglia, tastiera (anche due codici scritti
+python prove_18_browser.py http://127.0.0.1:5001   # 75 controlli sui turni: griglia, tastiera (anche due codici scritti
                              # di seguito senza aspettare), annulla e rifai, scelta del turno (dove si apre, mai
                              # coperta), schema (applicato con Ctrl+Invio), giorno a ore, schermo stretto, movimento
                              # ridotto, la domanda prima di eliminare una persona con l'apostrofo nel nome («Annulla»
@@ -2956,7 +2956,7 @@ python prove_191_browser.py http://127.0.0.1:5001   # 23 controlli sull'email de
                              # porta, sicurezza e istruzioni proposti, server che segue l'indirizzo, @gmail.com che passa
                              # a Gmail, tendina del tipo salvata con il modulo, schermo stretto (salva le impostazioni
                              # email della prova e poi rimette quelle di partenza)
-python prove_110_browser.py http://127.0.0.1:5001   # 21 controlli sulle fasce dei turni (il martedi della prova):
+python prove_110_browser.py http://127.0.0.1:5001   # 24 controlli sulle fasce dei turni (il martedi della prova):
                              # righe e celle alte quanto le loro fasce, ore nelle fasce libere, clic che apre il modulo
                              # a quell'ora, guida sullo schermo, agenda del medico, modulo del turno, tema scuro
 python prove_112_browser.py http://127.0.0.1:5001   # 81 controlli sugli ambulatori: matrice, «+» e «×» (mette e
@@ -2966,7 +2966,7 @@ python prove_tariffari_browser.py http://127.0.0.1:5001   # 16 controlli: il pre
                              # prenotazione, carica ed elimina un tariffario di prova
 python prove_mattoni_browser.py http://127.0.0.1:5001   # 7 prove sui mattoni della veste, sul catalogo dei pezzi
                              # (lo avvia da sé su una porta libera: l'indirizzo non lo usa)
-python prove_guida_browser.py http://127.0.0.1:5001   # 64 controlli nel browser, sui dati di prova
+python prove_guida_browser.py http://127.0.0.1:5001   # 66 controlli nel browser, sui dati di prova
 python prove_avvisi_browser.py http://127.0.0.1:5001   # 80 controlli sulla campanella e sui messaggi in basso (tappa
                              # 3): il numero, il nome e gli avvisi di /notifiche.json, il pannello che si apre da
                              # solo (dalla revisione: solo i nuovi, al più 4; un avviso mai visto lo apre subito; la
@@ -2974,7 +2974,7 @@ python prove_avvisi_browser.py http://127.0.0.1:5001   # 80 controlli sulla camp
                              # «Domani» fermati dalla prova, anche con la tastiera; gli «ok» che spariscono (6 secondi,
                              # di più se lunghi o con «Annulla»), gli errori che restano anche oltre i 4, i doppioni, Esc
                              # della domanda con il pannello aperto da solo (non salva niente)
-python prove_domande_browser.py http://127.0.0.1:5001   # 187 controlli sulle domande nella pagina (tappa 3): ogni
+python prove_domande_browser.py http://127.0.0.1:5001   # 189 controlli sulle domande nella pagina (tappa 3): ogni
                              # domanda del codice con no, Esc e il sì vero su quello che la prova prepara da sé, le
                              # due di Turni, la checklist rossa (alla fine i dati di prova sono come prima, tranne una
                              # chiave del Reparto e le righe negli «Ultimi invii» del cruscotto online)
@@ -2993,7 +2993,7 @@ python prove_sicurezza_browser.py http://127.0.0.1:5001   # 10 controlli: moduli
 python campagna.py           # 2550 casi generati, anche sulle pagine della 1.4, circa due minuti
 ```
 
-In tutto 1718 prove (43 raccolte) più 2550 casi generati e 3616 controlli nel browser (19 raccolte), su Python 3.13
+In tutto 1721 prove (43 raccolte) più 2550 casi generati e 3637 controlli nel browser (19 raccolte), su Python 3.13
 (alla 1.9 anche su 3.11 e 3.14). Dopo l'unione con la 1.12.11 (28/12/2026) sono state rilanciate tutte, nelle due
 cartelle: tutte verdi, su Linux; dopo le correzioni della sua revisione, lo stesso giorno, quelle senza browser.
 Vanno rilanciate dopo ogni modifica; ognuna crea un database usa e getta. Alcune delle più
@@ -4686,6 +4686,16 @@ l'aspetto e non quello che le pagine fanno: stessi indirizzi, testi, campi, bott
   sarebbero funzioni nuove); i testi e i comandi sono quelli di prima, quindi niente riga piccola con il nome dell'area e
   niente icone nei bottoni; le linguette stanno sopra il titolo, nello stesso punto in tutte le aree; righe e testate sono
   più basse delle tavole, perché a 1366×657 si vedano più righe possibile; il modulo dell'appuntamento resta una pagina.
+- *Una giornata piena sta nella finestra*: la griglia del Giorno si stringe solo quando serve. Prima la targhetta
+  «arrivato 10:21» perde l'ora, poi i nomi finiscono con i puntini; nome intero, ora di arrivo e telefono restano nel
+  titolo dell'appuntamento. Con 8 stanze e 53 appuntamenti non resta fuori niente a 1366, 1280 e 1024 px: prima uscivano
+  a destra le due sale operatorie. Lo controlla `prove_110_browser.py`. Resta un caso: a 1024 px, con la barra di
+  scorrimento del browser, un giorno molto pieno esce ancora di 15 px.
+- *Le finestre basse e strette* (Windows ingrandito, un altro PC, il telefono): sotto i 657 px di altezza le voci del
+  menu si stringono fino a 28 px, e scorrono per conto loro solo sotto i 555 px circa; una tabella più larga della
+  finestra scorre dentro la pagina, non insieme al menu; quello che si apre in basso (il «+» degli Ambulatori, i luoghi
+  di nascita, il motivo del codice fiscale sbagliato) fa scorrere la pagina quanto basta (`gestionale.js`). Nell'Elenco
+  del giorno, dai 1360 px in su, i tre bottoni di una visita stanno su una riga: a 1366×657 se ne vedono 5 intere.
 - *Il percorso in alto* (Clinica › Agenda › Giorno) sta su una riga da 600 px in su: se manca il posto si stringe la
   ricerca, poi il nome della struttura prende i puntini.
 - *Il giro di un minuto* si propone una volta anche a chi l'aveva già visto («Il programma ha un aspetto nuovo.»): il
@@ -4772,7 +4782,7 @@ Prima delle pagine nuove, i pezzi con cui si faranno, senza cambiare di un pixel
   il blu delle tavole): ogni pezzo negli stati che ha, i gettoni con i loro contrasti e le scale, su dati, nomi e logo
   inventati. Sta in `strumenti/` e non entra nell'eseguibile; `--foto CARTELLA` fa le foto a 1366, 1024 e 683 px in
   chiaro e in scuro, e dice se la pagina scorre di lato o ha errori.
-- **Le prove.** `prove_mattoni.py` (26 prove, molte con il loro mutante): contrasti di 70 coppie testo/fondo su 444 colori
+- **Le prove.** `prove_mattoni.py` (26 prove, molte con il loro mutante): contrasti di 76 coppie testo/fondo su 444 colori
   della struttura, in chiaro e in scuro (la più bassa 4,50, il testo bianco sul primario che `marchio.leggibile` porta
   proprio a 4,5); valori scuri; nessun colore scritto a mano nei file nuovi (anche con uno dei 148 nomi del CSS, come
   `teal`); lo strato; il prefisso (un `.v-` solo dentro `:not()`, o in una sola scelta di `:where()`, non basta: lo ha

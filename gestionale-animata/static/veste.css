@@ -527,7 +527,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
 }
 
 /* dai 600 px in su la barra in alto resta su una riga: fra 683 e 760 px il posto della campanella andava a capo da solo
-   e la barra diventava alta 118 px (una riga vuota tolta all'agenda); il percorso va a capo dentro il suo spazio */
+   e la barra diventava alta 118 px (una riga vuota tolta all'agenda) */
 @media screen and (min-width: 600px) {
   .v-barra { flex-wrap: nowrap; }
   /* il percorso resta su una riga: se il posto è poco si stringe la ricerca, poi il nome della struttura con i puntini */

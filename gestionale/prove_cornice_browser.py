@@ -517,7 +517,7 @@ BARRA = r"""() => { const q = (s) => { const e = document.querySelector(s); if (
     const b = e.getBoundingClientRect(); return {t: Math.round(b.top), h: Math.round(b.height)}; };
   return {barra: q('[data-cornice="barra"]'), cerca: q('[data-cornice="barra"] [role="search"]'),
           campanella: q('[data-cornice="barra"] [data-cornice="campanella"] button')}; }"""
-BARRA_MASSIMA = 80                               # 62 px, e il percorso che va a capo su due o tre righe dentro la barra
+BARRA_MASSIMA = 80                               # è alta 62 px, con il percorso su una riga: il resto è margine
 
 
 def problemi_barra(pg):
