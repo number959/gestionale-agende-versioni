@@ -142,6 +142,12 @@ def principale():
                     y0, y1 = y0 - (y1 - img.height), img.height
                 x0, y0 = max(0, x0), max(0, y0)
                 x1, y1 = min(img.width, x1), min(img.height, y1)
+                # nelle pagine con il menu a sinistra si prende tutta la pagina in larghezza, senza tagliare le scritte;
+                # con il menu solo se un punto segnato sta lì
+                menu = pg.evaluate("() => { const m = document.querySelector('[data-cornice=\"menu\"]'); "
+                                   "return m ? m.getBoundingClientRect().right : 0; }")
+                if menu:
+                    x0, x1 = 0 if min(x for _, (x, y, w, h) in caselle) < menu else menu, img.width
                 img = img.crop((int(x0), int(y0), int(x1), int(y1)))
             else:
                 img = img.crop((0, 0, img.width, min(img.height, 820)))
