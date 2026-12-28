@@ -30,6 +30,7 @@ COPPIE = [
     ('rosso', 'rosso-fondo', 'pillola Non presentato'), ('rosso', 'superficie', 'bottone pericolo, numero in allarme'),
     ('rosso-forte', 'rosso-fondo', 'riquadro di errore'), ('avviso-testo', 'avviso-fondo', 'riquadro di avviso'),
     ('avviso-testo', 'sabbia', 'scheda «Da confermare»'), ('ok-testo', 'ok-fondo', 'riquadro ok'),
+    ('avviso-testo', 'superficie', '«!» dei tariffari, promemoria da mandare'),
     ('sala-testo', 'sala-fondo', 'pillola della Sala'), ('testo', 'disponibile', 'stanza senza medico'),
     ('testo-su-pieno', 'verde-pieno', 'targhetta «arrivato 10:21»'), ('testo-su-pieno', 'rosso-pieno', 'segno rosso pieno'),
     ('testo-su-pieno', 'sala-pieno', 'segno della Sala'),

@@ -72,6 +72,7 @@
   --v-avviso-fondo: #FFF4D6;
   --v-avviso-riga: #EBD49A;
   --v-avviso-testo: #7A5412;
+  --v-arancio: #D9822B;            /* il filo a sinistra dei riquadri con un elenco da guardare (tavola Seg3) */
   --v-ok-fondo: #E3F1E4;
   --v-ok-testo: #1E5E22;
   --v-sala-fondo: #EFE9F7;         /* la Sala, in viola */
@@ -173,6 +174,7 @@
     --v-avviso-fondo: #3A3528;
     --v-avviso-riga: #61563A;
     --v-avviso-testo: #EAD3AC;
+    --v-arancio: #E8B27D;
     --v-ok-fondo: #293A2A;
     --v-ok-testo: #B6E8B9;
     --v-sala-fondo: #2B2434;

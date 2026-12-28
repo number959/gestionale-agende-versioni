@@ -51,6 +51,9 @@
     margin: 0 0 2px; font: var(--v-peso-medio) 30px/36px var(--v-titoli); letter-spacing: -0.01em;
     color: var(--v-testo); }
   .giorno { margin-right: 12px; }
+  :is(h1, h2) small.sotto-titolo {
+    font: var(--v-peso-normale) var(--v-car-n)/var(--v-int-n) var(--v-corpo); letter-spacing: normal;
+    color: var(--v-testo-tenue); }
   .conteggio { display: inline-block; margin-left: 0; font-size: var(--v-car-n); color: var(--v-testo-tenue); }
   .comandi {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); margin: 10px 0 0;
@@ -62,11 +65,12 @@
   .bottone, .passo {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--v-spazio-4);
     min-height: var(--v-alto); padding: 0 14px; border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3);
-    background: var(--v-superficie);
+    background-color: var(--v-superficie);   /* non «background»: nell'animata cancellerebbe la luce dei «Prenota» */
     color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-n)/20px var(--v-corpo); text-decoration: none; }
   .passo { width: var(--v-alto); padding: 0 0 3px; font: var(--v-peso-forte) 20px/1 var(--v-titoli); }
   .bottone:hover, .passo:hover { border-color: var(--v-primario-testo); color: var(--v-primario-testo); }
-  .bottone.primario { background: var(--v-primario); border-color: var(--v-primario); color: var(--v-testo-su-pieno); }
+  .bottone.primario {
+    background-color: var(--v-primario); border-color: var(--v-primario); color: var(--v-testo-su-pieno); }
   .bottone.primario:hover {
     background: var(--v-primario-premuto); border-color: var(--v-primario-premuto); color: var(--v-testo-su-pieno); }
   .bottone.piccolo { min-height: 30px; padding: 0 10px; border-radius: 10px; font-size: var(--v-car-m); }
@@ -167,6 +171,7 @@
   .barra-stato {
     gap: var(--v-spazio-4); padding: 10px 16px; background: var(--v-superficie); border: 1px solid var(--v-riga);
     border-radius: var(--v-raggio-4); box-shadow: var(--v-ombra-1); }
+  .riquadro-elenco { border-left: 4px solid var(--v-arancio); }
   .titolo-sezione { margin: 14px 0 12px; border-bottom: 1px solid var(--v-riga); }
   .titolo-sezione h2 { margin: 0 0 6px; font: var(--v-peso-forte) 16px/22px var(--v-titoli); color: var(--v-testo); }
 
@@ -174,8 +179,11 @@
   .avvio, .avvisi:not(.v-messaggi) .avviso {
     margin: 10px var(--v-margine) 0; padding: 10px 16px; background: var(--v-superficie);
     border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); }
-  .avvio.festivo, .avvisi:not(.v-messaggi) .avviso.avviso-giallo {
+  :is(.contenuto, .pagina) .avviso.avviso-giallo {
+    margin: 0 0 12px; padding: 10px 14px; border: 1px solid; border-radius: var(--v-raggio-3); }
+  .avvio.festivo, :is(.contenuto, .pagina, .avvisi:not(.v-messaggi)) .avviso.avviso-giallo {
     background: var(--v-avviso-fondo); border-color: var(--v-avviso-riga); color: var(--v-avviso-testo); }
+  :is(.contenuto, .pagina) .avviso-giallo a { color: inherit; }
   .avvio:is(.chiusura, .errore-backup), .avvisi:not(.v-messaggi) .avviso.errore {
     background: var(--v-rosso-fondo); border-color: var(--v-rosso-riga); color: var(--v-rosso-forte); }
 
@@ -192,7 +200,9 @@
 
   /* testi piccoli */
   .nota-riga { font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
-  p.vuoto, .pagina p.nota, .senza { color: var(--v-testo-tenue); }
+  p.vuoto, .pagina p.nota, .senza, .stato-invio-annullato { color: var(--v-testo-tenue); }
+  :is(.stato-invio-da_inviare, .stato-invio-in_corso), .stato-tariffario-scollegato .segno-tariffario {
+    color: var(--v-avviso-testo); }
 
   /* ================================================================ tabelle: scheda tonda, testa chiara, righe */
   table.elenco {
@@ -502,7 +512,6 @@
   [data-pagina="viste.conferme"] .contatti-rapidi a:last-child { margin-right: 0; }
   [data-pagina="viste.conferme"] td.promemoria-conferme { min-width: 124px; }
   [data-pagina="viste.conferme"] td.promemoria-conferme form.in-linea { margin-left: 0; }
-  [data-pagina="viste.conferme"] .stato-invio-annullato { color: var(--v-testo-tenue); }
 
   /* da confermare: i riquadri che si aprono hanno la freccia delle tendine */
   :is([data-pagina="segreteria.da_confermare"], [data-pagina="segreteria.cose_da_fare"]) details > summary {
@@ -544,8 +553,7 @@
   [data-pagina="segreteria.chiusura"] ul.numeri + p.vuoto { margin-top: 18px; }
   [data-pagina="segreteria.chiusura"] p.nota { margin: 0 0 8px; color: var(--v-testo-medio); }
   [data-pagina="segreteria.chiusura"] :is(th, td):has(> [type="checkbox"]) { width: 1%; }
-  [data-pagina="segreteria.chiusura"] .riquadro-elenco {
-    margin-top: 18px; border-left: 4px solid var(--v-avviso-riga); }
+  [data-pagina="segreteria.chiusura"] .riquadro-elenco { margin-top: 18px; }
   [data-pagina="segreteria.chiusura"] .riquadro-elenco h2 {
     margin-bottom: 4px; font: var(--v-peso-forte) var(--v-car-t3)/var(--v-int-t3) var(--v-titoli); }
   [data-pagina="segreteria.chiusura"] .riquadro-elenco ul {
@@ -605,15 +613,9 @@
   [data-pagina="tariffari.elenco"] .stato-tariffario-attivo .segno-tariffario { color: var(--v-verde); }
   [data-pagina="tariffari.elenco"] :is(.stato-tariffario-spento, .stato-tariffario-nessuno) .segno-tariffario {
     color: var(--v-testo-tenue); }
-  :is([data-pagina="segreteria.attesa_per"], [data-pagina^="tariffari."]) .avviso.avviso-giallo {
-    margin: 0 0 12px; padding: 10px 14px; background: var(--v-avviso-fondo); border: 1px solid var(--v-avviso-riga);
-    border-radius: var(--v-raggio-3); color: var(--v-avviso-testo); }
-  [data-pagina^="tariffari."] .avviso-giallo a { color: inherit; }
   [data-pagina="tariffari.elenco"] .filtri input { width: 380px; max-width: 100%; }
   [data-pagina^="tariffari."] .scorri-live table.elenco { margin-bottom: 0; box-shadow: none; }
   [data-pagina^="tariffari."] .medici-tariffario { border-color: var(--v-riga); border-radius: var(--v-raggio-3); }
-  [data-pagina^="tariffari."] .sotto-titolo {
-    font: var(--v-peso-normale) var(--v-car-n)/var(--v-int-n) var(--v-corpo); color: var(--v-testo-tenue); }
   [data-pagina^="tariffari."] legend {
     font-size: var(--v-car-m); font-weight: var(--v-peso-forte); color: var(--v-testo-medio); }
   [data-pagina^="tariffari."] :is(label.spunta, h2 label) input { margin-left: 0; }
