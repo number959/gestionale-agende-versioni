@@ -21,7 +21,6 @@
     h1, h2, h3 { color: var(--v-testo); letter-spacing: -0.01em; }
     button, input, select, textarea { letter-spacing: inherit; }
     input:is([type=checkbox], [type=radio]) { accent-color: var(--v-primario); }
-    ::placeholder { color: var(--v-testo-tenue); opacity: 1; }
     /* il campo per scegliere un file: il bottone come gli altri, le parole restano quelle del browser */
     input[type=file], .campo input[type=file] {
       max-width: 100%; padding: 0; border: 0; background: none; color: var(--v-testo-tenue);
@@ -136,7 +135,7 @@
   .campo input[type=color] {
     width: 72px; height: var(--v-alto); padding: 5px; border: 1px solid var(--v-riga-campo);
     border-radius: var(--v-raggio-3); background: var(--v-superficie); }
-  :is(.campo, .filtri, form) ::placeholder { color: var(--v-testo-tenue); opacity: 1; }
+  :is(.v-cornice, .campo, .filtri, form) ::placeholder { color: var(--v-testo-tenue); opacity: 1; }
   /* le caselle in fila con gli altri campi; il testo lungo va a capo accanto alla casella, non sotto */
   .campo:is(.spunta, .giorni) input[type=checkbox] { margin-left: 0; }
   .campo.spunta:not(.allinea-basso) label {
@@ -835,7 +834,7 @@
   .conta-dove {
     margin: 0 2px var(--v-spazio-3); font-size: var(--v-car-n); line-height: 18px; color: var(--v-testo-medio); }
   .conta-dove .aiuto-dove { font-size: var(--v-car-s); color: var(--v-testo-tenue); }
-  .filtro-sede, .corretta-dove, .nostri-dove, details.cambi-dove, .pagina-struttura-dove > .errore {
+  .filtro-sede, .corretta-dove, .nostri-dove, details.cambi-dove {
     margin: 0 0 var(--v-spazio-4); padding: 7px var(--v-spazio-6); background: var(--v-superficie);
     border: 1px solid var(--v-riga); border-radius: var(--v-raggio-3); box-shadow: none;
     font-size: var(--v-car-n); line-height: var(--v-int-n); }
@@ -905,7 +904,7 @@
   .avviso-scheda, .note-scheda { background: var(--v-incasso); color: var(--v-testo-medio); }
   .voce-scheda:not(.da-confermare, .non-si-fa) {
     background: var(--v-primario-tinta); border-color: var(--v-primario-chiaro); color: var(--v-testo-medio); }
-  .voce-scheda.non-si-fa, .pagina-struttura-dove > .errore {
+  .voce-scheda.non-si-fa {
     background: var(--v-rosso-fondo); border-color: var(--v-rosso-riga); color: var(--v-rosso-forte); }
   .voce-scheda > b { font: var(--v-peso-forte) var(--v-car-l)/var(--v-int-l) var(--v-corpo); color: var(--v-testo); }
   .voce-scheda p { font-size: inherit; }
