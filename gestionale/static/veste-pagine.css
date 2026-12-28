@@ -728,6 +728,384 @@
    giorno, settimana, mese, persone, tipi di turno */
 @media screen {
   /* E: inizio */
+  /* la barra: Giorno / Settimana / Mese con l'aspetto delle linguette; i filtri si stringono prima di andare a capo */
+  .schede-vista {
+    gap: 2px; padding: 4px; border: 0; border-radius: var(--v-raggio-3); background: var(--v-incasso); }
+  .schede-vista a {
+    min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--v-raggio-2); color: var(--v-testo-medio);
+    font: var(--v-peso-forte) var(--v-car-n)/20px var(--v-corpo); }
+  .schede-vista a:hover { background: none; color: var(--v-primario-testo); }
+  .schede-vista a.attiva { background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  .schede-vista a .icona { color: inherit; }
+  .barra-turni .giorno { margin-right: 12px; }
+  .barra-turni .conteggio { margin-left: 0; white-space: nowrap; }
+  .filtri-turni { flex: 1 1 470px; min-width: 0; gap: var(--v-spazio-4); }
+  .filtri-turni select { field-sizing: content; min-width: 0; text-overflow: ellipsis; }
+  .barra-turni .gruppo-comandi { margin-left: auto; }
+  .barra-turni .gruppo-comandi .tendina { left: auto; right: 0; min-width: 350px; }
+  .barra-turni .gruppo-comandi .tendina a .icona { color: var(--v-primario-testo); }
+
+  /* la legenda e la riga dei tasti, compatte */
+  .legenda-turni { gap: 4px 24px; padding: 10px var(--v-margine) 0; }
+  .legenda-turni ul { gap: 4px 16px; }
+  .legenda-turni li { font-size: var(--v-car-m); color: var(--v-testo-medio); }
+  .legenda-turni li small { font-size: var(--v-car-s); color: var(--v-testo-tenue); }
+  .aiuto-tasti-turni { font-size: var(--v-car-s); line-height: 20px; color: var(--v-testo-tenue); }
+  .aiuto-tasti-turni .icona { color: inherit; }
+  .aiuto-tasti-turni kbd { border-color: var(--v-riga); background: var(--v-superficie); color: var(--v-testo-medio); }
+
+  /* la griglia del mese e della settimana */
+  .telaio-turni { padding-top: 10px; }
+  .scorri-turni {
+    border-color: var(--v-riga); border-radius: var(--v-raggio-4); background: var(--v-superficie);
+    box-shadow: var(--v-ombra-1); }
+  table.turni thead th {
+    height: 48px; padding: 0; border-right: 1px solid var(--v-riga); border-bottom: 1px solid var(--v-riga);
+    background: var(--v-incasso); color: var(--v-testo-medio);
+    font: var(--v-peso-forte) var(--v-car-m)/18px var(--v-corpo); }
+  table.turni thead th .gs { font-size: 11px; line-height: 14px; color: var(--v-testo-tenue); opacity: 1; }
+  table.turni thead th .gn {
+    display: block; min-width: 0; width: 22px; height: 22px; margin: 1px auto 0; padding: 0; border-radius: 11px;
+    font-size: var(--v-car-m); line-height: 22px; }
+  table.turni thead th.festivo { background: var(--v-sabbia); color: var(--v-avviso-testo); }
+  table.turni thead th.festivo .gs { color: inherit; }
+  table.turni thead th.oggi .gn {
+    background: var(--v-superficie); color: var(--v-primario-testo); box-shadow: inset 0 0 0 1.5px currentColor; }
+  table.turni th.nome-col {
+    padding: 3px 8px 3px 16px; border-right-color: var(--v-riga); border-bottom: 1px solid var(--v-riga);
+    background: var(--v-superficie); }
+  table.turni thead th.nome-col { background: var(--v-incasso); }
+  table.turni th.nome-col a { color: var(--v-testo); font-size: 13.5px; line-height: 17px; }
+  table.turni tr.non-attiva th.nome-col a { color: var(--v-testo-tenue); }
+  table.turni th.nome-col small { font-size: var(--v-car-s); line-height: 15px; color: var(--v-testo-tenue); }
+  table.turni tr.testa-ruolo th {
+    padding: 7px 16px; border-top: 0; border-bottom: 1px solid var(--v-riga); background: var(--v-superficie-tenue);
+    color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-l)/28px var(--v-titoli); }
+  table.turni tr.testa-ruolo th > * { vertical-align: middle; }
+  table.turni tr.testa-ruolo .icona-ruolo {
+    width: 28px; height: 28px; background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  table.turni tr.testa-ruolo .quanti {
+    margin-left: 4px; border-color: var(--v-riga); border-radius: 10px; background: var(--v-superficie);
+    color: var(--v-testo-tenue); font: var(--v-peso-forte) var(--v-car-s)/18px var(--v-corpo); }
+  table.turni tr.testa-ruolo .aggiungi-ruolo {
+    color: var(--v-primario-testo); font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
+  table.turni td { border-right: 1px solid var(--v-incasso); border-bottom: 1px solid var(--v-riga); }
+  table.turni tr > :last-child { border-right: 0; }
+  table.turni col.sabato { background: var(--v-superficie-tenue); }
+  table.turni td.cella.scelta { background: var(--v-primario-tinta); }
+  table.turni td.cella .turno { position: relative; }
+  /* l'orario scritto a mano: il testo della pagina, che si legge anche in scuro */
+  [data-pagina^="personale."] .turno.a-mano {
+    background: var(--v-superficie); color: var(--v-testo); box-shadow: inset 0 0 0 1px var(--v-segno-grigio); }
+  table.turni td.tot {
+    border-right-color: var(--v-riga); background: var(--v-superficie-tenue); color: var(--v-testo);
+    font: var(--v-peso-medio) var(--v-car-m)/15px var(--v-corpo); }
+  table.turni td.tot b { color: inherit; }
+  table.turni td.tot small { color: var(--v-testo-tenue); font-size: 11px; }
+  table.turni tr.copertura th.nome-col { background: var(--v-superficie-tenue); }
+  table.turni tr.copertura th.nome-col span {
+    color: var(--v-testo-tenue); font: var(--v-peso-forte) 11px/16px var(--v-corpo); }
+  table.turni tr.copertura td {
+    border-bottom: 1px solid var(--v-riga); background: var(--v-superficie-tenue); color: var(--v-testo-tenue);
+    font: var(--v-peso-medio) 11px/13px var(--v-corpo); }
+  table.turni tr.copertura td.manca {
+    background: var(--v-rosso-fondo); color: var(--v-rosso-forte); font-weight: var(--v-peso-forte); }
+
+  /* il mese: giorni da 24 px, Ore 56, Notti, Fest. e Ass. 30, il nome prende il resto (31 giorni in 1053 px);
+     sulle finestre larghe crescono insieme alla finestra */
+  table.turni-mese { min-width: max(100%, 1020px); }
+  table.turni-mese col.col-nome { width: auto; }
+  table.turni-mese col.col-giorno { width: max(24px, 1.75vw); }
+  table.turni-mese col.col-tot { width: max(30px, 2.2vw); }
+  table.turni-mese col.col-tot:nth-last-child(4) { width: max(56px, 4.1vw); }
+  table.turni-mese thead th.tot-col { font-size: 11px; }
+  table.turni-mese td.cella { height: 41px; }
+  table.turni-mese td.cella .turno {         /* con 3 o 4 lettere il riquadro cresce quanto il codice */
+    width: calc(100% - 2px); min-width: max-content; padding: 0 .5px; font-size: 11px; letter-spacing: -.06em; }
+  table.turni-mese td.cella .turno b { padding-right: .06em; }
+  table.turni-mese td.cella .turno.doppio { height: 17px; font-size: 11px; }
+  table.turni-mese td.cella .turno.diverso::after { top: 2px; right: 2px; width: 4px; height: 4px; opacity: 1; }
+  /* l'orario scritto a mano, stretto: «13:30» a 9 px è largo quanto la cella */
+  table.turni-mese td.cella .turno.a-mano { width: 100%; font-size: 9px; }
+  table.turni-mese td.cella .turno b.orario-stretto { line-height: 11px; letter-spacing: inherit; }
+  table.turni-mese td.tot :is(b, small) { display: block; margin: 0; }
+  table.turni-mese tr.copertura td {
+    padding: 6px 0; vertical-align: middle; letter-spacing: -.06em; overflow-wrap: anywhere; }
+  table.turni-mese .segno-manca { top: 2px; right: 2px; width: 4px; height: 4px; }
+
+  /* la settimana: i sette giorni si dividono lo spazio e i totali restano sotto gli occhi */
+  table.turni-settimana { min-width: max(100%, 860px); }
+  table.turni-settimana col.col-nome { width: max(150px, 11vw); }
+  table.turni-settimana col.col-giorno { width: auto; }
+  table.turni-settimana col.col-tot { width: 40px; }
+  table.turni-settimana col.col-tot:nth-last-child(4) { width: 92px; }
+  table.turni-settimana thead th { height: 52px; }
+  table.turni-settimana thead th .gs { font-size: var(--v-car-s); line-height: 16px; letter-spacing: .06em; }
+  table.turni-settimana thead th .gn {
+    width: 30px; height: 24px; border-radius: 12px; font: var(--v-peso-forte) 16px/24px var(--v-titoli); }
+  table.turni-settimana td.cella { height: 55px; padding: 4px; }
+  table.turni-settimana td.cella .turno {
+    display: flex; min-height: 46px; gap: 0; padding: 0 4px; border-radius: var(--v-raggio-2); }
+  table.turni-settimana td.cella .turno b { line-height: 16px; }
+  table.turni-settimana td.cella .turno.a-mano b { font-size: 11px; letter-spacing: -.04em; }
+  table.turni-settimana td.cella .turno.doppio { min-height: 22px; gap: 5px; }
+  table.turni-settimana td.cella .turno.doppio :is(b, .ore-turno) { flex: none; }
+  table.turni td.cella :is(.ore-turno, .area-turno) { font-size: 11px; line-height: 13px; opacity: 1; }
+  table.turni-settimana td.tot small { margin-left: 3px; font-size: var(--v-car-s); }
+  table.turni-settimana tr.copertura td { height: 32px; font-size: var(--v-car-s); }
+
+  /* lo scarto dalle ore del contratto */
+  table.turni td.tot .scarto { padding: 0 6px; border-radius: 9px; font: var(--v-peso-forte) 11px/18px var(--v-corpo); }
+  .scarto.sopra { background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  .scarto.sotto { background: var(--v-avviso-fondo); color: var(--v-avviso-testo); }
+  .scarto.pari { background: var(--v-ok-fondo); color: var(--v-ok-testo); }
+
+  /* nessuno con questi filtri: niente riquadro vuoto sotto la testa */
+  .scorri-turni:not(:has(.riga-persona)) { min-height: 0; overflow: hidden; }
+  .telaio-turni .avvio { margin: 14px 0 0; }
+
+  /* la scelta del turno, sopra le celle */
+  .scelta-turno {
+    padding: 12px 14px 14px; border-color: var(--v-riga-campo); border-radius: var(--v-raggio-4);
+    background: var(--v-superficie); color: var(--v-testo); box-shadow: var(--v-ombra-3); }
+  .scelta-testa b { color: var(--v-testo); font: var(--v-peso-forte) 16px/20px var(--v-titoli); }
+  .scelta-testa small { font-size: var(--v-car-s); line-height: 17px; color: var(--v-testo-tenue); }
+  .scelta-chiudi { margin: -4px -8px -4px 0; padding: 9px; border-radius: 10px; color: var(--v-testo-tenue); }
+  .scelta-chiudi:hover { background: var(--v-incasso); color: var(--v-testo); }
+  .scelta-attuali { gap: 2px; padding: 0 0 8px; border-bottom-color: var(--v-riga); }
+  .scelta-attuali .attuale {
+    width: 100%; gap: var(--v-spazio-4); padding: 0; background: none; font-size: var(--v-car-m);
+    color: var(--v-testo-medio); }
+  .scelta-attuali .attuale button {
+    margin: 0 -8px 0 auto; padding: 9px; border-radius: 10px; color: var(--v-testo-tenue); }
+  .scelta-attuali .attuale button:hover { background: var(--v-rosso-fondo); color: var(--v-rosso); }
+  .scelta-gruppo { margin-bottom: 8px; }
+  .scelta-cat { margin: 0 0 5px; color: var(--v-testo-tenue); font: var(--v-peso-forte) 11px/16px var(--v-corpo); }
+  .scelta-tipi { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .scelta-tipo {
+    grid-template-columns: 32px minmax(0, 1fr); align-content: center; min-height: 42px; padding: 4px 6px 4px 5px;
+    border-color: var(--v-riga); border-radius: 10px; background: var(--v-superficie); color: var(--v-testo); }
+  .scelta-tipo .codice { width: 32px; height: 30px; }
+  .scelta-tipo .nome { font-size: var(--v-car-m); line-height: 16px; }
+  .scelta-tipo .orario { font-size: var(--v-car-xs); line-height: 15px; color: var(--v-testo-tenue); }
+  .scelta-tipo:hover { border-color: var(--v-primario-testo); background: var(--v-superficie); }
+  .scelta-tipo.attuale-tipo { border-color: var(--v-primario-testo); background: var(--v-primario-tinta); }
+  .scelta-altro { margin: 0; border-top-color: var(--v-riga); }
+  .scelta-altro summary {
+    min-height: 32px; color: var(--v-primario-testo); font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
+  .scelta-piede { margin-top: 6px; padding-top: 10px; border-top-color: var(--v-riga); }
+  .scelta-piede .bottone { min-height: 38px; }
+  .scelta-tasti { font-size: var(--v-car-xs); line-height: 16px; text-align: left; color: var(--v-testo-tenue); }
+  .scelta-errore {                           /* fermo in basso: si vede anche se la scelta è lunga e scorre */
+    position: sticky; bottom: 0; padding: 8px 12px; border-radius: 10px; background: var(--v-rosso-fondo);
+    color: var(--v-rosso-forte); font-size: var(--v-car-m); }
+
+  /* lo schema a rotazione */
+  dialog.finestra-schema {
+    width: min(660px, 96vw); border-radius: var(--v-raggio-4); background: var(--v-superficie);
+    color: var(--v-testo); box-shadow: var(--v-ombra-3); }
+  dialog.finestra-schema::backdrop { background: var(--v-velo); }
+  .modulo-schema { padding: 16px 22px 20px; gap: var(--v-spazio-5); }
+  .schema-testa h2 { font: var(--v-peso-medio) 22px/28px var(--v-titoli); }
+  .schema-testa h2 .icona { color: var(--v-primario-testo); }
+  .modulo-schema p.aiuto { font-size: var(--v-car-m); line-height: var(--v-int-m); color: var(--v-testo-tenue); }
+  #schema-sequenza { min-height: 44px; font: var(--v-peso-forte) 16px/20px var(--v-titoli); letter-spacing: .06em; }
+  .schema-anteprima .turno { height: 24px; }
+  .schema-anteprima .errore-codice {
+    align-self: center; margin-left: 5px; color: var(--v-rosso); font-weight: var(--v-peso-forte); }
+  .chip-codice { min-width: 40px; height: 32px; border-radius: var(--v-raggio-2); font-size: var(--v-car-m); }
+  .chip-codice.vuoto {
+    background: var(--v-superficie); color: var(--v-testo-medio);
+    box-shadow: inset 0 0 0 1px var(--v-riga-campo); }
+  fieldset.schema-persone {
+    padding: 6px 14px 8px; border-color: var(--v-riga); border-radius: var(--v-raggio-3); }
+  fieldset.schema-persone legend {
+    color: var(--v-testo-medio); font: var(--v-peso-forte) var(--v-car-s)/17px var(--v-corpo); }
+  .schema-gruppo { border-bottom-color: var(--v-riga); }
+  .modulo-schema input:indeterminate { color-scheme: light; }              /* la lineetta chiara anche in scuro */
+  .schema-piede {                            /* fermo in basso: «Applica lo schema» si vede senza scorrere */
+    position: sticky; bottom: 0; margin: 0 -22px -20px; padding: var(--v-spazio-5) 22px 16px;
+    border-top: 1px solid var(--v-riga); background: var(--v-superficie); }
+
+  /* i campi della scelta e dello schema */
+  :is(.scelta-campi, .modulo-schema) label {
+    gap: 4px; color: var(--v-testo-medio); font: var(--v-peso-forte) var(--v-car-s)/17px var(--v-corpo); }
+  :is(.scelta-campi, .modulo-schema) label.spunta {
+    gap: 8px; color: var(--v-testo); font: var(--v-peso-normale) var(--v-car-m)/20px var(--v-corpo); }
+  :is(.scelta-campi, .modulo-schema) input:not([type=checkbox], #schema-sequenza) {
+    min-height: 38px; font: var(--v-peso-normale) var(--v-car-n)/20px var(--v-corpo); }
+  :is(.scelta-campi, .modulo-schema) input:not([type=checkbox]) {
+    padding: 0 10px; border: 1px solid var(--v-riga-campo); border-radius: 10px; background: var(--v-superficie);
+    color: var(--v-testo); }
+  :is(.scelta-campi, .modulo-schema) input:focus {
+    outline: 2px solid var(--v-fuoco); outline-offset: 1px; border-color: var(--v-fuoco); }
+  .scelta-campi label.spunta { font-size: var(--v-car-s); }
+  .schema-riga label:has(small) { display: grid; }                         /* «giorni» accanto al suo campo */
+  .schema-riga label:has(small) > * { grid-row: 2; }
+  .schema-riga label small {
+    align-self: center; color: var(--v-testo-tenue); font: var(--v-peso-normale) var(--v-car-s)/17px var(--v-corpo); }
+  .scelta-campi p.aiuto { font-size: var(--v-car-xs); line-height: 16px; color: var(--v-testo-tenue); }
+
+  /* il giorno a ore */
+  .testa-giorno { margin-bottom: var(--v-spazio-4); }
+  .festa-giorno {
+    padding: 5px 12px; border-radius: 10px; background: var(--v-sabbia); color: var(--v-avviso-testo);
+    font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
+  .aggiungi-turno { gap: var(--v-spazio-4); font-size: var(--v-car-n); color: var(--v-testo-medio); }
+  .aggiungi-turno select {
+    min-height: var(--v-alto); padding: 0 var(--v-spazio-5); border-color: var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background-color: var(--v-superficie); color: var(--v-testo);
+    font: var(--v-peso-medio) var(--v-car-n)/20px var(--v-corpo); }
+  .telaio-giorno { padding-top: 10px; }
+  .telaio-giorno .avvio { margin: 0; }
+  .linea-tempo {
+    border-color: var(--v-riga); border-radius: var(--v-raggio-4); background: var(--v-superficie);
+    box-shadow: var(--v-ombra-1); }
+  .scala-ore { border-bottom-color: var(--v-riga); border-radius: 15px 15px 0 0; background: var(--v-superficie); }
+  .scala-ore .ore { height: 36px; }
+  .scala-ore .ore span {
+    top: 5px; color: var(--v-testo-tenue); font: var(--v-peso-forte) var(--v-car-xs)/16px var(--v-titoli); }
+  .gruppo-giorno { border-bottom-color: var(--v-riga); }
+  .gruppo-giorno:last-of-type { border-bottom: 0; }
+  .riga-giorno { border-top-color: var(--v-incasso); }
+  .riga-giorno.riga-presenze { min-height: 56px; background: var(--v-superficie-tenue); }
+  .nome-giorno { padding: 3px 10px 3px 16px; }
+  .nome-giorno a { font-size: var(--v-car-m); line-height: 17px; color: var(--v-testo); }
+  .nome-giorno small { font-size: var(--v-car-xs); line-height: 15px; color: var(--v-testo-tenue); }
+  .riga-presenze .nome-giorno {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+  .riga-presenze .icona-ruolo {
+    width: 28px; height: 28px; background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  .riga-presenze .nome-giorno:has(.badge-manca) .icona-ruolo { grid-row: span 2; }
+  .riga-presenze .nome-giorno b {
+    color: var(--v-testo); font: var(--v-peso-forte) var(--v-car-l)/18px var(--v-titoli); }
+  .badge-manca {
+    justify-self: start; margin-top: 2px; padding: 0 8px; border-radius: var(--v-raggio-2);
+    background: var(--v-rosso-fondo); color: var(--v-rosso);
+    font: var(--v-peso-forte) var(--v-car-xs)/20px var(--v-corpo); }
+  /* quanti sono al lavoro: il numero sopra la sua barra */
+  .presenze { height: 46px; padding: 0; }
+  .ora-pres { padding-top: 16px; }
+  .ora-pres i { flex: none; border-radius: 4px 4px 2px 2px; background: var(--v-primario-testo); opacity: .62; }
+  .ora-pres.zero i { background: var(--v-riga); opacity: 1; }
+  .ora-pres em {
+    position: static; order: -1; margin-bottom: 2px; color: var(--v-testo-medio);
+    font: var(--v-peso-forte) 11px/14px var(--v-corpo); }
+  .pista { border-radius: var(--v-raggio-2); background: var(--v-superficie-tenue); }
+  .pista:hover { background: var(--v-incasso); }
+  .pista.aperta { box-shadow: none; outline: 2px solid var(--v-fuoco); }
+  .tacca { background: var(--v-riga); }
+  .tacca.forte { background: var(--v-riga-campo); opacity: .6; }
+  .giorno-intero { height: auto; min-height: 24px; font-size: var(--v-car-s); line-height: 16px; white-space: normal; }
+  .giorno-intero b { padding: 0 4px; }
+  :is(.seduta, .esempio-seduta) {
+    border-color: var(--v-segno-grigio); color: var(--v-primario-testo);
+    background: repeating-linear-gradient(135deg, var(--v-primario-tinta) 0 6px, var(--v-superficie-tenue) 6px 12px); }
+  /* «adesso»: la linea passa sotto le barre; la parola resta nella scala delle ore anche quando si scorre */
+  .barra-turno { z-index: 1; font-size: var(--v-car-s); }
+  .barra-turno.reperibile { background: var(--c); }        /* le righe chiare anche in scuro, sotto l'orario */
+  .barra-turno.reperibile::before {
+    content: ""; position: absolute; inset: 1.5px; z-index: -1; opacity: .28;
+    background: repeating-linear-gradient(135deg, transparent 0 7px, var(--v-testo-su-pieno) 7px 14px); }
+  .linea-adesso { top: 21px; z-index: auto; background: var(--v-rosso); }
+  .linea-adesso span {
+    position: sticky; top: 21px; z-index: 4; display: block; width: max-content; padding: 0 0 0 6px; background: none;
+    border-left: 2px solid var(--v-rosso); border-radius: 0; color: var(--v-rosso);
+    font: var(--v-peso-forte) 11px/15px var(--v-corpo); }
+  .legenda-giorno { padding: 10px 4px 0; }
+  :is(.esempio-seduta, .esempio-continua) { width: 28px; height: 16px; }
+
+  /* Persone, la scheda della persona e i Tipi di turno */
+  :is(.pagina-persone, .pagina-persona, .pagina-tipi) h1 .sotto-titolo {
+    margin-left: 6px; color: var(--v-testo-tenue); letter-spacing: normal;
+    font: var(--v-peso-normale) var(--v-car-n)/20px var(--v-corpo); }
+  .comandi-persone, h2.titolo-ruolo, .elimina-persona, .elimina-tipo, .primi-turni .vuoto-turni {
+    background: var(--v-superficie); border: 1px solid var(--v-riga); border-radius: var(--v-raggio-4);
+    box-shadow: var(--v-ombra-1); }
+  .comandi-persone { margin: 0 0 14px; padding: var(--v-spazio-4) var(--v-spazio-5); }
+  /* ogni ruolo è una scheda sola: la testata sopra e la sua tabella attaccata, con le stesse colonne in tutte */
+  h2.titolo-ruolo {
+    margin: 14px 0 0; padding: 9px 14px 9px 16px; border-bottom: 0;
+    border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  h2.titolo-ruolo .icona-ruolo { width: 32px; height: 32px; margin-right: 10px; }
+  h2.titolo-ruolo .icona-ruolo, .primi-turni .icone-ruoli span {
+    background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  h2.titolo-ruolo .icona-ruolo .icona { width: 18px; height: 18px; }
+  h2.titolo-ruolo small {
+    margin-left: 10px; border-color: var(--v-riga-campo); border-radius: 11px; background: var(--v-superficie);
+    color: var(--v-testo-medio); font: var(--v-peso-forte) var(--v-car-s)/20px var(--v-corpo); }
+  h2.titolo-ruolo .bottone.aggiungi { margin: 0 0 0 auto; }
+  table.elenco-persone { margin: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .titolo-ruolo + table.elenco-persone tr:first-child > :is(:first-child, :last-child) {
+    border-top-left-radius: 0; border-top-right-radius: 0; }
+  table.elenco-persone th:nth-child(1) { width: 24%; }
+  table.elenco-persone th:nth-child(2) { width: 20%; }
+  table.elenco-persone th:nth-child(3), table.elenco-persone th:nth-child(4) { width: 14%; }
+  table.elenco-persone th:nth-child(5) { width: 18%; }
+  table.elenco-persone .collegato { vertical-align: top; color: var(--v-verde); font-size: var(--v-car-m); }
+  :is(table.elenco-persone, table.elenco-tipi) tr.non-attiva td { color: var(--v-testo-tenue); }
+  :is(table.elenco-persone, table.elenco-tipi) .etichetta-spenta {
+    padding: 1px 7px; border-color: var(--v-riga-campo); border-radius: var(--v-raggio-2);
+    color: var(--v-testo-tenue); font-size: var(--v-car-xs); }
+  .primi-turni h2 { font: var(--v-peso-forte) var(--v-car-t3)/24px var(--v-titoli); }
+  .primi-turni p { color: var(--v-testo-medio); }
+  /* la scheda: i sette ruoli su una riga sola */
+  .pagina-persona { max-width: calc(880px + 2 * var(--v-margine)); }
+  fieldset.scelta-ruolo { gap: 8px; margin-bottom: 14px; }
+  fieldset.scelta-ruolo legend {
+    margin-bottom: 6px; color: var(--v-testo-medio); font: var(--v-peso-forte) var(--v-car-m)/18px var(--v-corpo); }
+  .ruolo-opzione { display: flex; }
+  .ruolo-opzione span {
+    min-height: 36px; padding: 0 14px 0 12px; border-color: var(--v-riga-campo); background: var(--v-superficie);
+    color: var(--v-testo); font: var(--v-peso-medio) var(--v-car-m)/20px var(--v-corpo); }
+  .ruolo-opzione span .icona { color: var(--v-testo-tenue); }
+  .ruolo-opzione input:checked + span {
+    border-color: var(--v-primario); background: var(--v-primario); color: var(--v-testo-su-pieno); }
+  .ruolo-opzione input:checked + span .icona { color: inherit; }
+  :is(.pagina-persona, .pagina-tipi) label small {
+    color: var(--v-testo-tenue); font: var(--v-peso-normale) var(--v-car-s)/1 var(--v-corpo); }
+  .elimina-persona, .elimina-tipo { display: flex; gap: 10px 16px; margin-top: 14px; padding: 14px 20px; }
+  :is(.elimina-persona, .elimina-tipo) .aiuto { font-size: var(--v-car-m); color: var(--v-testo-tenue); }
+  /* i tipi: azzurra la riga che si sta modificando nel modulo sotto */
+  table.elenco-tipi tr.in-modifica td { background: var(--v-primario-tinta); }
+  .pagina-tipi h2.sezione { scroll-margin-top: 12px; }
+  table.elenco-tipi td small { color: var(--v-testo-tenue); font-size: var(--v-car-s); }
+  .colore-e-prova input[type=color] {
+    width: 72px; height: var(--v-alto); padding: 5px; border: 1px solid var(--v-riga-campo);
+    border-radius: var(--v-raggio-3); background: var(--v-superficie); }
+  .giorni-cop span { width: 20px; border-radius: var(--v-raggio-1); line-height: 18px; }
+  .giorni-cop span.si { background: var(--v-primario-tinta); color: var(--v-primario-testo); }
+  .giorni-cop span.no { color: var(--v-testo-tenue); }
+  table.elenco-coperture .collegamento {
+    color: var(--v-collegamento); text-underline-offset: 3px; text-decoration-color: var(--v-sottolineato); }
+
+  @media (min-width: 761px) {
+    .telaio-giorno { overflow: visible; }                              /* la scala delle ore resta ferma in alto */
+    /* il riquadro che scorre finisce dentro la finestra, con la sua barra di scorrimento */
+    .v-cornice .scorri-turni { max-height: calc(100vh - 348px - var(--v-spazio-messaggi, 0px)); }
+  }
+  @media (max-width: 760px) {
+    .linea-tempo { --nome: 170px; }
+    .riga-presenze .nome-giorno b { font-size: var(--v-car-m); }
+    :is(table.elenco-persone, table.elenco-coperture) :is(th, td) { padding-left: 6px; padding-right: 6px; }
+    table.elenco-coperture th:first-child { width: 1%; }
+    .giorni-cop { white-space: nowrap; }
+    .giorni-cop span { width: 17px; }
+  }
+  @media (min-width: 1360px) {               /* a 1366 le viste stanno accanto al titolo, i comandi su una riga */
+    .schede-vista { position: absolute; top: 12px; right: var(--v-margine); }
+    /* il mese intero ci sta: scorre la pagina, con la riga dei giorni ferma in alto */
+    .telaio-turni { padding-bottom: 72px; overflow: visible; }
+    .v-cornice .scorri-turni { max-height: none; overflow: visible; }
+    /* con le frecce la cella resta sotto la riga dei giorni e, con la sua copertura, sopra il posto dei messaggi */
+    table.turni td.cella { scroll-margin: 56px 0 max(12px, 100px - var(--v-spazio-messaggi, 0px)); }
+    table.turni-settimana td.cella .turno.a-mano b { font-size: 13px; letter-spacing: normal; }
+    table.turni thead th:first-child { border-top-left-radius: 15px; }
+    table.turni thead th:last-child { border-top-right-radius: 15px; }
+    table.turni tbody:last-child tr:last-child :is(th, td) { border-bottom: 0; }
+    table.turni tbody:last-child tr:last-child th { border-bottom-left-radius: 15px; }
+    table.turni tbody:last-child tr:last-child td:last-child { border-bottom-right-radius: 15px; }
+  }
   /* E: fine */
 }
 
