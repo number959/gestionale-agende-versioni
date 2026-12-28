@@ -47,7 +47,8 @@
   .giorno, .pagina h1 {
     margin: 0 0 2px; font: var(--v-peso-medio) 30px/36px var(--v-titoli); letter-spacing: -0.01em;
     color: var(--v-testo); }
-  .conteggio { margin-left: 12px; font-size: var(--v-car-n); color: var(--v-testo-tenue); }
+  .giorno { margin-right: 12px; }
+  .conteggio { display: inline-block; margin-left: 0; font-size: var(--v-car-n); color: var(--v-testo-tenue); }
   .comandi {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--v-spazio-4); margin: 10px 0 0;
     padding: var(--v-spazio-4) var(--v-spazio-5); background: var(--v-superficie); border: 1px solid var(--v-riga);

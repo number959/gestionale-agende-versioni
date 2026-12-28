@@ -567,7 +567,7 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-voce-nome {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
   }
-  .v-menu .v-conta { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 var(--v-spazio-2); }
+  .v-menu .v-conta { position: absolute; top: -2px; right: 0; min-width: 18px; height: 18px; padding: 0 var(--v-spazio-2); }
 }
 
 /* sotto 600 px (il telefono): il menu in alto, una riga di icone che va a capo; la pagina ha tutta la larghezza */
