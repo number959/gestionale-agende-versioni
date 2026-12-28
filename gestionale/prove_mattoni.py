@@ -429,9 +429,9 @@ def controlla_pagine(css, note):
         assert any(x.startswith('@media screen') for x in dentro), 'fuori da @media screen: %r' % testa
         for sel in re.split(r',(?![^(]*\))', testa):
             sel = ' '.join(sel.split())
-            assert '@layer vecchio' in dentro or '.' in sel or '#' in sel or sel in NUDI_VOLUTI, \
+            assert '@layer vecchio' in dentro or re.search(r'[.#]|\[data-pagina', sel) or sel in NUDI_VOLUTI, \
                 'elemento nudo fuori dallo strato: %r' % sel
-            strane = {c for c in re.findall(r'\.([a-zA-Z_][\w-]*)', re.sub(r'\d*\.\d+', '', sel)) if c not in note}
+            strane = {c for c in re.findall(r'\.([a-zA-Z_][\w-]*)', re.sub(r'\[[^\]]*\]|\d*\.\d+', '', sel)) if c not in note}
             assert not strane, 'classi che non esistono: %s in %r' % (sorted(strane), sel)
     return '%d regole' % len(tutte)
 
@@ -451,6 +451,7 @@ def gemello_pagine():
     assert 'non esistono' in cade(controlla_pagine, PAGINE + '\n@media screen { .vocce { color: var(--v-testo); } }', note)
     assert 'graffa' in cade(controlla_pagine, PAGINE + '\n@media screen { .voce { color: var(--v-testo); }', note)
     controlla_pagine('@layer vecchio { @media screen { td { margin: 0; } } }', note)
+    controlla_pagine('@media screen { [data-pagina="cassa.nonclasse"] td { margin: 0; } }', note)
 
 
 # ================================================================ i pezzi, con le variabili rigide

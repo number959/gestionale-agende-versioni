@@ -22,6 +22,15 @@
     button, input, select, textarea { letter-spacing: inherit; }
     input:is([type=checkbox], [type=radio]) { accent-color: var(--v-primario); }
     ::placeholder { color: var(--v-testo-tenue); opacity: 1; }
+    /* il campo per scegliere un file: il bottone come gli altri, le parole restano quelle del browser */
+    input[type=file], .campo input[type=file] {
+      max-width: 100%; padding: 0; border: 0; background: none; color: var(--v-testo-tenue);
+      font: var(--v-car-n)/20px var(--v-corpo); }
+    ::file-selector-button {
+      min-height: 34px; margin: 0 var(--v-spazio-5) 0 0; padding: 0 14px; border: 1px solid var(--v-riga-campo);
+      border-radius: var(--v-raggio-3); background: var(--v-superficie); color: var(--v-testo); cursor: pointer;
+      font: var(--v-peso-forte) var(--v-car-m)/20px var(--v-corpo); }
+    ::file-selector-button:hover { border-color: var(--v-primario-testo); color: var(--v-primario-testo); }
     :is(a, button, summary):focus-visible { outline: 2px solid var(--v-fuoco); outline-offset: 2px; }
   }
 }
