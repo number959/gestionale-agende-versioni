@@ -664,7 +664,8 @@ table.v-tabella td small, table.v-tabella .v-testo-piccolo { display: block; }
   .v-cornice .v-messaggio-bottoni { flex: none; display: flex; align-items: center; gap: var(--v-spazio-2); margin-left: auto; }
   /* con un collegamento nel testo (chi chiamare dopo un disdetto): una frase sola, non tre colonne */
   .v-cornice .v-messaggio:has(> a) { display: block; padding: 13px 56px 13px var(--v-spazio-7); }
-  .v-cornice .v-messaggio:has(> a) > .v-messaggio-bottoni { position: absolute; right: var(--v-spazio-3); top: 0; bottom: 0; }
+  .v-cornice .v-messaggio:has(> a) > .v-messaggio-bottoni {
+    position: absolute; right: var(--v-spazio-3); top: 0; bottom: 0; }
   .v-cornice .v-messaggio-azione,
   .v-cornice .v-messaggio-chiudi {
     box-sizing: border-box; display: flex; align-items: center; justify-content: center;

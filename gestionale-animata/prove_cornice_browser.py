@@ -59,8 +59,8 @@ esiti = []
 OGGI = date.today()
 ALTRO = OGGI + timedelta(days=9)                     # un giorno che non è oggi (e nemmeno di questa settimana)
 LARGO, ALTO = 1366, 657
-BASSA = 480                    # una finestra più bassa: lì il menu non ci sta e scorre per conto suo (1.13: fino a 560 px
-                               # le voci si stringono e si vedono tutte)
+BASSA = 480                    # una finestra più bassa: lì il menu non ci sta e scorre per conto suo (dalla 1.13: fino
+                               # a 560 px le voci si stringono e si vedono tutte)
 MENU_LARGO, BARRA_ALTA = 248, 62                     # le misure delle tavole Nefro-*
 # le pagine senza parametri che restano senza cornice: i fogli da stampare (prove_senza_menu.py ha il loro gemello) e la
 # pagina del cruscotto online (1.12.11), che va anche su internet: un file a sé, senza niente del programma
