@@ -1274,7 +1274,8 @@
   [data-pagina="cassa.cassa_giorno"] table.lista-giorno td:nth-child(n+4) { white-space: nowrap; }
   [data-pagina="cassa.cassa_giorno"] td.ora-lista a { font-weight: var(--v-peso-titolo); }
   [data-pagina="cassa.cassa_giorno"] td.azione input { width: 92px; text-align: right; }
-  [data-pagina="cassa.cassa_giorno"] .piede-stampa { font-size: var(--v-car-s); line-height: var(--v-int-s); }
+  [data-pagina="cassa.cassa_giorno"] .piede-stampa {
+    font-size: var(--v-car-s); line-height: var(--v-int-s); color: var(--v-testo-tenue); }
 
   /* i campi dentro le tabelle: come gli altri, alti quanto i bottoni delle righe */
   :is([data-pagina^="cassa."], [data-pagina^="tariffari."]) :is(table.elenco, h2) :is(input[type="text"], select) {
